@@ -550,6 +550,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD2<Double>.y(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.scalarCount(SIMD2<Double>)", { $0.scalarCount } as @Sendable (SIMD2<Double>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Double>.scalarCount(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.min(SIMD2<Double>)", { $0.min() } as @Sendable (SIMD2<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD2<Double>.min(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.max(SIMD2<Double>)", { $0.max() } as @Sendable (SIMD2<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD2<Double>.max(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Double>.sum(SIMD2<Double>)", { $0.sum() } as @Sendable (SIMD2<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD2<Double>.sum(SIMD2<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Double>.init(Double,Double)", { SIMD2<Double>($0, $1) } as @Sendable (Double, Double) -> SIMD2<Double>)
     } else {
         try обработать("Swift.SIMD2<Double>.init(Double,Double)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -608,6 +628,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD3<Double>.z(SIMD3<Double>)", { $0.z } as @Sendable (SIMD3<Double>) -> Double)
     } else {
         try обработать("Swift.SIMD3<Double>.z(SIMD3<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Double>.scalarCount(SIMD3<Double>)", { $0.scalarCount } as @Sendable (SIMD3<Double>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Double>.scalarCount(SIMD3<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Double>.min(SIMD3<Double>)", { $0.min() } as @Sendable (SIMD3<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD3<Double>.min(SIMD3<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Double>.max(SIMD3<Double>)", { $0.max() } as @Sendable (SIMD3<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD3<Double>.max(SIMD3<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Double>.sum(SIMD3<Double>)", { $0.sum() } as @Sendable (SIMD3<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD3<Double>.sum(SIMD3<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Double>.init(Double,Double,Double)", { SIMD3<Double>($0, $1, $2) } as @Sendable (Double, Double, Double) -> SIMD3<Double>)
@@ -680,6 +720,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD4<Double>.w(SIMD4<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Double>.scalarCount(SIMD4<Double>)", { $0.scalarCount } as @Sendable (SIMD4<Double>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Double>.scalarCount(SIMD4<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Double>.min(SIMD4<Double>)", { $0.min() } as @Sendable (SIMD4<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD4<Double>.min(SIMD4<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Double>.max(SIMD4<Double>)", { $0.max() } as @Sendable (SIMD4<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD4<Double>.max(SIMD4<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Double>.sum(SIMD4<Double>)", { $0.sum() } as @Sendable (SIMD4<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD4<Double>.sum(SIMD4<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Double>.init(Double,Double,Double,Double)", { SIMD4<Double>($0, $1, $2, $3) } as @Sendable (Double, Double, Double, Double) -> SIMD4<Double>)
     } else {
         try обработать("Swift.SIMD4<Double>.init(Double,Double,Double,Double)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -704,6 +764,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD2<Double>.subscript(SIMD2<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть48(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Double>.subscript(SIMD2<Double>,Int)", { $0[$1] } as @Sendable (SIMD2<Double>, Int) -> Double)
     } else {
@@ -764,8 +826,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<Double>.==(SIMD4<Double>,SIMD4<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть48(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Double>.!=(SIMD4<Double>,SIMD4<Double>)", { $0 != $1 } as @Sendable (SIMD4<Double>, SIMD4<Double>) -> Bool)
     } else {
@@ -830,6 +890,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD8<Double>.subscript(SIMD8<Double>,Int)", { $0[$1] } as @Sendable (SIMD8<Double>, Int) -> Double)
     } else {
         try обработать("Swift.SIMD8<Double>.subscript(SIMD8<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Double>.scalarCount(SIMD8<Double>)", { $0.scalarCount } as @Sendable (SIMD8<Double>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Double>.scalarCount(SIMD8<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Double>.min(SIMD8<Double>)", { $0.min() } as @Sendable (SIMD8<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD8<Double>.min(SIMD8<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Double>.max(SIMD8<Double>)", { $0.max() } as @Sendable (SIMD8<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD8<Double>.max(SIMD8<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Double>.sum(SIMD8<Double>)", { $0.sum() } as @Sendable (SIMD8<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD8<Double>.sum(SIMD8<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Double>.init(Double,Double,Double,Double,Double,Double,Double,Double)", { SIMD8<Double>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (Double, Double, Double, Double, Double, Double, Double, Double) -> SIMD8<Double>)
@@ -926,6 +1006,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Double>.oddHalf(SIMD8<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть96(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Double>.subscript(SIMD4<Double>,Int)", { $0[$1] } as @Sendable (SIMD4<Double>, Int) -> Double)
     } else {
@@ -1006,8 +1088,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Double>.subscript(SIMD16<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть96(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Double>.subscript(SIMD16<Double>,Int)", { $0[$1] } as @Sendable (SIMD16<Double>, Int) -> Double)
     } else {
@@ -1062,6 +1142,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<Double>.subscript(SIMD16<Double>,Int)", { $0[$1] } as @Sendable (SIMD16<Double>, Int) -> Double)
     } else {
         try обработать("Swift.SIMD16<Double>.subscript(SIMD16<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Double>.scalarCount(SIMD16<Double>)", { $0.scalarCount } as @Sendable (SIMD16<Double>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Double>.scalarCount(SIMD16<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Double>.min(SIMD16<Double>)", { $0.min() } as @Sendable (SIMD16<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD16<Double>.min(SIMD16<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Double>.max(SIMD16<Double>)", { $0.max() } as @Sendable (SIMD16<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD16<Double>.max(SIMD16<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Double>.sum(SIMD16<Double>)", { $0.sum() } as @Sendable (SIMD16<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD16<Double>.sum(SIMD16<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Double>.init(Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double)", { SIMD16<Double>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double) -> SIMD16<Double>)
@@ -1148,6 +1248,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Double>.subscript(SIMD8<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть144(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Double>.subscript(SIMD8<Double>,Int)", { $0[$1] } as @Sendable (SIMD8<Double>, Int) -> Double)
     } else {
@@ -1248,8 +1350,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Double>.subscript(SIMD8<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть144(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Double>.subscript(SIMD8<Double>,Int)", { $0[$1] } as @Sendable (SIMD8<Double>, Int) -> Double)
     } else {
@@ -1390,6 +1490,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть192(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
     } else {
@@ -1454,6 +1556,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
     } else {
         try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.scalarCount(SIMD32<Double>)", { $0.scalarCount } as @Sendable (SIMD32<Double>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Double>.scalarCount(SIMD32<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.min(SIMD32<Double>)", { $0.min() } as @Sendable (SIMD32<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.min(SIMD32<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.max(SIMD32<Double>)", { $0.max() } as @Sendable (SIMD32<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.max(SIMD32<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.sum(SIMD32<Double>)", { $0.sum() } as @Sendable (SIMD32<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.sum(SIMD32<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Double>.init(Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double)", { SIMD32<Double>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double) -> SIMD32<Double>)
@@ -1490,8 +1612,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Double>.subscript(SIMD16<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть192(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Double>.subscript(SIMD16<Double>,Int)", { $0[$1] } as @Sendable (SIMD16<Double>, Int) -> Double)
     } else {
@@ -1612,6 +1732,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Double>.subscript(SIMD16<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть240(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Double>.subscript(SIMD16<Double>,Int)", { $0[$1] } as @Sendable (SIMD16<Double>, Int) -> Double)
     } else {
@@ -1732,8 +1854,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Double>.oddHalf(SIMD32<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть240(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Double>.subscript(SIMD16<Double>,Int)", { $0[$1] } as @Sendable (SIMD16<Double>, Int) -> Double)
     } else {
@@ -1848,126 +1968,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD64<Double>.init(Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double)", { SIMD64<Double>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double) -> SIMD64<Double>)
     } else {
         try обработать("Swift.SIMD64<Double>.init(Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
@@ -2172,6 +2172,148 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть336(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)", { $0[$1] } as @Sendable (SIMD64<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.subscript(SIMD64<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.scalarCount(SIMD64<Double>)", { $0.scalarCount } as @Sendable (SIMD64<Double>) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Double>.scalarCount(SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.min(SIMD64<Double>)", { $0.min() } as @Sendable (SIMD64<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.min(SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.max(SIMD64<Double>)", { $0.max() } as @Sendable (SIMD64<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.max(SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.sum(SIMD64<Double>)", { $0.sum() } as @Sendable (SIMD64<Double>) -> Double)
+    } else {
+        try обработать("Swift.SIMD64<Double>.sum(SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Double>.init(Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double)", { SIMD64<Double>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double, Double) -> SIMD64<Double>)
     } else {
         try обработать("Swift.SIMD64<Double>.init(Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double,Double)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -2216,108 +2358,108 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть336(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть384(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
     } else {
@@ -2458,8 +2600,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть384(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
     } else {
@@ -2560,6 +2700,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть432(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
     } else {
@@ -2700,8 +2842,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть432(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
     } else {
@@ -2802,100 +2942,88 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
-    } else {
-        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.init(lowHalf:SIMD32<Double>,highHalf:SIMD32<Double>)", { SIMD64<Double>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD32<Double>, SIMD32<Double>) -> SIMD64<Double>)
-    } else {
-        try обработать("Swift.SIMD64<Double>.init(lowHalf:SIMD32<Double>,highHalf:SIMD32<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.==(SIMD64<Double>,SIMD64<Double>)", { $0 == $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> Bool)
-    } else {
-        try обработать("Swift.SIMD64<Double>.==(SIMD64<Double>,SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.!=(SIMD64<Double>,SIMD64<Double>)", { $0 != $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> Bool)
-    } else {
-        try обработать("Swift.SIMD64<Double>.!=(SIMD64<Double>,SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.init(lowHalf:SIMD32<Double>,highHalf:SIMD32<Double>)", { SIMD64<Double>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD32<Double>, SIMD32<Double>) -> SIMD64<Double>)
-    } else {
-        try обработать("Swift.SIMD64<Double>.init(lowHalf:SIMD32<Double>,highHalf:SIMD32<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.==(SIMD64<Double>,SIMD64<Double>)", { $0 == $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> Bool)
-    } else {
-        try обработать("Swift.SIMD64<Double>.==(SIMD64<Double>,SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Double>.!=(SIMD64<Double>,SIMD64<Double>)", { $0 != $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> Bool)
-    } else {
-        try обработать("Swift.SIMD64<Double>.!=(SIMD64<Double>,SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
 }
 @MainActor func часть480(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)", { $0[$1] } as @Sendable (SIMD32<Double>, Int) -> Double)
+    } else {
+        try обработать("Swift.SIMD32<Double>.subscript(SIMD32<Double>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.init(lowHalf:SIMD32<Double>,highHalf:SIMD32<Double>)", { SIMD64<Double>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD32<Double>, SIMD32<Double>) -> SIMD64<Double>)
+    } else {
+        try обработать("Swift.SIMD64<Double>.init(lowHalf:SIMD32<Double>,highHalf:SIMD32<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.==(SIMD64<Double>,SIMD64<Double>)", { $0 == $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> Bool)
+    } else {
+        try обработать("Swift.SIMD64<Double>.==(SIMD64<Double>,SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.!=(SIMD64<Double>,SIMD64<Double>)", { $0 != $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> Bool)
+    } else {
+        try обработать("Swift.SIMD64<Double>.!=(SIMD64<Double>,SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.init(lowHalf:SIMD32<Double>,highHalf:SIMD32<Double>)", { SIMD64<Double>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD32<Double>, SIMD32<Double>) -> SIMD64<Double>)
+    } else {
+        try обработать("Swift.SIMD64<Double>.init(lowHalf:SIMD32<Double>,highHalf:SIMD32<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.==(SIMD64<Double>,SIMD64<Double>)", { $0 == $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> Bool)
+    } else {
+        try обработать("Swift.SIMD64<Double>.==(SIMD64<Double>,SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Double>.!=(SIMD64<Double>,SIMD64<Double>)", { $0 != $1 } as @Sendable (SIMD64<Double>, SIMD64<Double>) -> Bool)
+    } else {
+        try обработать("Swift.SIMD64<Double>.!=(SIMD64<Double>,SIMD64<Double>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
@@ -2916,6 +3044,20 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+}
+@MainActor func часть528(_ память: inout ПамятьAPI) throws {
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
@@ -2952,6 +3094,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD2<Float>.y(SIMD2<Float>)", { $0.y } as @Sendable (SIMD2<Float>) -> Float)
     } else {
         try обработать("Swift.SIMD2<Float>.y(SIMD2<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Float>.scalarCount(SIMD2<Float>)", { $0.scalarCount } as @Sendable (SIMD2<Float>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Float>.scalarCount(SIMD2<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Float>.min(SIMD2<Float>)", { $0.min() } as @Sendable (SIMD2<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD2<Float>.min(SIMD2<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Float>.max(SIMD2<Float>)", { $0.max() } as @Sendable (SIMD2<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD2<Float>.max(SIMD2<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Float>.sum(SIMD2<Float>)", { $0.sum() } as @Sendable (SIMD2<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD2<Float>.sum(SIMD2<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Float>.init(Float,Float)", { SIMD2<Float>($0, $1) } as @Sendable (Float, Float) -> SIMD2<Float>)
@@ -3008,12 +3170,30 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD3<Float>.y(SIMD3<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть528(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Float>.z(SIMD3<Float>)", { $0.z } as @Sendable (SIMD3<Float>) -> Float)
     } else {
         try обработать("Swift.SIMD3<Float>.z(SIMD3<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Float>.scalarCount(SIMD3<Float>)", { $0.scalarCount } as @Sendable (SIMD3<Float>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Float>.scalarCount(SIMD3<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Float>.min(SIMD3<Float>)", { $0.min() } as @Sendable (SIMD3<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD3<Float>.min(SIMD3<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Float>.max(SIMD3<Float>)", { $0.max() } as @Sendable (SIMD3<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD3<Float>.max(SIMD3<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Float>.sum(SIMD3<Float>)", { $0.sum() } as @Sendable (SIMD3<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD3<Float>.sum(SIMD3<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Float>.init(Float,Float,Float)", { SIMD3<Float>($0, $1, $2) } as @Sendable (Float, Float, Float) -> SIMD3<Float>)
@@ -3070,6 +3250,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<Float>.x(SIMD4<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть576(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Float>.y(SIMD4<Float>)", { $0.y } as @Sendable (SIMD4<Float>) -> Float)
     } else {
@@ -3084,6 +3266,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD4<Float>.w(SIMD4<Float>)", { $0.w } as @Sendable (SIMD4<Float>) -> Float)
     } else {
         try обработать("Swift.SIMD4<Float>.w(SIMD4<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Float>.scalarCount(SIMD4<Float>)", { $0.scalarCount } as @Sendable (SIMD4<Float>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Float>.scalarCount(SIMD4<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Float>.min(SIMD4<Float>)", { $0.min() } as @Sendable (SIMD4<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD4<Float>.min(SIMD4<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Float>.max(SIMD4<Float>)", { $0.max() } as @Sendable (SIMD4<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD4<Float>.max(SIMD4<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Float>.sum(SIMD4<Float>)", { $0.sum() } as @Sendable (SIMD4<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD4<Float>.sum(SIMD4<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Float>.init(Float,Float,Float,Float)", { SIMD4<Float>($0, $1, $2, $3) } as @Sendable (Float, Float, Float, Float) -> SIMD4<Float>)
@@ -3236,6 +3438,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD8<Float>.subscript(SIMD8<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Float>.scalarCount(SIMD8<Float>)", { $0.scalarCount } as @Sendable (SIMD8<Float>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Float>.scalarCount(SIMD8<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Float>.min(SIMD8<Float>)", { $0.min() } as @Sendable (SIMD8<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD8<Float>.min(SIMD8<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Float>.max(SIMD8<Float>)", { $0.max() } as @Sendable (SIMD8<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD8<Float>.max(SIMD8<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Float>.sum(SIMD8<Float>)", { $0.sum() } as @Sendable (SIMD8<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD8<Float>.sum(SIMD8<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Float>.init(Float,Float,Float,Float,Float,Float,Float,Float)", { SIMD8<Float>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (Float, Float, Float, Float, Float, Float, Float, Float) -> SIMD8<Float>)
     } else {
         try обработать("Swift.SIMD8<Float>.init(Float,Float,Float,Float,Float,Float,Float,Float)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -3250,8 +3472,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Float>.!=(SIMD8<Float>,SIMD8<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть576(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Float>.lowHalf(SIMD8<Float>)", { $0.lowHalf } as @Sendable (SIMD8<Float>) -> SIMD4<Float>)
     } else {
@@ -3272,6 +3492,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<Float>.subscript(SIMD4<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть624(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Float>.subscript(SIMD4<Float>,Int)", { $0[$1] } as @Sendable (SIMD4<Float>, Int) -> Float)
     } else {
@@ -3468,6 +3690,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float>.scalarCount(SIMD16<Float>)", { $0.scalarCount } as @Sendable (SIMD16<Float>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Float>.scalarCount(SIMD16<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float>.min(SIMD16<Float>)", { $0.min() } as @Sendable (SIMD16<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD16<Float>.min(SIMD16<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float>.max(SIMD16<Float>)", { $0.max() } as @Sendable (SIMD16<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD16<Float>.max(SIMD16<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float>.sum(SIMD16<Float>)", { $0.sum() } as @Sendable (SIMD16<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD16<Float>.sum(SIMD16<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Float>.init(Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float)", { SIMD16<Float>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> SIMD16<Float>)
     } else {
         try обработать("Swift.SIMD16<Float>.init(Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -3493,7 +3735,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD8<Float>.subscript(SIMD8<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть624(_ память: inout ПамятьAPI) throws {
+@MainActor func часть672(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Float>.subscript(SIMD8<Float>,Int)", { $0[$1] } as @Sendable (SIMD8<Float>, Int) -> Float)
     } else {
@@ -3735,7 +3977,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть672(_ память: inout ПамятьAPI) throws {
+@MainActor func часть720(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
     } else {
@@ -3860,6 +4102,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
     } else {
         try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.scalarCount(SIMD32<Float>)", { $0.scalarCount } as @Sendable (SIMD32<Float>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Float>.scalarCount(SIMD32<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.min(SIMD32<Float>)", { $0.min() } as @Sendable (SIMD32<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.min(SIMD32<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.max(SIMD32<Float>)", { $0.max() } as @Sendable (SIMD32<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.max(SIMD32<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.sum(SIMD32<Float>)", { $0.sum() } as @Sendable (SIMD32<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.sum(SIMD32<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float>.init(Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float)", { SIMD32<Float>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> SIMD32<Float>)
@@ -3956,6 +4218,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть768(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)", { $0[$1] } as @Sendable (SIMD16<Float>, Int) -> Float)
     } else {
@@ -3976,8 +4240,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть720(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)", { $0[$1] } as @Sendable (SIMD16<Float>, Int) -> Float)
     } else {
@@ -4198,28 +4460,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)", { $0[$1] } as @Sendable (SIMD16<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)", { $0[$1] } as @Sendable (SIMD16<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)", { $0[$1] } as @Sendable (SIMD16<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)", { $0[$1] } as @Sendable (SIMD16<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть768(_ память: inout ПамятьAPI) throws {
+@MainActor func часть816(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)", { $0[$1] } as @Sendable (SIMD16<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)", { $0[$1] } as @Sendable (SIMD16<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)", { $0[$1] } as @Sendable (SIMD16<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)", { $0[$1] } as @Sendable (SIMD16<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD16<Float>.subscript(SIMD16<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float>.init(lowHalf:SIMD16<Float>,highHalf:SIMD16<Float>)", { SIMD32<Float>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD16<Float>, SIMD16<Float>) -> SIMD32<Float>)
     } else {
@@ -4440,28 +4702,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)", { $0[$1] } as @Sendable (SIMD64<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)", { $0[$1] } as @Sendable (SIMD64<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)", { $0[$1] } as @Sendable (SIMD64<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)", { $0[$1] } as @Sendable (SIMD64<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть816(_ память: inout ПамятьAPI) throws {
+@MainActor func часть864(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)", { $0[$1] } as @Sendable (SIMD64<Float>, Int) -> Float)
     } else {
@@ -4576,6 +4818,46 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)", { $0[$1] } as @Sendable (SIMD64<Float>, Int) -> Float)
     } else {
         try обработать("Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)", { $0[$1] } as @Sendable (SIMD64<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)", { $0[$1] } as @Sendable (SIMD64<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)", { $0[$1] } as @Sendable (SIMD64<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)", { $0[$1] } as @Sendable (SIMD64<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD64<Float>.subscript(SIMD64<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.scalarCount(SIMD64<Float>)", { $0.scalarCount } as @Sendable (SIMD64<Float>) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Float>.scalarCount(SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.min(SIMD64<Float>)", { $0.min() } as @Sendable (SIMD64<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD64<Float>.min(SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.max(SIMD64<Float>)", { $0.max() } as @Sendable (SIMD64<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD64<Float>.max(SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.sum(SIMD64<Float>)", { $0.sum() } as @Sendable (SIMD64<Float>) -> Float)
+    } else {
+        try обработать("Swift.SIMD64<Float>.sum(SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Float>.init(Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float,Float)", { SIMD64<Float>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float, Float) -> SIMD64<Float>)
@@ -4662,48 +4944,48 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть864(_ память: inout ПамятьAPI) throws {
+@MainActor func часть912(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
     } else {
@@ -4904,6 +5186,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть960(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
     } else {
@@ -4944,8 +5228,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть912(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
     } else {
@@ -5146,178 +5428,178 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-}
-@MainActor func часть960(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
-    } else {
-        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float>.init(lowHalf:SIMD32<Float>,highHalf:SIMD32<Float>)", { SIMD64<Float>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD32<Float>, SIMD32<Float>) -> SIMD64<Float>)
-    } else {
-        try обработать("Swift.SIMD64<Float>.init(lowHalf:SIMD32<Float>,highHalf:SIMD32<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float>.==(SIMD64<Float>,SIMD64<Float>)", { $0 == $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> Bool)
-    } else {
-        try обработать("Swift.SIMD64<Float>.==(SIMD64<Float>,SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float>.!=(SIMD64<Float>,SIMD64<Float>)", { $0 != $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> Bool)
-    } else {
-        try обработать("Swift.SIMD64<Float>.!=(SIMD64<Float>,SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float>.init(lowHalf:SIMD32<Float>,highHalf:SIMD32<Float>)", { SIMD64<Float>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD32<Float>, SIMD32<Float>) -> SIMD64<Float>)
-    } else {
-        try обработать("Swift.SIMD64<Float>.init(lowHalf:SIMD32<Float>,highHalf:SIMD32<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float>.==(SIMD64<Float>,SIMD64<Float>)", { $0 == $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> Bool)
-    } else {
-        try обработать("Swift.SIMD64<Float>.==(SIMD64<Float>,SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float>.!=(SIMD64<Float>,SIMD64<Float>)", { $0 != $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> Bool)
-    } else {
-        try обработать("Swift.SIMD64<Float>.!=(SIMD64<Float>,SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
 }
 @MainActor func часть1008(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)", { $0[$1] } as @Sendable (SIMD32<Float>, Int) -> Float)
+    } else {
+        try обработать("Swift.SIMD32<Float>.subscript(SIMD32<Float>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.init(lowHalf:SIMD32<Float>,highHalf:SIMD32<Float>)", { SIMD64<Float>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD32<Float>, SIMD32<Float>) -> SIMD64<Float>)
+    } else {
+        try обработать("Swift.SIMD64<Float>.init(lowHalf:SIMD32<Float>,highHalf:SIMD32<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.==(SIMD64<Float>,SIMD64<Float>)", { $0 == $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> Bool)
+    } else {
+        try обработать("Swift.SIMD64<Float>.==(SIMD64<Float>,SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.!=(SIMD64<Float>,SIMD64<Float>)", { $0 != $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> Bool)
+    } else {
+        try обработать("Swift.SIMD64<Float>.!=(SIMD64<Float>,SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.init(lowHalf:SIMD32<Float>,highHalf:SIMD32<Float>)", { SIMD64<Float>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD32<Float>, SIMD32<Float>) -> SIMD64<Float>)
+    } else {
+        try обработать("Swift.SIMD64<Float>.init(lowHalf:SIMD32<Float>,highHalf:SIMD32<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.==(SIMD64<Float>,SIMD64<Float>)", { $0 == $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> Bool)
+    } else {
+        try обработать("Swift.SIMD64<Float>.==(SIMD64<Float>,SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float>.!=(SIMD64<Float>,SIMD64<Float>)", { $0 != $1 } as @Sendable (SIMD64<Float>, SIMD64<Float>) -> Bool)
+    } else {
+        try обработать("Swift.SIMD64<Float>.!=(SIMD64<Float>,SIMD64<Float>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+}
+@MainActor func часть1056(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
@@ -5358,6 +5640,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD2<Float16>.y(SIMD2<Float16>)", { $0.y } as @Sendable (SIMD2<Float16>) -> Float16)
     } else {
         try обработать("Swift.SIMD2<Float16>.y(SIMD2<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Float16>.scalarCount(SIMD2<Float16>)", { $0.scalarCount } as @Sendable (SIMD2<Float16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Float16>.scalarCount(SIMD2<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Float16>.min(SIMD2<Float16>)", { $0.min() } as @Sendable (SIMD2<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD2<Float16>.min(SIMD2<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Float16>.max(SIMD2<Float16>)", { $0.max() } as @Sendable (SIMD2<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD2<Float16>.max(SIMD2<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Float16>.sum(SIMD2<Float16>)", { $0.sum() } as @Sendable (SIMD2<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD2<Float16>.sum(SIMD2<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Float16>.init(Float16,Float16)", { SIMD2<Float16>($0, $1) } as @Sendable (Float16, Float16) -> SIMD2<Float16>)
@@ -5418,6 +5720,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD3<Float16>.z(SIMD3<Float16>)", { $0.z } as @Sendable (SIMD3<Float16>) -> Float16)
     } else {
         try обработать("Swift.SIMD3<Float16>.z(SIMD3<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Float16>.scalarCount(SIMD3<Float16>)", { $0.scalarCount } as @Sendable (SIMD3<Float16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Float16>.scalarCount(SIMD3<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Float16>.min(SIMD3<Float16>)", { $0.min() } as @Sendable (SIMD3<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD3<Float16>.min(SIMD3<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Float16>.max(SIMD3<Float16>)", { $0.max() } as @Sendable (SIMD3<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD3<Float16>.max(SIMD3<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть1104(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Float16>.sum(SIMD3<Float16>)", { $0.sum() } as @Sendable (SIMD3<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD3<Float16>.sum(SIMD3<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Float16>.init(Float16,Float16,Float16)", { SIMD3<Float16>($0, $1, $2) } as @Sendable (Float16, Float16, Float16) -> SIMD3<Float16>)
@@ -5490,12 +5814,30 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD4<Float16>.w(SIMD4<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Float16>.scalarCount(SIMD4<Float16>)", { $0.scalarCount } as @Sendable (SIMD4<Float16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Float16>.scalarCount(SIMD4<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Float16>.min(SIMD4<Float16>)", { $0.min() } as @Sendable (SIMD4<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD4<Float16>.min(SIMD4<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Float16>.max(SIMD4<Float16>)", { $0.max() } as @Sendable (SIMD4<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD4<Float16>.max(SIMD4<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Float16>.sum(SIMD4<Float16>)", { $0.sum() } as @Sendable (SIMD4<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD4<Float16>.sum(SIMD4<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Float16>.init(Float16,Float16,Float16,Float16)", { SIMD4<Float16>($0, $1, $2, $3) } as @Sendable (Float16, Float16, Float16, Float16) -> SIMD4<Float16>)
     } else {
         try обработать("Swift.SIMD4<Float16>.init(Float16,Float16,Float16,Float16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1056(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Float16>.==(SIMD4<Float16>,SIMD4<Float16>)", { $0 == $1 } as @Sendable (SIMD4<Float16>, SIMD4<Float16>) -> Bool)
     } else {
@@ -5636,10 +5978,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Float16>.subscript(SIMD8<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1152(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Float16>.subscript(SIMD8<Float16>,Int)", { $0[$1] } as @Sendable (SIMD8<Float16>, Int) -> Float16)
     } else {
         try обработать("Swift.SIMD8<Float16>.subscript(SIMD8<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Float16>.scalarCount(SIMD8<Float16>)", { $0.scalarCount } as @Sendable (SIMD8<Float16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Float16>.scalarCount(SIMD8<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Float16>.min(SIMD8<Float16>)", { $0.min() } as @Sendable (SIMD8<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD8<Float16>.min(SIMD8<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Float16>.max(SIMD8<Float16>)", { $0.max() } as @Sendable (SIMD8<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD8<Float16>.max(SIMD8<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Float16>.sum(SIMD8<Float16>)", { $0.sum() } as @Sendable (SIMD8<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD8<Float16>.sum(SIMD8<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Float16>.init(Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16)", { SIMD8<Float16>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16) -> SIMD8<Float16>)
@@ -5736,8 +6100,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Float16>.oddHalf(SIMD8<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1104(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Float16>.subscript(SIMD4<Float16>,Int)", { $0[$1] } as @Sendable (SIMD4<Float16>, Int) -> Float16)
     } else {
@@ -5858,6 +6220,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Float16>.subscript(SIMD16<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1200(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Float16>.subscript(SIMD16<Float16>,Int)", { $0[$1] } as @Sendable (SIMD16<Float16>, Int) -> Float16)
     } else {
@@ -5872,6 +6236,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<Float16>.subscript(SIMD16<Float16>,Int)", { $0[$1] } as @Sendable (SIMD16<Float16>, Int) -> Float16)
     } else {
         try обработать("Swift.SIMD16<Float16>.subscript(SIMD16<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float16>.scalarCount(SIMD16<Float16>)", { $0.scalarCount } as @Sendable (SIMD16<Float16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Float16>.scalarCount(SIMD16<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float16>.min(SIMD16<Float16>)", { $0.min() } as @Sendable (SIMD16<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD16<Float16>.min(SIMD16<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float16>.max(SIMD16<Float16>)", { $0.max() } as @Sendable (SIMD16<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD16<Float16>.max(SIMD16<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Float16>.sum(SIMD16<Float16>)", { $0.sum() } as @Sendable (SIMD16<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD16<Float16>.sum(SIMD16<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Float16>.init(Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16)", { SIMD16<Float16>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16) -> SIMD16<Float16>)
@@ -5978,8 +6362,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Float16>.subscript(SIMD8<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1152(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Float16>.evenHalf(SIMD16<Float16>)", { $0.evenHalf } as @Sendable (SIMD16<Float16>) -> SIMD8<Float16>)
     } else {
@@ -6080,6 +6462,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Float16>.==(SIMD16<Float16>,SIMD16<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1248(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Float16>.!=(SIMD16<Float16>,SIMD16<Float16>)", { $0 != $1 } as @Sendable (SIMD16<Float16>, SIMD16<Float16>) -> Bool)
     } else {
@@ -6220,8 +6604,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1200(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
     } else {
@@ -6266,6 +6648,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
     } else {
         try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.scalarCount(SIMD32<Float16>)", { $0.scalarCount } as @Sendable (SIMD32<Float16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.scalarCount(SIMD32<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.min(SIMD32<Float16>)", { $0.min() } as @Sendable (SIMD32<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.min(SIMD32<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.max(SIMD32<Float16>)", { $0.max() } as @Sendable (SIMD32<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.max(SIMD32<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.sum(SIMD32<Float16>)", { $0.sum() } as @Sendable (SIMD32<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.sum(SIMD32<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float16>.init(Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16)", { SIMD32<Float16>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16) -> SIMD32<Float16>)
@@ -6302,6 +6704,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Float16>.subscript(SIMD16<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1296(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Float16>.subscript(SIMD16<Float16>,Int)", { $0[$1] } as @Sendable (SIMD16<Float16>, Int) -> Float16)
     } else {
@@ -6462,8 +6866,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Float16>.subscript(SIMD16<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1248(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Float16>.subscript(SIMD16<Float16>,Int)", { $0[$1] } as @Sendable (SIMD16<Float16>, Int) -> Float16)
     } else {
@@ -6544,6 +6946,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Float16>.oddHalf(SIMD32<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1344(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Float16>.subscript(SIMD16<Float16>,Int)", { $0[$1] } as @Sendable (SIMD16<Float16>, Int) -> Float16)
     } else {
@@ -6704,168 +7108,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1296(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
     } else {
@@ -6947,7 +7189,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть1344(_ память: inout ПамятьAPI) throws {
+@MainActor func часть1392(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
     } else {
@@ -6982,6 +7224,186 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
     } else {
         try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)", { $0[$1] } as @Sendable (SIMD64<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.subscript(SIMD64<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.scalarCount(SIMD64<Float16>)", { $0.scalarCount } as @Sendable (SIMD64<Float16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.scalarCount(SIMD64<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.min(SIMD64<Float16>)", { $0.min() } as @Sendable (SIMD64<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.min(SIMD64<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.max(SIMD64<Float16>)", { $0.max() } as @Sendable (SIMD64<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.max(SIMD64<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Float16>.sum(SIMD64<Float16>)", { $0.sum() } as @Sendable (SIMD64<Float16>) -> Float16)
+    } else {
+        try обработать("Swift.SIMD64<Float16>.sum(SIMD64<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Float16>.init(Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16,Float16)", { SIMD64<Float16>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16, Float16) -> SIMD64<Float16>)
@@ -7008,6 +7430,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1440(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
     } else {
@@ -7188,68 +7612,68 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть1392(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть1488(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
     } else {
@@ -7430,68 +7854,68 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
+    } else {
+        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть1440(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
-    } else {
-        try обработать("Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть1536(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Float16>.subscript(SIMD32<Float16>,Int)", { $0[$1] } as @Sendable (SIMD32<Float16>, Int) -> Float16)
     } else {
@@ -7672,8 +8096,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<Float16>.==(SIMD64<Float16>,SIMD64<Float16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1488(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Float16>.!=(SIMD64<Float16>,SIMD64<Float16>)", { $0 != $1 } as @Sendable (SIMD64<Float16>, SIMD64<Float16>) -> Bool)
     } else {
@@ -7702,44 +8124,44 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
 }
-@MainActor func часть1536(_ память: inout ПамятьAPI) throws {
+@MainActor func часть1584(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int>.init(Int,Int)", { SIMD2<Int>($0, $1) } as @Sendable (Int, Int) -> SIMD2<Int>)
     } else {
@@ -7766,6 +8188,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD2<Int>.y(SIMD2<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int>.scalarCount(SIMD2<Int>)", { $0.scalarCount } as @Sendable (SIMD2<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Int>.scalarCount(SIMD2<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int>.min(SIMD2<Int>)", { $0.min() } as @Sendable (SIMD2<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Int>.min(SIMD2<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int>.max(SIMD2<Int>)", { $0.max() } as @Sendable (SIMD2<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Int>.max(SIMD2<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int>.wrappedSum(SIMD2<Int>)", { $0.wrappedSum() } as @Sendable (SIMD2<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Int>.wrappedSum(SIMD2<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int>.init(Int,Int)", { SIMD2<Int>($0, $1) } as @Sendable (Int, Int) -> SIMD2<Int>)
     } else {
         try обработать("Swift.SIMD2<Int>.init(Int,Int)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -7780,6 +8222,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD2<Int>.!=(SIMD2<Int>,SIMD2<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1632(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int>.==(SIMD2<Int>,SIMD2<Int>)", { $0 == $1 } as @Sendable (SIMD2<Int>, SIMD2<Int>) -> Bool)
     } else {
@@ -7824,6 +8268,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD3<Int>.z(SIMD3<Int>)", { $0.z } as @Sendable (SIMD3<Int>) -> Int)
     } else {
         try обработать("Swift.SIMD3<Int>.z(SIMD3<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int>.scalarCount(SIMD3<Int>)", { $0.scalarCount } as @Sendable (SIMD3<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Int>.scalarCount(SIMD3<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int>.min(SIMD3<Int>)", { $0.min() } as @Sendable (SIMD3<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Int>.min(SIMD3<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int>.max(SIMD3<Int>)", { $0.max() } as @Sendable (SIMD3<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Int>.max(SIMD3<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int>.wrappedSum(SIMD3<Int>)", { $0.wrappedSum() } as @Sendable (SIMD3<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Int>.wrappedSum(SIMD3<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Int>.init(Int,Int,Int)", { SIMD3<Int>($0, $1, $2) } as @Sendable (Int, Int, Int) -> SIMD3<Int>)
@@ -7894,6 +8358,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD4<Int>.w(SIMD4<Int>)", { $0.w } as @Sendable (SIMD4<Int>) -> Int)
     } else {
         try обработать("Swift.SIMD4<Int>.w(SIMD4<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int>.scalarCount(SIMD4<Int>)", { $0.scalarCount } as @Sendable (SIMD4<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Int>.scalarCount(SIMD4<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int>.min(SIMD4<Int>)", { $0.min() } as @Sendable (SIMD4<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Int>.min(SIMD4<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int>.max(SIMD4<Int>)", { $0.max() } as @Sendable (SIMD4<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Int>.max(SIMD4<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int>.wrappedSum(SIMD4<Int>)", { $0.wrappedSum() } as @Sendable (SIMD4<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Int>.wrappedSum(SIMD4<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int>.init(Int,Int,Int,Int)", { SIMD4<Int>($0, $1, $2, $3) } as @Sendable (Int, Int, Int, Int) -> SIMD4<Int>)
@@ -7981,7 +8465,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD4<Int>.==(SIMD4<Int>,SIMD4<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть1584(_ память: inout ПамятьAPI) throws {
+@MainActor func часть1680(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int>.!=(SIMD4<Int>,SIMD4<Int>)", { $0 != $1 } as @Sendable (SIMD4<Int>, SIMD4<Int>) -> Bool)
     } else {
@@ -8046,6 +8530,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD8<Int>.subscript(SIMD8<Int>,Int)", { $0[$1] } as @Sendable (SIMD8<Int>, Int) -> Int)
     } else {
         try обработать("Swift.SIMD8<Int>.subscript(SIMD8<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int>.scalarCount(SIMD8<Int>)", { $0.scalarCount } as @Sendable (SIMD8<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Int>.scalarCount(SIMD8<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int>.min(SIMD8<Int>)", { $0.min() } as @Sendable (SIMD8<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Int>.min(SIMD8<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int>.max(SIMD8<Int>)", { $0.max() } as @Sendable (SIMD8<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Int>.max(SIMD8<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int>.wrappedSum(SIMD8<Int>)", { $0.wrappedSum() } as @Sendable (SIMD8<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Int>.wrappedSum(SIMD8<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int>.init(Int,Int,Int,Int,Int,Int,Int,Int)", { SIMD8<Int>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (Int, Int, Int, Int, Int, Int, Int, Int) -> SIMD8<Int>)
@@ -8202,28 +8706,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть1632(_ память: inout ПамятьAPI) throws {
+@MainActor func часть1728(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
     } else {
@@ -8278,6 +8762,46 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
     } else {
         try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int>.scalarCount(SIMD16<Int>)", { $0.scalarCount } as @Sendable (SIMD16<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int>.scalarCount(SIMD16<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int>.min(SIMD16<Int>)", { $0.min() } as @Sendable (SIMD16<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int>.min(SIMD16<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int>.max(SIMD16<Int>)", { $0.max() } as @Sendable (SIMD16<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int>.max(SIMD16<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int>.wrappedSum(SIMD16<Int>)", { $0.wrappedSum() } as @Sendable (SIMD16<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int>.wrappedSum(SIMD16<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int>.init(Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int)", { SIMD16<Int>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int) -> SIMD16<Int>)
@@ -8424,6 +8948,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int>.subscript(SIMD8<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1776(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int>.subscript(SIMD8<Int>,Int)", { $0[$1] } as @Sendable (SIMD8<Int>, Int) -> Int)
     } else {
@@ -8464,8 +8990,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int>.subscript(SIMD8<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1680(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int>.subscript(SIMD8<Int>,Int)", { $0[$1] } as @Sendable (SIMD8<Int>, Int) -> Int)
     } else {
@@ -8666,10 +9190,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1824(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
     } else {
         try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.scalarCount(SIMD32<Int>)", { $0.scalarCount } as @Sendable (SIMD32<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.scalarCount(SIMD32<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.min(SIMD32<Int>)", { $0.min() } as @Sendable (SIMD32<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.min(SIMD32<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.max(SIMD32<Int>)", { $0.max() } as @Sendable (SIMD32<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.max(SIMD32<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.wrappedSum(SIMD32<Int>)", { $0.wrappedSum() } as @Sendable (SIMD32<Int>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.wrappedSum(SIMD32<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int>.init(Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int)", { SIMD32<Int>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int) -> SIMD32<Int>)
@@ -8706,8 +9252,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1728(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
     } else {
@@ -8888,6 +9432,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1872(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
     } else {
@@ -8948,8 +9494,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int>.oddHalf(SIMD32<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1776(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int>.subscript(SIMD16<Int>,Int)", { $0[$1] } as @Sendable (SIMD16<Int>, Int) -> Int)
     } else {
@@ -9130,6 +9674,188 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть1920(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
     } else {
@@ -9191,7 +9917,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть1824(_ память: inout ПамятьAPI) throws {
+@MainActor func часть1968(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
     } else {
@@ -9208,184 +9934,24 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+        try выполнить(&память, "Swift.SIMD64<Int>.scalarCount(SIMD64<Int>)", { $0.scalarCount } as @Sendable (SIMD64<Int>) -> Int)
     } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int>.scalarCount(SIMD64<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+        try выполнить(&память, "Swift.SIMD64<Int>.min(SIMD64<Int>)", { $0.min() } as @Sendable (SIMD64<Int>) -> Int)
     } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int>.min(SIMD64<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+        try выполнить(&память, "Swift.SIMD64<Int>.max(SIMD64<Int>)", { $0.max() } as @Sendable (SIMD64<Int>) -> Int)
     } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int>.max(SIMD64<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
+        try выполнить(&память, "Swift.SIMD64<Int>.wrappedSum(SIMD64<Int>)", { $0.wrappedSum() } as @Sendable (SIMD64<Int>) -> Int)
     } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)", { $0[$1] } as @Sendable (SIMD64<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD64<Int>.subscript(SIMD64<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int>.wrappedSum(SIMD64<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int>.init(Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int,Int)", { SIMD64<Int>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int) -> SIMD64<Int>)
@@ -9432,8 +9998,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1872(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
     } else {
@@ -9594,88 +10158,88 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
-    } else {
-        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть1920(_ память: inout ПамятьAPI) throws {
+@MainActor func часть2016(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
     } else {
@@ -9836,6 +10400,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2064(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
     } else {
@@ -9916,8 +10482,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть1968(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int>.subscript(SIMD32<Int>,Int)", { $0[$1] } as @Sendable (SIMD32<Int>, Int) -> Int)
     } else {
@@ -10078,6 +10642,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<Int>.==(SIMD64<Int>,SIMD64<Int>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2112(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int>.!=(SIMD64<Int>,SIMD64<Int>)", { $0 != $1 } as @Sendable (SIMD64<Int>, SIMD64<Int>) -> Bool)
     } else {
@@ -10110,40 +10676,40 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
 }
-@MainActor func часть2016(_ память: inout ПамятьAPI) throws {
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
+@MainActor func часть2160(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int8>.init(Int8,Int8)", { SIMD2<Int8>($0, $1) } as @Sendable (Int8, Int8) -> SIMD2<Int8>)
     } else {
@@ -10168,6 +10734,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD2<Int8>.y(SIMD2<Int8>)", { $0.y } as @Sendable (SIMD2<Int8>) -> Int8)
     } else {
         try обработать("Swift.SIMD2<Int8>.y(SIMD2<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int8>.scalarCount(SIMD2<Int8>)", { $0.scalarCount } as @Sendable (SIMD2<Int8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Int8>.scalarCount(SIMD2<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int8>.min(SIMD2<Int8>)", { $0.min() } as @Sendable (SIMD2<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD2<Int8>.min(SIMD2<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int8>.max(SIMD2<Int8>)", { $0.max() } as @Sendable (SIMD2<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD2<Int8>.max(SIMD2<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int8>.wrappedSum(SIMD2<Int8>)", { $0.wrappedSum() } as @Sendable (SIMD2<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD2<Int8>.wrappedSum(SIMD2<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int8>.init(Int8,Int8)", { SIMD2<Int8>($0, $1) } as @Sendable (Int8, Int8) -> SIMD2<Int8>)
@@ -10224,12 +10810,30 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD3<Int8>.y(SIMD3<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть2064(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Int8>.z(SIMD3<Int8>)", { $0.z } as @Sendable (SIMD3<Int8>) -> Int8)
     } else {
         try обработать("Swift.SIMD3<Int8>.z(SIMD3<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int8>.scalarCount(SIMD3<Int8>)", { $0.scalarCount } as @Sendable (SIMD3<Int8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Int8>.scalarCount(SIMD3<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int8>.min(SIMD3<Int8>)", { $0.min() } as @Sendable (SIMD3<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD3<Int8>.min(SIMD3<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int8>.max(SIMD3<Int8>)", { $0.max() } as @Sendable (SIMD3<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD3<Int8>.max(SIMD3<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int8>.wrappedSum(SIMD3<Int8>)", { $0.wrappedSum() } as @Sendable (SIMD3<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD3<Int8>.wrappedSum(SIMD3<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Int8>.init(Int8,Int8,Int8)", { SIMD3<Int8>($0, $1, $2) } as @Sendable (Int8, Int8, Int8) -> SIMD3<Int8>)
@@ -10302,6 +10906,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD4<Int8>.w(SIMD4<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int8>.scalarCount(SIMD4<Int8>)", { $0.scalarCount } as @Sendable (SIMD4<Int8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Int8>.scalarCount(SIMD4<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int8>.min(SIMD4<Int8>)", { $0.min() } as @Sendable (SIMD4<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD4<Int8>.min(SIMD4<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int8>.max(SIMD4<Int8>)", { $0.max() } as @Sendable (SIMD4<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD4<Int8>.max(SIMD4<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int8>.wrappedSum(SIMD4<Int8>)", { $0.wrappedSum() } as @Sendable (SIMD4<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD4<Int8>.wrappedSum(SIMD4<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int8>.init(Int8,Int8,Int8,Int8)", { SIMD4<Int8>($0, $1, $2, $3) } as @Sendable (Int8, Int8, Int8, Int8) -> SIMD4<Int8>)
     } else {
         try обработать("Swift.SIMD4<Int8>.init(Int8,Int8,Int8,Int8)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -10326,6 +10950,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD2<Int8>.subscript(SIMD2<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2208(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int8>.subscript(SIMD2<Int8>,Int)", { $0[$1] } as @Sendable (SIMD2<Int8>, Int) -> Int8)
     } else {
@@ -10452,6 +11078,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD8<Int8>.subscript(SIMD8<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int8>.scalarCount(SIMD8<Int8>)", { $0.scalarCount } as @Sendable (SIMD8<Int8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Int8>.scalarCount(SIMD8<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int8>.min(SIMD8<Int8>)", { $0.min() } as @Sendable (SIMD8<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD8<Int8>.min(SIMD8<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int8>.max(SIMD8<Int8>)", { $0.max() } as @Sendable (SIMD8<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD8<Int8>.max(SIMD8<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int8>.wrappedSum(SIMD8<Int8>)", { $0.wrappedSum() } as @Sendable (SIMD8<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD8<Int8>.wrappedSum(SIMD8<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int8>.init(Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8)", { SIMD8<Int8>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8) -> SIMD8<Int8>)
     } else {
         try обработать("Swift.SIMD8<Int8>.init(Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -10466,8 +11112,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int8>.!=(SIMD8<Int8>,SIMD8<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть2112(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int8>.lowHalf(SIMD8<Int8>)", { $0.lowHalf } as @Sendable (SIMD8<Int8>) -> SIMD4<Int8>)
     } else {
@@ -10548,6 +11192,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int8>.oddHalf(SIMD8<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2256(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int8>.subscript(SIMD4<Int8>,Int)", { $0[$1] } as @Sendable (SIMD4<Int8>, Int) -> Int8)
     } else {
@@ -10682,6 +11328,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
     } else {
         try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.scalarCount(SIMD16<Int8>)", { $0.scalarCount } as @Sendable (SIMD16<Int8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.scalarCount(SIMD16<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.min(SIMD16<Int8>)", { $0.min() } as @Sendable (SIMD16<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.min(SIMD16<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.max(SIMD16<Int8>)", { $0.max() } as @Sendable (SIMD16<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.max(SIMD16<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.wrappedSum(SIMD16<Int8>)", { $0.wrappedSum() } as @Sendable (SIMD16<Int8>) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.wrappedSum(SIMD16<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int8>.init(Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8)", { SIMD16<Int8>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8) -> SIMD16<Int8>)
@@ -10708,8 +11374,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int8>.subscript(SIMD8<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть2160(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int8>.subscript(SIMD8<Int8>,Int)", { $0[$1] } as @Sendable (SIMD8<Int8>, Int) -> Int8)
     } else {
@@ -10770,6 +11434,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int8>.subscript(SIMD8<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2304(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int8>.subscript(SIMD8<Int8>,Int)", { $0[$1] } as @Sendable (SIMD8<Int8>, Int) -> Int8)
     } else {
@@ -10950,8 +11616,68 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть2208(_ память: inout ПамятьAPI) throws {
+@MainActor func часть2352(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
     } else {
@@ -11018,64 +11744,24 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+        try выполнить(&память, "Swift.SIMD32<Int8>.scalarCount(SIMD32<Int8>)", { $0.scalarCount } as @Sendable (SIMD32<Int8>) -> Int)
     } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<Int8>.scalarCount(SIMD32<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+        try выполнить(&память, "Swift.SIMD32<Int8>.min(SIMD32<Int8>)", { $0.min() } as @Sendable (SIMD32<Int8>) -> Int8)
     } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<Int8>.min(SIMD32<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+        try выполнить(&память, "Swift.SIMD32<Int8>.max(SIMD32<Int8>)", { $0.max() } as @Sendable (SIMD32<Int8>) -> Int8)
     } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<Int8>.max(SIMD32<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+        try выполнить(&память, "Swift.SIMD32<Int8>.wrappedSum(SIMD32<Int8>)", { $0.wrappedSum() } as @Sendable (SIMD32<Int8>) -> Int8)
     } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<Int8>.wrappedSum(SIMD32<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int8>.init(Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8)", { SIMD32<Int8>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8) -> SIMD32<Int8>)
@@ -11192,48 +11878,48 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть2256(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть2400(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)", { $0[$1] } as @Sendable (SIMD16<Int8>, Int) -> Int8)
     } else {
@@ -11434,8 +12120,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int8>.subscript(SIMD16<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть2304(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int8>.init(lowHalf:SIMD16<Int8>,highHalf:SIMD16<Int8>)", { SIMD32<Int8>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD16<Int8>, SIMD16<Int8>) -> SIMD32<Int8>)
     } else {
@@ -11476,6 +12160,48 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2448(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
     } else {
@@ -11677,7 +12403,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2352(_ память: inout ПамятьAPI) throws {
+@MainActor func часть2496(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
     } else {
@@ -11754,44 +12480,24 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+        try выполнить(&память, "Swift.SIMD64<Int8>.scalarCount(SIMD64<Int8>)", { $0.scalarCount } as @Sendable (SIMD64<Int8>) -> Int)
     } else {
-        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int8>.scalarCount(SIMD64<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+        try выполнить(&память, "Swift.SIMD64<Int8>.min(SIMD64<Int8>)", { $0.min() } as @Sendable (SIMD64<Int8>) -> Int8)
     } else {
-        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int8>.min(SIMD64<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+        try выполнить(&память, "Swift.SIMD64<Int8>.max(SIMD64<Int8>)", { $0.max() } as @Sendable (SIMD64<Int8>) -> Int8)
     } else {
-        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int8>.max(SIMD64<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
+        try выполнить(&память, "Swift.SIMD64<Int8>.wrappedSum(SIMD64<Int8>)", { $0.wrappedSum() } as @Sendable (SIMD64<Int8>) -> Int8)
     } else {
-        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)", { $0[$1] } as @Sendable (SIMD64<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD64<Int8>.subscript(SIMD64<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int8>.wrappedSum(SIMD64<Int8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int8>.init(Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8,Int8)", { SIMD64<Int8>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8, Int8) -> SIMD64<Int8>)
@@ -11918,28 +12624,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть2400(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть2544(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
     } else {
@@ -12160,28 +12866,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть2448(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть2592(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
     } else {
@@ -12402,28 +13108,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
+    } else {
+        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть2496(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
-    } else {
-        try обработать("Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть2640(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int8>.subscript(SIMD32<Int8>,Int)", { $0[$1] } as @Sendable (SIMD32<Int8>, Int) -> Int8)
     } else {
@@ -12532,12 +13238,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
 }
-@MainActor func часть2544(_ память: inout ПамятьAPI) throws {
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
+@MainActor func часть2688(_ память: inout ПамятьAPI) throws {
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
@@ -12574,6 +13280,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD2<Int16>.y(SIMD2<Int16>)", { $0.y } as @Sendable (SIMD2<Int16>) -> Int16)
     } else {
         try обработать("Swift.SIMD2<Int16>.y(SIMD2<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int16>.scalarCount(SIMD2<Int16>)", { $0.scalarCount } as @Sendable (SIMD2<Int16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Int16>.scalarCount(SIMD2<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int16>.min(SIMD2<Int16>)", { $0.min() } as @Sendable (SIMD2<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD2<Int16>.min(SIMD2<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int16>.max(SIMD2<Int16>)", { $0.max() } as @Sendable (SIMD2<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD2<Int16>.max(SIMD2<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int16>.wrappedSum(SIMD2<Int16>)", { $0.wrappedSum() } as @Sendable (SIMD2<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD2<Int16>.wrappedSum(SIMD2<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int16>.init(Int16,Int16)", { SIMD2<Int16>($0, $1) } as @Sendable (Int16, Int16) -> SIMD2<Int16>)
@@ -12636,6 +13362,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD3<Int16>.z(SIMD3<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int16>.scalarCount(SIMD3<Int16>)", { $0.scalarCount } as @Sendable (SIMD3<Int16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Int16>.scalarCount(SIMD3<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int16>.min(SIMD3<Int16>)", { $0.min() } as @Sendable (SIMD3<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD3<Int16>.min(SIMD3<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int16>.max(SIMD3<Int16>)", { $0.max() } as @Sendable (SIMD3<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD3<Int16>.max(SIMD3<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int16>.wrappedSum(SIMD3<Int16>)", { $0.wrappedSum() } as @Sendable (SIMD3<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD3<Int16>.wrappedSum(SIMD3<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Int16>.init(Int16,Int16,Int16)", { SIMD3<Int16>($0, $1, $2) } as @Sendable (Int16, Int16, Int16) -> SIMD3<Int16>)
     } else {
         try обработать("Swift.SIMD3<Int16>.init(Int16,Int16,Int16)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -12690,6 +13436,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<Int16>.x(SIMD4<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2736(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int16>.y(SIMD4<Int16>)", { $0.y } as @Sendable (SIMD4<Int16>) -> Int16)
     } else {
@@ -12706,12 +13454,30 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD4<Int16>.w(SIMD4<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int16>.scalarCount(SIMD4<Int16>)", { $0.scalarCount } as @Sendable (SIMD4<Int16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Int16>.scalarCount(SIMD4<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int16>.min(SIMD4<Int16>)", { $0.min() } as @Sendable (SIMD4<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD4<Int16>.min(SIMD4<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int16>.max(SIMD4<Int16>)", { $0.max() } as @Sendable (SIMD4<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD4<Int16>.max(SIMD4<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int16>.wrappedSum(SIMD4<Int16>)", { $0.wrappedSum() } as @Sendable (SIMD4<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD4<Int16>.wrappedSum(SIMD4<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int16>.init(Int16,Int16,Int16,Int16)", { SIMD4<Int16>($0, $1, $2, $3) } as @Sendable (Int16, Int16, Int16, Int16) -> SIMD4<Int16>)
     } else {
         try обработать("Swift.SIMD4<Int16>.init(Int16,Int16,Int16,Int16)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть2592(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int16>.==(SIMD4<Int16>,SIMD4<Int16>)", { $0 == $1 } as @Sendable (SIMD4<Int16>, SIMD4<Int16>) -> Bool)
     } else {
@@ -12858,6 +13624,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD8<Int16>.subscript(SIMD8<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int16>.scalarCount(SIMD8<Int16>)", { $0.scalarCount } as @Sendable (SIMD8<Int16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Int16>.scalarCount(SIMD8<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int16>.min(SIMD8<Int16>)", { $0.min() } as @Sendable (SIMD8<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD8<Int16>.min(SIMD8<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int16>.max(SIMD8<Int16>)", { $0.max() } as @Sendable (SIMD8<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD8<Int16>.max(SIMD8<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int16>.wrappedSum(SIMD8<Int16>)", { $0.wrappedSum() } as @Sendable (SIMD8<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD8<Int16>.wrappedSum(SIMD8<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int16>.init(Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16)", { SIMD8<Int16>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16) -> SIMD8<Int16>)
     } else {
         try обработать("Swift.SIMD8<Int16>.init(Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -12892,6 +13678,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<Int16>.subscript(SIMD4<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2784(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int16>.subscript(SIMD4<Int16>,Int)", { $0[$1] } as @Sendable (SIMD4<Int16>, Int) -> Int16)
     } else {
@@ -12952,8 +13740,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int16>.oddHalf(SIMD8<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть2640(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int16>.subscript(SIMD4<Int16>,Int)", { $0[$1] } as @Sendable (SIMD4<Int16>, Int) -> Int16)
     } else {
@@ -13088,6 +13874,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<Int16>.subscript(SIMD16<Int16>,Int)", { $0[$1] } as @Sendable (SIMD16<Int16>, Int) -> Int16)
     } else {
         try обработать("Swift.SIMD16<Int16>.subscript(SIMD16<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int16>.scalarCount(SIMD16<Int16>)", { $0.scalarCount } as @Sendable (SIMD16<Int16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int16>.scalarCount(SIMD16<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int16>.min(SIMD16<Int16>)", { $0.min() } as @Sendable (SIMD16<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD16<Int16>.min(SIMD16<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int16>.max(SIMD16<Int16>)", { $0.max() } as @Sendable (SIMD16<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD16<Int16>.max(SIMD16<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int16>.wrappedSum(SIMD16<Int16>)", { $0.wrappedSum() } as @Sendable (SIMD16<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD16<Int16>.wrappedSum(SIMD16<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int16>.init(Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16)", { SIMD16<Int16>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16) -> SIMD16<Int16>)
@@ -13114,6 +13920,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int16>.subscript(SIMD8<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2832(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int16>.subscript(SIMD8<Int16>,Int)", { $0[$1] } as @Sendable (SIMD8<Int16>, Int) -> Int16)
     } else {
@@ -13194,8 +14002,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int16>.subscript(SIMD8<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть2688(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int16>.evenHalf(SIMD16<Int16>)", { $0.evenHalf } as @Sendable (SIMD16<Int16>) -> SIMD8<Int16>)
     } else {
@@ -13356,88 +14162,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть2736(_ память: inout ПамятьAPI) throws {
+@MainActor func часть2880(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
     } else {
@@ -13482,6 +14208,106 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
     } else {
         try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.scalarCount(SIMD32<Int16>)", { $0.scalarCount } as @Sendable (SIMD32<Int16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.scalarCount(SIMD32<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.min(SIMD32<Int16>)", { $0.min() } as @Sendable (SIMD32<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.min(SIMD32<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.max(SIMD32<Int16>)", { $0.max() } as @Sendable (SIMD32<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.max(SIMD32<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.wrappedSum(SIMD32<Int16>)", { $0.wrappedSum() } as @Sendable (SIMD32<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.wrappedSum(SIMD32<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int16>.init(Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16)", { SIMD32<Int16>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16) -> SIMD32<Int16>)
@@ -13578,6 +14404,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int16>.subscript(SIMD16<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2928(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int16>.subscript(SIMD16<Int16>,Int)", { $0[$1] } as @Sendable (SIMD16<Int16>, Int) -> Int16)
     } else {
@@ -13678,8 +14506,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int16>.subscript(SIMD16<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть2784(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int16>.subscript(SIMD16<Int16>,Int)", { $0[$1] } as @Sendable (SIMD16<Int16>, Int) -> Int16)
     } else {
@@ -13820,6 +14646,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int16>.subscript(SIMD16<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть2976(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int16>.subscript(SIMD16<Int16>,Int)", { $0[$1] } as @Sendable (SIMD16<Int16>, Int) -> Int16)
     } else {
@@ -13920,108 +14748,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть2832(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
     } else {
@@ -14163,7 +14889,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть2880(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3024(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
     } else {
@@ -14198,6 +14924,126 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
     } else {
         try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)", { $0[$1] } as @Sendable (SIMD64<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.subscript(SIMD64<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.scalarCount(SIMD64<Int16>)", { $0.scalarCount } as @Sendable (SIMD64<Int16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.scalarCount(SIMD64<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.min(SIMD64<Int16>)", { $0.min() } as @Sendable (SIMD64<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.min(SIMD64<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.max(SIMD64<Int16>)", { $0.max() } as @Sendable (SIMD64<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.max(SIMD64<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int16>.wrappedSum(SIMD64<Int16>)", { $0.wrappedSum() } as @Sendable (SIMD64<Int16>) -> Int16)
+    } else {
+        try обработать("Swift.SIMD64<Int16>.wrappedSum(SIMD64<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int16>.init(Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16,Int16)", { SIMD64<Int16>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16, Int16) -> SIMD64<Int16>)
@@ -14284,6 +15130,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть3072(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
     } else {
@@ -14404,128 +15252,128 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
+    } else {
+        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть2928(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
-    } else {
-        try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть3120(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
     } else {
@@ -14646,8 +15494,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть2976(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
     } else {
@@ -14768,6 +15614,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть3168(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int16>.subscript(SIMD32<Int16>,Int)", { $0[$1] } as @Sendable (SIMD32<Int16>, Int) -> Int16)
     } else {
@@ -14888,8 +15736,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<Int16>.==(SIMD64<Int16>,SIMD64<Int16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть3024(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int16>.!=(SIMD64<Int16>,SIMD64<Int16>)", { $0 != $1 } as @Sendable (SIMD64<Int16>, SIMD64<Int16>) -> Bool)
     } else {
@@ -14930,32 +15776,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
 }
-@MainActor func часть3072(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3216(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int32>.init(Int32,Int32)", { SIMD2<Int32>($0, $1) } as @Sendable (Int32, Int32) -> SIMD2<Int32>)
     } else {
@@ -14980,6 +15826,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD2<Int32>.y(SIMD2<Int32>)", { $0.y } as @Sendable (SIMD2<Int32>) -> Int32)
     } else {
         try обработать("Swift.SIMD2<Int32>.y(SIMD2<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int32>.scalarCount(SIMD2<Int32>)", { $0.scalarCount } as @Sendable (SIMD2<Int32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Int32>.scalarCount(SIMD2<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int32>.min(SIMD2<Int32>)", { $0.min() } as @Sendable (SIMD2<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD2<Int32>.min(SIMD2<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int32>.max(SIMD2<Int32>)", { $0.max() } as @Sendable (SIMD2<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD2<Int32>.max(SIMD2<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int32>.wrappedSum(SIMD2<Int32>)", { $0.wrappedSum() } as @Sendable (SIMD2<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD2<Int32>.wrappedSum(SIMD2<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int32>.init(Int32,Int32)", { SIMD2<Int32>($0, $1) } as @Sendable (Int32, Int32) -> SIMD2<Int32>)
@@ -15040,6 +15906,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD3<Int32>.z(SIMD3<Int32>)", { $0.z } as @Sendable (SIMD3<Int32>) -> Int32)
     } else {
         try обработать("Swift.SIMD3<Int32>.z(SIMD3<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int32>.scalarCount(SIMD3<Int32>)", { $0.scalarCount } as @Sendable (SIMD3<Int32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Int32>.scalarCount(SIMD3<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int32>.min(SIMD3<Int32>)", { $0.min() } as @Sendable (SIMD3<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD3<Int32>.min(SIMD3<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int32>.max(SIMD3<Int32>)", { $0.max() } as @Sendable (SIMD3<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD3<Int32>.max(SIMD3<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть3264(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int32>.wrappedSum(SIMD3<Int32>)", { $0.wrappedSum() } as @Sendable (SIMD3<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD3<Int32>.wrappedSum(SIMD3<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Int32>.init(Int32,Int32,Int32)", { SIMD3<Int32>($0, $1, $2) } as @Sendable (Int32, Int32, Int32) -> SIMD3<Int32>)
@@ -15110,6 +15998,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD4<Int32>.w(SIMD4<Int32>)", { $0.w } as @Sendable (SIMD4<Int32>) -> Int32)
     } else {
         try обработать("Swift.SIMD4<Int32>.w(SIMD4<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int32>.scalarCount(SIMD4<Int32>)", { $0.scalarCount } as @Sendable (SIMD4<Int32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Int32>.scalarCount(SIMD4<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int32>.min(SIMD4<Int32>)", { $0.min() } as @Sendable (SIMD4<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD4<Int32>.min(SIMD4<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int32>.max(SIMD4<Int32>)", { $0.max() } as @Sendable (SIMD4<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD4<Int32>.max(SIMD4<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int32>.wrappedSum(SIMD4<Int32>)", { $0.wrappedSum() } as @Sendable (SIMD4<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD4<Int32>.wrappedSum(SIMD4<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int32>.init(Int32,Int32,Int32,Int32)", { SIMD4<Int32>($0, $1, $2, $3) } as @Sendable (Int32, Int32, Int32, Int32) -> SIMD4<Int32>)
@@ -15196,8 +16104,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<Int32>.==(SIMD4<Int32>,SIMD4<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть3120(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int32>.!=(SIMD4<Int32>,SIMD4<Int32>)", { $0 != $1 } as @Sendable (SIMD4<Int32>, SIMD4<Int32>) -> Bool)
     } else {
@@ -15258,10 +16164,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int32>.subscript(SIMD8<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть3312(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int32>.subscript(SIMD8<Int32>,Int)", { $0[$1] } as @Sendable (SIMD8<Int32>, Int) -> Int32)
     } else {
         try обработать("Swift.SIMD8<Int32>.subscript(SIMD8<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int32>.scalarCount(SIMD8<Int32>)", { $0.scalarCount } as @Sendable (SIMD8<Int32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Int32>.scalarCount(SIMD8<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int32>.min(SIMD8<Int32>)", { $0.min() } as @Sendable (SIMD8<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD8<Int32>.min(SIMD8<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int32>.max(SIMD8<Int32>)", { $0.max() } as @Sendable (SIMD8<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD8<Int32>.max(SIMD8<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int32>.wrappedSum(SIMD8<Int32>)", { $0.wrappedSum() } as @Sendable (SIMD8<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD8<Int32>.wrappedSum(SIMD8<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int32>.init(Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32)", { SIMD8<Int32>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> SIMD8<Int32>)
@@ -15438,8 +16366,48 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть3168(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3360(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
     } else {
@@ -15456,44 +16424,24 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+        try выполнить(&память, "Swift.SIMD16<Int32>.scalarCount(SIMD16<Int32>)", { $0.scalarCount } as @Sendable (SIMD16<Int32>) -> Int)
     } else {
-        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD16<Int32>.scalarCount(SIMD16<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+        try выполнить(&память, "Swift.SIMD16<Int32>.min(SIMD16<Int32>)", { $0.min() } as @Sendable (SIMD16<Int32>) -> Int32)
     } else {
-        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD16<Int32>.min(SIMD16<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+        try выполнить(&память, "Swift.SIMD16<Int32>.max(SIMD16<Int32>)", { $0.max() } as @Sendable (SIMD16<Int32>) -> Int32)
     } else {
-        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD16<Int32>.max(SIMD16<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
+        try выполнить(&память, "Swift.SIMD16<Int32>.wrappedSum(SIMD16<Int32>)", { $0.wrappedSum() } as @Sendable (SIMD16<Int32>) -> Int32)
     } else {
-        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD16<Int32>.wrappedSum(SIMD16<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int32>.init(Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32)", { SIMD16<Int32>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> SIMD16<Int32>)
@@ -15680,8 +16628,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int32>.subscript(SIMD8<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть3216(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int32>.subscript(SIMD8<Int32>,Int)", { $0[$1] } as @Sendable (SIMD8<Int32>, Int) -> Int32)
     } else {
@@ -15702,6 +16648,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int32>.==(SIMD16<Int32>,SIMD16<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть3408(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int32>.!=(SIMD16<Int32>,SIMD16<Int32>)", { $0 != $1 } as @Sendable (SIMD16<Int32>, SIMD16<Int32>) -> Bool)
     } else {
@@ -15886,6 +16834,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
     } else {
         try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.scalarCount(SIMD32<Int32>)", { $0.scalarCount } as @Sendable (SIMD32<Int32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.scalarCount(SIMD32<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.min(SIMD32<Int32>)", { $0.min() } as @Sendable (SIMD32<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.min(SIMD32<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.max(SIMD32<Int32>)", { $0.max() } as @Sendable (SIMD32<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.max(SIMD32<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.wrappedSum(SIMD32<Int32>)", { $0.wrappedSum() } as @Sendable (SIMD32<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.wrappedSum(SIMD32<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int32>.init(Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32)", { SIMD32<Int32>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> SIMD32<Int32>)
@@ -15923,7 +16891,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3264(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3456(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
     } else {
@@ -16165,7 +17133,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD32<Int32>.oddHalf(SIMD32<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3312(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3504(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int32>.subscript(SIMD16<Int32>,Int)", { $0[$1] } as @Sendable (SIMD16<Int32>, Int) -> Int32)
     } else {
@@ -16407,7 +17375,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<Int32>.subscript(SIMD64<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3360(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3552(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int32>.subscript(SIMD64<Int32>,Int)", { $0[$1] } as @Sendable (SIMD64<Int32>, Int) -> Int32)
     } else {
@@ -16602,6 +17570,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD64<Int32>.subscript(SIMD64<Int32>,Int)", { $0[$1] } as @Sendable (SIMD64<Int32>, Int) -> Int32)
     } else {
         try обработать("Swift.SIMD64<Int32>.subscript(SIMD64<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int32>.scalarCount(SIMD64<Int32>)", { $0.scalarCount } as @Sendable (SIMD64<Int32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<Int32>.scalarCount(SIMD64<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int32>.min(SIMD64<Int32>)", { $0.min() } as @Sendable (SIMD64<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD64<Int32>.min(SIMD64<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int32>.max(SIMD64<Int32>)", { $0.max() } as @Sendable (SIMD64<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD64<Int32>.max(SIMD64<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int32>.wrappedSum(SIMD64<Int32>)", { $0.wrappedSum() } as @Sendable (SIMD64<Int32>) -> Int32)
+    } else {
+        try обработать("Swift.SIMD64<Int32>.wrappedSum(SIMD64<Int32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int32>.init(Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32,Int32)", { SIMD64<Int32>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32, Int32) -> SIMD64<Int32>)
@@ -16628,28 +17616,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть3408(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3600(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
     } else {
@@ -16870,28 +17858,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
-    } else {
-        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть3456(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3648(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
+    } else {
+        try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
     } else {
@@ -17112,6 +18100,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть3696(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
     } else {
@@ -17132,8 +18122,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть3504(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int32>.subscript(SIMD32<Int32>,Int)", { $0[$1] } as @Sendable (SIMD32<Int32>, Int) -> Int32)
     } else {
@@ -17322,12 +18310,12 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
 }
-@MainActor func часть3552(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3744(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
@@ -17386,6 +18374,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD2<Int64>.y(SIMD2<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int64>.scalarCount(SIMD2<Int64>)", { $0.scalarCount } as @Sendable (SIMD2<Int64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<Int64>.scalarCount(SIMD2<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int64>.min(SIMD2<Int64>)", { $0.min() } as @Sendable (SIMD2<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD2<Int64>.min(SIMD2<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int64>.max(SIMD2<Int64>)", { $0.max() } as @Sendable (SIMD2<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD2<Int64>.max(SIMD2<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<Int64>.wrappedSum(SIMD2<Int64>)", { $0.wrappedSum() } as @Sendable (SIMD2<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD2<Int64>.wrappedSum(SIMD2<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int64>.init(Int64,Int64)", { SIMD2<Int64>($0, $1) } as @Sendable (Int64, Int64) -> SIMD2<Int64>)
     } else {
         try обработать("Swift.SIMD2<Int64>.init(Int64,Int64)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -17400,6 +18408,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD2<Int64>.!=(SIMD2<Int64>,SIMD2<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть3792(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<Int64>.==(SIMD2<Int64>,SIMD2<Int64>)", { $0 == $1 } as @Sendable (SIMD2<Int64>, SIMD2<Int64>) -> Bool)
     } else {
@@ -17440,12 +18450,30 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD3<Int64>.y(SIMD3<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть3600(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Int64>.z(SIMD3<Int64>)", { $0.z } as @Sendable (SIMD3<Int64>) -> Int64)
     } else {
         try обработать("Swift.SIMD3<Int64>.z(SIMD3<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int64>.scalarCount(SIMD3<Int64>)", { $0.scalarCount } as @Sendable (SIMD3<Int64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<Int64>.scalarCount(SIMD3<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int64>.min(SIMD3<Int64>)", { $0.min() } as @Sendable (SIMD3<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD3<Int64>.min(SIMD3<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int64>.max(SIMD3<Int64>)", { $0.max() } as @Sendable (SIMD3<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD3<Int64>.max(SIMD3<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<Int64>.wrappedSum(SIMD3<Int64>)", { $0.wrappedSum() } as @Sendable (SIMD3<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD3<Int64>.wrappedSum(SIMD3<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<Int64>.init(Int64,Int64,Int64)", { SIMD3<Int64>($0, $1, $2) } as @Sendable (Int64, Int64, Int64) -> SIMD3<Int64>)
@@ -17516,6 +18544,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD4<Int64>.w(SIMD4<Int64>)", { $0.w } as @Sendable (SIMD4<Int64>) -> Int64)
     } else {
         try обработать("Swift.SIMD4<Int64>.w(SIMD4<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int64>.scalarCount(SIMD4<Int64>)", { $0.scalarCount } as @Sendable (SIMD4<Int64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<Int64>.scalarCount(SIMD4<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int64>.min(SIMD4<Int64>)", { $0.min() } as @Sendable (SIMD4<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD4<Int64>.min(SIMD4<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int64>.max(SIMD4<Int64>)", { $0.max() } as @Sendable (SIMD4<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD4<Int64>.max(SIMD4<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<Int64>.wrappedSum(SIMD4<Int64>)", { $0.wrappedSum() } as @Sendable (SIMD4<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD4<Int64>.wrappedSum(SIMD4<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int64>.init(Int64,Int64,Int64,Int64)", { SIMD4<Int64>($0, $1, $2, $3) } as @Sendable (Int64, Int64, Int64, Int64) -> SIMD4<Int64>)
@@ -17602,6 +18650,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<Int64>.==(SIMD4<Int64>,SIMD4<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть3840(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<Int64>.!=(SIMD4<Int64>,SIMD4<Int64>)", { $0 != $1 } as @Sendable (SIMD4<Int64>, SIMD4<Int64>) -> Bool)
     } else {
@@ -17668,6 +18718,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD8<Int64>.subscript(SIMD8<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int64>.scalarCount(SIMD8<Int64>)", { $0.scalarCount } as @Sendable (SIMD8<Int64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<Int64>.scalarCount(SIMD8<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int64>.min(SIMD8<Int64>)", { $0.min() } as @Sendable (SIMD8<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD8<Int64>.min(SIMD8<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int64>.max(SIMD8<Int64>)", { $0.max() } as @Sendable (SIMD8<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD8<Int64>.max(SIMD8<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<Int64>.wrappedSum(SIMD8<Int64>)", { $0.wrappedSum() } as @Sendable (SIMD8<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD8<Int64>.wrappedSum(SIMD8<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int64>.init(Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64)", { SIMD8<Int64>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64) -> SIMD8<Int64>)
     } else {
         try обработать("Swift.SIMD8<Int64>.init(Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -17682,8 +18752,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int64>.!=(SIMD8<Int64>,SIMD8<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть3648(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int64>.lowHalf(SIMD8<Int64>)", { $0.lowHalf } as @Sendable (SIMD8<Int64>) -> SIMD4<Int64>)
     } else {
@@ -17824,6 +18892,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int64>.subscript(SIMD16<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть3888(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int64>.subscript(SIMD16<Int64>,Int)", { $0[$1] } as @Sendable (SIMD16<Int64>, Int) -> Int64)
     } else {
@@ -17898,6 +18968,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<Int64>.subscript(SIMD16<Int64>,Int)", { $0[$1] } as @Sendable (SIMD16<Int64>, Int) -> Int64)
     } else {
         try обработать("Swift.SIMD16<Int64>.subscript(SIMD16<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int64>.scalarCount(SIMD16<Int64>)", { $0.scalarCount } as @Sendable (SIMD16<Int64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<Int64>.scalarCount(SIMD16<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int64>.min(SIMD16<Int64>)", { $0.min() } as @Sendable (SIMD16<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD16<Int64>.min(SIMD16<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int64>.max(SIMD16<Int64>)", { $0.max() } as @Sendable (SIMD16<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD16<Int64>.max(SIMD16<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<Int64>.wrappedSum(SIMD16<Int64>)", { $0.wrappedSum() } as @Sendable (SIMD16<Int64>) -> Int64)
+    } else {
+        try обработать("Swift.SIMD16<Int64>.wrappedSum(SIMD16<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int64>.init(Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64)", { SIMD16<Int64>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64) -> SIMD16<Int64>)
@@ -17924,8 +19014,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int64>.subscript(SIMD8<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть3696(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int64>.subscript(SIMD8<Int64>,Int)", { $0[$1] } as @Sendable (SIMD8<Int64>, Int) -> Int64)
     } else {
@@ -18046,6 +19134,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<Int64>.subscript(SIMD8<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть3936(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<Int64>.subscript(SIMD8<Int64>,Int)", { $0[$1] } as @Sendable (SIMD8<Int64>, Int) -> Int64)
     } else {
@@ -18166,132 +19256,152 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть3744(_ память: inout ПамятьAPI) throws {
+@MainActor func часть3984(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
     } else {
         try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+        try выполнить(&память, "Swift.SIMD32<Int64>.scalarCount(SIMD32<Int64>)", { $0.scalarCount } as @Sendable (SIMD32<Int64>) -> Int)
     } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<Int64>.scalarCount(SIMD32<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+        try выполнить(&память, "Swift.SIMD32<Int64>.min(SIMD32<Int64>)", { $0.min() } as @Sendable (SIMD32<Int64>) -> Int64)
     } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<Int64>.min(SIMD32<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+        try выполнить(&память, "Swift.SIMD32<Int64>.max(SIMD32<Int64>)", { $0.max() } as @Sendable (SIMD32<Int64>) -> Int64)
     } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<Int64>.max(SIMD32<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+        try выполнить(&память, "Swift.SIMD32<Int64>.wrappedSum(SIMD32<Int64>)", { $0.wrappedSum() } as @Sendable (SIMD32<Int64>) -> Int64)
     } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<Int64>.wrappedSum(SIMD32<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int64>.init(Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64)", { SIMD32<Int64>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64) -> SIMD32<Int64>)
@@ -18408,8 +19518,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int64>.subscript(SIMD16<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть3792(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int64>.subscript(SIMD16<Int64>,Int)", { $0[$1] } as @Sendable (SIMD16<Int64>, Int) -> Int64)
     } else {
@@ -18510,6 +19618,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int64>.subscript(SIMD16<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4032(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<Int64>.subscript(SIMD16<Int64>,Int)", { $0[$1] } as @Sendable (SIMD16<Int64>, Int) -> Int64)
     } else {
@@ -18650,8 +19760,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<Int64>.subscript(SIMD16<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть3840(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int64>.init(lowHalf:SIMD16<Int64>,highHalf:SIMD16<Int64>)", { SIMD32<Int64>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD16<Int64>, SIMD16<Int64>) -> SIMD32<Int64>)
     } else {
@@ -18752,6 +19860,108 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4080(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
     } else {
@@ -18893,7 +20103,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть3888(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4128(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
     } else {
@@ -18910,104 +20120,24 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+        try выполнить(&память, "Swift.SIMD64<Int64>.scalarCount(SIMD64<Int64>)", { $0.scalarCount } as @Sendable (SIMD64<Int64>) -> Int)
     } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int64>.scalarCount(SIMD64<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+        try выполнить(&память, "Swift.SIMD64<Int64>.min(SIMD64<Int64>)", { $0.min() } as @Sendable (SIMD64<Int64>) -> Int64)
     } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int64>.min(SIMD64<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+        try выполнить(&память, "Swift.SIMD64<Int64>.max(SIMD64<Int64>)", { $0.max() } as @Sendable (SIMD64<Int64>) -> Int64)
     } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int64>.max(SIMD64<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
+        try выполнить(&память, "Swift.SIMD64<Int64>.wrappedSum(SIMD64<Int64>)", { $0.wrappedSum() } as @Sendable (SIMD64<Int64>) -> Int64)
     } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)", { $0[$1] } as @Sendable (SIMD64<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD64<Int64>.subscript(SIMD64<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<Int64>.wrappedSum(SIMD64<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int64>.init(Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64,Int64)", { SIMD64<Int64>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64, Int64) -> SIMD64<Int64>)
@@ -19134,8 +20264,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть3936(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
     } else {
@@ -19216,6 +20344,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4176(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
     } else {
@@ -19376,88 +20506,88 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
+    } else {
+        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть3984(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
-    } else {
-        try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть4224(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
     } else {
@@ -19618,8 +20748,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть4032(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<Int64>.subscript(SIMD32<Int64>,Int)", { $0[$1] } as @Sendable (SIMD32<Int64>, Int) -> Int64)
     } else {
@@ -19700,6 +20828,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<Int64>.==(SIMD64<Int64>,SIMD64<Int64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4272(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<Int64>.!=(SIMD64<Int64>,SIMD64<Int64>)", { $0 != $1 } as @Sendable (SIMD64<Int64>, SIMD64<Int64>) -> Bool)
     } else {
@@ -19748,24 +20878,24 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
 }
-@MainActor func часть4080(_ память: inout ПамятьAPI) throws {
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
+@MainActor func часть4320(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt>.init(UInt,UInt)", { SIMD2<UInt>($0, $1) } as @Sendable (UInt, UInt) -> SIMD2<UInt>)
     } else {
@@ -19790,6 +20920,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD2<UInt>.y(SIMD2<UInt>)", { $0.y } as @Sendable (SIMD2<UInt>) -> UInt)
     } else {
         try обработать("Swift.SIMD2<UInt>.y(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.scalarCount(SIMD2<UInt>)", { $0.scalarCount } as @Sendable (SIMD2<UInt>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.scalarCount(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.min(SIMD2<UInt>)", { $0.min() } as @Sendable (SIMD2<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.min(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.max(SIMD2<UInt>)", { $0.max() } as @Sendable (SIMD2<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.max(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt>.wrappedSum(SIMD2<UInt>)", { $0.wrappedSum() } as @Sendable (SIMD2<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD2<UInt>.wrappedSum(SIMD2<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt>.init(UInt,UInt)", { SIMD2<UInt>($0, $1) } as @Sendable (UInt, UInt) -> SIMD2<UInt>)
@@ -19850,6 +21000,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD3<UInt>.z(SIMD3<UInt>)", { $0.z } as @Sendable (SIMD3<UInt>) -> UInt)
     } else {
         try обработать("Swift.SIMD3<UInt>.z(SIMD3<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt>.scalarCount(SIMD3<UInt>)", { $0.scalarCount } as @Sendable (SIMD3<UInt>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<UInt>.scalarCount(SIMD3<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt>.min(SIMD3<UInt>)", { $0.min() } as @Sendable (SIMD3<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD3<UInt>.min(SIMD3<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt>.max(SIMD3<UInt>)", { $0.max() } as @Sendable (SIMD3<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD3<UInt>.max(SIMD3<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt>.wrappedSum(SIMD3<UInt>)", { $0.wrappedSum() } as @Sendable (SIMD3<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD3<UInt>.wrappedSum(SIMD3<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<UInt>.init(UInt,UInt,UInt)", { SIMD3<UInt>($0, $1, $2) } as @Sendable (UInt, UInt, UInt) -> SIMD3<UInt>)
@@ -19922,12 +21092,30 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD4<UInt>.w(SIMD4<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt>.scalarCount(SIMD4<UInt>)", { $0.scalarCount } as @Sendable (SIMD4<UInt>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<UInt>.scalarCount(SIMD4<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt>.min(SIMD4<UInt>)", { $0.min() } as @Sendable (SIMD4<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD4<UInt>.min(SIMD4<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt>.max(SIMD4<UInt>)", { $0.max() } as @Sendable (SIMD4<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD4<UInt>.max(SIMD4<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt>.wrappedSum(SIMD4<UInt>)", { $0.wrappedSum() } as @Sendable (SIMD4<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD4<UInt>.wrappedSum(SIMD4<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt>.init(UInt,UInt,UInt,UInt)", { SIMD4<UInt>($0, $1, $2, $3) } as @Sendable (UInt, UInt, UInt, UInt) -> SIMD4<UInt>)
     } else {
         try обработать("Swift.SIMD4<UInt>.init(UInt,UInt,UInt,UInt)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть4128(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt>.==(SIMD4<UInt>,SIMD4<UInt>)", { $0 == $1 } as @Sendable (SIMD4<UInt>, SIMD4<UInt>) -> Bool)
     } else {
@@ -19948,6 +21136,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD2<UInt>.subscript(SIMD2<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4368(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt>.subscript(SIMD2<UInt>,Int)", { $0[$1] } as @Sendable (SIMD2<UInt>, Int) -> UInt)
     } else {
@@ -20074,6 +21264,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt>.scalarCount(SIMD8<UInt>)", { $0.scalarCount } as @Sendable (SIMD8<UInt>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<UInt>.scalarCount(SIMD8<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt>.min(SIMD8<UInt>)", { $0.min() } as @Sendable (SIMD8<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD8<UInt>.min(SIMD8<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt>.max(SIMD8<UInt>)", { $0.max() } as @Sendable (SIMD8<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD8<UInt>.max(SIMD8<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt>.wrappedSum(SIMD8<UInt>)", { $0.wrappedSum() } as @Sendable (SIMD8<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD8<UInt>.wrappedSum(SIMD8<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt>.init(UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt)", { SIMD8<UInt>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt) -> SIMD8<UInt>)
     } else {
         try обработать("Swift.SIMD8<UInt>.init(UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -20169,7 +21379,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD8<UInt>.oddHalf(SIMD8<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4176(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4416(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt>.subscript(SIMD4<UInt>,Int)", { $0[$1] } as @Sendable (SIMD4<UInt>, Int) -> UInt)
     } else {
@@ -20304,6 +21514,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<UInt>.subscript(SIMD16<UInt>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt>, Int) -> UInt)
     } else {
         try обработать("Swift.SIMD16<UInt>.subscript(SIMD16<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt>.scalarCount(SIMD16<UInt>)", { $0.scalarCount } as @Sendable (SIMD16<UInt>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<UInt>.scalarCount(SIMD16<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt>.min(SIMD16<UInt>)", { $0.min() } as @Sendable (SIMD16<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD16<UInt>.min(SIMD16<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt>.max(SIMD16<UInt>)", { $0.max() } as @Sendable (SIMD16<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD16<UInt>.max(SIMD16<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt>.wrappedSum(SIMD16<UInt>)", { $0.wrappedSum() } as @Sendable (SIMD16<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD16<UInt>.wrappedSum(SIMD16<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt>.init(UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt)", { SIMD16<UInt>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt) -> SIMD16<UInt>)
@@ -20390,28 +21620,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть4224(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4464(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD8<UInt>.subscript(SIMD8<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt>.evenHalf(SIMD16<UInt>)", { $0.evenHalf } as @Sendable (SIMD16<UInt>) -> SIMD8<UInt>)
     } else {
@@ -20632,28 +21862,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть4272(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4512(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
     } else {
@@ -20698,6 +21908,46 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
     } else {
         try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.scalarCount(SIMD32<UInt>)", { $0.scalarCount } as @Sendable (SIMD32<UInt>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.scalarCount(SIMD32<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.min(SIMD32<UInt>)", { $0.min() } as @Sendable (SIMD32<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.min(SIMD32<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.max(SIMD32<UInt>)", { $0.max() } as @Sendable (SIMD32<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.max(SIMD32<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.wrappedSum(SIMD32<UInt>)", { $0.wrappedSum() } as @Sendable (SIMD32<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.wrappedSum(SIMD32<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt>.init(UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt)", { SIMD32<UInt>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt) -> SIMD32<UInt>)
@@ -20854,6 +22104,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt>.subscript(SIMD16<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4560(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt>.subscript(SIMD16<UInt>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt>, Int) -> UInt)
     } else {
@@ -20894,8 +22146,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt>.subscript(SIMD16<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть4320(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt>.subscript(SIMD16<UInt>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt>, Int) -> UInt)
     } else {
@@ -21096,48 +22346,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть4368(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4608(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
     } else {
@@ -21379,7 +22589,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть4416(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4656(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
     } else {
@@ -21414,6 +22624,66 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
     } else {
         try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.subscript(SIMD64<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.scalarCount(SIMD64<UInt>)", { $0.scalarCount } as @Sendable (SIMD64<UInt>) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.scalarCount(SIMD64<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.min(SIMD64<UInt>)", { $0.min() } as @Sendable (SIMD64<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.min(SIMD64<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.max(SIMD64<UInt>)", { $0.max() } as @Sendable (SIMD64<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.max(SIMD64<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt>.wrappedSum(SIMD64<UInt>)", { $0.wrappedSum() } as @Sendable (SIMD64<UInt>) -> UInt)
+    } else {
+        try обработать("Swift.SIMD64<UInt>.wrappedSum(SIMD64<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt>.init(UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt,UInt)", { SIMD64<UInt>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt, UInt) -> SIMD64<UInt>)
@@ -21560,6 +22830,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4704(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
     } else {
@@ -21620,8 +22892,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть4464(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
     } else {
@@ -21802,68 +23072,68 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
-    } else {
-        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть4512(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4752(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
+    } else {
+        try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
     } else {
@@ -22044,6 +23314,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4800(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt>.subscript(SIMD32<UInt>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt>, Int) -> UInt)
     } else {
@@ -22104,8 +23376,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<UInt>.==(SIMD64<UInt>,SIMD64<UInt>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть4560(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt>.!=(SIMD64<UInt>,SIMD64<UInt>)", { $0 != $1 } as @Sendable (SIMD64<UInt>, SIMD64<UInt>) -> Bool)
     } else {
@@ -22158,20 +23428,20 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
 }
-@MainActor func часть4608(_ память: inout ПамятьAPI) throws {
+@MainActor func часть4848(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt8>.init(UInt8,UInt8)", { SIMD2<UInt8>($0, $1) } as @Sendable (UInt8, UInt8) -> SIMD2<UInt8>)
     } else {
@@ -22196,6 +23466,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD2<UInt8>.y(SIMD2<UInt8>)", { $0.y } as @Sendable (SIMD2<UInt8>) -> UInt8)
     } else {
         try обработать("Swift.SIMD2<UInt8>.y(SIMD2<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt8>.scalarCount(SIMD2<UInt8>)", { $0.scalarCount } as @Sendable (SIMD2<UInt8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<UInt8>.scalarCount(SIMD2<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt8>.min(SIMD2<UInt8>)", { $0.min() } as @Sendable (SIMD2<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD2<UInt8>.min(SIMD2<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt8>.max(SIMD2<UInt8>)", { $0.max() } as @Sendable (SIMD2<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD2<UInt8>.max(SIMD2<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt8>.wrappedSum(SIMD2<UInt8>)", { $0.wrappedSum() } as @Sendable (SIMD2<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD2<UInt8>.wrappedSum(SIMD2<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt8>.init(UInt8,UInt8)", { SIMD2<UInt8>($0, $1) } as @Sendable (UInt8, UInt8) -> SIMD2<UInt8>)
@@ -22258,6 +23548,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD3<UInt8>.z(SIMD3<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt8>.scalarCount(SIMD3<UInt8>)", { $0.scalarCount } as @Sendable (SIMD3<UInt8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<UInt8>.scalarCount(SIMD3<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt8>.min(SIMD3<UInt8>)", { $0.min() } as @Sendable (SIMD3<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD3<UInt8>.min(SIMD3<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt8>.max(SIMD3<UInt8>)", { $0.max() } as @Sendable (SIMD3<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD3<UInt8>.max(SIMD3<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt8>.wrappedSum(SIMD3<UInt8>)", { $0.wrappedSum() } as @Sendable (SIMD3<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD3<UInt8>.wrappedSum(SIMD3<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<UInt8>.init(UInt8,UInt8,UInt8)", { SIMD3<UInt8>($0, $1, $2) } as @Sendable (UInt8, UInt8, UInt8) -> SIMD3<UInt8>)
     } else {
         try обработать("Swift.SIMD3<UInt8>.init(UInt8,UInt8,UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -22312,6 +23622,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<UInt8>.x(SIMD4<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4896(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt8>.y(SIMD4<UInt8>)", { $0.y } as @Sendable (SIMD4<UInt8>) -> UInt8)
     } else {
@@ -22326,6 +23638,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD4<UInt8>.w(SIMD4<UInt8>)", { $0.w } as @Sendable (SIMD4<UInt8>) -> UInt8)
     } else {
         try обработать("Swift.SIMD4<UInt8>.w(SIMD4<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt8>.scalarCount(SIMD4<UInt8>)", { $0.scalarCount } as @Sendable (SIMD4<UInt8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<UInt8>.scalarCount(SIMD4<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt8>.min(SIMD4<UInt8>)", { $0.min() } as @Sendable (SIMD4<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD4<UInt8>.min(SIMD4<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt8>.max(SIMD4<UInt8>)", { $0.max() } as @Sendable (SIMD4<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD4<UInt8>.max(SIMD4<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt8>.wrappedSum(SIMD4<UInt8>)", { $0.wrappedSum() } as @Sendable (SIMD4<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD4<UInt8>.wrappedSum(SIMD4<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt8>.init(UInt8,UInt8,UInt8,UInt8)", { SIMD4<UInt8>($0, $1, $2, $3) } as @Sendable (UInt8, UInt8, UInt8, UInt8) -> SIMD4<UInt8>)
@@ -22412,8 +23744,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<UInt8>.==(SIMD4<UInt8>,SIMD4<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть4656(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt8>.!=(SIMD4<UInt8>,SIMD4<UInt8>)", { $0 != $1 } as @Sendable (SIMD4<UInt8>, SIMD4<UInt8>) -> Bool)
     } else {
@@ -22480,6 +23810,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD8<UInt8>.subscript(SIMD8<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt8>.scalarCount(SIMD8<UInt8>)", { $0.scalarCount } as @Sendable (SIMD8<UInt8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<UInt8>.scalarCount(SIMD8<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt8>.min(SIMD8<UInt8>)", { $0.min() } as @Sendable (SIMD8<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD8<UInt8>.min(SIMD8<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt8>.max(SIMD8<UInt8>)", { $0.max() } as @Sendable (SIMD8<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD8<UInt8>.max(SIMD8<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt8>.wrappedSum(SIMD8<UInt8>)", { $0.wrappedSum() } as @Sendable (SIMD8<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD8<UInt8>.wrappedSum(SIMD8<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt8>.init(UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8)", { SIMD8<UInt8>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8) -> SIMD8<UInt8>)
     } else {
         try обработать("Swift.SIMD8<UInt8>.init(UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -22514,6 +23864,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<UInt8>.subscript(SIMD4<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4944(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt8>.subscript(SIMD4<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD4<UInt8>, Int) -> UInt8)
     } else {
@@ -22654,8 +24006,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть4704(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
     } else {
@@ -22710,6 +24060,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
     } else {
         try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.scalarCount(SIMD16<UInt8>)", { $0.scalarCount } as @Sendable (SIMD16<UInt8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.scalarCount(SIMD16<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.min(SIMD16<UInt8>)", { $0.min() } as @Sendable (SIMD16<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.min(SIMD16<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.max(SIMD16<UInt8>)", { $0.max() } as @Sendable (SIMD16<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.max(SIMD16<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.wrappedSum(SIMD16<UInt8>)", { $0.wrappedSum() } as @Sendable (SIMD16<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.wrappedSum(SIMD16<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt8>.init(UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8)", { SIMD16<UInt8>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8) -> SIMD16<UInt8>)
@@ -22736,6 +24106,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt8>.subscript(SIMD8<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть4992(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt8>.subscript(SIMD8<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt8>, Int) -> UInt8)
     } else {
@@ -22896,8 +24268,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt8>.subscript(SIMD8<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть4752(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt8>.subscript(SIMD8<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt8>, Int) -> UInt8)
     } else {
@@ -22978,6 +24348,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть5040(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
     } else {
@@ -23102,6 +24474,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
     } else {
         try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.scalarCount(SIMD32<UInt8>)", { $0.scalarCount } as @Sendable (SIMD32<UInt8>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.scalarCount(SIMD32<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.min(SIMD32<UInt8>)", { $0.min() } as @Sendable (SIMD32<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.min(SIMD32<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.max(SIMD32<UInt8>)", { $0.max() } as @Sendable (SIMD32<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.max(SIMD32<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.wrappedSum(SIMD32<UInt8>)", { $0.wrappedSum() } as @Sendable (SIMD32<UInt8>) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.wrappedSum(SIMD32<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt8>.init(UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8)", { SIMD32<UInt8>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8) -> SIMD32<UInt8>)
@@ -23138,68 +24530,68 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть4800(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть5088(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
     } else {
@@ -23380,68 +24772,68 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt8>.oddHalf(SIMD32<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть4848(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть5136(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt8>.subscript(SIMD16<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt8>, Int) -> UInt8)
     } else {
@@ -23622,8 +25014,68 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть4896(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5184(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
     } else {
@@ -23760,64 +25212,24 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+        try выполнить(&память, "Swift.SIMD64<UInt8>.scalarCount(SIMD64<UInt8>)", { $0.scalarCount } as @Sendable (SIMD64<UInt8>) -> Int)
     } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<UInt8>.scalarCount(SIMD64<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+        try выполнить(&память, "Swift.SIMD64<UInt8>.min(SIMD64<UInt8>)", { $0.min() } as @Sendable (SIMD64<UInt8>) -> UInt8)
     } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<UInt8>.min(SIMD64<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+        try выполнить(&память, "Swift.SIMD64<UInt8>.max(SIMD64<UInt8>)", { $0.max() } as @Sendable (SIMD64<UInt8>) -> UInt8)
     } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<UInt8>.max(SIMD64<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
+        try выполнить(&память, "Swift.SIMD64<UInt8>.wrappedSum(SIMD64<UInt8>)", { $0.wrappedSum() } as @Sendable (SIMD64<UInt8>) -> UInt8)
     } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD64<UInt8>.subscript(SIMD64<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<UInt8>.wrappedSum(SIMD64<UInt8>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt8>.init(UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8,UInt8)", { SIMD64<UInt8>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8, UInt8) -> SIMD64<UInt8>)
@@ -23864,48 +25276,48 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть4944(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть5232(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
     } else {
@@ -24106,48 +25518,48 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть4992(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть5280(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
     } else {
@@ -24348,48 +25760,48 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
+    } else {
+        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть5040(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
-    } else {
-        try обработать("Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть5328(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt8>.subscript(SIMD32<UInt8>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt8>, Int) -> UInt8)
     } else {
@@ -24542,16 +25954,16 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
 }
-@MainActor func часть5088(_ память: inout ПамятьAPI) throws {
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
+@MainActor func часть5376(_ память: inout ПамятьAPI) throws {
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
@@ -24600,6 +26012,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD2<UInt16>.y(SIMD2<UInt16>)", { $0.y } as @Sendable (SIMD2<UInt16>) -> UInt16)
     } else {
         try обработать("Swift.SIMD2<UInt16>.y(SIMD2<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt16>.scalarCount(SIMD2<UInt16>)", { $0.scalarCount } as @Sendable (SIMD2<UInt16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<UInt16>.scalarCount(SIMD2<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt16>.min(SIMD2<UInt16>)", { $0.min() } as @Sendable (SIMD2<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD2<UInt16>.min(SIMD2<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt16>.max(SIMD2<UInt16>)", { $0.max() } as @Sendable (SIMD2<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD2<UInt16>.max(SIMD2<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt16>.wrappedSum(SIMD2<UInt16>)", { $0.wrappedSum() } as @Sendable (SIMD2<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD2<UInt16>.wrappedSum(SIMD2<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt16>.init(UInt16,UInt16)", { SIMD2<UInt16>($0, $1) } as @Sendable (UInt16, UInt16) -> SIMD2<UInt16>)
@@ -24656,12 +26088,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD3<UInt16>.y(SIMD3<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть5136(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<UInt16>.z(SIMD3<UInt16>)", { $0.z } as @Sendable (SIMD3<UInt16>) -> UInt16)
     } else {
         try обработать("Swift.SIMD3<UInt16>.z(SIMD3<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt16>.scalarCount(SIMD3<UInt16>)", { $0.scalarCount } as @Sendable (SIMD3<UInt16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<UInt16>.scalarCount(SIMD3<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt16>.min(SIMD3<UInt16>)", { $0.min() } as @Sendable (SIMD3<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD3<UInt16>.min(SIMD3<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt16>.max(SIMD3<UInt16>)", { $0.max() } as @Sendable (SIMD3<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD3<UInt16>.max(SIMD3<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть5424(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt16>.wrappedSum(SIMD3<UInt16>)", { $0.wrappedSum() } as @Sendable (SIMD3<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD3<UInt16>.wrappedSum(SIMD3<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<UInt16>.init(UInt16,UInt16,UInt16)", { SIMD3<UInt16>($0, $1, $2) } as @Sendable (UInt16, UInt16, UInt16) -> SIMD3<UInt16>)
@@ -24732,6 +26184,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD4<UInt16>.w(SIMD4<UInt16>)", { $0.w } as @Sendable (SIMD4<UInt16>) -> UInt16)
     } else {
         try обработать("Swift.SIMD4<UInt16>.w(SIMD4<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt16>.scalarCount(SIMD4<UInt16>)", { $0.scalarCount } as @Sendable (SIMD4<UInt16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<UInt16>.scalarCount(SIMD4<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt16>.min(SIMD4<UInt16>)", { $0.min() } as @Sendable (SIMD4<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD4<UInt16>.min(SIMD4<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt16>.max(SIMD4<UInt16>)", { $0.max() } as @Sendable (SIMD4<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD4<UInt16>.max(SIMD4<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt16>.wrappedSum(SIMD4<UInt16>)", { $0.wrappedSum() } as @Sendable (SIMD4<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD4<UInt16>.wrappedSum(SIMD4<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt16>.init(UInt16,UInt16,UInt16,UInt16)", { SIMD4<UInt16>($0, $1, $2, $3) } as @Sendable (UInt16, UInt16, UInt16, UInt16) -> SIMD4<UInt16>)
@@ -24878,10 +26350,32 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt16>.subscript(SIMD8<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть5472(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt16>.subscript(SIMD8<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt16>, Int) -> UInt16)
     } else {
         try обработать("Swift.SIMD8<UInt16>.subscript(SIMD8<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt16>.scalarCount(SIMD8<UInt16>)", { $0.scalarCount } as @Sendable (SIMD8<UInt16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<UInt16>.scalarCount(SIMD8<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt16>.min(SIMD8<UInt16>)", { $0.min() } as @Sendable (SIMD8<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD8<UInt16>.min(SIMD8<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt16>.max(SIMD8<UInt16>)", { $0.max() } as @Sendable (SIMD8<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD8<UInt16>.max(SIMD8<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt16>.wrappedSum(SIMD8<UInt16>)", { $0.wrappedSum() } as @Sendable (SIMD8<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD8<UInt16>.wrappedSum(SIMD8<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt16>.init(UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16)", { SIMD8<UInt16>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16) -> SIMD8<UInt16>)
@@ -24898,8 +26392,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt16>.!=(SIMD8<UInt16>,SIMD8<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть5184(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt16>.lowHalf(SIMD8<UInt16>)", { $0.lowHalf } as @Sendable (SIMD8<UInt16>) -> SIMD4<UInt16>)
     } else {
@@ -25100,6 +26592,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть5520(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
     } else {
@@ -25114,6 +26608,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
     } else {
         try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.scalarCount(SIMD16<UInt16>)", { $0.scalarCount } as @Sendable (SIMD16<UInt16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.scalarCount(SIMD16<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.min(SIMD16<UInt16>)", { $0.min() } as @Sendable (SIMD16<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.min(SIMD16<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.max(SIMD16<UInt16>)", { $0.max() } as @Sendable (SIMD16<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.max(SIMD16<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.wrappedSum(SIMD16<UInt16>)", { $0.wrappedSum() } as @Sendable (SIMD16<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.wrappedSum(SIMD16<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt16>.init(UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16)", { SIMD16<UInt16>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16) -> SIMD16<UInt16>)
@@ -25140,8 +26654,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt16>.subscript(SIMD8<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть5232(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt16>.subscript(SIMD8<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt16>, Int) -> UInt16)
     } else {
@@ -25322,6 +26834,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt16>.==(SIMD16<UInt16>,SIMD16<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть5568(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt16>.!=(SIMD16<UInt16>,SIMD16<UInt16>)", { $0 != $1 } as @Sendable (SIMD16<UInt16>, SIMD16<UInt16>) -> Bool)
     } else {
@@ -25382,8 +26896,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть5280(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
     } else {
@@ -25508,6 +27020,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
     } else {
         try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.scalarCount(SIMD32<UInt16>)", { $0.scalarCount } as @Sendable (SIMD32<UInt16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.scalarCount(SIMD32<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.min(SIMD32<UInt16>)", { $0.min() } as @Sendable (SIMD32<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.min(SIMD32<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.max(SIMD32<UInt16>)", { $0.max() } as @Sendable (SIMD32<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.max(SIMD32<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.wrappedSum(SIMD32<UInt16>)", { $0.wrappedSum() } as @Sendable (SIMD32<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.wrappedSum(SIMD32<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt16>.init(UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16)", { SIMD32<UInt16>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16) -> SIMD32<UInt16>)
@@ -25544,6 +27076,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть5616(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
     } else {
@@ -25624,8 +27158,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть5328(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
     } else {
@@ -25786,88 +27318,88 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt16>.oddHalf(SIMD32<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть5376(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5664(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD16<UInt16>.subscript(SIMD16<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt16>.init(lowHalf:SIMD16<UInt16>,highHalf:SIMD16<UInt16>)", { SIMD32<UInt16>(lowHalf: $0, highHalf: $1) } as @Sendable (SIMD16<UInt16>, SIMD16<UInt16>) -> SIMD32<UInt16>)
     } else {
@@ -26028,88 +27560,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть5424(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5712(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
     } else {
@@ -26224,6 +27676,106 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
     } else {
         try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.subscript(SIMD64<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.scalarCount(SIMD64<UInt16>)", { $0.scalarCount } as @Sendable (SIMD64<UInt16>) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.scalarCount(SIMD64<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.min(SIMD64<UInt16>)", { $0.min() } as @Sendable (SIMD64<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.min(SIMD64<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.max(SIMD64<UInt16>)", { $0.max() } as @Sendable (SIMD64<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.max(SIMD64<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt16>.wrappedSum(SIMD64<UInt16>)", { $0.wrappedSum() } as @Sendable (SIMD64<UInt16>) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD64<UInt16>.wrappedSum(SIMD64<UInt16>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt16>.init(UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16,UInt16)", { SIMD64<UInt16>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16, UInt16) -> SIMD64<UInt16>)
@@ -26250,108 +27802,108 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
 }
-@MainActor func часть5472(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5760(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
     } else {
@@ -26492,6 +28044,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть5808(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
     } else {
@@ -26592,148 +28146,148 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
+    } else {
+        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть5520(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
-    } else {
-        try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть5856(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
     } else {
@@ -26834,8 +28388,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть5568(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt16>.subscript(SIMD32<UInt16>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt16>, Int) -> UInt16)
     } else {
@@ -26944,28 +28496,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
 }
-@MainActor func часть5616(_ память: inout ПамятьAPI) throws {
+@MainActor func часть5904(_ память: inout ПамятьAPI) throws {
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
@@ -27008,6 +28560,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD2<UInt32>.y(SIMD2<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt32>.scalarCount(SIMD2<UInt32>)", { $0.scalarCount } as @Sendable (SIMD2<UInt32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<UInt32>.scalarCount(SIMD2<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt32>.min(SIMD2<UInt32>)", { $0.min() } as @Sendable (SIMD2<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD2<UInt32>.min(SIMD2<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt32>.max(SIMD2<UInt32>)", { $0.max() } as @Sendable (SIMD2<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD2<UInt32>.max(SIMD2<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt32>.wrappedSum(SIMD2<UInt32>)", { $0.wrappedSum() } as @Sendable (SIMD2<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD2<UInt32>.wrappedSum(SIMD2<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt32>.init(UInt32,UInt32)", { SIMD2<UInt32>($0, $1) } as @Sendable (UInt32, UInt32) -> SIMD2<UInt32>)
     } else {
         try обработать("Swift.SIMD2<UInt32>.init(UInt32,UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -27022,6 +28594,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD2<UInt32>.!=(SIMD2<UInt32>,SIMD2<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть5952(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt32>.==(SIMD2<UInt32>,SIMD2<UInt32>)", { $0 == $1 } as @Sendable (SIMD2<UInt32>, SIMD2<UInt32>) -> Bool)
     } else {
@@ -27066,6 +28640,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD3<UInt32>.z(SIMD3<UInt32>)", { $0.z } as @Sendable (SIMD3<UInt32>) -> UInt32)
     } else {
         try обработать("Swift.SIMD3<UInt32>.z(SIMD3<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt32>.scalarCount(SIMD3<UInt32>)", { $0.scalarCount } as @Sendable (SIMD3<UInt32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<UInt32>.scalarCount(SIMD3<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt32>.min(SIMD3<UInt32>)", { $0.min() } as @Sendable (SIMD3<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD3<UInt32>.min(SIMD3<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt32>.max(SIMD3<UInt32>)", { $0.max() } as @Sendable (SIMD3<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD3<UInt32>.max(SIMD3<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt32>.wrappedSum(SIMD3<UInt32>)", { $0.wrappedSum() } as @Sendable (SIMD3<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD3<UInt32>.wrappedSum(SIMD3<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<UInt32>.init(UInt32,UInt32,UInt32)", { SIMD3<UInt32>($0, $1, $2) } as @Sendable (UInt32, UInt32, UInt32) -> SIMD3<UInt32>)
@@ -27138,12 +28732,30 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD4<UInt32>.w(SIMD4<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt32>.scalarCount(SIMD4<UInt32>)", { $0.scalarCount } as @Sendable (SIMD4<UInt32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<UInt32>.scalarCount(SIMD4<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt32>.min(SIMD4<UInt32>)", { $0.min() } as @Sendable (SIMD4<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD4<UInt32>.min(SIMD4<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt32>.max(SIMD4<UInt32>)", { $0.max() } as @Sendable (SIMD4<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD4<UInt32>.max(SIMD4<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt32>.wrappedSum(SIMD4<UInt32>)", { $0.wrappedSum() } as @Sendable (SIMD4<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD4<UInt32>.wrappedSum(SIMD4<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt32>.init(UInt32,UInt32,UInt32,UInt32)", { SIMD4<UInt32>($0, $1, $2, $3) } as @Sendable (UInt32, UInt32, UInt32, UInt32) -> SIMD4<UInt32>)
     } else {
         try обработать("Swift.SIMD4<UInt32>.init(UInt32,UInt32,UInt32,UInt32)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть5664(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt32>.==(SIMD4<UInt32>,SIMD4<UInt32>)", { $0 == $1 } as @Sendable (SIMD4<UInt32>, SIMD4<UInt32>) -> Bool)
     } else {
@@ -27224,6 +28836,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<UInt32>.==(SIMD4<UInt32>,SIMD4<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть6000(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt32>.!=(SIMD4<UInt32>,SIMD4<UInt32>)", { $0 != $1 } as @Sendable (SIMD4<UInt32>, SIMD4<UInt32>) -> Bool)
     } else {
@@ -27288,6 +28902,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD8<UInt32>.subscript(SIMD8<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt32>, Int) -> UInt32)
     } else {
         try обработать("Swift.SIMD8<UInt32>.subscript(SIMD8<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt32>.scalarCount(SIMD8<UInt32>)", { $0.scalarCount } as @Sendable (SIMD8<UInt32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<UInt32>.scalarCount(SIMD8<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt32>.min(SIMD8<UInt32>)", { $0.min() } as @Sendable (SIMD8<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD8<UInt32>.min(SIMD8<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt32>.max(SIMD8<UInt32>)", { $0.max() } as @Sendable (SIMD8<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD8<UInt32>.max(SIMD8<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt32>.wrappedSum(SIMD8<UInt32>)", { $0.wrappedSum() } as @Sendable (SIMD8<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD8<UInt32>.wrappedSum(SIMD8<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt32>.init(UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32)", { SIMD8<UInt32>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32) -> SIMD8<UInt32>)
@@ -27384,8 +29018,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt32>.oddHalf(SIMD8<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть5712(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt32>.subscript(SIMD4<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD4<UInt32>, Int) -> UInt32)
     } else {
@@ -27446,6 +29078,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть6048(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
     } else {
@@ -27520,6 +29154,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
     } else {
         try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt32>.scalarCount(SIMD16<UInt32>)", { $0.scalarCount } as @Sendable (SIMD16<UInt32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<UInt32>.scalarCount(SIMD16<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt32>.min(SIMD16<UInt32>)", { $0.min() } as @Sendable (SIMD16<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD16<UInt32>.min(SIMD16<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt32>.max(SIMD16<UInt32>)", { $0.max() } as @Sendable (SIMD16<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD16<UInt32>.max(SIMD16<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt32>.wrappedSum(SIMD16<UInt32>)", { $0.wrappedSum() } as @Sendable (SIMD16<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD16<UInt32>.wrappedSum(SIMD16<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt32>.init(UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32)", { SIMD16<UInt32>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32) -> SIMD16<UInt32>)
@@ -27626,8 +29280,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt32>.subscript(SIMD8<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть5760(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt32>.evenHalf(SIMD16<UInt32>)", { $0.evenHalf } as @Sendable (SIMD16<UInt32>) -> SIMD8<UInt32>)
     } else {
@@ -27668,6 +29320,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt32>.subscript(SIMD8<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть6096(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt32>.subscript(SIMD8<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt32>, Int) -> UInt32)
     } else {
@@ -27868,52 +29522,72 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть5808(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6144(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
     } else {
         try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+        try выполнить(&память, "Swift.SIMD32<UInt32>.scalarCount(SIMD32<UInt32>)", { $0.scalarCount } as @Sendable (SIMD32<UInt32>) -> Int)
     } else {
-        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<UInt32>.scalarCount(SIMD32<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+        try выполнить(&память, "Swift.SIMD32<UInt32>.min(SIMD32<UInt32>)", { $0.min() } as @Sendable (SIMD32<UInt32>) -> UInt32)
     } else {
-        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<UInt32>.min(SIMD32<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+        try выполнить(&память, "Swift.SIMD32<UInt32>.max(SIMD32<UInt32>)", { $0.max() } as @Sendable (SIMD32<UInt32>) -> UInt32)
     } else {
-        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<UInt32>.max(SIMD32<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
+        try выполнить(&память, "Swift.SIMD32<UInt32>.wrappedSum(SIMD32<UInt32>)", { $0.wrappedSum() } as @Sendable (SIMD32<UInt32>) -> UInt32)
     } else {
-        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD32<UInt32>.wrappedSum(SIMD32<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt32>.init(UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32)", { SIMD32<UInt32>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32) -> SIMD32<UInt32>)
@@ -28110,28 +29784,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть5856(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть6192(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt32>.subscript(SIMD16<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt32>, Int) -> UInt32)
     } else {
@@ -28352,228 +30026,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть5904(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
-    } else {
-        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
     } else {
@@ -28595,7 +30047,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть5952(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6240(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
     } else {
@@ -28630,6 +30082,248 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
     } else {
         try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть6288(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt32>, Int) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.subscript(SIMD64<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.scalarCount(SIMD64<UInt32>)", { $0.scalarCount } as @Sendable (SIMD64<UInt32>) -> Int)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.scalarCount(SIMD64<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.min(SIMD64<UInt32>)", { $0.min() } as @Sendable (SIMD64<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.min(SIMD64<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.max(SIMD64<UInt32>)", { $0.max() } as @Sendable (SIMD64<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.max(SIMD64<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt32>.wrappedSum(SIMD64<UInt32>)", { $0.wrappedSum() } as @Sendable (SIMD64<UInt32>) -> UInt32)
+    } else {
+        try обработать("Swift.SIMD64<UInt32>.wrappedSum(SIMD64<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt32>.init(UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32,UInt32)", { SIMD64<UInt32>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32, UInt32) -> SIMD64<UInt32>)
@@ -28837,7 +30531,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6000(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6336(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
     } else {
@@ -29079,7 +30773,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6048(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6384(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt32>.subscript(SIMD32<UInt32>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt32>, Int) -> UInt32)
     } else {
@@ -29321,7 +31015,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<UInt32>.==(SIMD64<UInt32>,SIMD64<UInt32>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6096(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6432(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt32>.!=(SIMD64<UInt32>,SIMD64<UInt32>)", { $0 != $1 } as @Sendable (SIMD64<UInt32>, SIMD64<UInt32>) -> Bool)
     } else {
@@ -29387,7 +31081,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
 }
-@MainActor func часть6144(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6480(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt64>.init(UInt64,UInt64)", { SIMD2<UInt64>($0, $1) } as @Sendable (UInt64, UInt64) -> SIMD2<UInt64>)
     } else {
@@ -29412,6 +31106,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD2<UInt64>.y(SIMD2<UInt64>)", { $0.y } as @Sendable (SIMD2<UInt64>) -> UInt64)
     } else {
         try обработать("Swift.SIMD2<UInt64>.y(SIMD2<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt64>.scalarCount(SIMD2<UInt64>)", { $0.scalarCount } as @Sendable (SIMD2<UInt64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD2<UInt64>.scalarCount(SIMD2<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt64>.min(SIMD2<UInt64>)", { $0.min() } as @Sendable (SIMD2<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD2<UInt64>.min(SIMD2<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt64>.max(SIMD2<UInt64>)", { $0.max() } as @Sendable (SIMD2<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD2<UInt64>.max(SIMD2<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD2<UInt64>.wrappedSum(SIMD2<UInt64>)", { $0.wrappedSum() } as @Sendable (SIMD2<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD2<UInt64>.wrappedSum(SIMD2<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt64>.init(UInt64,UInt64)", { SIMD2<UInt64>($0, $1) } as @Sendable (UInt64, UInt64) -> SIMD2<UInt64>)
@@ -29472,6 +31186,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD3<UInt64>.z(SIMD3<UInt64>)", { $0.z } as @Sendable (SIMD3<UInt64>) -> UInt64)
     } else {
         try обработать("Swift.SIMD3<UInt64>.z(SIMD3<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt64>.scalarCount(SIMD3<UInt64>)", { $0.scalarCount } as @Sendable (SIMD3<UInt64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD3<UInt64>.scalarCount(SIMD3<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt64>.min(SIMD3<UInt64>)", { $0.min() } as @Sendable (SIMD3<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD3<UInt64>.min(SIMD3<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt64>.max(SIMD3<UInt64>)", { $0.max() } as @Sendable (SIMD3<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD3<UInt64>.max(SIMD3<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD3<UInt64>.wrappedSum(SIMD3<UInt64>)", { $0.wrappedSum() } as @Sendable (SIMD3<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD3<UInt64>.wrappedSum(SIMD3<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD3<UInt64>.init(UInt64,UInt64,UInt64)", { SIMD3<UInt64>($0, $1, $2) } as @Sendable (UInt64, UInt64, UInt64) -> SIMD3<UInt64>)
@@ -29544,6 +31278,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD4<UInt64>.w(SIMD4<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt64>.scalarCount(SIMD4<UInt64>)", { $0.scalarCount } as @Sendable (SIMD4<UInt64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD4<UInt64>.scalarCount(SIMD4<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt64>.min(SIMD4<UInt64>)", { $0.min() } as @Sendable (SIMD4<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD4<UInt64>.min(SIMD4<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt64>.max(SIMD4<UInt64>)", { $0.max() } as @Sendable (SIMD4<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD4<UInt64>.max(SIMD4<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD4<UInt64>.wrappedSum(SIMD4<UInt64>)", { $0.wrappedSum() } as @Sendable (SIMD4<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD4<UInt64>.wrappedSum(SIMD4<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt64>.init(UInt64,UInt64,UInt64,UInt64)", { SIMD4<UInt64>($0, $1, $2, $3) } as @Sendable (UInt64, UInt64, UInt64, UInt64) -> SIMD4<UInt64>)
     } else {
         try обработать("Swift.SIMD4<UInt64>.init(UInt64,UInt64,UInt64,UInt64)") { _ in throw ПамятьAPI.Отказ.имя }
@@ -29568,6 +31322,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD2<UInt64>.subscript(SIMD2<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть6528(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD2<UInt64>.subscript(SIMD2<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD2<UInt64>, Int) -> UInt64)
     } else {
@@ -29628,8 +31384,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD4<UInt64>.==(SIMD4<UInt64>,SIMD4<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть6192(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt64>.!=(SIMD4<UInt64>,SIMD4<UInt64>)", { $0 != $1 } as @Sendable (SIMD4<UInt64>, SIMD4<UInt64>) -> Bool)
     } else {
@@ -29694,6 +31448,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD8<UInt64>.subscript(SIMD8<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt64>, Int) -> UInt64)
     } else {
         try обработать("Swift.SIMD8<UInt64>.subscript(SIMD8<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt64>.scalarCount(SIMD8<UInt64>)", { $0.scalarCount } as @Sendable (SIMD8<UInt64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD8<UInt64>.scalarCount(SIMD8<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt64>.min(SIMD8<UInt64>)", { $0.min() } as @Sendable (SIMD8<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD8<UInt64>.min(SIMD8<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt64>.max(SIMD8<UInt64>)", { $0.max() } as @Sendable (SIMD8<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD8<UInt64>.max(SIMD8<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD8<UInt64>.wrappedSum(SIMD8<UInt64>)", { $0.wrappedSum() } as @Sendable (SIMD8<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD8<UInt64>.wrappedSum(SIMD8<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt64>.init(UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64)", { SIMD8<UInt64>($0, $1, $2, $3, $4, $5, $6, $7) } as @Sendable (UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64) -> SIMD8<UInt64>)
@@ -29790,6 +31564,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt64>.oddHalf(SIMD8<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть6576(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD4<UInt64>.subscript(SIMD4<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD4<UInt64>, Int) -> UInt64)
     } else {
@@ -29870,8 +31646,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt64>.subscript(SIMD16<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть6240(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt64>.subscript(SIMD16<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt64>, Int) -> UInt64)
     } else {
@@ -29926,6 +31700,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD16<UInt64>.subscript(SIMD16<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt64>, Int) -> UInt64)
     } else {
         try обработать("Swift.SIMD16<UInt64>.subscript(SIMD16<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt64>.scalarCount(SIMD16<UInt64>)", { $0.scalarCount } as @Sendable (SIMD16<UInt64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD16<UInt64>.scalarCount(SIMD16<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt64>.min(SIMD16<UInt64>)", { $0.min() } as @Sendable (SIMD16<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD16<UInt64>.min(SIMD16<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt64>.max(SIMD16<UInt64>)", { $0.max() } as @Sendable (SIMD16<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD16<UInt64>.max(SIMD16<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD16<UInt64>.wrappedSum(SIMD16<UInt64>)", { $0.wrappedSum() } as @Sendable (SIMD16<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD16<UInt64>.wrappedSum(SIMD16<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt64>.init(UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64)", { SIMD16<UInt64>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) } as @Sendable (UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64) -> SIMD16<UInt64>)
@@ -30012,6 +31806,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt64>.subscript(SIMD8<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть6624(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt64>.subscript(SIMD8<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt64>, Int) -> UInt64)
     } else {
@@ -30112,8 +31908,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD8<UInt64>.subscript(SIMD8<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть6288(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD8<UInt64>.subscript(SIMD8<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD8<UInt64>, Int) -> UInt64)
     } else {
@@ -30254,6 +32048,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть6672(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
     } else {
@@ -30318,6 +32114,26 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
     } else {
         try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.scalarCount(SIMD32<UInt64>)", { $0.scalarCount } as @Sendable (SIMD32<UInt64>) -> Int)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.scalarCount(SIMD32<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.min(SIMD32<UInt64>)", { $0.min() } as @Sendable (SIMD32<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.min(SIMD32<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.max(SIMD32<UInt64>)", { $0.max() } as @Sendable (SIMD32<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.max(SIMD32<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.wrappedSum(SIMD32<UInt64>)", { $0.wrappedSum() } as @Sendable (SIMD32<UInt64>) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.wrappedSum(SIMD32<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt64>.init(UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64)", { SIMD32<UInt64>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31) } as @Sendable (UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64) -> SIMD32<UInt64>)
@@ -30354,8 +32170,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt64>.subscript(SIMD16<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть6336(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt64>.subscript(SIMD16<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt64>, Int) -> UInt64)
     } else {
@@ -30476,6 +32290,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD16<UInt64>.subscript(SIMD16<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть6720(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt64>.subscript(SIMD16<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt64>, Int) -> UInt64)
     } else {
@@ -30596,8 +32412,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt64>.oddHalf(SIMD32<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть6384(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD16<UInt64>.subscript(SIMD16<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD16<UInt64>, Int) -> UInt64)
     } else {
@@ -30718,6 +32532,128 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть6768(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
     } else {
@@ -30839,7 +32775,7 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
 }
-@MainActor func часть6432(_ память: inout ПамятьAPI) throws {
+@MainActor func часть6816(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
     } else {
@@ -30916,124 +32852,24 @@ func отправить(_ запрос: Запрос, _ результат: Resu
         try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+        try выполнить(&память, "Swift.SIMD64<UInt64>.scalarCount(SIMD64<UInt64>)", { $0.scalarCount } as @Sendable (SIMD64<UInt64>) -> Int)
     } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<UInt64>.scalarCount(SIMD64<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+        try выполнить(&память, "Swift.SIMD64<UInt64>.min(SIMD64<UInt64>)", { $0.min() } as @Sendable (SIMD64<UInt64>) -> UInt64)
     } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<UInt64>.min(SIMD64<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+        try выполнить(&память, "Swift.SIMD64<UInt64>.max(SIMD64<UInt64>)", { $0.max() } as @Sendable (SIMD64<UInt64>) -> UInt64)
     } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<UInt64>.max(SIMD64<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
+        try выполнить(&память, "Swift.SIMD64<UInt64>.wrappedSum(SIMD64<UInt64>)", { $0.wrappedSum() } as @Sendable (SIMD64<UInt64>) -> UInt64)
     } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD64<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD64<UInt64>.subscript(SIMD64<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+        try обработать("Swift.SIMD64<UInt64>.wrappedSum(SIMD64<UInt64>)") { _ in throw ПамятьAPI.Отказ.имя }
     }
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD64<UInt64>.init(UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64,UInt64)", { SIMD64<UInt64>($0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38, $39, $40, $41, $42, $43, $44, $45, $46, $47, $48, $49, $50, $51, $52, $53, $54, $55, $56, $57, $58, $59, $60, $61, $62, $63) } as @Sendable (UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64, UInt64) -> SIMD64<UInt64>)
@@ -31080,108 +32916,108 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть6480(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть6864(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
     } else {
@@ -31322,8 +33158,6 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
-}
-@MainActor func часть6528(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
     } else {
@@ -31424,6 +33258,8 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+}
+@MainActor func часть6912(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
     } else {
@@ -31564,108 +33400,108 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     } else {
         try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
     }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
+    } else {
+        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
-@MainActor func часть6576(_ память: inout ПамятьAPI) throws {
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
-    if #available(macOS 27.3, *) {
-        try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
-    } else {
-        try обработать("Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)") { _ in throw ПамятьAPI.Отказ.имя }
-    }
+@MainActor func часть6960(_ память: inout ПамятьAPI) throws {
     if #available(macOS 27.3, *) {
         try выполнить(&память, "Swift.SIMD32<UInt64>.subscript(SIMD32<UInt64>,Int)", { $0[$1] } as @Sendable (SIMD32<UInt64>, Int) -> UInt64)
     } else {
@@ -31758,28 +33594,28 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
+    try освободить(&память)
 }
-@MainActor func часть6624(_ память: inout ПамятьAPI) throws {
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
-    try освободить(&память)
+@MainActor func часть7008(_ память: inout ПамятьAPI) throws {
     try освободить(&память)
     try освободить(&память)
     try освободить(&память)
@@ -31934,6 +33770,14 @@ do {
     try часть6528(&память)
     try часть6576(&память)
     try часть6624(&память)
+    try часть6672(&память)
+    try часть6720(&память)
+    try часть6768(&память)
+    try часть6816(&память)
+    try часть6864(&память)
+    try часть6912(&память)
+    try часть6960(&память)
+    try часть7008(&память)
     guard getchar() == EOF else { throw Отказ.поток }
 } catch {
     exit(2)

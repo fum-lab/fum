@@ -25,6 +25,10 @@ import Testing
 
 @Test func порядокВектораSIMD() throws {
     let строки = [
+        "Swift.SIMD3<Int8>.scalarCount(SIMD3<Int8>)\tInt",
+        "Swift.SIMD3<Int8>.min(SIMD3<Int8>)\tInt8",
+        "Swift.SIMD3<Int8>.max(SIMD3<Int8>)\tInt8",
+        "Swift.SIMD3<Int8>.wrappedSum(SIMD3<Int8>)\tInt8",
         "Swift.SIMD3<Int8>.x(SIMD3<Int8>)\tInt8",
         "Swift.SIMD3<Int8>.y(SIMD3<Int8>)\tInt8",
         "Swift.SIMD3<Int8>.z(SIMD3<Int8>)\tInt8",
@@ -47,6 +51,7 @@ import Testing
         try JSONDecoder().decode([String:String].self, from: $0)["результат"]
     }
     #expect(Array(ответы.prefix(7)) == ["\"@s0\"", "1", "2", "3", "1", "2", "3"])
+    #expect(Array(ответы[7...10]) == ["3", "1", "3", "6"])
     #expect(запросы.suffix(2).map { $0.операция } == ["освободить-значение", "освободить-значение"])
     #expect(Set(запросы.compactMap { $0.аргументы["сохранить"] }) == Set(запросы.compactMap { $0.аргументы["имя"] }))
     #expect(Array(ответы.suffix(2)) == ["true", "true"])
