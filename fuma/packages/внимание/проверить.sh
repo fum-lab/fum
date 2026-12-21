@@ -101,6 +101,7 @@ compile_stage() {
     fi
     if [[ $1 == сверить-возврат ]]; then deps=("$here/сверить-прогнозы.fuma"); fi
     if [[ $1 == сверить-историю-возврата ]]; then deps=("$here/сверить-прогнозы.fuma" "$here/сверить-возврат.fuma"); fi
+    if [[ $1 == продолжить-два-чтения ]]; then deps=("$here/план-двух-чтений.fuma"); fi
     jq -ces '.[0] + {"определения":(.[1:] | map({
         "идентификатор":."идентификатор","версия":."версия",
         "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
@@ -2311,6 +2312,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         out="$out/план-двух-чтений"
         compile_graph
         cases=0
+        plans=()
         counts=(0 0 0)
         # Перебираем вопросы по ответам четырёх состояний, без таблицы разбиений.
         for ((pool=0; pool<128; pool++)); do
@@ -2343,10 +2345,36 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             if ((best==0)); then expected='[0]'; fi
             counts[best]=$((counts[best]+1))
             check "[$pool]" "$expected"
+            plans[pool]=$expected
         done
         [[ ${counts[*]} == "37 27 64" ]] || exit 1
         for bad in '[]' '[0,1]' '[-1]' '[128]' '[9223372036854775807]'; do check "$bad" '[]'; done
         echo "План двух чтений: ${counts[*]}, проверено $cases"
+        compile_stage продолжить-два-чтения
+        cases=0
+        for ((pool=0; pool<128; pool++)); do
+            if [[ ${plans[pool]} == '[0]' ]]; then
+                check "[$pool,3,0]" '[]'
+                continue
+            fi
+            plan=${plans[pool]}
+            first=${plan:1:1}
+            for bit in 0 1; do
+                second=${plan:$((3+2*bit)):1}
+                states=(-1 -1)
+                for state in 0 1 2 3; do
+                    if (((first>>state & 1)==bit)); then
+                        states[(second>>state)&1]=$state
+                    fi
+                done
+                ((states[0]>=0 && states[1]>=0)) || exit 1
+                check "[$pool,$first,$bit]" "[$second,${states[0]},${states[1]}]"
+            done
+        done
+        for bad in '[]' '[13,3]' '[13,3,0,1]' '[13,3,2]' '[13,3,-1]' '[13,1,1]' '[127,5,0]' '[128,3,0]' '[-1,3,0]'; do
+            check "$bad" '[]'
+        done
+        echo "Продолжение двух чтений: проверено $cases"
     )
     check_online_cost
     check_delay
