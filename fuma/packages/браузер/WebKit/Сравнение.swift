@@ -44,7 +44,7 @@ struct Сравнение {
                 завершение.continuation.finish()
             }
             try процесс.run()
-            func запуск() throws -> [String] {
+            func запуск(_ вход: Data) throws -> [String] {
                 try ввод.fileHandleForWriting.write(contentsOf: вход)
                 var данные = Data()
                 var получено = 0
@@ -62,20 +62,23 @@ struct Сравнение {
                 guard строки.count == страницы.count else { throw CocoaError(.fileReadCorruptFile) }
                 return строки
             }
-            let ответ = try запуск()
+            let ответ = try запуск(вход)
             let первыйЗапуск = DispatchTime.now().uptimeNanoseconds - старт
             var ф = [UInt64](), в = [UInt64]()
             func совпадают(_ а: [String], _ б: [String]) -> Bool {
                 а.elementsEqual(б) { $0.utf8.elementsEqual($1.utf8) }
             }
             guard совпадают(ответ, эталон) else { throw CocoaError(.fileReadCorruptFile) }
-            for _ in 0..<5 {
+            for номер in 1...5 {
+                let новые = пакет ? страницы.map { $0.replacingOccurrences(of: "page", with: "pag\(номер)") } : страницы
+                let ожидание = пакет ? новые.indices.map { "pag\(номер) & \($0)" } : ответ
+                let данные = try JSONEncoder().encode(новые.map { [$0] }) + Data([10])
                 let до = DispatchTime.now().uptimeNanoseconds
-                let текст = try запуск()
+                let текст = try запуск(данные)
                 let между = DispatchTime.now().uptimeNanoseconds
-                let другой = try await адаптер.заголовки(страницы)
+                let другой = try await адаптер.заголовки(новые)
                 let после = DispatchTime.now().uptimeNanoseconds
-                guard совпадают(текст, ответ), совпадают(другой, эталон)
+                guard совпадают(текст, ожидание), совпадают(другой, ожидание)
                     else { throw CocoaError(.fileReadCorruptFile) }
                 ф.append(между - до)
                 в.append(после - между)
