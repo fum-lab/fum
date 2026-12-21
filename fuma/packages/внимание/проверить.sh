@@ -65,6 +65,7 @@ compile_stage() {
     if [[ $1 == использовать-резерв ]]; then deps+=("$here/добавить.fuma"); fi
     if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
+    if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
     jq -es '.[0] + {"определения":(.[1:] | map({
         "идентификатор":."идентификатор","версия":."версия",
         "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
@@ -431,6 +432,9 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     compile_graph
     pool_graph=$graph
     pool_bin="$out/граф"
+    compile_stage сверить-резерв
+    cold_graph=$graph
+    cold_bin="$out/граф"
     compile_stage использовать-резерв
     cursor=80
     for bit in 1 2 4 8; do
@@ -443,6 +447,25 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         query="[$writer,$target,$bit]"
         event="[0,$ref,$bit,71]"
         cell="[$cursor,$writer,$ref,$bit,71]"
+        append_stage=$graph
+        append_dir=$out
+        graph=$cold_graph
+        out=$(dirname "$cold_bin")
+        receipt="[5,$query,$reservation]"
+        pin="[5,$query,[$cursor,84,$cursor,1,$writer]]"
+        printf "%s\n" "$receipt" > "$out/готово-$cursor"
+        ln "$out/готово-$cursor" "$out/$cursor"
+        check "[$pin,[6,$query,$reservation]]" "[]"
+        check "[$pin,[5,[$writer,$target,15],$reservation]]" "[]"
+        check "[$pin,[5,$query,[1,$next,[99,$cursor,$next]]]]" "[]"
+        check "[$pin,[]]" "[]"
+        check "[[5,$query,[$cursor,84,$cursor,0,$writer]],[5,$query,[3,$cursor,[]]]]" "[]"
+        check "[[5,[99,$target,$bit],[$cursor,84,$cursor,1,$writer]],[5,[99,$target,$bit],$reservation]]" "[]"
+        reservation=$(step "[$pin,$(cat "$out/$cursor")]" "$modules/FUMStructuringOperatorMemoryProbe" "$cold_bin")
+        [[ $reservation == "[1,$next,[$writer,$cursor,$next]]" ]] || exit 1
+        cases=$((cases+1))
+        graph=$append_stage
+        out=$append_dir
         check "[$reservation,[99,$target,$bit],$cursor,$cursor,[],$event]" "[3,$cursor,[]]"
         check "[$reservation,$query,$cursor,$cursor,[],[1,$ref,$bit,71]]" "[0,$cursor,[]]"
         check "[$reservation,$query,$cursor,$cursor,[],$event]" "[1,$next,$cell]"
