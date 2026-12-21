@@ -59,3 +59,14 @@ for field in 'Content-Length: 2\r\ncOnTeNt-Length:\t02' 'Content-length: +2' 'Co
     if decode "HTTP/1.1 200 OK\r\n$field\r\n\r\nё" >/dev/null 2>&1; then exit 1; fi
 done
 echo 'Границы HTTP 21/21'
+
+graph="$(dirname "$0")/заголовок.fuma"
+check '["<title>Example Domain</title><p>secret"]' '["Example Domain"]'
+check '["😀<title>ё","abc</title>"]' '["ё\nabc"]'
+check '["<title></title>"]' '[""]'
+check '["<title>a</title><title>b</title>"]' '["a"]'
+check '["<title>broken"]' '[]'
+check '["<title>bad<title>b</title>"]' '[]'
+check '["</title>"]' '[]'
+check '[]' '[]'
+echo 'Заголовок HTML 8/8'

@@ -5,9 +5,9 @@ probe=${1:?Нужен FUMStructuringOperatorMemoryProbe}
 file=${2:?Нужен путь к новой записи}
 case ${3-} in
     --прочитать)
-        jq -er 'select(length==5 and .[0:4]==[1,1,200,0] and (.[4]|type)=="string")|.[4]' "$file"
+        jq -er 'select(length==5 and .[0:3]==[1,1,200] and (.[3]==0 or .[3]=="title") and (.[4]|type)=="string")|.[4]' "$file"
         exit ;;
-    '') ;;
+    --заголовок|'') ;;
     *) exit 2 ;;
 esac
 [[ ! -e "$file" && ! -L "$file" ]] || exit 2
@@ -22,7 +22,13 @@ reply=$(printf '%s' '["example.com","/"]' | execute запрос | jq -ej 'selec
         -quiet -verify_return_error -verify_hostname example.com -servername example.com -connect example.com:443 |
     head -c 65537 | jq -Rsec -f "$dir/границы.jq" | execute границы)
 status=$(printf '%s' "$reply" | jq -c '.[0]' | execute статус)
+if [[ ${3-} == --заголовок ]]; then
+    [[ "$status" == 200 ]] || exit 1
+    record=$(printf '%s' "$reply" | jq -c '.[1]' | execute заголовок |
+        jq -ce 'select(length==1 and (.[0]|type)=="string") | [1,1,200,"title",.[0]]')
+else
 record=$(printf '%s' "$reply" | jq -c --argjson code "$status" '[[1,1],[1,1],$code,1,0,.[1]]' |
     execute ответ | jq -ce 'select(.[0]==1)|.[1]|select(.[0:4]==[1,1,200,0] and (.[4]|type)=="string")')
+fi
 set -C
 printf '%s\n' "$record" > "$file"
