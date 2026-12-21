@@ -72,6 +72,7 @@ compile_stage() {
         if [[ $1 == итог-пробы ]]; then deps+=("$here/выбрать-пробу.fuma"); fi
     fi
     if [[ $1 == сверить-возврат ]]; then deps=("$here/сверить-прогнозы.fuma"); fi
+    if [[ $1 == сверить-историю-возврата ]]; then deps=("$here/сверить-прогнозы.fuma" "$here/сверить-возврат.fuma"); fi
     jq -es '.[0] + {"определения":(.[1:] | map({
         "идентификатор":."идентификатор","версия":."версия",
         "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
@@ -887,8 +888,13 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     archive=$(mktemp -d "$out/ответы.XXXXXXXX")
     for mode in 00 01 10 11; do
         record="$archive/$mode.jsonl"
-        step "[[0,0,0],${mode:0:1}]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф" | jq -ce '.[1]' > "$record"
-        step "[$(cat "$record"),${mode:1:1}]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф" | jq -ce '.[1]' >> "$record"
+        tagged="$archive/история-$mode.jsonl"
+        step "[[0,0,0],${mode:0:1}]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф" |
+            jq -ce --argjson id "7$mode" '[$id,.[1]]' > "$tagged"
+        prior=$(jq -ce --argjson id "7$mode" 'select(.[0] == $id) | .[1]' "$tagged")
+        step "[$prior,${mode:1:1}]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф" |
+            jq -ce --argjson id "7$mode" '[$id,.[1]]' >> "$tagged"
+        jq -ce '.[1]' "$tagged" > "$record"
         case $mode in
             00) expected='[[0,2,0],[0,4,0]]' ;;
             01) expected='[[0,2,0],[0,4,1]]' ;;
@@ -918,6 +924,29 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     check "[-1,[0,-1,0],[0,-1,1],[0,-1,0]]" "[]"
     check "[]" "[]"
     echo "FUMA: четыре истории и $cases сверок после повторного чтения"
+    compile_stage сверить-историю-возврата
+    cases=0
+    first=$(tail -1 "$archive/история-00.jsonl")
+    second=$(tail -1 "$archive/история-11.jsonl")
+    [[ $first == '[700,[0,4,0]]' && $second == '[711,[0,4,0]]' ]] || exit 1
+    for owner in 700 711; do
+        query="[$owner,4,[0,4,0],[0,4,1]"
+        own=$first
+        other=$second
+        if [[ $owner == 711 ]]; then own=$second; other=$first; fi
+        check "$query,$own]" '[1]'
+        check "$query,$other]" '[]'
+        check "$query,[0,4,0]]" '[]'
+        check "$query,[$owner,[0,2,0]]]" '[]'
+        check "$query,[$owner,[0,4,1]]]" '[2]'
+        check "$query,[$owner,[0,4,0],1]]" '[]'
+    done
+    check '[9007199254740993,4,[0,4,0],[0,4,1],[9007199254740992,[0,4,0]]]' '[]'
+    check '[-1,4,[0,4,0],[0,4,1],[-1,[0,4,0]]]' '[]'
+    check '[0,4,[0,4,0],[0,4,0],[0,[0,4,0]]]' '[3]'
+    check '[0,4,[0,4,1],[0,4,1],[0,[0,4,0]]]' '[0]'
+    check '[]' '[]'
+    echo "FUMA: $cases проверок принадлежности возврата"
 )
 
 (
