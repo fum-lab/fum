@@ -330,7 +330,7 @@ struct ОтладочныйMCPРедактора {
             схемы.append(["name": "editor_test_scroll", "description": "Подать событие колеса изолированному окну",
                 "inputSchema": объект(["steps": ["type": "integer", "minimum": -32, "maximum": 32, "not": ["const": 0]]], обязательные: ["steps"])])
             схемы.append(["name": "editor_test_current_pointer", "description": "Проверить выбор на текущем кадре без активации",
-                "inputSchema": объект(["step": ["type": "string", "enum": ["off", "on"]]], обязательные: ["step"])])
+                "inputSchema": объект(["step": ["type": "string", "enum": ["off", "on", "full"]]], обязательные: ["step"])])
             схемы.append(["name": "editor_test_pixels", "description": "Свидетельство снимка текстуры подтверждённого кадра",
                 "inputSchema": объект([:])])
             схемы.append(["name": "editor_test_restore_pointer", "description": "Восстановить текст и проверить указание по прежнему кадру",
@@ -762,9 +762,9 @@ struct ОтладочныйMCPРедактора {
         case "editor_test_current_pointer" where сеанс.изолированнаяПроверкаMCP:
             do {
                 guard Set(аргументы.keys) == ["step"], let шаг = аргументы["step"] as? String,
-                      ["off", "on"].contains(шаг) else { throw ОтказИстории.неверныйВход }
+                      ["off", "on", "full"].contains(шаг) else { throw ОтказИстории.неверныйВход }
                 let серии = шаг == "off" ? try сеанс.измеритьПереключениеУказателя() : []
-                let квитанция = try сеанс.проверитьТекущееУказание(записывать: шаг == "on")
+                let квитанция = try сеанс.проверитьТекущееУказание(записывать: шаг != "off", повтор: шаг == "full")
                 var ответ: Объект = ["frame": сеанс.номерКадра, "switchNS": серии]
                 ответ["pointerAddress"] = квитанция?.адрес
                 ответ["pointerReceipt"] = квитанция?.ответ
