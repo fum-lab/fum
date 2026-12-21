@@ -12,6 +12,6 @@ range(0; $m|length; 64) as $start |
 if $ARGS.named.series then
     if type == "array" and length > 0 and length <= 1024 and
         all(.[]; type == "array" and all(.[]; type == "string")) then
-        length, (.[] | blocks, null)
+        length, (.[] | blocks, null), (if $ARGS.named.series == "session" then true else empty end)
     else error("Ожидалось от 1 до 1024 документов из строк") end
 else blocks end

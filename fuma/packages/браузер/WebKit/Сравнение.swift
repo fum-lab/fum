@@ -27,28 +27,33 @@ struct Сравнение {
         let серия = (0..<20).map { "<title>page &amp; \($0)</title>" }
         for страницы in [серия] + документы.map({ [$0] }) {
             let пакет = страницы.count > 1
-            let вход = пакет ? try JSONEncoder().encode(страницы.map { [$0] }) : try JSONEncoder().encode(страницы)
+            let вход = try JSONEncoder().encode(страницы.map { [$0] }) + Data([10])
             let начало = DispatchTime.now().uptimeNanoseconds
             let адаптер = АдаптерWebKit()
             let эталон = try await адаптер.заголовки(страницы)
             let первый = DispatchTime.now().uptimeNanoseconds - начало
-            func запуск() async throws -> [String] {
-                let процесс = Process(), ввод = Pipe(), вывод = Pipe()
-                процесс.executableURL = URL(fileURLWithPath: "/bin/bash")
-                процесс.arguments = Array(аргументы.dropFirst()) + (пакет ? ["--серия"] : [])
-                процесс.standardInput = ввод
-                процесс.standardOutput = вывод
-                let завершение = AsyncStream<Int32>.makeStream()
-                процесс.terminationHandler = { задача in
-                    завершение.continuation.yield(задача.terminationStatus)
-                    завершение.continuation.finish()
-                }
-                try процесс.run()
+            let старт = DispatchTime.now().uptimeNanoseconds
+            let процесс = Process(), ввод = Pipe(), вывод = Pipe()
+            процесс.executableURL = URL(fileURLWithPath: "/bin/bash")
+            процесс.arguments = Array(аргументы.dropFirst()) + ["--сеанс"]
+            процесс.standardInput = ввод
+            процесс.standardOutput = вывод
+            let завершение = AsyncStream<Int32>.makeStream()
+            процесс.terminationHandler = { задача in
+                завершение.continuation.yield(задача.terminationStatus)
+                завершение.continuation.finish()
+            }
+            try процесс.run()
+            func запуск() throws -> [String] {
                 try ввод.fileHandleForWriting.write(contentsOf: вход)
-                try ввод.fileHandleForWriting.close()
-                let данные = вывод.fileHandleForReading.readDataToEndOfFile()
-                var исход = завершение.stream.makeAsyncIterator()
-                guard await исход.next() == 0 else { throw CocoaError(.executableRuntimeMismatch) }
+                var данные = Data()
+                var получено = 0
+                while получено < страницы.count {
+                    let часть = вывод.fileHandleForReading.availableData
+                    guard !часть.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+                    получено += часть.filter { $0 == 10 }.count
+                    данные.append(часть)
+                }
                 let строки = try данные.split(separator: UInt8(10)).map { запись in
                     let поля = try JSONDecoder().decode([String].self, from: запись)
                     guard поля.count == 1 else { throw CocoaError(.fileReadCorruptFile) }
@@ -57,8 +62,7 @@ struct Сравнение {
                 guard строки.count == страницы.count else { throw CocoaError(.fileReadCorruptFile) }
                 return строки
             }
-            let старт = DispatchTime.now().uptimeNanoseconds
-            let ответ = try await запуск()
+            let ответ = try запуск()
             let первыйЗапуск = DispatchTime.now().uptimeNanoseconds - старт
             var ф = [UInt64](), в = [UInt64]()
             func совпадают(_ а: [String], _ б: [String]) -> Bool {
@@ -67,7 +71,7 @@ struct Сравнение {
             guard совпадают(ответ, эталон) else { throw CocoaError(.fileReadCorruptFile) }
             for _ in 0..<5 {
                 let до = DispatchTime.now().uptimeNanoseconds
-                let текст = try await запуск()
+                let текст = try запуск()
                 let между = DispatchTime.now().uptimeNanoseconds
                 let другой = try await адаптер.заголовки(страницы)
                 let после = DispatchTime.now().uptimeNanoseconds
@@ -76,6 +80,10 @@ struct Сравнение {
                 ф.append(между - до)
                 в.append(после - между)
             }
+            try ввод.fileHandleForWriting.close()
+            let хвост = вывод.fileHandleForReading.readDataToEndOfFile()
+            var исход = завершение.stream.makeAsyncIterator()
+            guard await исход.next() == 0, хвост.isEmpty else { throw CocoaError(.executableRuntimeMismatch) }
             func вывести<T: Encodable>(_ a: T, _ b: T) throws {
                 let итог = Замер(fuma: a, webkit: b, fumaNS: ф, webkitNS: в, первыйWebKitNS: первый, первыйFUMANS: первыйЗапуск)
                 print(String(decoding: try JSONEncoder().encode(итог), as: UTF8.self))

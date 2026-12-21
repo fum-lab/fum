@@ -138,3 +138,13 @@ for bad in $'2\nnull\n' $'1\nnull\nnull\n' $'2\nnull\ninvalid\nnull\n' $'1\nnull
     [[ $code != 0 && -z $output ]] || exit 1
 done
 echo 'Границы серии 4/4'
+
+session() {
+    bash "$(dirname "$0")/заголовок.sh" "$probe" --сеанс
+}
+actual=$(printf '%s\n' '[["<script>"]]' '[["<title>A</title>"],["<!--"]]' '[["<title>B</title>"]]' | session)
+[[ $actual == $'[]\n["A"]\n[]\n["B"]' ]] || exit 1
+code=0
+output=$(printf '1\nnull\ntrue\n1\nnull\n' | "$probe" исполнить-сеанс "$(dirname "$0")/заголовок.fuma" 0 4 2>/dev/null) || code=$?
+[[ $code != 0 && $output == '[0,[]]' ]] || exit 1
+echo 'Сеанс HTML 2/2'

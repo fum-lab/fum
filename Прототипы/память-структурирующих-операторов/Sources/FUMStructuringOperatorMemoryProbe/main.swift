@@ -245,10 +245,10 @@ struct FUMStructuringOperatorMemoryProbe {
         try вывестиОтчёт(ГрафJSON.именаОпераций)
         return
       }
-      if arguments.first == "исполнить-блоки" || arguments.first == "исполнить-серию" {
+      if let команда = arguments.first, ["исполнить-блоки", "исполнить-серию", "исполнить-сеанс"].contains(команда) {
         guard arguments.count == 4, let начало = Int(arguments[2]), let конец = Int(arguments[3]),
               начало != конец else { throw CocoaError(.fileReadInvalidFileName) }
-        try исполнитьБлоки(arguments[1], начало: начало, конец: конец, серия: arguments.first == "исполнить-серию")
+        try исполнитьБлоки(arguments[1], начало: начало, конец: конец, серия: команда != "исполнить-блоки", сеанс: команда == "исполнить-сеанс")
         return
       }
       if arguments.first == "исполнить" {
@@ -348,7 +348,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe экспорт-редакции-ttf <графы> <sha256:архив> <sha256:графы> <новый.ttf> <sha256:редакция> < архив.json
             FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf
             FUMStructuringOperatorMemoryProbe происхождение-глифа-sfnt <скаляр> [--профиль] < шрифт.ttf
-            FUMStructuringOperatorMemoryProbe исполнить-блоки|исполнить-серию <определение> <начало> <конец>
+            FUMStructuringOperatorMemoryProbe исполнить-блоки|исполнить-серию|исполнить-сеанс <определение> <начало> <конец>
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
@@ -392,9 +392,35 @@ struct FUMStructuringOperatorMemoryProbe {
     }
   }
 
-  private static func исполнитьБлоки(_ путь: String, начало: Int, конец: Int, серия: Bool) throws {
+  private static func исполнитьБлоки(_ путь: String, начало: Int, конец: Int, серия: Bool, сеанс: Bool) throws {
     let граф = try ОпределениеОператора.разобрать(КонечныйВвод.определение(путь))
-    let поток = try КонечныйВвод.прочитать(.standardInput, предел: 1_048_576)
+    let предел = 1_048_576
+    if !сеанс {
+      let поток = try КонечныйВвод.прочитать(.standardInput, предел: предел)
+      try обработать(поток, граф: граф, начало: начало, конец: конец, серия: серия)
+      return
+    }
+    // Отдельная строка true завершает серию. Данные могут прийти частями.
+    var буфер = Data()
+    let граница = Data("\ntrue\n".utf8)
+    while true {
+      let часть = FileHandle.standardInput.availableData
+      if часть.isEmpty { break }
+      for байт in часть {
+        буфер.append(байт)
+        guard буфер.count <= предел + 5 else { throw CocoaError(.fileReadCorruptFile) }
+        if байт == 10 && буфер.suffix(граница.count).elementsEqual(граница) {
+          буфер.removeLast(5)
+          try обработать(буфер, граф: граф, начало: начало, конец: конец, серия: true)
+          буфер.removeAll(keepingCapacity: true)
+        }
+      }
+    }
+    guard буфер.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+  }
+
+  private static func обработать(_ поток: Data, граф: ОпределениеОператора,
+      начало: Int, конец: Int, серия: Bool) throws {
     guard поток.isEmpty || поток.last == 10 else { throw CocoaError(.fileReadCorruptFile) }
     var состояние = начало
     var ответ = "[\(начало),[]]"
