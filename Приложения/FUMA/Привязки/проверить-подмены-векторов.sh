@@ -35,7 +35,7 @@ probe() {
 probe 'Swift.SIMD2<Double>..==(Double,SIMD2<Double>)' 1 2 1 4
 probe 'Swift.SIMD2<Int8>.%(Int8,SIMD2<Int8>)' 1 -7 7 2
 probe 'Swift.SIMD3<Int8>.&>>(Int8,SIMD3<Int8>)' 1 -7 7 2
-probe 'Swift.SIMD3<Int8>.init(Int8,Int8,Int8)' 2 -128 1 8
+probe 'Swift.SIMD3<Int8>.init(Int8,Int8,Int8)' 2 -128 1 8 0
 probe 'Swift.SIMD3<Int8>.&+(Int8,SIMD3<Int8>)' 1 127 126 2
 probe 'Swift.SIMD3<Int8>.&*(Int8,SIMD3<Int8>)' 1 127 126 2
 probe 'Swift.SIMD3<Int8>.init(x:Int8,y:Int8,z:Int8)' 2 2 1 2
@@ -68,3 +68,12 @@ done
 probe 'Swift.SIMD3<Int8>./=(SIMD3<Int8>,Int8) mutating' 2 2 4 2
 probe 'Swift.SIMD3<Int8>.%=(SIMD3<Int8>,Int8) mutating' 2 2 4 2
 probe 'Swift.SIMD2<Double>./=(SIMD2<Double>,Double) mutating' 2 2 4 2
+for op in '&' '|' '^' '&<<' '&>>' '&+' '&*' '&-'; do
+    case "$op" in
+        '&<<'|'&>>') before=9 ;;
+        '&+'|'&*') before=127 ;;
+        '&-') before=1 ;;
+        *) before=5 ;;
+    esac
+    probe "Swift.SIMD3<Int8>.$op=(SIMD3<Int8>,Int8) mutating" 2 "$before" "$((before-1))" 2
+done
