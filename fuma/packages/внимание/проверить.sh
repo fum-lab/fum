@@ -46,10 +46,12 @@ echo "FUMA: $cases проверок внимания"
 # Снимок имеет одного писателя. После каждого шага запускаются новые процессы.
 compile_stage() {
     graph="$out/$1.fuma"
-    jq -es 'select(length==2) | .[0] + {"определения":[(.[1] | {
+    local deps=("$here/отобрать.fuma")
+    if [[ $1 != диапазон ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
+    jq -es '.[0] + {"определения":(.[1:] | map({
         "идентификатор":."идентификатор","версия":."версия",
-        "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})]}' \
-        "$here/$1.fuma" "$here/отобрать.fuma" > "$graph"
+        "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
+        "$here/$1.fuma" "${deps[@]}" > "$graph"
     out="$out/$1"
     compile_graph
 }
@@ -288,3 +290,19 @@ for phase in до после; do
     cases=$((cases+1))
 done
 echo "FUMA: $cases проверок с прерыванием писателя"
+
+request='[17,[1,100,7,104],5]'
+for ref in '[1,98,7,101]' '[1,103,7,108]' '[1,101,7,102]' '[1,99,7,105]'; do
+    record="[80,17,$ref,4,9223372036854775807]"
+    check "[$request,[80,80,82],[$record]]" '[1,81,81]'
+    event="[0,$ref,4,9223372036854775807]"
+    answer=$(graph=$append_graph step "[$request,[80,80,82],80,[],$event]" "$modules/FUMStructuringOperatorMemoryProbe" "$append_out/граф")
+    [[ $answer == "[1,81,$record]" ]] || exit 1
+    answer=$(graph=$append_graph step "[$request,[80,81,82],80,$record,$event]" "$modules/FUMStructuringOperatorMemoryProbe" "$append_out/граф")
+    [[ $answer == '[4,81,[]]' ]] || exit 1
+    cases=$((cases+2))
+done
+for ref in '[1,98,7,100]' '[1,104,7,108]' '[1,101,8,102]' '[2,101,7,102]' '[1,101,7]' '[1,101,7,101]'; do
+    check "[$request,[80,80,82],[[80,17,$ref,4,71]]]" '[3,80,80]'
+done
+echo "FUMA: $cases проверок с восстановлением диапазонов"
