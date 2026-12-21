@@ -1366,6 +1366,42 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
     }
     check_joint_skips
+    # Троичная цифра 2 обозначает непрочитанный бит. Цена чтения 12*16.
+    check_online_cost() {
+        local -a potential=(0 -2 9 0 -2 9 12 4 20 -2 0 9 -2 0 9 4 12 20 6 6 15 6 6 15 18 18 27)
+        local -a cost
+        local state p digit mask bits best sum candidate s
+        for ((state=0; state<81; state++)); do
+            mask=0
+            bits=0
+            best=10000
+            for p in 27 9 3 1; do
+                digit=$((state / p % 3))
+                mask=$((2*mask + (digit != 2)))
+                bits=$((2*bits + (digit == 1)))
+                if (( digit == 2 )); then
+                    sum=$((cost[state-2*p] + cost[state-p]))
+                    (( sum % 2 == 0 )) || exit 1
+                    candidate=$((192 + sum/2))
+                    if (( candidate < best )); then best=$candidate; fi
+                fi
+            done
+            check_mask "$bits" "$mask"
+            if (( sufficient && 16*potential[state%27] < best )); then
+                best=$((16*potential[state%27]))
+            fi
+            (( best < 10000 )) || exit 1
+            cost[state]=$best
+        done
+        for ((s=0; s<27; s++)); do
+            (( cost[3*s+2] == 16*(11+potential[s]) )) || {
+                echo "Нарушена граница цены чтения для состояния $s" >&2
+                exit 1
+            }
+        done
+        echo "Проверено 81 окно, 27 равенств Беллмана, цена 11/12"
+    }
+    check_online_cost
     check_delay
     check_pairs 8
     for expected in 2 8 12 12; do
