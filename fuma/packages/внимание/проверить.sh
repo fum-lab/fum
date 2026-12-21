@@ -853,3 +853,33 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     # Конец сигнатуры
     echo "FUMA: $cases проверок сигнатуры"
 )
+
+# Возврат на одной оси
+(
+    graph="$here/бит-внимания.fuma"
+    codec_dir="$out/код-петли"
+    (out="$codec_dir"; compile_graph)
+    graph="$here/петля-на-прямой.fuma"
+    out="$out/петля"
+    compile_graph
+    cases=0
+    for bit in 0 1; do
+        opposite=$((1-bit))
+        check "[[0,0,$bit],0]" "[[1,1,$bit],[0,2,$bit]]"
+        first=$(step "[[0,0,$bit],1]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+        [[ $first == "[[1,1,$bit],[0,2,$opposite]]" ]] || exit 1
+        printf '%s\n' "$first" | jq -c '.[1]' > "$out/возврат-$bit"
+        check "[$(cat "$out/возврат-$bit"),1]" "[[1,3,$opposite],[0,4,$bit]]"
+        context="[[17,[1,100,7],13],[50,4,8]]"
+        expected_mask=$((8-4*bit))
+        returned=$(jq -c '[.[2]]' "$out/возврат-$bit")
+        graph="$here/бит-внимания.fuma" out="$codec_dir" check "[1,$context,[$context,$returned]]" "[17,[1,100,7],$expected_mask]"
+    done
+    check '[[1,2,0],1]' '[]'
+    check '[[0,2,2],1]' '[]'
+    check '[[0,2,0],2]' '[]'
+    check '[[0,-1,0],1]' '[]'
+    check '[[0,2],1]' '[]'
+    check '[[0,9223372036854775806,0],1]' '[]'
+    echo "FUMA: $cases сверок и два возврата на одной оси"
+)
