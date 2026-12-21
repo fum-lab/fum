@@ -417,6 +417,12 @@ cases.forEach((row, index) => {
       row.послеСобытий > 0 && row.послеСобытий <= row.поток.length,
       'Недопустимая граница повтора потока');
   }
+  if (Object.hasOwn(row, 'сИсторией')) {
+    require(row.сИсторией === true && (saveStream || loadStream) &&
+      (saveStream ? row.поток.length > 0 : Object.hasOwn(row, 'послеСобытий')) &&
+      typeof program.идентификатор === 'string' && program.идентификатор.length > 0 &&
+      Number.isSafeInteger(program.версия), 'Неверный режим истории потока');
+  }
   const refuses = Object.hasOwn(row, 'отказ');
   const error = fixtureErrors.get(row.отказ);
   require(Object.hasOwn(row, 'вход') && (refuses ? error : Object.hasOwn(row, 'ожидание')), 'Неполный эталон');
@@ -444,6 +450,17 @@ cases.forEach((row, index) => {
             item.length === row.поток[0].length && item.every(Number.isSafeInteger))),
         'Нужны целые состояния и однородный поток чисел либо векторов');
       const split = Object.hasOwn(row, 'послеСобытий') ? row.послеСобытий : 0;
+      let history = [];
+      if (row.сИсторией) {
+        const count = saveStream ? row.поток.length : split;
+        const width = Array.isArray(row.поток[0]) ? row.поток[0].length : 0;
+        const name = Array.from(program.идентификатор, c => c.codePointAt(0));
+        require(6 + name.length + 2 * row.вход.length + count * (width || 1) <= 512,
+          'История потока не помещается в лист');
+        history = [0x31534846, row.вход.length, count, width, program.версия, name.length,
+          ...name, ...row.вход, ...row.поток.slice(0, count).flat()];
+        test.line('static const int64_t history[] = {' + history.join(',') + '};');
+      }
       const stream = test.data(row.поток);
       const applyEvents = (from, to) => {
         const i = fresh();
@@ -459,8 +476,9 @@ cases.forEach((row, index) => {
         test.line('#endif');
         test.line('if (failed) return 2;');
         const used = loadStream ? row.вход.length : 0;
-        test.line('for (unsigned j=' + used + ';j<512;j++) if (saved[j]) return 3;');
+        test.line('for (unsigned j=' + (used + (loadStream ? history.length : 0)) + ';j<512;j++) if (saved[j]) return 3;');
         if (loadStream) {
+          if (history.length) test.line('for (unsigned j=0;j<' + history.length + ';j++) if (saved[' + used + '+j] != history[j]) return 3;');
           test.line('for (unsigned j=0;j<' + used + ';j++) {');
           test.line('int64_t value = saved[j];');
           test.line('Value *slot = &cells[' + input + '.data+j];');
@@ -473,6 +491,7 @@ cases.forEach((row, index) => {
       const expected = test.data(row.ожидание);
       test.line('if (failed || !equal(' + input + ', ' + expected + ')) return ' + (index + 1) + ';');
       if (saveStream) {
+        if (history.length) test.line('for (unsigned j=0;j<' + history.length + ';j++) saved[' + row.вход.length + '+j] = history[j];');
         test.line('for (unsigned j=0;j<' + row.вход.length + ';j++) saved[j] = cells[' + input + '.data+j].data;');
       }
       return;

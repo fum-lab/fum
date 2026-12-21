@@ -99,14 +99,15 @@ check_graph "$machine/время-путей.fuma" "$machine/пути.json" timin
 profile=(-DFUMA_VZ_STREAM)
 timing="$machine/время-путей.fuma"
 checkpoint='[2000,1025,1,1400,1,130,1,600,714285,2050000,1]'
-jq --argjson state "$checkpoint" '.[0:1] | .[0] |= (."поток" |= .[:1] | ."ожидание"=$state)' "$machine/пути.json" > first.json
+jq --argjson state "$checkpoint" '.[0:1] | .[0]."сИсторией"=true | .[0] |= (."поток" |= .[:1] | ."ожидание"=$state)' "$machine/пути.json" > first.json
 # В образ продолжения входят начальное состояние, полный поток и граница повтора.
-jq '.[0:1] | .[0]."послеСобытий"=1' "$machine/пути.json" > second.json
+jq '.[0:1] | .[0]."сИсторией"=true | .[0]."послеСобытий"=1' "$machine/пути.json" > second.json
 graph first --сохранить-поток "$timing"
 build store_path -DFUMA_VZ_WRITE
 truncate -s 4096 path.raw
 run store_path path --запись
-reference_page "$checkpoint" > path-reference.raw
+history='[827541574,11,1,10,1,11,1074,1088,1077,1084,1103,45,1087,1091,1090,1077,1081,2000,1025,0,0,0,0,0,0,0,0,0,250,1200,100,100,200,250,100,80,0,50]'
+reference_page "$(jq -cn --argjson a "$checkpoint" --argjson b "$history" '$a+$b')" > path-reference.raw
 cmp path-reference.raw path.raw
 graph second --продолжить-поток "$timing"
 build resume_path
@@ -122,6 +123,23 @@ jq '.[0]."поток"[0][0]+=1' second.json > other.json
 graph other --продолжить-поток "$timing"
 build reject_history -DFUMA_GRAPH_REJECTION=3
 fault path reject_history
+# 100 × 100 и 101 × 100 дают одинаковые 10 пс после округления вниз.
+jq '.[0]."поток"[0][2]=101' second.json > same.json
+graph same --продолжить-поток "$timing"
+build reject_same -DFUMA_GRAPH_REJECTION=3
+fault path reject_same
+# Теперь меняем только само устройство. Состояние оставляем побайтно прежним.
+for offset in 120 328 4095; do
+    cp path.raw changed.raw
+    printf '\145' | dd of=changed.raw bs=1 seek="$offset" conv=notrunc 2>/dev/null
+    echo "Подмена истории или заполнения по смещению $offset"
+    fault changed reject_path
+done
+# При 48 путях нужно 519 слов. Усечение истории запрещено.
+jq '.[0]."поток" |= (.[0] as $path | [range(48) | $path])' first.json > overflow.json
+if graph overflow --сохранить-поток "$timing" 2>overflow.log; then exit 1; fi
+grep -Fq 'История потока не помещается в лист' overflow.log
+echo "PASS history overflow"
 # Если граница совпала с концом потока, продолжение не повторяет последнее событие.
 jq '.[0]."послеСобытий"=1' first.json > full.json
 graph full --продолжить-поток "$timing"
