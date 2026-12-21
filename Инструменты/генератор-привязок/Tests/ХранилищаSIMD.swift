@@ -40,8 +40,19 @@ import Testing
         "Swift.SIMD3<Int8>.subscript(SIMD3<Int8>,Int)\tInt8",
         "Swift.SIMD3<Int8>.init(Int8,Int8,Int8)\tSIMD3<Int8>"
     ]
+    let вектор = "SIMD3<Int8>"
+    let маска = "SIMDMask<\(вектор).MaskStorage>"
+    var каталог = строки
+    for знак in ["==", "!=", "<", "<=", ">", ">="] {
+        for пара in ["Int8,\(вектор)", "\(вектор),Int8", "\(вектор),\(вектор)"] {
+            каталог.append("Swift.\(вектор)..\(знак)(\(пара))\t\(маска)")
+        }
+    }
+    for тип in ["Int8", вектор] {
+        каталог.append("Swift.\(вектор).replacing(\(вектор),\(тип),\(маска))\t\(вектор)")
+    }
     func поток(_ часть: String) throws -> Data {
-        try ПроверкаХранилищ.поток(часть, строки, типы: ["Int8"], размеры: [3], векторы: true)
+        try ПроверкаХранилищ.поток(часть, каталог, типы: ["Int8"], размеры: [3], векторы: true)
     }
     let вход = try поток("входы")
     let запросы = try вход.split(separator: 10).map {
@@ -58,6 +69,10 @@ import Testing
     let разности = запросы.indices.filter { запросы[$0].операция.contains(".&-(") }
     #expect(разности.map { Array(ответы[($0 + 1)...($0 + 3)]) } ==
             [["127", "126", "125"], ["-1", "0", "1"], ["-1", "1", "0"]])
+    let замены = запросы.indices.filter { запросы[$0].операция.contains(".replacing(") }
+    try #require(замены.count == 18)
+    let образцы = замены.map { i in ["1", "2", "3"].compactMap { запросы[i + 1].аргументы[$0] } }
+    #expect(Array(образцы[6...8]) == [["1","2","0"], ["0","2","3"], ["64","2","3"]])
     #expect(запросы.suffix(5).allSatisfy { $0.операция == "освободить-значение" })
     #expect(Set(запросы.compactMap { $0.аргументы["сохранить"] }) == Set(запросы.compactMap { $0.аргументы["имя"] }))
     #expect(Array(ответы.suffix(2)) == ["true", "true"])
