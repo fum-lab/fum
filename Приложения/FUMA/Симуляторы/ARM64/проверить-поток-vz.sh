@@ -85,6 +85,7 @@ check_graph "$forms/глифы.fuma" "$forms/глифы.json" forms
 machine="$root/fuma/packages/машина"
 check_graph "$machine/узел.fuma" "$machine/узел.json" node
 check_graph "$machine/баланс.fuma" "$machine/сценарии.json" budget
+check_graph "$machine/время-путей.fuma" "$machine/пути.json" timing
 
 # Два независимых логических адреса. Эталон хранится вне диска гостя.
 jq '[.[0], (.[4] | ."адрес"=[0,9] | ."эталон"[0][0]=[0,9])]' "$here/снимок-повтора.json" > pages.json
