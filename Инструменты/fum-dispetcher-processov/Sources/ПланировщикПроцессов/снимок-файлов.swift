@@ -3,6 +3,22 @@ import Foundation
 import Darwin
 
 enum СнимокФайлов {
+    // После сбоя ссылка может уже существовать без последней строки журнала.
+    private static func закрепить(_ oid: String, ссылка: String, корень: String) throws {
+        func прочитать() throws -> String {
+            try Процедура.git(["for-each-ref","--format=%(refname) %(objectname) %(symref)",ссылка], корень: корень)
+        }
+        let ожидается = ссылка + " " + oid + " \n"
+        let прежнее = try прочитать()
+        if !прежнее.isEmpty {
+            guard прежнее == ожидается else { throw Отказ.конфликтСнимка }
+            return
+        }
+        _ = try Процедура.git(["-c","core.hooksPath=/dev/null","update-ref","--no-deref",
+            ссылка, oid, ""], корень: корень)
+        guard try прочитать() == ожидается else { throw Отказ.некорректныйСнимок }
+    }
+
     struct Возврат {
         var файлы: [(URL, Data, Bool)] = []
         var обновитьИсключения: (() throws -> Void)?
@@ -121,8 +137,7 @@ enum СнимокФайлов {
         encoder.outputFormatting = [.sortedKeys]
         try добавить(encoder.encode(Описание(основа: основа, пути: пути)), "100644", "manifest.json")
         let oid = try git(["mktree"], Data(дерево.utf8))
-        _ = try git(["update-ref","--no-deref",ссылка,oid,""])
-        guard try git(["rev-parse","--verify",ссылка]) == oid else { throw Отказ.некорректныйСнимок }
+        try закрепить(oid, ссылка: ссылка, корень: корень)
         return Возврат()
     }
 }
@@ -166,10 +181,11 @@ extension СнимокФайлов {
         let каталоги = try области(карточка, корень)
         guard !каталоги.isEmpty else { return }
         let начало = Начало(области: каталоги, исключения: try изменения(каталоги, корень))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
         let oid = try Процедура.git(["hash-object","-w","--stdin"], корень: корень,
-            ввод: JSONEncoder().encode(начало)).trimmingCharacters(in: .newlines)
-        _ = try Процедура.git(["-c","core.hooksPath=/dev/null","update-ref","--no-deref",
-            "refs/fum/baselines/" + запуск.uuidString.lowercased(), oid, ""], корень: корень)
+            ввод: encoder.encode(начало)).trimmingCharacters(in: .newlines)
+        try закрепить(oid, ссылка: "refs/fum/baselines/" + запуск.uuidString.lowercased(), корень: корень)
     }
 
     private static func автоматически(корень: String, карточка: String, ключ: String,
