@@ -2434,6 +2434,27 @@ static func обзорКандидатовLinux() throws -> Data {
         if let предыдущая { файлы[предыдущая, default: []].append("}") }
         var результат: [String: String] = [:]
         var память = текстПамятиAPI
+        // В самостоятельной программе Character может не иметь соответствия Codable.
+        if операции.contains(where: { $0.hasPrefix("Swift.Character.") }) {
+            let чтение = "guard let декодируемый = тип as? any Decodable.Type,"
+            let запись = "guard let представление = результат as? any Encodable"
+            let проверка = "!(выход is any Encodable.Type)"
+            guard память.contains(чтение), память.contains(запись), память.contains(проверка)
+            else { throw ПамятьAPI.Отказ.аргументы }
+            память = память.replacingOccurrences(of: чтение, with: """
+                if тип == Character.self {
+                            guard let строка = try? JSONDecoder().decode(String.self, from: Data(текст.utf8)),
+                                  строка.count == 1, let знак = строка.first as? T else { throw Отказ.аргументы }
+                            return знак
+                        }
+                        \(чтение)
+                """)
+                .replacingOccurrences(of: проверка, with: "выход != Character.self && " + проверка)
+                .replacingOccurrences(of: запись, with: """
+                if let знак = результат as? Character { return try Self.строка(String(знак)) }
+                        \(запись)
+                """)
+        }
         // Приведение к классовому протоколу может запустить мост Foundation.
         let проверитьТипВладельца = операции.contains { имя in
             #if os(Linux)

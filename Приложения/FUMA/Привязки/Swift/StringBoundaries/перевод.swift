@@ -129,6 +129,11 @@ extension Optional: СоставнаяСсылкаAPI {
                   let значение = (строка as CFString) as? T else { throw Отказ.аргументы }
             return значение
         }
+        if тип == Character.self {
+            guard let строка = try? JSONDecoder().decode(String.self, from: Data(текст.utf8)),
+                  строка.count == 1, let знак = строка.first as? T else { throw Отказ.аргументы }
+            return знак
+        }
         guard let декодируемый = тип as? any Decodable.Type,
               let исходное = try? JSONDecoder().decode(декодируемый, from: Data(текст.utf8)),
               let значение = исходное as? T else { throw Отказ.аргументы }
@@ -377,7 +382,7 @@ extension Optional: СоставнаяСсылкаAPI {
             else { throw Отказ.аргументы }
             guard ячейки[имя] == nil else { throw Отказ.занято }
             guard ячейки.count < 256 else { throw Отказ.предел }
-        } else if !действие && !(выход is any Encodable.Type) {
+        } else if !действие && выход != Character.self && !(выход is any Encodable.Type) {
             throw Отказ.сохранить
         }
 
@@ -444,6 +449,7 @@ extension Optional: СоставнаяСсылкаAPI {
             ячейки[имя] = Ячейка(значение: результат, строкаИндекса: исходная)
             return ссылка
         }
+        if let знак = результат as? Character { return try Self.строка(String(знак)) }
         guard let представление = результат as? any Encodable else { throw Отказ.результат }
         return try Self.строка(представление)
     }
@@ -563,10 +569,228 @@ func отправить(_ запрос: Запрос, _ результат: Resu
     try выполнить(&память, "Swift.String.description(String)", { $0.description } as @Sendable (String) -> String)
     try выполнить(&память, "Swift.String.init(stringLiteral:String)", { String(stringLiteral: $0) } as @Sendable (String) -> String)
     try выполнить(&память, "Swift.String.init()", { String() } as @Sendable () -> String)
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isASCII(Character)", { $0.isASCII } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isASCII(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isASCII(Character)", { $0.isASCII } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isASCII(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isCased(Character)", { $0.isCased } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isCased(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isCased(Character)", { $0.isCased } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isCased(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isCurrencySymbol(Character)", { $0.isCurrencySymbol } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isCurrencySymbol(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isCurrencySymbol(Character)", { $0.isCurrencySymbol } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isCurrencySymbol(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isHexDigit(Character)", { $0.isHexDigit } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isHexDigit(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isHexDigit(Character)", { $0.isHexDigit } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isHexDigit(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isLetter(Character)", { $0.isLetter } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isLetter(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+}
+@MainActor func часть48(_ память: inout ПамятьAPI) throws {
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isLetter(Character)", { $0.isLetter } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isLetter(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isLowercase(Character)", { $0.isLowercase } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isLowercase(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isLowercase(Character)", { $0.isLowercase } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isLowercase(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isMathSymbol(Character)", { $0.isMathSymbol } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isMathSymbol(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isMathSymbol(Character)", { $0.isMathSymbol } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isMathSymbol(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isNewline(Character)", { $0.isNewline } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isNewline(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isNewline(Character)", { $0.isNewline } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isNewline(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isNumber(Character)", { $0.isNumber } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isNumber(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isNumber(Character)", { $0.isNumber } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isNumber(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isPunctuation(Character)", { $0.isPunctuation } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isPunctuation(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isPunctuation(Character)", { $0.isPunctuation } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isPunctuation(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isSymbol(Character)", { $0.isSymbol } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isSymbol(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isSymbol(Character)", { $0.isSymbol } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isSymbol(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isUppercase(Character)", { $0.isUppercase } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isUppercase(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isUppercase(Character)", { $0.isUppercase } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isUppercase(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isWhitespace(Character)", { $0.isWhitespace } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isWhitespace(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isWhitespace(Character)", { $0.isWhitespace } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isWhitespace(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isWholeNumber(Character)", { $0.isWholeNumber } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isWholeNumber(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isWholeNumber(Character)", { $0.isWholeNumber } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isWholeNumber(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.==(Character,Character)", { $0 == $1 } as @Sendable (Character, Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.==(Character,Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.!=(Character,Character)", { $0 != $1 } as @Sendable (Character, Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.!=(Character,Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.<(Character,Character)", { $0 < $1 } as @Sendable (Character, Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.<(Character,Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.>(Character,Character)", { $0 > $1 } as @Sendable (Character, Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.>(Character,Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.<=(Character,Character)", { $0 <= $1 } as @Sendable (Character, Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.<=(Character,Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.>=(Character,Character)", { $0 >= $1 } as @Sendable (Character, Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.>=(Character,Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.lowercased(Character)", { $0.lowercased() } as @Sendable (Character) -> String)
+    } else {
+        try обработать("Swift.Character.lowercased(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.uppercased(Character)", { $0.uppercased() } as @Sendable (Character) -> String)
+    } else {
+        try обработать("Swift.Character.uppercased(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.description(Character)", { $0.description } as @Sendable (Character) -> String)
+    } else {
+        try обработать("Swift.Character.description(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.init(String)", { Character($0) } as @Sendable (String) -> Character)
+    } else {
+        try обработать("Swift.Character.init(String)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.asciiValue(Character)", { $0.asciiValue } as @Sendable (Character) -> UInt8?)
+    } else {
+        try обработать("Swift.Character.asciiValue(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.wholeNumberValue(Character)", { $0.wholeNumberValue } as @Sendable (Character) -> Int?)
+    } else {
+        try обработать("Swift.Character.wholeNumberValue(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.hexDigitValue(Character)", { $0.hexDigitValue } as @Sendable (Character) -> Int?)
+    } else {
+        try обработать("Swift.Character.hexDigitValue(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isLetter(Character)", { $0.isLetter } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isLetter(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
+    if #available(macOS 27.3, *) {
+        try выполнить(&память, "Swift.Character.isLetter(Character)", { $0.isLetter } as @Sendable (Character) -> Bool)
+    } else {
+        try обработать("Swift.Character.isLetter(Character)") { _ in throw ПамятьAPI.Отказ.имя }
+    }
 }
 do {
     var память = ПамятьAPI()
     try часть0(&память)
+    try часть48(&память)
     guard getchar() == EOF else { throw Отказ.поток }
 } catch {
     exit(2)

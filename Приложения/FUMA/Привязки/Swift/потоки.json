@@ -1,6 +1,6 @@
 {
-  "ключей": 12916,
-  "sha256Ключей": "1c3e76375b3582e15647344018c71005d1b0d31db5b9e6f007c70918ab4eeb44",
+  "ключей": 12943,
+  "sha256Ключей": "1f3496695c9dba2aa6c3e9db397702acbf75a6f416cc59d4dca8ce6e2ff477ce",
   "группы": {
     "Swift": [362, 2],
     "Availability": [22, 2],
@@ -29,7 +29,7 @@
     "Sequence": [864, 67],
     "Set": [644, 4],
     "Storage": [4212, 156],
-    "StringBoundaries": [39, 0],
+    "StringBoundaries": [82, 2],
     "Text": [58, 15],
     "UTF16": [166, 69],
     "Values": [1381, 0],
