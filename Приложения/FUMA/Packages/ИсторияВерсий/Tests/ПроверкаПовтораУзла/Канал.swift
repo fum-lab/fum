@@ -24,6 +24,15 @@ func продолжениеКанала(_ каталог: URL, _ аргумен�
         основание: СнимокТекстовогоРедактораFUMA(исходный), профиль: "текстовый-буфер.1", каталог: каталог)
     let редактор = РедакторСИсториейFUMA(ввод: ввод, история: история)
     let журнал = try редактор.открытьВнимание(субъект)
+    let другая = папка.appendingPathComponent("конфликт-\(UUID())")
+    try FileManager.default.createDirectory(at: другая, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: другая) }
+    do {
+        _ = try журнал.каналНаДиске(другая, создать: true, версии: версия, маска: 1,
+            диапазон: 81..<83, граф: данные("внимание/отобрать.fuma"))
+        exit(71)
+    } catch ОтказИстории.неверныйВход {}
+    guard try FileManager.default.contentsOfDirectory(atPath: другая.path).isEmpty else { exit(72) }
     let фаза = аргументы.count == 9 ? аргументы[8] : "обычно"
     let операции = ФайловыеОперации(запись: { fd, буфер in
         if фаза == "до" { Darwin.raise(SIGKILL); exit(70) }
