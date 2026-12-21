@@ -4019,6 +4019,12 @@ func исходникBase64(_ данные: Data) throws -> String {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
+            if пути.first == "--проверка-хранилищ" {
+                guard пути.count == 2 else { throw Отказ("--проверка-хранилищ входы|ожидания") }
+                let строки = Array(IteratorSequence(AnyIterator { readLine() }))
+                try FileHandle.standardOutput.write(contentsOf: ПроверкаХранилищ.поток(пути[1], строки))
+                return
+            }
             if пути.first == "--проверка-разбора" || пути.first == "--проверка-фабрик-разбора" {
                 guard пути.count == 2 else { throw Отказ("Для разбора укажите входы или ожидания") }
                 let поток = try ПроверкаЦелых.разбор(пути[1], фабрики: пути[0] == "--проверка-фабрик-разбора")
