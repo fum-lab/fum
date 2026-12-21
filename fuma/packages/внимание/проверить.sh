@@ -62,7 +62,8 @@ check "[[$owner,$selection,1],[80,81],[0,$other,1,1]]" "[0,80,[]]"
 compile_stage() {
     graph="$out/$1.fuma"
     local deps=("$here/отобрать.fuma")
-    if [[ $1 == использовать-резерв ]]; then deps+=("$here/добавить.fuma"); fi
+    if [[ $1 == использовать-резерв || $1 == направить-внимание ]]; then deps+=("$here/добавить.fuma"); fi
+    if [[ $1 == направить-внимание ]]; then deps+=("$here/использовать-резерв.fuma"); fi
     if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
@@ -480,5 +481,44 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     check "[$reservation,$query,82,82,[],$event]" "[3,82,[]]"
     check "[$reservation,$query,85,85,[],$event]" "[3,85,[]]"
     echo "FUMA: $cases проверок с общим пулом"
+)
+# Обе истории получают одинаковый второй сигнал.
+(
+    cases=0
+    compile_stage использовать-резерв
+    write_graph=$graph
+    write_bin="$out/граф"
+    compile_stage направить-внимание
+    reservation='[1,82,[17,80,82]]'
+    for ref in '[1,100,7]' '[1,100,7,104]'; do
+        query="[17,$ref,13]"
+        signal="[0,$ref,8,90]"
+        for value in 49 50 51; do
+            event="[0,$ref,1,$value]"
+            proposal=$(graph=$write_graph step "[$reservation,$query,80,80,[],$event]" "$modules/FUMStructuringOperatorMemoryProbe" "$write_bin")
+            [[ $proposal == "[1,81,[80,17,$ref,1,$value]]" ]] || exit 1
+            dir=$(mktemp -d "$out/история.XXXXXXXX")
+            printf '%s\n' "$proposal" > "$dir/готово"
+            ln "$dir/готово" "$dir/80"
+            saved=$(cat "$dir/80")
+            input="[$reservation,$query,81,$event,$saved,[50,4,8]]"
+            next_query=$(step "$input" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+            expected=8
+            result="[1,82,[81,17,$ref,8,90]]"
+            if [[ $value == 49 ]]; then expected=4; result='[0,81,[]]'; fi
+            [[ $next_query == "[17,$ref,$expected]" ]] || exit 1
+            graph=$write_graph out=$(dirname "$write_bin") check "[$reservation,$next_query,81,81,[],$signal]" "$result"
+            check "[$reservation,$query,81,$event,$(cat "$dir/80"),[50,4,8]]" "$next_query"
+            check "[$reservation,$query,81,[0,$ref,1,77],$saved,[50,4,8]]" '[]'
+            check "[$reservation,$query,82,$event,$saved,[50,4,8]]" '[]'
+            check "[$reservation,$query,81,$event,[],[50,4,8]]" '[]'
+            check "[$reservation,$query,81,$event,[1,81,[80,17,$ref,1,77]],[50,4,8]]" "[]"
+            check "[$reservation,$query,81,$event,$saved,[50,4]]" "[]"
+            check "[$reservation,$query,81,$event,$saved,[50,-1,-1]]" "[]"
+            check "[$reservation,$query,81,$event,$saved,[50,2,2]]" '[]'
+            check "[$reservation,$query,81,$event,$saved,[50,0,0]]" "[17,$ref,0]"
+        done
+    done
+    echo "FUMA: $cases проверок с изменением внимания"
 )
 # Конец проверки резервов
