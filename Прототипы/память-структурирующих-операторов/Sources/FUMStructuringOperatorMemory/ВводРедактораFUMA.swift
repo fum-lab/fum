@@ -68,15 +68,26 @@ public extension СледКлавишиFUMA {
     }
 }
 
+/// Поиск сопоставляет ключи NFC. При сравнении состояний важны исходные байты запроса.
 public struct ПоискLEAPFUMA: Codable, Equatable, Sendable {
     public let направление, начало, конец: Int
     public let шаблон: String
     public let совпадение: Int?
+
+    public static func == (левый: Self, правый: Self) -> Bool {
+        левый.направление == правый.направление && левый.начало == правый.начало
+            && левый.конец == правый.конец && левый.совпадение == правый.совпадение
+            && левый.шаблон.utf8.elementsEqual(правый.шаблон.utf8)
+    }
 }
 
 public struct ШаблонLEAPFUMA: Codable, Equatable, Sendable {
     public let направление: Int
     public let шаблон: String
+
+    public static func == (левый: Self, правый: Self) -> Bool {
+        левый.направление == правый.направление && левый.шаблон.utf8.elementsEqual(правый.шаблон.utf8)
+    }
 }
 
 public struct ПамятьРедактораFUMA: Codable, Equatable, Sendable {
