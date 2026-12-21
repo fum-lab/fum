@@ -379,7 +379,23 @@ if (streaming || graphemeProperty) {
 }
 
 const test = new Emitter();
-(guestPage ? cases.slice(0, 1) : cases).forEach((row, index) => {
+if (guestPage) {
+  require(cases.length <= 256, "Набор страниц превышает 1 МиБ");
+  const addresses = new Set();
+  const pair = x => Array.isArray(x) && x.length === 2 && x.every(v => Number.isInteger(v) && v >= 0 && v <= 255);
+  for (const row of cases) {
+    require(pair(row.адрес) && pair(row.вход) && row.ожидание === 1 && !Object.hasOwn(row, "поток") &&
+      !Object.hasOwn(row, "отказ") && Array.isArray(row.эталон) && row.эталон.length === 1 &&
+      Array.isArray(row.эталон[0]) && row.эталон[0].length === 2 &&
+      JSON.stringify(row.эталон[0][0]) === JSON.stringify(row.адрес) &&
+      Array.isArray(row.эталон[0][1]) && row.эталон[0][1].length === 3 &&
+      row.эталон[0][1].every(v => Number.isInteger(v) && v >= 0 && v <= 255), "Неверная форма страницы FUM1");
+    const key = JSON.stringify(row.адрес);
+    require(!addresses.has(key), "Повтор адреса FUM1");
+    addresses.add(key);
+  }
+}
+cases.forEach((row, index) => {
   const refuses = Object.hasOwn(row, 'отказ');
   const error = fixtureErrors.get(row.отказ);
   require(Object.hasOwn(row, 'вход') && (refuses ? error : Object.hasOwn(row, 'ожидание')), 'Неполный эталон');
@@ -387,18 +403,15 @@ const test = new Emitter();
     test.line('cursor = 0;');
     test.line('failed = 0;');
     if (guestPage) {
-      require(JSON.stringify(row.адрес) === '[0,7]' && row.ожидание === 1 &&
-        JSON.stringify(row.вход) === '[3,3]' && JSON.stringify(row.эталон) === '[[[0,7],[0,1,1]]]',
-        'Неверная форма страницы FUM1');
-      test.line('volatile uint8_t *page = (volatile uint8_t *)0x45000000;');
+      test.line('volatile uint8_t *page = (volatile uint8_t *)0x45000000 + ' + index * 4096 + ';');
       test.line('#if defined(FUMA_CAPTURE_PAGE) == defined(FUMA_REPLAY_PAGE)');
       test.line('#error invalid_page_mode');
       test.line('#endif');
       test.line('#ifdef FUMA_CAPTURE_PAGE');
       test.line('for (unsigned i=0;i<4096;i++) if (page[i]) return 2;');
-      test.line('page[4] = 3; page[5] = 3; page[6] = 0; page[7] = 7;');
+      [...row.вход, ...row.адрес].forEach((v, i) => test.line('page[' + (4+i) + '] = ' + v + ';'));
       test.line('#else');
-      test.line("if (page[0]!='F' || page[1]!='U' || page[2]!='M' || page[3]!='1' || page[6]!=0 || page[7]!=7) return 2;");
+      test.line("if (page[0]!='F' || page[1]!='U' || page[2]!='M' || page[3]!='1' || page[6]!=" + row.адрес[0] + " || page[7]!=" + row.адрес[1] + ") return 2;");
       test.line('#endif');
     }
     const input = test.data(row.вход);
@@ -460,12 +473,12 @@ const test = new Emitter();
     } else {
       const expected = test.data(row.ожидание);
       if (guestPage) test.line('if (failed || ' + result + '.kind != INT) return 2;');
-      test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (index + 1) + ';');
+      test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (guestPage ? 1 : index + 1) + ';');
       if (guestPage) {
         test.line('#ifdef FUMA_CAPTURE_PAGE');
         test.line("page[0]='F'; page[1]='U'; page[2]='M'; page[3]='1';");
         test.line('#else');
-        test.line('const volatile uint8_t *saved = (const volatile uint8_t *)0x45001000;');
+        test.line('const volatile uint8_t *saved = (const volatile uint8_t *)0x45100000 + ' + index * 4096 + ';');
         test.line('for (unsigned i=0;i<4096;i++) if (page[i] != saved[i]) return 3;');
         test.line('#endif');
       }
