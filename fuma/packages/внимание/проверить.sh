@@ -66,6 +66,7 @@ compile_stage() {
     if [[ $1 == направить-внимание ]]; then deps+=("$here/использовать-резерв.fuma"); fi
     if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
+    if [[ $1 == пересмотреть-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
     if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
@@ -1140,4 +1141,61 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         if (( offer > best )); then best=$offer; fi
         [[ $best == "$blind" && $((4*reciprocal)) == "$informed" ]] || exit 1
     done
+)
+
+# Прогноз по четырём встречам
+(
+    graph="$here/прогноз-встречи.fuma"
+    out="$out/прогноз-встречи"
+    compile_graph
+    cases=0
+    for a in 0 1; do
+        for b in 0 1; do
+            for c in 0 1; do
+                for d in 0 1; do
+                    changes=$(( (a!=b) + (b!=c) + (c!=d) ))
+                    expected=$(( changes >= 2 ? 1-d : d ))
+                    check "[$a,$b,$c,$d]" "[$expected]"
+                done
+            done
+        done
+    done
+    for bad in '[]' '[0,1,0]' '[0,1,0,1,0]' '[2,0,0,0]' '[0,-1,0,0]' '[0,0,2,0]' '[0,0,0,-1]'; do
+        check "$bad" '[]'
+    done
+    echo "FUMA: $cases проверки прогноза по четырём встречам"
+)
+
+# Одинаковая частота, разные переходы
+(
+    graph="$here/прогноз-встречи.fuma"
+    for series in 01010101 00110011; do
+        hits=0
+        for i in 0 1 2 3; do
+            window="[${series:i:1},${series:i+1:1},${series:i+2:1},${series:i+3:1}]"
+            predicted=$(step "$window" "$modules/FUMStructuringOperatorMemoryProbe" "$out/прогноз-встречи/граф")
+            if [[ $predicted == "[${series:i+4:1}]" ]]; then hits=$((hits+1)); fi
+        done
+        case "$series" in
+            01010101) [[ $hits == 4 ]] || exit 1 ;;
+            00110011) [[ $hits == 0 ]] || exit 1 ;;
+        esac
+        echo "FUMA: $series — $hits совпадений из 4"
+    done
+)
+
+# Сверка прогноза по пятой встрече
+(
+    compile_stage пересмотреть-прогноз
+    cases=0
+    for series in 010101010 001100110; do
+        for i in 0 1 2 3; do
+            check "[${series:i:1},${series:i+1:1},${series:i+2:1},${series:i+3:1},${series:i+4:1}]" "[${series:i+5:1}]"
+        done
+    done
+    check '[0,0,0,0,1]' '[1]'
+    check '[]' '[]'
+    check '[1,1,1,1,2]' '[]'
+    check '[2,1,1,1,1]' '[]'
+    echo "FUMA: $cases проверок пересмотра прогноза"
 )
