@@ -489,6 +489,15 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     write_graph=$graph
     write_bin="$out/граф"
     compile_stage направить-внимание
+    full_graph=$graph
+    full_out=$out
+    graph="$here/бит-внимания.fuma"
+    out="$out/бит"
+    compile_graph
+    bit_graph=$graph
+    bit_out=$out
+    graph=$full_graph
+    out=$full_out
     reservation='[1,82,[17,80,82]]'
     for ref in '[1,100,7]' '[1,100,7,104]'; do
         query="[17,$ref,13]"
@@ -517,6 +526,31 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             check "[$reservation,$query,81,$event,$saved,[50,-1,-1]]" "[]"
             check "[$reservation,$query,81,$event,$saved,[50,2,2]]" '[]'
             check "[$reservation,$query,81,$event,$saved,[50,0,0]]" "[17,$ref,0]"
+            shifted=4
+            if [[ $value == 51 ]]; then shifted=8; fi
+            check "[$reservation,$query,81,$event,$saved,[51,4,8]]" "[17,$ref,$shifted]"
+            graph=$bit_graph
+            out=$bit_out
+            context="[$query,[50,4,8]]"
+            state=$(step "[0,$context,$next_query]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+            [[ $state == "[$((value>=50))]" ]] || exit 1
+            restart=$(mktemp -d "$out/повтор.XXXXXXXX")
+            printf "%s" "$state" > "$restart/бит"
+            printf "%s" "$context" > "$restart/контекст"
+            packet="[$(cat "$restart/контекст"),$(cat "$restart/бит")]"
+            restored=$(step "[1,$context,$packet]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+            [[ $restored == "$next_query" ]] || exit 1
+            graph=$write_graph out=$(dirname "$write_bin") check "[$reservation,$restored,81,81,[],$signal]" "$result"
+            check "[1,[$query,[51,4,8]],$packet]" "[]"
+            check "[1,[[18,$ref,13],[50,4,8]],$packet]" "[]"
+            check "[1,$context,[$context,[2]]]" "[]"
+            check "[1,$context,[$context,[]]]" "[]"
+            check "[0,$context,[17,$ref,2]]" "[]"
+            check "[0,[$query,[50,2,8]],[17,$ref,2]]" "[]"
+            check "[0,[$query,[50,8,8]],[17,$ref,8]]" "[]"
+            check "[2,$context,$packet]" "[]"
+            graph=$full_graph
+            out=$full_out
         done
     done
     echo "FUMA: $cases проверок с изменением внимания"
