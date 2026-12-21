@@ -77,6 +77,7 @@ compile_stage() {
     if [[ $stage == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать-прогноз.fuma"); fi
     if [[ $1 == опубликовать-прогноз ]]; then deps+=("$here/следующий-снимок-прогноза.fuma" "$here/отобрать.fuma" "$here/диапазон.fuma" "$here/ссылка.fuma" "$here/опубликовать.fuma"); fi
     if [[ $1 == принять-из-источника ]]; then deps=("$here/выбрать-чтение.fuma" "$here/обновить-окно.fuma" "$here/принять-наблюдение.fuma"); fi
+    if [[ $1 == продолжить-различение ]]; then deps=("$here/восстановить-пару.fuma"); fi
     if [[ $1 == принять-наблюдение ]]; then deps=("$here/выбрать-чтение.fuma" "$here/обновить-окно.fuma"); fi
     if [[ $1 == обновить-окно ]]; then deps=("$here/выбрать-чтение.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
@@ -1636,6 +1637,28 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             check "$bad" '[]'
         done
         echo "Размерность метки: $cases проверок"
+    )
+    (
+        compile_stage продолжить-различение
+        cases=0
+        for word in 000 011 101 110; do
+            for z in 0 1; do
+                y=${word:1:1}
+                change=$((y ^ z))
+                for lost in 0 1 2 3; do
+                    record=("${word:0:1}" "$y" "${word:2:1}")
+                    if (( lost < 3 )); then record[lost]=2; fi
+                    check "[[${record[0]},${record[1]},${record[2]}],$z]" "[${word:2:1},$change,[$y,$z,$change]]"
+                done
+            done
+        done
+        for bad in '[]' '[[0,0,1],0]' '[[2,2,1],1]' '[[0,1,1],2]' '[[0,0,0],-1]' '[[0,0,0],0,0]'; do
+            check "$bad" '[]'
+        done
+        saved=$(step '[[0,2,1],1]' "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+        [[ $saved == '[1,0,[1,1,0]]' ]] || exit 1
+        check "[$(printf '%s' "$saved" | jq -ce '.[2]'),0]" '[0,1,[1,0,1]]'
+        echo "Продолжение различения: $cases проверок"
     )
     check_online_cost
     check_delay
