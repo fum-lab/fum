@@ -1109,3 +1109,21 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     check '[]' '[]'
     echo "FUMA: $cases проверок канала после пробы"
 )
+
+# Дилемма передачи
+(
+    compile_stage итог-пробы
+    cases=0
+    plan='[[7,10,10,10],[4,1],[8,2,0,1,2],[9,1,1,11,10]]'
+    for pair in '0 0 0 0' '1 0 -1 3' '0 1 3 -1' '1 1 2 2'; do
+        read -r a b first second <<< "$pair"
+        [[ $((3*b-a)) == "$first" && $((3*a-b)) == "$second" ]] || exit 1
+        for delivered in 0 1; do
+            reply='[]'
+            expected='[3,[81,9]]'
+            if (( a && delivered )); then reply='[81,9,11]'; expected='[1,[81,9]]'; fi
+            check "[81,$plan,$reply]" "$expected"
+        done
+    done
+    echo "FUMA: $cases наблюдений при четырёх исходах обмена"
+)
