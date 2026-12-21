@@ -2306,6 +2306,48 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
         echo "Следующий знак: проверено $cases"
     )
+    (
+        graph="$here/план-двух-чтений.fuma"
+        out="$out/план-двух-чтений"
+        compile_graph
+        cases=0
+        counts=(0 0 0)
+        # Перебираем вопросы по ответам четырёх состояний, без таблицы разбиений.
+        for ((pool=0; pool<128; pool++)); do
+            best=0
+            for ((first=1; first<=7; first++)); do
+                ((pool & (1<<(first-1)))) || continue
+                choices=(0 0)
+                for ((second=1; second<=7; second++)); do
+                    ((pool & (1<<(second-1)))) || continue
+                    good=(1 1)
+                    for ((a=0; a<4; a++)); do
+                        for ((b=0; b<a; b++)); do
+                            branch=$(((first>>a)&1))
+                            if ((branch==((first>>b)&1) && ((second>>a)&1)==((second>>b)&1))); then
+                                good[branch]=0
+                            fi
+                        done
+                    done
+                    for branch in 0 1; do
+                        if ((good[branch] && !choices[branch])); then choices[branch]=$second; fi
+                    done
+                    if ((good[0] && good[1])); then choices=("$second" "$second"); break; fi
+                done
+                if ((choices[0] && choices[1])); then
+                    best=$((1+(choices[0]==choices[1])))
+                    expected="[$first,${choices[0]},${choices[1]}]"
+                    if ((best==2)); then break; fi
+                fi
+            done
+            if ((best==0)); then expected='[0]'; fi
+            counts[best]=$((counts[best]+1))
+            check "[$pool]" "$expected"
+        done
+        [[ ${counts[*]} == "37 27 64" ]] || exit 1
+        for bad in '[]' '[0,1]' '[-1]' '[128]' '[9223372036854775807]'; do check "$bad" '[]'; done
+        echo "План двух чтений: ${counts[*]}, проверено $cases"
+    )
     check_online_cost
     check_delay
     check_pairs 8
