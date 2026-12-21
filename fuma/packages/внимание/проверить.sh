@@ -68,9 +68,10 @@ compile_stage() {
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == пересмотреть-прогноз || $1 == продолжить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
     if [[ $1 == восстановить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma"); fi
-    if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
-    if [[ $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
-    if [[ $1 == подтвердить-прогноз ]]; then deps+=("$here/прогноз-из-диапазона.fuma" "$here/подтвердить.fuma"); fi
+    if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
+    if [[ $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
+    if [[ $1 == подтвердить-прогноз || $1 == согласовать-прогноз ]]; then deps+=("$here/прогноз-из-диапазона.fuma" "$here/подтвердить.fuma"); fi
+    if [[ $1 == согласовать-прогноз ]]; then deps+=("$here/согласовать.fuma" "$here/подтвердить-прогноз.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
     if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
@@ -1341,6 +1342,8 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     range_graph=$graph; range_out=$out
     compile_stage подтвердить-прогноз
     confirmed_graph=$graph; confirmed_out=$out
+    compile_stage согласовать-прогноз
+    recovery_graph=$graph; recovery_out=$out
     graph=$range_graph; out=$range_out
     cases=0
     for kind in 1 2; do
@@ -1392,6 +1395,40 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         verify_forecast "${current/14,/13,}" "$full" "$last" '[]'
         verify_forecast '[14,[]]' "$full" "$last" '[]'
         out=$confirmed_out check '[]' '[]'
+        graph=$recovery_graph
+        for phase in до после; do
+            receiver=$(mktemp -d "$recovery_out/получатель.XXXXXXXX")
+            store_dir=$(mktemp -d "$range_out/публикация.XXXXXXXX")
+            printf '%s\n' "$old" > "$receiver/13"
+            printf '%s\n' "$middle" > "$store_dir/13"
+            status=0
+            bash -eu -c '
+                printf "%s\n" "$3" > "$1/ожидание"
+                printf "%s\n" "$4" > "$2/черновик"
+                if [[ $5 == после ]]; then ln "$2/черновик" "$2/14"; fi
+                kill -KILL "$$"
+            ' writer "$receiver" "$store_dir" "$current" "$full" "$phase" || status=$?
+            [[ $status == 137 && ! -e $receiver/14 ]] || exit 1
+            base=$(cat "$receiver/13")
+            pending=$(cat "$receiver/ожидание")
+            cursor=13
+            if [[ -f $store_dir/14 ]]; then cursor=14; fi
+            restored=$(cat "$store_dir/$cursor")
+            observed="[$cursor,$(forecast_digest 7 "$restored")]"
+            if [[ $phase == до ]]; then
+                out=$recovery_out check "[$base,$pending,$observed,[7,$request,$restored,$first,1]]" '[0]'
+            else
+                out=$recovery_out check "[$base,$pending,$observed,[7,$request,$restored,$last,1]]" '[1,[1,0,1,0]]'
+                out=$recovery_out check "[$base,$pending,$observed,[7,$request,$restored,$first,1]]" '[3]'
+                ln "$receiver/ожидание" "$receiver/14"
+                graph=$confirmed_graph verify_forecast "$(cat "$receiver/14")" "$middle" "$first" '[]'
+            fi
+            out=$recovery_out check "[$base,$pending,[14,$(forecast_digest 7 "$prefix")],[7,$request,$prefix,$last,1]]" '[3]'
+        done
+        out=$recovery_out check "[$current,$old,$old,[7,$request,$middle,$first,1]]" "[3]"
+        out=$recovery_out check "[${old/13,/12,},$current,$current,[7,$request,$full,$last,1]]" "[3]"
+        out=$recovery_out check "[$old,$current,$current,[7,$request,$middle,$first,1]]" "[3]"
+        out=$recovery_out check '[]' '[3]'
         graph=$range_graph
     done
     echo "FUMA: $cases проверок прогноза по опубликованным записям и квитанциям"
