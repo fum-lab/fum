@@ -306,3 +306,51 @@ for ref in '[1,98,7,100]' '[1,104,7,108]' '[1,101,8,102]' '[2,101,7,102]' '[1,10
     check "[$request,[80,80,82],[[80,17,$ref,4,71]]]" '[3,80,80]'
 done
 echo "FUMA: $cases проверок с восстановлением диапазонов"
+
+scan_graph=$graph
+scan_out=$out
+request='[17,[1,100,7],5]'
+archive=$(mktemp -d "$out/архив.XXXXXXXX")
+printf '%s\n' "$first" > "$archive/80"
+printf '%s\n' "$second" > "$archive/81"
+digest() {
+    local hex
+    hex=$(shasum -a 256 | cut -c1-64) || exit 1
+    [[ $hex =~ ^[0-9a-f]{64}$ ]] || exit 1
+    printf '%s' "$hex" | od -An -v -tu1 | jq -cs '.'
+}
+header() { printf 'FUMA-1 %s 80 82\n' "$request"; }
+trusted=$( { header; printf '%s\n' "$first" "$second"; } | digest)
+printf '[82,%s]\n' "$trusted" > "$out/квитанция"
+graph="$here/подтвердить.fuma"
+out="$out/подтвердить"
+compile_graph
+verify_archive() {
+    local i cell raw answer code next tail cursor=80 hash
+    for i in 80 81; do
+        cell='[]'
+        if [[ -e $archive/$i || -L $archive/$i ]]; then
+            [[ -f $archive/$i && ! -L $archive/$i ]] || exit 1
+            raw=$(cat "$archive/$i")
+            cmp "$archive/$i" <(printf '%s\n' "$raw")
+            cell="[$raw]"
+        fi
+        answer=$(graph=$scan_graph step "[$request,[$i,$cursor,82],$cell]" "$modules/FUMStructuringOperatorMemoryProbe" "$scan_out/граф")
+        IFS=, read -r code next tail <<< "$answer"
+        [[ $code == '[1' && $next == "$((i+1))" ]] || exit 1
+        cursor=${tail%?}
+    done
+    hash=$( { header; for ((i=80;i<cursor;i++)); do cat "$archive/$i" || exit 1; done; } | digest)
+    check "[$(cat "$scan_out/квитанция"),[$cursor,$hash]]" "$1"
+}
+verify_archive '[1,82]'
+request='[17,[1,100,7],7]'
+verify_archive '[3]'
+request='[17,[1,100,7],5]'
+printf '%s\n' '[81,17,[1,100,7],4,1]' > "$archive/81"
+verify_archive '[3]'
+mv "$archive/81" "$archive/отложено"
+verify_archive '[3]'
+check "[[81,$trusted],[82,$trusted]]" '[3]'
+check '[[82,[]],[82,[]]]' '[3]'
+echo "FUMA: $cases проверок с квитанцией"
