@@ -1,5 +1,12 @@
 // swift-tools-version: 6.0
 import PackageDescription
+import Foundation
+
+let кореньGit = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
+let sdkGit = кореньGit + "/.fum-sdk/git2-kommit"
+let естьGit = FileManager.default.fileExists(atPath: sdkGit + "/lib/libgit2.dylib")
+let импортGit = естьGit ? ["-I", кореньGit + "/Приложения/FUMA/Привязки/libgit2/CGit2", "-Xcc", "-I" + sdkGit + "/include"] : []
+let связьGit = естьGit ? ["-L" + sdkGit + "/lib", "-Xlinker", "-rpath", "-Xlinker", sdkGit + "/lib"] : []
 
 let package = Package(
     name: "FUM",
@@ -100,13 +107,15 @@ let package = Package(
             name: "kommit",
             dependencies: ["chteniyemodelikhoda", "ПланировщикПроцессов"],
             path: "Инструменты/fum-kommit/Sources/kommit",
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"] + импортGit)],
+            linkerSettings: [.unsafeFlags(связьGit)]
         ),
         .testTarget(
             name: "proverkikommita",
             dependencies: ["kommit"],
             path: "Инструменты/fum-kommit/Tests/proverkikommita",
-            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"] + импортGit)],
+            linkerSettings: []
         ),
         .target(
             name: "chteniyemodelikhoda",

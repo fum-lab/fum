@@ -497,3 +497,38 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     #expect(try git("rev-parse", "HEAD^") == слияние)
     #expect(try git("ls-remote", "--heads", приёмник) == "\(oid)\trefs/heads/fum-lab/fum")
 }
+
+@Test func сбойВыпускаПопадаетВСледующийКоммит() throws {
+    let dir = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let bin = Bundle(for: PaketProverok.self).bundleURL.deletingLastPathComponent().appendingPathComponent("fum-kommit").path
+    @discardableResult func git(_ args: String...) throws -> String {
+        try zapustitj("/usr/bin/git", ["-C", dir.path, "-c", "core.hooksPath=/dev/null"] + args)
+            .trimmingCharacters(in: .newlines)
+    }
+    try git("init", "-q", "-b", "fum-lab/fum/master")
+    try git("config", "user.name", "Committer Fixture")
+    try git("config", "user.email", "committer@example.invalid")
+    try git("init", "--bare", "-q", "origin.git")
+    try git("remote", "add", "origin", dir.appendingPathComponent("origin.git").path)
+    try git("commit", "--allow-empty", "-qm", "base")
+    let script = "Приложения/FUMA/macOS/script/собрать-приложение-редактора.sh"
+    try FileManager.default.createDirectory(at: dir.appendingPathComponent(script).deletingLastPathComponent(), withIntermediateDirectories: true)
+    var parent = try git("rev-parse", "HEAD")
+    for (i, path) in [script, "note.txt"].enumerated() {
+        try Data("exit 134\n".utf8).write(to: dir.appendingPathComponent(path))
+        try git("add", "--", path)
+        let root = try git("rev-parse", "--show-toplevel")
+        let plan = try zapustitj(bin, ["plan", root, path]).split(separator: "\n").map(String.init)
+        let вывод = try zapustitj(bin, ["коммит-по-метаданным", root] + plan +
+            ["fixture", "live-model", "low", "--без-установки", path], код: 3, диагностика: true)
+        #expect(вывод.contains("код 134"), Comment(rawValue: вывод))
+        let sha = try #require(вывод.split(separator: "\n").map(String.init).first { $0.count == 40 && $0.allSatisfy(\.isHexDigit) })
+        #expect(try git("rev-parse", "HEAD") == sha)
+        #expect(try git("ls-remote", "origin", plan[0]) == sha + "\t" + plan[0])
+        let message = try git("log", "-1", "--format=%B")
+        #expect(message.contains("FUMA-Build-Failed: " + parent) == (i == 1))
+        parent = sha
+    }
+}

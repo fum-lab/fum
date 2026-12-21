@@ -433,6 +433,17 @@ func vypolnitj() throws {
             ))
         }
     }
+    let редактор = РедакторПослеКоммита(репозиторий: repo)
+    let предыдущий = СбойСборки(repo, tekuschij.vetka, tekuschij.baza)
+    let изменения = puti.contains { путь in
+        ["Приложения/FUMA/", "fuma/", "Прототипы/память-структурирующих-операторов/",
+         "Прототипы/чистый-модельный-шаг/"].contains { путь.hasPrefix($0) }
+    }
+    let условия = [изменения, try предыдущий.есть(), tekuschij.основная, !безУстановки, редактор.установлен]
+    let решение = решенияСборки[условия.reversed().reduce(0) { $0 * 2 + ($1 ? 1 : 0) }]
+    if решение.отметить {
+        сообщение += "\n\nFUMA-Build-Failed: \(tekuschij.baza)"
+    }
     var запись = ["-c", "commit.gpgsign=false", "commit-tree", tekuschij.derevo, "-p", tekuschij.baza]
     if let кандидат { запись += ["-p", кандидат] }
     запись += ["-m", сообщение]
@@ -444,13 +455,18 @@ func vypolnitj() throws {
     _ = try repo.git("update-ref", "-m", "fum-kommit", tekuschij.vetka, kommit, tekuschij.baza)
     let git = началоGit.flatMap { часы?.интервал(с: $0) }
     print(kommit)
-    if tekuschij.основная, !безУстановки {
+    var сбойСборки = false
+    if решение.собрать {
         do {
-            if try РедакторПослеКоммита(репозиторий: repo).запуститьВФоне() {
-                FileHandle.standardError.write(Data("Проверка редактора запущена в фоне.\n".utf8))
-            }
+            try редактор.обновить(ревизияСборки: kommit, установить: решение.установить)
         } catch {
-            FileHandle.standardError.write(Data("Коммит сохранён. Запуск обновления редактора: \(error).\n".utf8))
+            сбойСборки = true
+            FileHandle.standardError.write(Data("Коммит \(kommit) сохранён. Сбой выпуска FUMA: \(error)\n".utf8))
+            do {
+                try СбойСборки(repo, tekuschij.vetka, kommit).записать()
+            } catch {
+                FileHandle.standardError.write(Data("Отметка не сохранена: \(error)\n".utf8))
+            }
         }
     }
     let началоДоставки = часы?.сейчас
@@ -462,6 +478,7 @@ func vypolnitj() throws {
     }
     try repo.отправить(kommit, в: tekuschij.vetka, по: адрес)
     подтверждена = true
+    if сбойСборки { throw ОшибкаОбновленияРедактора("Коммит доставлен, выпуск FUMA не подтверждён.") }
 }
 
 do {
