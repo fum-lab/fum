@@ -606,3 +606,29 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     done
     echo "FUMA: $cases проверок передачи бита"
 )
+
+# Обзор по запросу и ответу
+(
+    graph="$here/предел-обзора.fuma"
+    out="$out/обзор"
+    cases=0
+    compile_graph
+    for open in 0 1; do
+        for distance in 0 1 2 3 4 5; do
+            for wait_cost in 0 1 2; do
+                limit=$((4-open))
+                expected=0
+                if ((distance <= limit)); then expected=1; fi
+                if ((2*distance+wait_cost <= limit)); then expected=2; fi
+                check "[4,$distance,$wait_cost,$open]" "[$expected]"
+            done
+        done
+    done
+    check '[9223372036854775807,9223372036854775807,0,0]' '[1]'
+    check '[9223372036854775807,4611686018427387903,1,0]' '[2]'
+    check '[0,0,0,0]' '[2]'
+    for invalid in '[]' '[4,1,0]' '[4,1,0,0,1]' '[-1,0,0,0]' '[1,-1,0,0]' '[1,0,-1,0]' '[1,0,0,2]'; do
+        check "$invalid" '[]'
+    done
+    echo "FUMA: $cases проверок предела обзора"
+)
