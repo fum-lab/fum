@@ -247,6 +247,9 @@ func сОкном<Итог>(_ программа: URL, корень: URL, кат
     окно.executableURL = программа
     let профиль = потоковыйUnicode ? ["--потоковый-ввод-unicode"] : []
     окно.arguments = ["--проверка-отладочного-mcp"] + профиль + [корень.path, "--история", каталог.path] + аргументыОкна
+    if ProcessInfo.processInfo.environment["FUMA_POINTER_BACKGROUND"] == "1" {
+        окно.arguments?.append("--без-активации")
+    }
     var среда = ["PATH": "/usr/bin:/bin", "LC_ALL": "C"]
     среда["FUMA_MEASURE_USER_ACTIVITY"] = ProcessInfo.processInfo.environment["FUMA_MEASURE_USER_ACTIVITY"]
     окно.environment = среда
@@ -518,6 +521,10 @@ func проверитьРедактор(_ сеанс: inout СеансПрове
     var свидетельство: (Int, String, Int, Int)?
     var указаниеИзОкна: (РевизияРедактораFUMA, Объект, [String: [String]])?
     if нуженПоказ {
+        if ProcessInfo.processInfo.environment["FUMA_POINTER_BACKGROUND"] == "1",
+           итог["pointerRecordingResumed"] as? Bool != true {
+            throw ОтказПроверки.результат("нет подтверждения переключения наблюдения")
+        }
         guard итог["pointerSelection"] as? String == "a",
               let прежнееСвидетельство = итог["pointerSnapshot"] as? Объект,
               let кадрУказания = прежнееСвидетельство["кадр"] as? Int,

@@ -809,6 +809,7 @@ struct ОтладочныйMCPРедактора {
         var указание: Объект = [:]
         if имя == "editor_test_restore_pointer" {
             let ответ = try сеанс.проверитьУказаниеПослеПравки(цель.диапазон)
+            if сеанс.безАктивации { указание["pointerRecordingResumed"] = true }
             try добавитьУказание(ответ, в: &указание)
         }
         return try результатИнструмента(id, итог.rawValue, [
