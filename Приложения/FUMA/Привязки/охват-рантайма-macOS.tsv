@@ -105,7 +105,7 @@ ExtensionKit	8	8	8	0	0
 ExternalAccessory	79	83	79	0	4
 FFI	65	65	65	0	0
 FSKit	575	602	575	0	27
-FUMA	0	645	0	0	645
+FUMA	0	727	0	0	727
 FamilyControls	19	19	19	0	0
 FileProvider	460	483	460	0	23
 FileProviderUI	14	16	14	0	2
@@ -193,7 +193,7 @@ PassKit	922	959	922	0	37
 PencilKit	215	216	215	0	1
 PermissionKit	75	75	75	0	0
 Photos	635	666	635	0	31
-PhotosUI	418	435	418	0	17
+PhotosUI	418	427	411	7	16
 PreferencePanes	31	32	31	0	1
 PushKit	11	12	11	0	1
 Quartz	252	257	252	0	5

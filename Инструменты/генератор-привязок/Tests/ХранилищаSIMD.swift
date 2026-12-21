@@ -6,15 +6,17 @@ import Testing
     let строки = [
         "Swift.Int8.SIMD2Storage.init()\tInt8.SIMD2Storage",
         "Swift.Int8.SIMD2Storage.scalarCount(Int8.SIMD2Storage)\tInt",
-        "Swift.Int8.SIMD2Storage.subscript(Int8.SIMD2Storage,Int)\tInt8"
+        "Swift.Int8.SIMD2Storage.subscript(Int8.SIMD2Storage,Int)\tInt8",
+        "FUMA.SIMD.replacing(Int8.SIMD2Storage,Int,Int8)\tInt8.SIMD2Storage"
     ]
     let вход = try ПроверкаХранилищ.поток("входы", строки, типы: ["Int8"], размеры: [2])
     let запросы = try вход.split(separator: 10).map {
         try JSONDecoder().decode(ПроверкаЦелых.Запрос.self, from: $0)
     }
-    #expect(запросы.map { $0.аргументы["2"] } == [nil, nil, "0", "1"])
-    #expect(запросы.map(\.id) == ["0","1","2","3"])
-    for набор in [Array(строки.dropLast()), строки + [строки[0]], строки + ["лишнее"], [строки[0], строки[1], строки[2] + "0"]] {
+    #expect(запросы.prefix(4).map { $0.аргументы["2"] } == [nil, nil, "0", "1"])
+    #expect(запросы.map(\.id) == запросы.indices.map { String($0) })
+    #expect(запросы.filter { $0.операция.hasPrefix("FUMA.SIMD.") }.map { $0.аргументы["2"] } == ["-1", "2", "0", "1"])
+    for набор in [Array(строки.dropLast()), строки + [строки[0]], строки + ["лишнее"], [строки[0], строки[1], строки[2] + "0", строки[3]]] {
         #expect(throws: Отказ.self) {
             try ПроверкаХранилищ.поток("входы", набор, типы: ["Int8"], размеры: [2])
         }

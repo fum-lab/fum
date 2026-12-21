@@ -1708,6 +1708,21 @@ static func обзорКандидатовLinux() throws -> Data {
         подключитьURLComponentsLinux()
         подключитьСпискиШаблоновURL()
         #endif
+        #if FUMA_MACOS
+        подключитьХранилища(Double.self)
+        подключитьХранилища(Float.self)
+        подключитьХранилища(Float16.self)
+        подключитьХранилища(Int.self)
+        подключитьХранилища(Int8.self)
+        подключитьХранилища(Int16.self)
+        подключитьХранилища(Int32.self)
+        подключитьХранилища(Int64.self)
+        подключитьХранилища(UInt.self)
+        подключитьХранилища(UInt8.self)
+        подключитьХранилища(UInt16.self)
+        подключитьХранилища(UInt32.self)
+        подключитьХранилища(UInt64.self)
+        #endif
         #if FUMA_MACOS || FUMA_TEXT || FUMA_SELECTION
         подключитьДиапазоныТекста()
         #endif
@@ -1785,6 +1800,30 @@ static func обзорКандидатовLinux() throws -> Data {
         else { throw NSError(domain: "FUMA.Bundle", code: 1) }
         return значение
     }
+
+    #if FUMA_MACOS
+    private mutating func подключитьХранилища<T: SIMDScalar>(_ тип: T.Type) {
+        подключитьЗамену(T.SIMD2Storage.self)
+        подключитьЗамену(T.SIMD4Storage.self)
+        подключитьЗамену(T.SIMD8Storage.self)
+        подключитьЗамену(T.SIMD16Storage.self)
+        подключитьЗамену(T.SIMD32Storage.self)
+        подключитьЗамену(T.SIMD64Storage.self)
+    }
+
+    private mutating func подключитьЗамену<S: SIMDStorage>(_ тип: S.Type) {
+        let число = String(describing: S.Scalar.self)
+        let имя = "\(число).SIMD\(S.scalarCount)Storage"
+        let ключ = "FUMA.SIMD.replacing(\(имя),Int,\(число))"
+        let выражение = "{ guard $1 >= 0, $1 < $0.scalarCount else { throw POSIXError(.ERANGE) }; var copy = $0; copy[$1] = $2; return copy } as @MainActor @Sendable (\(имя), Int, \(число)) throws -> \(имя)"
+        добавить(ключ, имя, выражение, { (исходное: S, индекс: Int, значение: S.Scalar) throws -> S in
+            guard индекс >= 0, индекс < исходное.scalarCount else { throw POSIXError(.ERANGE) }
+            var копия = исходное
+            копия[индекс] = значение
+            return копия
+        }, импорт: "Foundation", главныйАктор: true)
+    }
+    #endif
 
     mutating func добавить<each Вход: Sendable, Выход: Sendable>(
         _ имя: String, _ тип: String, _ выражение: String,
