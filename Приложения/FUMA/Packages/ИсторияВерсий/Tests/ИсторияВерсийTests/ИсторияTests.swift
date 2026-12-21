@@ -3307,6 +3307,32 @@ func unicodeLEAPПовторяетсяИВозвращаетИсходныеБа
     #expect(канал.записи == [запись])
 }
 
+@Test func старыйЖурналНеРезервируетПослеПродолжения() throws {
+    let набор = try ФикстураРедактора(исходный: .init(текст: .init(номер: 0, текст: "", начало: 0, конец: 0)))
+    let корень = набор.фикстура.каталог
+    defer { try? FileManager.default.removeItem(at: корень) }
+    let редактор = try набор.открыть()
+    try набор.клавиша(4, в: редактор)
+    let версия = try #require(редактор.ссылкаНаВерсию)
+    let субъект = UUID()
+    let старый = try редактор.открытьВнимание(субъект)
+    let до = try старый.границаЖурнала()
+    let папка = корень.appendingPathComponent("канал")
+    try FileManager.default.createDirectory(at: папка, withIntermediateDirectories: false)
+    func создать(_ поток: ИсторияВниманияFUMA) throws -> ИсторияВниманияFUMA.КаналВвода {
+        try поток.каналНаДиске(папка, создать: true, версии: версия, маска: 2,
+            диапазон: 8..<10, граф: ОтборВниманияFUMA.встроенныйГраф)
+    }
+    try редактор.продолжитьЗапись(в: корень.appendingPathComponent("следующий"), сеанс: UUID())
+    #expect(throws: ОшибкаКонтейнера.толькоЧтение) { try создать(старый) }
+    #expect(try старый.границаЖурнала() == до)
+    try #require(try FileManager.default.contentsOfDirectory(atPath: папка.path).isEmpty)
+    let новый = try редактор.открытьВнимание(субъект)
+    _ = try создать(новый)
+    #expect(try новый.первыйСвободныйАдрес(в: 8..<11) == 10)
+}
+
+
 @Test(arguments: [false, true])
 func каналВводаПродолжаетсяПослеЗакрытия(_ прежний: Bool) throws {
     let набор = try ФикстураРедактора(исходный: .init(текст: .init(номер: 0, текст: "", начало: 0, конец: 0)))
