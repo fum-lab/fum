@@ -124,6 +124,14 @@ _start:
     b.ne .Lwait
 #endif
 #else
+#ifdef FUMA_VZ_STREAM
+#define FUMA_VZ_BLOCK
+#define FUMA_EXPECTED_PCI 0x1042
+#include "virtio-pci.S.inc"
+    bl .LreadOperand
+    cbnz w0, .Lfailure
+    adr x0, .Lsector
+#endif
     bl fuma_check_graph
 #endif
 #ifdef FUMA_GRAPH_REJECTION
@@ -134,6 +142,11 @@ _start:
     b.ne .Lwait
 #else
     cbnz w0, .Lwait
+#if defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)
+    mov x0, #0
+    bl .LwriteSnapshotSector
+    cbnz w0, .Lfailure
+#endif
 #endif
     movz x0, #8
     movk x0, #0x8400, lsl #16
@@ -142,6 +155,9 @@ _start:
 .Lwait:
     wfe
     b .Lwait
+#ifdef FUMA_VZ_STREAM
+#include "virtio-blk.S.inc"
+#endif
 #ifdef FUMA_A64_UCD_JOURNAL
 .LucdResolveChecked:
     str x30, [sp, #-16]!

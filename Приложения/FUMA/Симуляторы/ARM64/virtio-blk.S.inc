@@ -1,3 +1,6 @@
+#if defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR) || defined(FUMA_VZ_STREAM)
+#define FUMA_BLK_ONE_PAGE
+#endif
 #ifdef FUMA_SESSION_ARCHIVE
 #if !defined(FUMA_SESSION_PAGE) || !defined(FUMA_TEST_PAGE_CACHED) || !defined(FUMA_VZ_PAGE_PAGING) || defined(FUMA_VZ_REQUEST_SECTOR)
 #error "Expected session paging profile"
@@ -26,7 +29,7 @@
 #define FUMA_STATE_BYTES (FUMA_VZ_STATE_PAGES * 4096)
 #define FUMA_STATE_SECTORS (FUMA_STATE_BYTES / 512)
 #endif
-#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE) || defined(FUMA_VZ_INPUT_SNAPSHOT) || defined(FUMA_MEDIA_EDITOR)
+#if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE) || (defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)) || defined(FUMA_VZ_INPUT_SNAPSHOT) || defined(FUMA_MEDIA_EDITOR)
 #define FUMA_BLK_FLUSH_REQUIRED
 #endif
 // Один запрос VirtIO Block. Транспорт задаёт регистры, формат очереди общий.
@@ -370,7 +373,7 @@
     adr x10, .Ldesc
     ldr w13, [x10, #24]
     add w13, w13, #1
-#elif defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
+#elif defined(FUMA_BLK_ONE_PAGE)
     mov w13, #4097
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
@@ -420,7 +423,7 @@
     .error "Неверная длина таблицы видеопереходов FUMA"
     .endif
 #endif
-#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE) && !defined(FUMA_A64_SHEET_JOURNAL) && !defined(FUMA_A64_UCD_DISK) && !defined(FUMA_VZ_INPUT_SNAPSHOT)
+#if !defined(FUMA_TIMER_SAVE) && !defined(FUMA_TIMER_REPLAY) && !defined(FUMA_VZ_GRAPH_RECORD) && !defined(FUMA_VZ_EVALUATOR) && !defined(FUMA_VZ_PAGE_PROBE) && !defined(FUMA_A64_SHEET_JOURNAL) && !defined(FUMA_VZ_STREAM) && !defined(FUMA_A64_UCD_DISK) && !defined(FUMA_VZ_INPUT_SNAPSHOT)
     adr x10, .Lsector
     ldrb w0, [x10]
 #ifndef FUMA_VZ_SAVED_RESULT
@@ -950,7 +953,7 @@
     .long 20480
 #elif defined(FUMA_VZ_STATE_PROGRAM)
     .long FUMA_STATE_BYTES
-#elif defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
+#elif defined(FUMA_BLK_ONE_PAGE)
     .long 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .long 1024
@@ -1002,7 +1005,7 @@
 #ifdef FUMA_VZ_STATE_CAPACITY
     .zero 1024
 #endif
-#elif defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
+#elif defined(FUMA_BLK_ONE_PAGE)
     .zero 4096
 #elif defined(FUMA_VZ_EVALUATOR)
     .zero 1024

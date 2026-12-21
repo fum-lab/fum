@@ -341,6 +341,12 @@ if (editorDisk) {
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);
 }
+const saveStream = process.argv[4] === '--сохранить-поток';
+const loadStream = process.argv[4] === '--продолжить-поток';
+if (saveStream || loadStream) {
+  require(cases.length === 1 && Array.isArray(cases[0].поток) && Array.isArray(cases[0].вход) &&
+    cases[0].вход.length > 0 && cases[0].вход.length <= 512, 'Нужен один поток с состоянием до 4096 байт');
+}
 const guestPage = process.argv[4] === '--страница-повтора';
 const replayMemory = guestPage || process.argv[4] === '--повтор-памяти';
 if (replayMemory) {
@@ -424,7 +430,26 @@ cases.forEach((row, index) => {
     const input = test.data(row.вход);
     if (Object.hasOwn(row, 'поток')) {
       require(!refuses && Array.isArray(row.вход) && row.вход.every(Number.isSafeInteger) &&
-        Array.isArray(row.поток) && row.поток.every(Number.isSafeInteger), 'Нужны целые состояние и поток');
+        Array.isArray(row.поток) && (row.поток.every(Number.isSafeInteger) ||
+          row.поток.every(item => Array.isArray(item) && item.length > 0 &&
+            item.length === row.поток[0].length && item.every(Number.isSafeInteger))),
+        'Нужны целые состояния и однородный поток чисел либо векторов');
+      if (saveStream || loadStream) {
+        test.line('#ifndef FUMA_VZ_STREAM');
+        test.line('volatile int64_t *saved = (volatile int64_t *)0x45000000;');
+        test.line('#endif');
+        test.line('if (failed) return 2;');
+        const used = loadStream ? row.вход.length : 0;
+        test.line('for (unsigned j=' + used + ';j<512;j++) if (saved[j]) return 3;');
+        if (loadStream) {
+          test.line('for (unsigned j=0;j<' + used + ';j++) {');
+          test.line('int64_t value = saved[j];');
+          test.line('Value *slot = &cells[' + input + '.data+j];');
+          test.line('if (value != slot->data) return 3;');
+          test.line('slot->data = value;');
+          test.line('}');
+        }
+      }
       const stream = test.data(row.поток);
       const i = fresh();
       test.line('if (failed) return ' + (index + 1) + ';');
@@ -433,6 +458,9 @@ cases.forEach((row, index) => {
       });
       const expected = test.data(row.ожидание);
       test.line('if (failed || !equal(' + input + ', ' + expected + ')) return ' + (index + 1) + ';');
+      if (saveStream) {
+        test.line('for (unsigned j=0;j<' + row.вход.length + ';j++) saved[j] = cells[' + input + '.data+j].data;');
+      }
       return;
     }
     let argument = input;
@@ -504,5 +532,5 @@ if (guestPage) {
   test.line('}');
   test.line('#endif');
 }
-source.push('int fuma_check_graph(void) {\n' + test.lines.join('\n') + '\n    return 0;\n}');
+source.push('#ifdef FUMA_VZ_STREAM\nint fuma_check_graph(volatile int64_t *saved) {\n#else\nint fuma_check_graph(void) {\n#endif\n' + test.lines.join('\n') + '\n    return 0;\n}');
 process.stdout.write(source.join('\n\n') + '\n');
