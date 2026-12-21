@@ -54,4 +54,8 @@ prefix='HTTP/1.0 200 OK\r\n\r\n'
 printf -v body '%065517d' 0
 decode "$prefix$body" >/dev/null || exit 1
 if decode "$prefix${body}0" >/dev/null 2>&1; then exit 1; fi
-echo 'Границы HTTP 14/14'
+[[ $(decode 'HTTP/1.1 200 OK\r\nCoNtEnT-LeNgTh:\t002 \t\r\nX-Note: Transfer-Encoding: chunked\r\n\r\nё') == '["HTTP/1.1 200 OK",["ё"]]' ]] || exit 1
+for field in 'Content-Length: 2\r\ncOnTeNt-Length:\t02' 'Content-length: +2' 'Content-Length : 2' 'X-Test: a\001b' 'Transfer-Encoding:' 'Content-Encoding:'; do
+    if decode "HTTP/1.1 200 OK\r\n$field\r\n\r\nё" >/dev/null 2>&1; then exit 1; fi
+done
+echo 'Границы HTTP 21/21'
