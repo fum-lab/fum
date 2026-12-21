@@ -67,12 +67,12 @@ compile_stage() {
     if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == пересмотреть-прогноз || $1 == продолжить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
-    if [[ $1 == восстановить-прогноз || $1 == следующий-снимок-прогноза ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma"); fi
-    if [[ $1 == следующий-снимок-прогноза ]]; then deps+=("$here/восстановить-прогноз.fuma"); fi
-    if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
-    if [[ $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
-    if [[ $1 == подтвердить-прогноз || $1 == согласовать-прогноз ]]; then deps+=("$here/прогноз-из-диапазона.fuma" "$here/подтвердить.fuma"); fi
-    if [[ $1 == согласовать-прогноз ]]; then deps+=("$here/согласовать.fuma" "$here/подтвердить-прогноз.fuma"); fi
+    if [[ $1 == восстановить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma"); fi
+    if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $1 == следующий-снимок-прогноза ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
+    if [[ $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $1 == следующий-снимок-прогноза ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
+    if [[ $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $1 == следующий-снимок-прогноза ]]; then deps+=("$here/прогноз-из-диапазона.fuma" "$here/подтвердить.fuma"); fi
+    if [[ $1 == согласовать-прогноз || $1 == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать.fuma" "$here/подтвердить-прогноз.fuma"); fi
+    if [[ $1 == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать-прогноз.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
     if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
@@ -1443,12 +1443,17 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 cmp "$receiver/14" "$confirmed_out/$kind-13.receipt"
                 replay=$(step "[$operation,[$committed]]" "$modules/FUMStructuringOperatorMemoryProbe" "$recovery_out/граф")
                 expected='[[7,14,[[0,1,0,1],1]],[1,0,1,0]]'
-                graph=$advance_graph out=$advance_out check "[$last,1,[1,[1,0,1,0]]]" "$expected"
+                graph=$advance_graph out=$advance_out check "[${last/7,13/8,13},1,$replay]" "[]"
+                graph=$advance_graph out=$advance_out check "[$operation,[]]" "$expected"
+                graph=$advance_graph out=$advance_out check "[$operation,[$base]]" "[]"
+                graph=$advance_graph out=$advance_out check "[$base,$pending,$observed,[7,$request,$restored,${last/7,13/8,13},1],[$committed]]" "[]"
+                graph=$advance_graph out=$advance_out check "[$base,$pending,$observed,[7,$request,$restored,${last/7,13/7,12},1],[$committed]]" "[]"
+                graph=$advance_graph out=$advance_out check "[$last,1,[1,[1,0,1,0]]]" "[]"
                 for denied in '[0]' '[3]' '[4,[0,0,0,0]]' '[1,[]]'; do
                     graph=$advance_graph out=$advance_out check "[$last,1,$denied]" '[]'
                 done
                 graph=$advance_graph out=$advance_out check "[${last/7,13/7,9223372036854775806},1,$replay]" '[]'
-                next_snapshot=$(graph=$advance_graph step "[$last,1,$replay]" "$modules/FUMStructuringOperatorMemoryProbe" "$advance_out/граф")
+                next_snapshot=$(graph=$advance_graph step "[$operation,[$committed]]" "$modules/FUMStructuringOperatorMemoryProbe" "$advance_out/граф")
                 [[ $next_snapshot == "$expected" ]] || exit 1
                 event="[0,$ref,1,1]"
                 next_address=$(printf '%s' "$next_snapshot" | jq -er '.[0][1]')
@@ -1463,6 +1468,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 resumed=$(cat "$store_dir/прогноз")
                 measured="[15,$(forecast_digest 7 "$fresh")]"
                 out=$recovery_out check "[$committed,$next_receipt,$measured,[7,$request,$fresh,$resumed,0],[]]" '[1,[0,1,0,1]]'
+                graph=$advance_graph out=$advance_out check "[$committed,$next_receipt,$measured,[7,$request,$fresh,$resumed,0],[]]" "[]"
                 out=$recovery_out check "[$committed,$next_receipt,$measured,[7,$request,$fresh,$last,0],[]]" '[3]'
                 cmp "$receiver/14" "$confirmed_out/$kind-13.receipt"
                 graph=$confirmed_graph verify_forecast "$(cat "$receiver/14")" "$middle" "$first" '[]'
