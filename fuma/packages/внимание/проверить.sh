@@ -1615,6 +1615,28 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
         echo "Два сигнала после стирания: $cases проверок"
     )
+    (
+        graph="$here/размерность-метки.fuma"
+        out="$out/размерность-метки"
+        compile_graph
+        cases=0
+        for ((s=1; s<=12; s++)); do
+            for ((e=0; e<=s; e++)); do
+                if (( 9*e < s )); then expected='[1]'
+                elif (( 2*e < s )); then expected='[2]'
+                elif (( 3*e < 2*s )); then expected='[3]'
+                else expected='[0]'
+                fi
+                check "[$s,$e]" "$expected"
+            done
+        done
+        check '[9223372036854775807,6148914691236517204]' '[3]'
+        check '[9223372036854775807,6148914691236517205]' '[0]'
+        for bad in '[]' '[0,0]' '[-1,0]' '[1,-1]' '[1,0,0]'; do
+            check "$bad" '[]'
+        done
+        echo "Размерность метки: $cases проверок"
+    )
     check_online_cost
     check_delay
     check_pairs 8
