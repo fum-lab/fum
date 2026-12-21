@@ -20,3 +20,8 @@ code=0
 PATH="$work/bin" /bin/bash "$builder" "$work/FUMA.app" 2> "$work/err" || code=$?
 [[ $code == 2 && -d "$work/FUMA.app" ]]
 grep -F 'Путь пакета занят' "$work/err"
+
+# Фоновый запуск из fum-kommit ограничивает PATH системными каталогами.
+if [[ -x /opt/homebrew/bin/node || -x /usr/local/bin/node ]]; then
+    /usr/bin/env -i PATH=/usr/bin:/bin LC_ALL=C /bin/bash "$builder" --проверить-среду
+fi

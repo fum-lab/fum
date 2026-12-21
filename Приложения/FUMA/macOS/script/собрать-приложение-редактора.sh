@@ -62,9 +62,19 @@ sources_to_build=(
     fi
 }
 
+node_bin=node
+if [[ $PATH == /usr/bin:/bin ]] && ! type -P node >/dev/null; then
+    for candidate in /opt/homebrew/bin/node /usr/local/bin/node; do
+        if [[ -f $candidate && -x $candidate ]]; then
+            node_bin=$candidate
+            break
+        fi
+    done
+fi
+
 проверить_среду() {
     local cmd resolved missing=0 llvm_bin=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
-    local -a tools=(node)
+    local -a tools=("$node_bin")
     if [[ $(uname -m) == arm64 ]]; then
         tools+=(jq "$llvm_bin/clang" "$llvm_bin/llvm-objdump" "$llvm_bin/llvm-nm" "$llvm_bin/llvm-objcopy")
     fi
@@ -161,6 +171,14 @@ if [[ -e $destination || -L $destination ]]; then
 fi
 
 проверить_среду
+# Резерв для фоновой сборки рядом с установленным пакетом и кэшем SwiftPM.
+if [[ $cache == "$root/$mac/.build/кэш-сборки-редактора" ]]; then
+    available=$(/bin/df -Pk "$cache" | /usr/bin/awk "NR == 2 { print \$4 }")
+    if [[ ! $available =~ ^[0-9]+$ ]] || (( available < 524288 )); then
+        printf "Для фоновой сборки редактора нужно не менее 512 МиБ свободного места. Доступно %s КиБ.\n" "$available" >&2
+        exit 2
+    fi
+fi
 work=$(/usr/bin/mktemp -d "$parent/.fum-editor-build.XXXXXXXX")
 lock=
 cleanup() {
@@ -191,7 +209,7 @@ done
 
 url_resource="$contents/Resources/$url_graph"
 mkdir -p "$url_resource"
-node "$sources/$url_graph/адрес.mjs" > "$url_resource/адрес.json"
+"$node_bin" "$sources/$url_graph/адрес.mjs" > "$url_resource/адрес.json"
 
 build_sources=$sources
 scratch=$sources/$mac/.build
