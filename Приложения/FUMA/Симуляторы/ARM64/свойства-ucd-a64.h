@@ -664,12 +664,24 @@ int fuma_editor_project(const PropertySpan *sources, const unsigned char *bytes,
     return 0;
 }
 
+#ifdef FUMA_SHEET_LATN
+#include "формы-листа.h"
+#endif
+
 // Координаты относятся к сетке растрового редактора. Щелчок по правой
 // половине ячейки ставит каретку после знака.
 int fuma_editor_click(const PropertySpan *sources, const unsigned char *bytes,
                       uint32_t length, uint32_t x, uint32_t y, uint32_t *output) {
     if (x >= SHEET_TEXT_FRAME_WIDTH || y >= SHEET_TEXT_FRAME_HEIGHT)
         return 1;
+#ifdef FUMA_SHEET_LATN
+    SheetForms projection;
+    int projected = !project_sheet(sources, bytes, length, &projection);
+    if (projected) {
+        bytes = projection.record + 1;
+        length = projection.record[0];
+    }
+#endif
     const uint32_t row = y < SHEET_TEXT_Y ? 0 : (y - SHEET_TEXT_Y) / SHEET_TEXT_LINE_HEIGHT;
     const uint32_t column = x <= SHEET_TEXT_X ? 0 :
         (x - SHEET_TEXT_X + SHEET_TEXT_CELL_WIDTH / 2) / SHEET_TEXT_CELL_WIDTH;
@@ -694,7 +706,23 @@ int fuma_editor_click(const PropertySpan *sources, const unsigned char *bytes,
     }
 
     GraphemeEditBounds bounds;
-    if (fuma_editor_grapheme_bounds(sources, bytes, length, position, &bounds)) return 1;
+    uint32_t before, after;
+#ifdef FUMA_SHEET_LATN
+    if (projected) {
+        uint32_t i = 0;
+        while (i + 1 < projection.count && projection.visual[i+1] <= position) ++i;
+        uint32_t j = i + 1 < projection.count ? i + 1 : i;
+        bounds.previous = projection.visual[i];
+        bounds.delete_end = projection.visual[j];
+        before = projection.source[i];
+        after = projection.source[j];
+    } else
+#endif
+    {
+        if (fuma_editor_grapheme_bounds(sources, bytes, length, position, &bounds)) return 1;
+        before = bounds.previous;
+        after = bounds.delete_end;
+    }
     // Внутренний стык скаляров принадлежит одной графеме. Выбираем
     // ближайшую её границу в знакоместах, при равенстве — начало.
     uint32_t left = 0, right = 0;
@@ -703,7 +731,7 @@ int fuma_editor_click(const PropertySpan *sources, const unsigned char *bytes,
         if (i < position) ++left;
         else ++right;
     }
-    *output = right && left <= right ? bounds.previous : bounds.delete_end;
+    *output = right && left <= right ? before : after;
     return 0;
 }
 

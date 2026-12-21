@@ -370,6 +370,9 @@ require(streaming || graphemeProperty || (Array.isArray(cases) && cases.length >
 
 if (streaming || graphemeProperty) {
   if (graphemeProperty) {
+    source.push('#ifdef FUMA_SHEET_LATN');
+    emitProgram(read(new URL('../../Операторы/Лингвистика/Транслитерация-строки/глифы.fuma', import.meta.url)), 'sheet_forms');
+    source.push('#endif');
     emitProgram(read(new URL('../../../../fuma/packages/строки-fumos/определение.json', import.meta.url)), 'utf8_main');
     emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/графемы.json', import.meta.url)), 'segment_main');
     emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/поток-графем.json', import.meta.url)), 'segment_stream_main');

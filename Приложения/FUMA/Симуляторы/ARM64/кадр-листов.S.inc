@@ -87,11 +87,45 @@
     .p2align 2
 #endif
 
+#ifdef FUMA_A64_EDITOR_GRAPHEMES
+.macro sheet_span label
+    adrp x8, .Leditor\label
+    add x8, x8, :lo12:.Leditor\label
+    adrp x9, .Leditor\label\()End
+    add x9, x9, :lo12:.Leditor\label\()End
+    stp x8, x9, [x10], #16
+.endm
+.macro sheet_sources
+    add x0, sp, #16
+    mov x10, x0
+    sheet_span GCB
+    sheet_span InCB
+    sheet_span Emoji
+.endm
+#endif
 .LdrawCurrentSheet:
     ldr x7, [x6]
     add x6, x6, #24
     mov x10, #61
     madd x6, x7, x10, x6
+#ifdef FUMA_SHEET_LATN
+    mov x11, sp
+    adrp x10, .LeditorGraphemeStackEnd
+    add x10, x10, :lo12:.LeditorGraphemeStackEnd
+    sub sp, x10, #80
+    str x11, [sp]
+    stp x5, x6, [sp, #64]
+    sheet_sources
+    mov x1, x6
+    adr x2, .Lsector
+    ldrb w2, [x2, #SHEET_CARET_OFFSET]
+    bl fuma_sheet_forms
+    ldp x5, x6, [sp, #64]
+    ldr x11, [sp]
+    mov sp, x11
+    cmp x0, #0
+    csel x6, x0, x6, ne
+#endif
     mov x3, x6
     mov w10, #SHEET_TEXT_X
     mov w11, #SHEET_TEXT_Y
@@ -109,6 +143,13 @@
 
     // Смещение хранится в байтах UTF-8 плюс один.
     ldrb w9, [x0, #SHEET_CARET_OFFSET]
+#ifdef FUMA_SHEET_LATN
+    add x8, x0, #24
+    cmp x6, x8
+    b.eq 1f
+    ldrb w9, [x6, #256]
+1:
+#endif
     ldrb w12, [x6], #1
     add x8, x6, x12
     subs w9, w9, #1

@@ -20,16 +20,7 @@ assemble_source() {
     fuma_a64_timed образ "${guest_scenario:-сборка}" "$1" assemble_image "$@"
 }
 
-build_editor_ucd() {
-    local scratch=$1
-    local flags=(--target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding
-        -fno-builtin -fno-stack-protector -fpie -O2 -Wall -Wextra -Werror
-        -fno-jump-tables -ffunction-sections -fdata-sections)
-    node "$source_dir/выпустить-граф-json-a64.mjs" "$repo/fuma/packages/правила-unicode/свойства.json" \
-        --свойства-ucd-гостя > "$scratch/графемы.c"
-    "$llvm_bin/clang" "${flags[@]}" -c -I "$source_dir" "$scratch/графемы.c" -o "$scratch/графемы.o"
-    "$llvm_bin/clang" "${flags[@]}" -c "$repo/fuma/packages/три-исполнителя/среда-гостя.c" -o "$scratch/байты.o"
-}
+source "$source_dir/собрать-графемы.sh"
 
 assemble_editor_graphemes() {
     local name=$1 scratch=$2 linker=${FUMA_LLD:?Укажите абсолютный путь к ELF-линковщику lld}
@@ -38,6 +29,7 @@ assemble_editor_graphemes() {
     local ucd="$repo/Источники/URL/https/www.unicode.org/Public/17.0.0/ucd"
     local command=("$linker")
     [[ ${linker##*/} != lld ]] || command+=(-flavor gnu)
+    if [[ ${FUMA_SHEET_LATN:-0} == 1 ]]; then set -- -DFUMA_SHEET_LATN "$@"; fi
     build_editor_ucd "$scratch"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$repo/fuma/packages/три-исполнителя/ARM64" -I "$source_dir" \
         -DFUMA_A64_EDITOR_GRAPHEMES "-DFUMA_EDITOR_GCB=\"$ucd/auxiliary/GraphemeBreakProperty.txt/response.body.txt\"" \
