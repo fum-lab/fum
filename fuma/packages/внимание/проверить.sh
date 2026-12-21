@@ -67,9 +67,10 @@ compile_stage() {
     if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
-    if [[ $1 == выбрать-пробу || $1 == итог-пробы ]]; then
+    if [[ $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы ]]; then
         deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
-        if [[ $1 == итог-пробы ]]; then deps+=("$here/выбрать-пробу.fuma"); fi
+        if [[ $1 == итог-пробы || $1 == выбор-после-пробы ]]; then deps+=("$here/выбрать-пробу.fuma"); fi
+        if [[ $1 == выбор-после-пробы ]]; then deps+=("$here/итог-пробы.fuma"); fi
     fi
     if [[ $1 == сверить-возврат ]]; then deps=("$here/сверить-прогнозы.fuma"); fi
     if [[ $1 == сверить-историю-возврата ]]; then deps=("$here/сверить-прогнозы.fuma" "$here/сверить-возврат.fuma"); fi
@@ -1052,4 +1053,33 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         check "[1,$reverse,[$direct,[$bit]]]" '[]'
     done
     echo "FUMA: $cases сверок при смене правила и наблюдения"
+)
+
+# Выбор после адресной пробы
+(
+    compile_stage выбор-после-пробы
+    plan='[[7,10,10,10],[4,1],[8,2,0,1,2],[9,1,1,11,10]]'
+    cases=0
+    for value in 11 10; do
+        record="[81,$plan,[81,9,$value]]"
+        printf '%s\n' "$record" > "$out/проба.json"
+        saved=$(cat "$out/проба.json")
+        for bit in 0 1; do
+            expected=$bit
+            if [[ $value == 10 ]]; then expected=$((1-bit)); fi
+            check "[$record,$saved,$bit]" "[$expected]"
+        done
+        for other in 11 10; do
+            if [[ $other != "$value" ]]; then check "[$record,[81,$plan,[81,9,$other]],0]" '[]'; fi
+        done
+        check "[$record,$saved,2]" '[]'
+    done
+    for reply in '[]' '[81,9,0]' '[82,9,11]' '[81,8,11]'; do
+        record="[81,$plan,$reply]"
+        check "[$record,$record,0]" '[]'
+    done
+    check '[]' '[]'
+    record='[81,[[7,1,2,1],[0,0],[],[]],[]]'
+    check "[$record,$record,0]" '[]'
+    echo "FUMA: $cases проверок выбора после пробы"
 )
