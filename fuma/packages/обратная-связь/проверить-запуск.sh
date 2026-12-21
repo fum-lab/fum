@@ -67,11 +67,13 @@ for form in прямое обратное вложенное; do
 done
 for phase in before after; do
     interrupted="$run/обрыв $phase"
+    manifest="$run/сборки-$phase"
     rc=0
     PHASE="$phase" bash -c '
         # Сигнал получает только этот отдельный процесс Bash, без поиска PID.
         mv() {
             if [[ $1 == "$scratch/подготовка-улучшения" && $2 == "$scratch/первое-улучшение" ]]; then
+                printf "%s\0" "${journal_builds[@]}" >&3 || exit 92
                 if [[ $PHASE == before ]]; then kill -KILL "$$"; fi
                 command mv "$@" || exit 1
                 kill -KILL "$$"
@@ -80,8 +82,16 @@ for phase in before after; do
             fi
         }
         source "$0"
-    ' "$here/проверить.sh" "$probe" --продолжить-правку "$interrupted" "$run" || rc=$?
+    ' "$here/проверить.sh" "$probe" --продолжить-правку "$interrupted" "$run" 3>"$manifest" || rc=$?
     [[ $rc == 137 && ! -e "$interrupted/итог.json" ]] || exit 1
+    # После SIGKILL обработчик EXIT дочернего процесса не сработает.
+    [[ -s $manifest && -d $interrupted && ! -L $interrupted ]] || exit 1
+    while IFS= read -r -d "" dir; do
+        [[ ${dir%/*} == "$interrupted" && ${dir##*/} != . && ${dir##*/} != .. && -d $dir && ! -L $dir ]] || exit 1
+        rm -f -- "$dir/граф" "$dir/перевод"
+    done < "$manifest"
+    check_build_files "$interrupted"
+    rm -- "$manifest"
     if [[ $phase == before ]]; then
         [[ -f "$interrupted/подготовка-улучшения/запись.json" && ! -e "$interrupted/первое-улучшение" ]] || exit 1
         rc=0
