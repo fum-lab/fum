@@ -60,11 +60,10 @@ for field in 'Content-Length: 2\r\ncOnTeNt-Length:\t02' 'Content-length: +2' 'Co
 done
 echo 'Границы HTTP 21/21'
 
-graph="$(dirname "$0")/заголовок.fuma"
 check_title() {
-    local tokens
-    tokens=$(printf '%s' "$1" | jq -ce -f "$(dirname "$0")/метки.jq")
-    check "$tokens" "$2"
+    local actual
+    actual=$(printf '%s' "$1" | bash "$(dirname "$0")/заголовок.sh" "$probe")
+    [[ "$actual" == "$2" ]] || { echo "$actual != $2" >&2; exit 1; }
 }
 check_title '["<title>Example Domain</title><p>secret"]' '["Example Domain"]'
 check_title '["😀<title>ё","abc</title>"]' '["ё\nabc"]'
@@ -84,5 +83,11 @@ check_title '["<script>","<title>fake</title>"]' '[]'
 echo 'Контекст HTML 7/7'
 
 check_title "$(jq -cn '["<meta>"*63+"<title>edge</title>"]')" '["edge"]'
-check_title "$(jq -cn '["<meta>"*64+"<title>late</title>"]')" '[]'
-echo 'Граница обзора HTML 2/2'
+check_title "$(jq -cn '["<meta>"*64+"<title>late</title>"]')" '["late"]'
+for pair in '<!-- -->' '<script> </script>' '<style> </style>'; do
+    check_title "$(jq -cn --arg a "${pair% *}" --arg b "${pair#* }" '["<meta>"*63+$a+"<title>fake</title>"*40+$b+"<title>real</title>"]')" '["real"]'
+done
+check_title "$(jq -cn '["<meta>"*63+"<title>first</title><title>later</title>"]')" '["first"]'
+check_title "$(jq -cn '["<meta>"*63+"<title>bad<title>later</title>"]')" '[]'
+check_title "$(jq -cn '["<meta>"*128]')" '[]'
+echo 'Граница обзора HTML 8/8'

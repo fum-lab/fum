@@ -24,7 +24,7 @@ reply=$(printf '%s' '["example.com","/"]' | execute запрос | jq -ej 'selec
 status=$(printf '%s' "$reply" | jq -c '.[0]' | execute статус)
 if [[ ${3-} == --заголовок ]]; then
     [[ "$status" == 200 ]] || exit 1
-    record=$(printf '%s' "$reply" | jq -c '.[1]' | jq -ce -f "$dir/метки.jq" | execute заголовок |
+    record=$(printf '%s' "$reply" | jq -c '.[1]' | bash "$dir/заголовок.sh" "$probe" |
         jq -ce 'select(length==1 and (.[0]|type)=="string") | [1,1,200,"title",.[0]]')
 else
 record=$(printf '%s' "$reply" | jq -c --argjson code "$status" '[[1,1],[1,1],$code,1,0,.[1]]' |
