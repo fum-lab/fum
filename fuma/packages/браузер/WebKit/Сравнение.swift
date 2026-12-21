@@ -19,7 +19,10 @@ struct Сравнение {
             String(repeating: "<meta>", count: 640) + "<title>late</title>",
             "<!--<title>fake</title>--><script>let x='<title>fake</title>'</script><title>real</title>",
             "<title>A &amp; B</title>",
-            "<title>&amp;lt; &lt; &copy; &AMP;</title>"
+            "<title>&amp;lt; &lt; &copy; &AMP;</title>",
+            "<title>&#65;&#x451;&#X1F600;&#x80;&#38;lt;</title>",
+            "<title>&#0;&#xD800;&#1114112;&#99999999999999999999999;</title>",
+            "<title>&#65z &#x42! &#67</title>"
         ]
         _ = NSApplication.shared
         for документ in документы {

@@ -110,3 +110,11 @@ check_title '["<title>&unknown; &bogus&amp; ё &</title>"]' '["&unknown; &bogus&
 check_title '["<title>😀&nbsp;ё&copy; &AMP;</title>"]' '["😀 ё© &"]'
 check_title '["<title>&lt;script&gt;&lt;/title&gt;</title>"]' '["<script></title>"]'
 echo 'Сущности HTML 6/6'
+
+check_title '["<title>&#65;&#x451;&#X1F600;</title>"]' '["Aё😀"]'
+check_title '["<title>&#0;&#xD800;&#1114112;&#99999999999999999999999;</title>"]' '["����"]'
+check_title '["<title>&#x80;&#147;&#x94;</title>"]' '["€“”"]'
+check_title '["<title>&#x;&#-1;&#;&#xg; &#x000041;</title>"]' '["&#x;&#-1;&#;&#xg; A"]'
+check_title '["<title>&#38;lt;&amp;#65;</title>"]' '["&lt;&#65;"]'
+check_title '["<title>&#65z &#x42! &#67</title>"]' '["Az B! C"]'
+echo 'Числовые ссылки HTML 6/6'
