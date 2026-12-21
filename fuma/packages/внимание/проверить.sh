@@ -1744,6 +1744,11 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         out="$out/три-канала"
         compile_graph
         cases=0
+        states=0
+        zeros=()
+        lo=()
+        hi=()
+        for ((mask=0; mask<16; mask++)); do lo[mask]=36; hi[mask]=0; done
         for ((u=-3; u<=3; u++)); do
           for ((v=-3; v<=3; v++)); do
             for ((w=-3; w<=3; w++)); do
@@ -1754,12 +1759,47 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                     [[ $result =~ ^\[([0-9]+),([0-9]+),([0-9]+),([0-9]+)\]$ ]] || exit 1
                     pp=${BASH_REMATCH[1]} pm=${BASH_REMATCH[2]} mp=${BASH_REMATCH[3]} mm=${BASH_REMATCH[4]}
                     (( pp+pm+mp+mm==36 && pp+pm==18+2*u && pp+mp==18+4*v && pp+mm==18+4*w )) || exit 1
+                    weights=("$pp" "$pm" "$mp" "$mm")
+                    for ((bit=0; bit<4; bit++)); do
+                        if ((weights[bit]==0)); then zeros+=("$pp $pm $mp $mm"); fi
+                    done
+                    for ((mask=0; mask<16; mask++)); do
+                        mass=0
+                        for ((bit=0; bit<4; bit++)); do
+                            if ((mask & (1<<bit))); then mass=$((mass+weights[bit])); fi
+                        done
+                        if ((mass<lo[mask])); then lo[mask]=$mass; fi
+                        if ((mass>hi[mask])); then hi[mask]=$mass; fi
+                    done
+                    states=$((states+1))
                 fi
                 cases=$((cases+1))
             done
           done
         done
         for bad in '[]' '[0,0]' '[0,0,0,0]' '[9223372036854775807,0,0]'; do check "$bad" '[]'; done
+        ((states==123)) || exit 1
+        for ((mask=0; mask<16; mask++)); do
+            (( hi[mask]-lo[mask]<=24 )) || exit 1
+        done
+        ((lo[5]==6 && hi[5]==30 && lo[9]==6 && hi[9]==30)) || exit 1
+        (( ${#zeros[@]}==4 )) || exit 1
+        best=0
+        for first in "${zeros[@]}"; do
+            read -r -a left <<< "$first"
+            for second in "${zeros[@]}"; do
+                read -r -a right <<< "$second"
+                certain=0
+                for ((bit=0; bit<4; bit++)); do
+                    if ((left[bit]==0 || right[bit]==0)); then
+                        certain=$((certain+left[bit]+right[bit]))
+                    fi
+                done
+                if ((certain>best)); then best=$certain; fi
+            done
+        done
+        ((best==32)) || exit 1
+        echo "Двоичный выбор: $states состояний, 16 масок"
         echo "Три канала: $cases"
     )
     (
