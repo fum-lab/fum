@@ -1762,6 +1762,24 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         for bad in '[]' '[0,0]' '[0,0,0,0]' '[9223372036854775807,0,0]'; do check "$bad" '[]'; done
         echo "Три канала: $cases"
     )
+    (
+        graph="$here/границы-чтения.fuma"
+        out="$out/границы-чтения"
+        compile_graph
+        cases=0
+        # Строки таблиц задают максимальный второй коэффициент при первом 0…5.
+        square=(5 4 3 2 1 0)
+        disk=(5 4 4 4 3 0)
+        for ((a=0; a<=5; a++)); do
+            for ((b=0; b<=5; b++)); do
+                check "[$a,$b]" "[$((b<=square[a])),$((b<=disk[a])),1]"
+            done
+        done
+        for bad in '[]' '[1]' '[1,2,3]' '[-1,0]' '[0,6]' '[9223372036854775807,0]' '[0,-9223372036854775808]'; do
+            check "$bad" '[]'
+        done
+        echo "Границы чтения: $cases"
+    )
     check_online_cost
     check_delay
     check_pairs 8
