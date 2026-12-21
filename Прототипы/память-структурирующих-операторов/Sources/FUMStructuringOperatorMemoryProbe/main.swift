@@ -394,10 +394,11 @@ struct FUMStructuringOperatorMemoryProbe {
 
   private static func исполнитьБлоки(_ путь: String, начало: Int, конец: Int, серия: Bool, сеанс: Bool) throws {
     let граф = try ОпределениеОператора.разобрать(КонечныйВвод.определение(путь))
+    let программа = try ПодготовленныйГрафJSON(граф)
     let предел = 1_048_576
     if !сеанс {
       let поток = try КонечныйВвод.прочитать(.standardInput, предел: предел)
-      try обработать(поток, граф: граф, начало: начало, конец: конец, серия: серия)
+      try обработать(поток, граф: граф, программа: программа, начало: начало, конец: конец, серия: серия)
       return
     }
     // Отдельная строка true завершает серию. Данные могут прийти частями.
@@ -411,7 +412,7 @@ struct FUMStructuringOperatorMemoryProbe {
         guard буфер.count <= предел + 5 else { throw CocoaError(.fileReadCorruptFile) }
         if байт == 10 && буфер.suffix(граница.count).elementsEqual(граница) {
           буфер.removeLast(5)
-          try обработать(буфер, граф: граф, начало: начало, конец: конец, серия: true)
+          try обработать(буфер, граф: граф, программа: программа, начало: начало, конец: конец, серия: true)
           буфер.removeAll(keepingCapacity: true)
         }
       }
@@ -419,7 +420,7 @@ struct FUMStructuringOperatorMemoryProbe {
     guard буфер.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
   }
 
-  private static func обработать(_ поток: Data, граф: ОпределениеОператора,
+  private static func обработать(_ поток: Data, граф: ОпределениеОператора, программа: ПодготовленныйГрафJSON?,
       начало: Int, конец: Int, серия: Bool) throws {
     guard поток.isEmpty || поток.last == 10 else { throw CocoaError(.fileReadCorruptFile) }
     var состояние = начало
@@ -448,9 +449,15 @@ struct FUMStructuringOperatorMemoryProbe {
         throw CocoaError(.fileReadCorruptFile)
       }
       if состояние == конец { continue }
-      let вход = ЗначениеОператора.текст("[\(состояние),\(строка)]")
-      let шаг = try AutomationExecutor.выполнить(граф, вход: вход)
-      guard case .текст(let текст) = шаг.результат else { throw CocoaError(.fileReadCorruptFile) }
+      let вход = "[\(состояние),\(строка)]"
+      let текст: String
+      if let программа {
+        текст = try программа.ответ(вход)
+      } else {
+        let шаг = try AutomationExecutor.выполнить(граф, вход: .текст(вход))
+        guard case .текст(let значение) = шаг.результат else { throw CocoaError(.fileReadCorruptFile) }
+        текст = значение
+      }
       состояние = try разбор.decode(ПереходБлока.self, from: Data(текст.utf8)).состояние
       ответ = текст
     }
