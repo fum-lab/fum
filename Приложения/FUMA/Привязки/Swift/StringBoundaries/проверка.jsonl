@@ -1,0 +1,16 @@
+{"id":"0","операция":"Swift.String.count(String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\""}}
+{"id":"1","операция":"Swift.String.isEmpty(String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\""}}
+{"id":"2","операция":"Swift.String.count(String)","аргументы":{"1":"\"\""}}
+{"id":"3","операция":"Swift.String.isEmpty(String)","аргументы":{"1":"\"\""}}
+{"id":"4","операция":"Swift.String.hasPrefix(String,String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"\"ё\""}}
+{"id":"5","операция":"Swift.String.hasPrefix(String,String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"\"е\""}}
+{"id":"6","операция":"Swift.String.hasSuffix(String,String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"\"\\n\""}}
+{"id":"7","операция":"Swift.String.hasSuffix(String,String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"\"\\r\\n\""}}
+{"id":"8","операция":"Swift.String.startIndex(String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","сохранить":"start"}}
+{"id":"9","операция":"Swift.String.endIndex(String)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","сохранить":"end"}}
+{"id":"10","операция":"Swift.String.index(String,after:String.Index)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"@start","сохранить":"next"}}
+{"id":"11","операция":"Swift.String.index(String,before:String.Index)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"@end","сохранить":"prev"}}
+{"id":"12","операция":"Swift.String.distance(String,String.Index,String.Index)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"@start","3":"@end"}}
+{"id":"13","операция":"Swift.String.distance(String,String.Index,String.Index)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"@next","3":"@prev"}}
+{"id":"14","операция":"Swift.String.distance(String,String.Index,String.Index)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"@end","3":"@start"}}
+{"id":"15","операция":"Swift.String.distance(String,String.Index,String.Index)","аргументы":{"1":"\"ё👩‍💻🇷🇺\\r\\n\"","2":"@next","3":"@next"}}
