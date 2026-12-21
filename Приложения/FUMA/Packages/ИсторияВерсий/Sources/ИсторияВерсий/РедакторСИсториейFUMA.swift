@@ -308,6 +308,11 @@ public final class ИсторияВниманияFUMA {
         }
     }
 
+    /// Возвращает адрес на момент чтения. Запрос не резервирует ячейку.
+    public func первыйСвободныйАдрес(в пределах: Range<Int>) throws -> Int? {
+        try свободнаяЯчейка(в: пределах).first
+    }
+
     fileprivate func свободнаяЯчейка(в пределах: Range<Int>) throws -> Range<Int> {
         var адрес = пределах.lowerBound
         guard адрес >= 0 else { throw ОтказИстории.неверныйВход }
