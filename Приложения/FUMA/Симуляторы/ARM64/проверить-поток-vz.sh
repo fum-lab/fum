@@ -2,6 +2,12 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd -P)
 root=$(cd "$here/../../../.." && pwd -P)
+kernel_dir="$here"
+previous_kernel=${FUMA_PREVIOUS_GRAPH_HEADER:-}
+if [[ -n "$previous_kernel" && "$previous_kernel" != /* ]]; then
+    echo "Укажите абсолютный путь к прежнему ядру" >&2
+    exit 2
+fi
 vz=${FUMA_VZ:-"$root/.fum-sdk/голая-машина-arm64/vz"}
 llvm=${FUMA_LLVM:-/opt/homebrew/opt/llvm/bin}
 link=("${FUMA_LLD:-$llvm/ld.lld}")
@@ -23,7 +29,10 @@ build() {
 }
 compile_graph() {
     "$llvm/clang" --target=aarch64-none-elf ${profile[@]+"${profile[@]}"} -mgeneral-regs-only -ffreestanding -fno-builtin \
-        -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -I "$here" -c graph.c -o graph.o
+        -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -MMD -MF graph.d -I "$kernel_dir" -I "$here" -c graph.c -o graph.o || return 1
+    if [[ "$kernel_dir" != "$here" ]]; then
+        grep -Fq "$kernel_dir/граф-json-a64.h" graph.d || return 1
+    fi
 }
 graph() {
     node "$here/выпустить-граф-json-a64.mjs" "${3:-$root/fuma/packages/текстовый-буфер/перелистнуть.fuma}" "$1.json" "$2" > graph.c || return 1
@@ -102,7 +111,19 @@ checkpoint='[2000,1025,1,1400,1,130,1,600,714285,2050000,1]'
 jq --argjson state "$checkpoint" '.[0:1] | .[0]."сИсторией"=true | .[0] |= (."поток" |= .[:1] | ."ожидание"=$state)' "$machine/пути.json" > first.json
 # В образ продолжения входят начальное состояние, полный поток и граница повтора.
 jq '.[0:1] | .[0]."сИсторией"=true | .[0]."послеСобытий"=1' "$machine/пути.json" > second.json
-graph first --сохранить-поток "$timing"
+mkdir previous
+if [[ -n "$previous_kernel" ]]; then
+    cp "$previous_kernel" previous/граф-json-a64.h
+else
+    # Эквивалентная реализация на неотрицательных аргументах после проверки знака.
+    sed 's@numerator.data / denominator.data@(int64_t)((uint64_t)numerator.data / (uint64_t)denominator.data)@' \
+        "$here/граф-json-a64.h" > previous/граф-json-a64.h
+fi
+if cmp -s "$here/граф-json-a64.h" previous/граф-json-a64.h; then
+    echo "Прежнее ядро совпадает с текущим" >&2
+    exit 1
+fi
+kernel_dir=previous graph first --сохранить-поток "$timing"
 build store_path -DFUMA_VZ_WRITE
 truncate -s 4096 path.raw
 run store_path path --запись
@@ -122,6 +143,22 @@ build reject_path -DFUMA_GRAPH_REJECTION=3
 cp path.raw stale.raw
 printf '\203' | dd of=stale.raw bs=1 seek=40 conv=notrunc 2>/dev/null
 fault stale reject_path
+# Ошибка деления на первом пути скрывается вторым минимумом.
+(
+    mkdir candidate
+    sed 's@numerator.data / denominator.data@numerator.data / denominator.data + (numerator.data == 10000 \&\& denominator.data == 1000)@' \
+        "$here/граф-json-a64.h" > candidate/граф-json-a64.h
+    if cmp -s "$here/граф-json-a64.h" candidate/граф-json-a64.h; then exit 1; fi
+    kernel_dir=candidate
+    jq '.[0:1]' "$machine/пути.json" > continuous.json
+    profile=()
+    check_graph "$timing" continuous.json masked_error
+    profile=(-DFUMA_VZ_STREAM)
+    graph second --продолжить-поток "$timing"
+    build reject_kernel -DFUMA_GRAPH_REJECTION=3
+    fault path reject_kernel
+)
+
 # Снимок верный, но для другого первого события. Итоговый минимум был бы тот же.
 jq '.[0]."поток"[0][0]+=1' second.json > other.json
 graph other --продолжить-поток "$timing"
