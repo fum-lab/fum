@@ -412,6 +412,11 @@ if (guestPage) {
   }
 }
 cases.forEach((row, index) => {
+  if (Object.hasOwn(row, 'послеСобытий')) {
+    require(loadStream && Number.isSafeInteger(row.послеСобытий) &&
+      row.послеСобытий > 0 && row.послеСобытий <= row.поток.length,
+      'Недопустимая граница повтора потока');
+  }
   const refuses = Object.hasOwn(row, 'отказ');
   const error = fixtureErrors.get(row.отказ);
   require(Object.hasOwn(row, 'вход') && (refuses ? error : Object.hasOwn(row, 'ожидание')), 'Неполный эталон');
@@ -438,6 +443,16 @@ cases.forEach((row, index) => {
           row.поток.every(item => Array.isArray(item) && item.length > 0 &&
             item.length === row.поток[0].length && item.every(Number.isSafeInteger))),
         'Нужны целые состояния и однородный поток чисел либо векторов');
+      const split = Object.hasOwn(row, 'послеСобытий') ? row.послеСобытий : 0;
+      const stream = test.data(row.поток);
+      const applyEvents = (from, to) => {
+        const i = fresh();
+        test.line('if (failed) return ' + (index + 1) + ';');
+        test.block('for (uint32_t ' + i + '=' + from + '; ' + i + '<' + to + '; ++' + i + ')', () => {
+          test.line('if (stream_step(' + input + ', cells[' + stream + '.data + ' + i + '])) return ' + (index + 1) + ';');
+        });
+      };
+      if (split) applyEvents(0, split);
       if (saveStream || loadStream) {
         test.line('#ifndef FUMA_VZ_STREAM');
         test.line('volatile int64_t *saved = (volatile int64_t *)0x45000000;');
@@ -454,12 +469,7 @@ cases.forEach((row, index) => {
           test.line('}');
         }
       }
-      const stream = test.data(row.поток);
-      const i = fresh();
-      test.line('if (failed) return ' + (index + 1) + ';');
-      test.block('for (uint32_t ' + i + ' = 0; ' + i + ' < ' + stream + '.count; ++' + i + ')', () => {
-        test.line('if (stream_step(' + input + ', cells[' + stream + '.data + ' + i + '])) return ' + (index + 1) + ';');
-      });
+      applyEvents(split, row.поток.length);
       const expected = test.data(row.ожидание);
       test.line('if (failed || !equal(' + input + ', ' + expected + ')) return ' + (index + 1) + ';');
       if (saveStream) {

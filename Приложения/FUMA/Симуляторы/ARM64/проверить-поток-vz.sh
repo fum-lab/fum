@@ -26,7 +26,7 @@ compile_graph() {
         -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -I "$here" -c graph.c -o graph.o
 }
 graph() {
-    node "$here/выпустить-граф-json-a64.mjs" "${3:-$root/fuma/packages/текстовый-буфер/перелистнуть.fuma}" "$1.json" "$2" > graph.c
+    node "$here/выпустить-граф-json-a64.mjs" "${3:-$root/fuma/packages/текстовый-буфер/перелистнуть.fuma}" "$1.json" "$2" > graph.c || return 1
     compile_graph
 }
 run() {
@@ -100,7 +100,8 @@ profile=(-DFUMA_VZ_STREAM)
 timing="$machine/время-путей.fuma"
 checkpoint='[2000,1025,1,1400,1,130,1,600,714285,2050000,1]'
 jq --argjson state "$checkpoint" '.[0:1] | .[0] |= (."поток" |= .[:1] | ."ожидание"=$state)' "$machine/пути.json" > first.json
-jq --argjson state "$checkpoint" '.[0:1] | .[0] |= (."поток" |= .[1:] | ."вход"=$state)' "$machine/пути.json" > second.json
+# В образ продолжения входят начальное состояние, полный поток и граница повтора.
+jq '.[0:1] | .[0]."послеСобытий"=1' "$machine/пути.json" > second.json
 graph first --сохранить-поток "$timing"
 build store_path -DFUMA_VZ_WRITE
 truncate -s 4096 path.raw
@@ -116,6 +117,23 @@ build reject_path -DFUMA_GRAPH_REJECTION=3
 cp path.raw stale.raw
 printf '\203' | dd of=stale.raw bs=1 seek=40 conv=notrunc 2>/dev/null
 fault stale reject_path
+# Снимок верный, но для другого первого события. Итоговый минимум был бы тот же.
+jq '.[0]."поток"[0][0]+=1' second.json > other.json
+graph other --продолжить-поток "$timing"
+build reject_history -DFUMA_GRAPH_REJECTION=3
+fault path reject_history
+# Если граница совпала с концом потока, продолжение не повторяет последнее событие.
+jq '.[0]."послеСобытий"=1' first.json > full.json
+graph full --продолжить-поток "$timing"
+build full_prefix
+run full_prefix path
+cmp path-reference.raw path.raw
+for boundary in 0 -1 1.5 3 null; do
+    jq --argjson n "$boundary" '.[0]."послеСобытий"=$n' second.json > invalid.json
+    if graph invalid --продолжить-поток "$timing" 2>invalid.log; then exit 1; fi
+    grep -Fq 'Недопустимая граница повтора потока' invalid.log
+done
+echo "PASS invalid boundaries"
 
 # Два независимых логических адреса. Эталон хранится вне диска гостя.
 jq '[.[0], (.[4] | ."адрес"=[0,9] | ."эталон"[0][0]=[0,9])]' "$here/снимок-повтора.json" > pages.json
