@@ -1780,6 +1780,29 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
         echo "Границы чтения: $cases"
     )
+    (
+        graph="$here/оборот-настройки.fuma"
+        out="$out/оборот-настройки"
+        compile_graph
+        cases=0
+        check '[5,5]' '[10,0,10,10]'
+        check '[5,-5]' '[0,10,10,-10]'
+        check '[-5,5]' '[0,-10,-10,10]'
+        check '[-5,-5]' '[-10,0,-10,-10]'
+        for ((u=-5; u<=5; u++)); do
+            for ((v=-5; v<=5; v++)); do
+                result=$(step "[$u,$v]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
+                [[ $result =~ ^\[(-?[0-9]+),(-?[0-9]+),(-?[0-9]+),(-?[0-9]+)\]$ ]] || exit 1
+                a=${BASH_REMATCH[1]} b=${BASH_REMATCH[2]} x1=${BASH_REMATCH[3]} y1=${BASH_REMATCH[4]}
+                (( (a<0?-a:a)+(b<0?-b:b)<=10 && a+b==2*u && a-b==2*v && x1==2*u && y1==2*v )) || exit 1
+                cases=$((cases+1))
+            done
+        done
+        for bad in '[]' '[0]' '[0,0,0]' '[6,0]' '[0,-6]' '[-9223372036854775808,0]' '[0,9223372036854775807]'; do
+            check "$bad" '[]'
+        done
+        echo "Оборот настройки: $cases"
+    )
     check_online_cost
     check_delay
     check_pairs 8
