@@ -40,10 +40,20 @@ private struct ЭкраннаяКлавиатура: View {
     @State private var подписи = [Int: String]()
     @Environment(\.accessibilityReduceMotion) private var безАнимации
     private let ряды = позицииДворака
+    private let фон = ProcessInfo.processInfo.environment["FUMA_CANVAS_PNG"].flatMap { путь in
+        путь.hasPrefix("/") ? NSImage(contentsOfFile: путь) : nil
+    }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             if сеанс.разделение == .рядом {
+                if let фон {
+                    GeometryReader { область in
+                        Image(nsImage: фон).resizable().scaledToFill()
+                            .frame(width: область.size.width, height: область.size.height)
+                            .clipped()
+                    }.allowsHitTesting(false).accessibilityHidden(true)
+                }
                 if режим.видна {
                     VStack(spacing: 5) {
                         ForEach(ряды.indices, id: \.self) { ряд in
@@ -91,7 +101,7 @@ private struct ЭкраннаяКлавиатура: View {
                 .lineLimit(1).minimumScaleFactor(0.65)
                 .foregroundStyle(выбрана ? Color.white : Color.black)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(выбрана ? Color.indigo : Color.white.opacity(0.76), in: RoundedRectangle(cornerRadius: 7))
+                .background(выбрана ? Color.indigo : Color.white.opacity(фон == nil ? 0.76 : 0.85), in: RoundedRectangle(cornerRadius: 7))
                 .overlay(RoundedRectangle(cornerRadius: 7).stroke(.black.opacity(0.13)))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain)
