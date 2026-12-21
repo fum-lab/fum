@@ -62,6 +62,7 @@ check "[[$owner,$selection,1],[80,81],[0,$other,1,1]]" "[0,80,[]]"
 compile_stage() {
     graph="$out/$1.fuma"
     local deps=("$here/отобрать.fuma")
+    if [[ $1 == использовать-резерв ]]; then deps+=("$here/добавить.fuma"); fi
     if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
     if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
     jq -es '.[0] + {"определения":(.[1:] | map({
@@ -422,3 +423,39 @@ for phase in до после; do
     cmp "$archive/81" <(printf '%s\n' "$second")
 done
 echo "FUMA: $cases проверок с прерыванием до подтверждения"
+
+# Общий пул на четыре наблюдателя. У каждого одна ячейка.
+(
+    graph="$here/выделить.fuma"
+    out="$out/пул"
+    compile_graph
+    pool_graph=$graph
+    pool_bin="$out/граф"
+    compile_stage использовать-резерв
+    cursor=80
+    for bit in 1 2 4 8; do
+        writer=$((bit+16))
+        next=$((cursor+1))
+        reservation=$(graph=$pool_graph step "[$cursor,84,$cursor,1,$writer]" "$modules/FUMStructuringOperatorMemoryProbe" "$pool_bin")
+        [[ $reservation == "[1,$next,[$writer,$cursor,$next]]" ]] || exit 1
+        ref='[1,99,7,101]'
+        target='[1,100,7,104]'
+        query="[$writer,$target,$bit]"
+        event="[0,$ref,$bit,71]"
+        cell="[$cursor,$writer,$ref,$bit,71]"
+        check "[$reservation,[99,$target,$bit],$cursor,$cursor,[],$event]" "[3,$cursor,[]]"
+        check "[$reservation,$query,$cursor,$cursor,[],[1,$ref,$bit,71]]" "[0,$cursor,[]]"
+        check "[$reservation,$query,$cursor,$cursor,[],$event]" "[1,$next,$cell]"
+        check "[$reservation,$query,$next,$next,[],$event]" "[2,$next,[]]"
+        check "[$reservation,$query,$next,$cursor,$cell,$event]" "[4,$next,[]]"
+        check "[$reservation,$query,$next,$cursor,$cell,[0,$ref,$bit,72]]" "[3,$next,[]]"
+        cursor=$next
+    done
+    for invalid in "[2,84,[]]" "[3,83,[]]" "[1,84,[24,83,85]]" "[1,84,[24,84,84]]" "[1,84,[24,83]]"; do
+        check "[$invalid,$query,83,83,[],$event]" "[3,83,[]]"
+    done
+    check "[$reservation,$query,82,82,[],$event]" "[3,82,[]]"
+    check "[$reservation,$query,85,85,[],$event]" "[3,85,[]]"
+    echo "FUMA: $cases проверок с общим пулом"
+)
+# Конец проверки резервов
