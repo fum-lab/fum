@@ -20,3 +20,24 @@ import Testing
         }
     }
 }
+
+@Test func порядокВектораSIMD() throws {
+    let строки = [
+        "Swift.SIMD3<Int8>.subscript(SIMD3<Int8>,Int)\tInt8",
+        "Swift.SIMD3<Int8>.init(Int8,Int8,Int8)\tSIMD3<Int8>"
+    ]
+    func поток(_ часть: String) throws -> Data {
+        try ПроверкаХранилищ.поток(часть, строки, типы: ["Int8"], размеры: [3], векторы: true)
+    }
+    let вход = try поток("входы")
+    let запросы = try вход.split(separator: 10).map {
+        try JSONDecoder().decode(ПроверкаЦелых.Запрос.self, from: $0)
+    }
+    #expect(запросы.first?.аргументы == ["1":"1", "2":"2", "3":"3", "сохранить":"s0"])
+    #expect(запросы.dropFirst().map { $0.аргументы["2"] } == ["0","1","2"])
+    let выход = try поток("ожидания")
+    let ответы = try выход.split(separator: 10).map {
+        try JSONDecoder().decode([String:String].self, from: $0)["результат"]
+    }
+    #expect(ответы == ["\"@s0\"", "1", "2", "3"])
+}

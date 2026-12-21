@@ -4019,10 +4019,10 @@ func исходникBase64(_ данные: Data) throws -> String {
     static func main() {
         do {
             var пути = Array(CommandLine.arguments.dropFirst())
-            if пути.first == "--проверка-хранилищ" {
-                guard пути.count == 2 else { throw Отказ("--проверка-хранилищ входы|ожидания") }
+            if пути.first == "--проверка-хранилищ" || пути.first == "--проверка-векторов" {
+                guard пути.count == 2 else { throw Отказ("\(пути[0]) входы|ожидания") }
                 let строки = Array(IteratorSequence(AnyIterator { readLine() }))
-                try FileHandle.standardOutput.write(contentsOf: ПроверкаХранилищ.поток(пути[1], строки))
+                try FileHandle.standardOutput.write(contentsOf: ПроверкаХранилищ.поток(пути[1], строки, векторы: пути[0] == "--проверка-векторов"))
                 return
             }
             if пути.first == "--проверка-разбора" || пути.first == "--проверка-фабрик-разбора" {
