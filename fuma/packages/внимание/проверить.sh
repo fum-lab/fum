@@ -10,6 +10,11 @@ compile_graph() {
     bash "$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
         "$modules" "$out" "$graph" "$root/Приложения/FUMA/Привязки/libtorrent/СверкаГрафа.swift"
 }
+bash "$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh" \
+    "$modules" "$out/отбор" "$graph" "$here/сравнить-отбор.swift"
+"$out/отбор/граф" "$graph" > "$out/отбор/замер"
+grep -Fxq "Совпадений с эталоном 1024 из 1024 у каждого исполнителя" "$out/отбор/замер"
+cat "$out/отбор/замер"
 compile_graph
 if [[ $(uname -sm) == "Darwin arm64" ]]; then
     bash "$here/проверить-путь.sh" "$modules" "$out/путь"
