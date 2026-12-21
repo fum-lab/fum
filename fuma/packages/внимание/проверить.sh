@@ -2216,6 +2216,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         cases=0
         masks=0
         complete=0
+        choices=()
         for n in 3 7; do
             rows=()
             for ((seed=0; seed<=n; seed++)); do
@@ -2248,6 +2249,20 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                     done
                     (( ${#seen[@]} == (sum==0 ? 4 : 8) )) || exit 1
                 fi
+                # Первый канал, увеличивающий число различимых строк.
+                next=0
+                for ((j=1; j<=n; j++)); do
+                    expanded=$((mask | (1<<(n-j))))
+                    distinct=()
+                    for row in "${rows[@]}"; do distinct[row & expanded]=1; done
+                    if (( ${#distinct[@]} > ${#seen[@]} )); then
+                        (( ${#distinct[@]} == 2*${#seen[@]} )) || exit 1
+                        next=$j
+                        break
+                    fi
+                done
+                if ((next==0)); then (( ${#seen[@]} == n+1 )) || exit 1; fi
+                choices+=("$n,$mask,$next")
                 masks=$((masks+1))
                 if (( ${#seen[@]} == n+1 )); then
                     full[size]=$((full[size]+1))
@@ -2279,6 +2294,17 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         done
         for bad in '[]' '[3]' '[3,-1]' '[3,4]' '[7,8]' '[5,0]' '[7,0,1]' '[7,9223372036854775807]'; do check "$bad" '[]'; done
         echo "Знаки каналов: 12 строк, 24 пары, 10 стираний, $cases отказов, $masks масок, $complete полных"
+        graph="$here/следующий-знак.fuma"
+        out="$out/выбор"
+        compile_graph
+        cases=0
+        for choice in "${choices[@]}"; do
+            check "[${choice%,*}]" "[${choice##*,}]"
+        done
+        for bad in '[]' '[7]' '[3,8]' '[7,-1]' '[7,128]' '[4,0]' '[3,0,1]' '[3,9223372036854775807]'; do
+            check "$bad" '[]'
+        done
+        echo "Следующий знак: проверено $cases"
     )
     check_online_cost
     check_delay
