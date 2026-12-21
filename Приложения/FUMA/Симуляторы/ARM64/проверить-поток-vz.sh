@@ -35,7 +35,7 @@ compile_graph() {
     fi
 }
 graph() {
-    node "$here/выпустить-граф-json-a64.mjs" "${3:-$root/fuma/packages/текстовый-буфер/перелистнуть.fuma}" "$1.json" "$2" > graph.c || return 1
+    node "$here/выпустить-граф-json-a64.mjs" "${3:-$gesture}" "$1.json" "$2" > graph.c || return 1
     compile_graph
 }
 run() {
@@ -45,7 +45,7 @@ run() {
         cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
     echo "PASS $image $disk"
 }
-fault() {
+check_readonly() {
     cp "$1.raw" before.raw
     run "$2" "$1"
     cmp before.raw "$1.raw"
@@ -53,6 +53,7 @@ fault() {
 reference_page() {
     node -e 'const b=Buffer.alloc(4096); JSON.parse(process.argv[1]).forEach((v,i)=>b.writeBigInt64LE(BigInt(v),8*i)); process.stdout.write(b)' "$1"
 }
+gesture="$root/fuma/packages/текстовый-буфер/перелистнуть.fuma"
 truncate -s 4096 state.raw
 reference_page '[1,3,1,20,1]' > expected.raw
 graph save --сохранить-поток
@@ -123,10 +124,40 @@ if cmp -s "$here/граф-json-a64.h" previous/граф-json-a64.h; then
     echo "Прежнее ядро совпадает с текущим" >&2
     exit 1
 fi
-kernel_dir=previous graph first --сохранить-поток "$timing"
-build store_path -DFUMA_VZ_WRITE
-truncate -s 4096 path.raw
-run store_path path --запись
+replay_across_kernels() {
+    local disk=$1 operator=$2 prefix=$3 continuation=$4
+    kernel_dir=previous graph "$prefix" --сохранить-поток "$operator"
+    build "store_$disk" -DFUMA_VZ_WRITE
+    truncate -s 4096 "$disk.raw"
+    run "store_$disk" "$disk" --запись
+    graph "$continuation" --продолжить-поток "$operator"
+    build "resume_$disk"
+    check_readonly "$disk" "resume_$disk"
+}
+jq '.[0]."сИсторией"=true' save.json > gesture_save.json
+jq -s '.[0][0] as $a | .[1][0] as $b |
+    if $a."ожидание" != $b."вход" then error("Разрыв жеста") else
+    [$a + {"поток": ($a."поток" + $b."поток"), "ожидание": $b."ожидание",
+        "сИсторией": true, "послеСобытий": ($a."поток" | length)}] end' save.json resume.json > gesture_resume.json
+(
+    profile=()
+    jq '.[0] |= del(."сИсторией", ."послеСобытий")' gesture_resume.json > uninterrupted.json
+    check_graph "$gesture" uninterrupted.json uninterrupted
+)
+replay_across_kernels gesture "$gesture" gesture_save gesture_resume
+# Голый снимок имеет те же пять слов, но не подтверждает события.
+build reject_bare -DFUMA_GRAPH_REJECTION=3
+check_readonly state reject_bare
+# Суммарное смещение остаётся 20 при иной последовательности.
+jq '.[0]."поток"[0][1]=3 | .[0]."поток"[1][1]=17' gesture_resume.json > redistributed.json
+graph redistributed --продолжить-поток "$gesture"
+build reject_gesture -DFUMA_GRAPH_REJECTION=3
+check_readonly gesture reject_gesture
+# Порог уже пройден. Остаток того же жеста не должен сдвинуть лист повторно.
+jq '.[0:1] | .[0] += {"сИсторией":true,"послеСобытий":2}' "$here/перелистнуть.json" > turned_resume.json
+jq '.[0] |= (del(."послеСобытий") | ."поток" |= .[:2] | ."ожидание"=[1,3,3,0,0])' turned_resume.json > turned_save.json
+replay_across_kernels turned "$gesture" turned_save turned_resume
+replay_across_kernels path "$timing" first second
 history='[844318790,11,1,10,1,11,1074,1088,1077,1084,1103,45,1087,1091,1090,1077,1081,2000,1025,0,0,0,0,0,0,0,0,0,250,1200,100,100,200,250,100,80,0,50]'
 reference_page "$(jq -cn --argjson a "$checkpoint" --argjson b "$history" '$a+$b')" > path-reference.raw
 put_source_digest() {
@@ -134,15 +165,11 @@ put_source_digest() {
 }
 put_source_digest "$timing" path-reference.raw
 cmp path-reference.raw path.raw
-graph second --продолжить-поток "$timing"
-build resume_path
-run resume_path path
-cmp path-reference.raw path.raw
 # Даже если новый минимум скрыл бы подмену старого, исходный снимок обязан совпасть.
 build reject_path -DFUMA_GRAPH_REJECTION=3
 cp path.raw stale.raw
 printf '\203' | dd of=stale.raw bs=1 seek=40 conv=notrunc 2>/dev/null
-fault stale reject_path
+check_readonly stale reject_path
 # Ошибка деления на первом пути скрывается вторым минимумом.
 (
     mkdir candidate
@@ -156,40 +183,40 @@ fault stale reject_path
     profile=(-DFUMA_VZ_STREAM)
     graph second --продолжить-поток "$timing"
     build reject_kernel -DFUMA_GRAPH_REJECTION=3
-    fault path reject_kernel
+    check_readonly path reject_kernel
 )
 
 # Снимок верный, но для другого первого события. Итоговый минимум был бы тот же.
 jq '.[0]."поток"[0][0]+=1' second.json > other.json
 graph other --продолжить-поток "$timing"
 build reject_history -DFUMA_GRAPH_REJECTION=3
-fault path reject_history
+check_readonly path reject_history
 # 100 × 100 и 101 × 100 дают одинаковые 10 пс после округления вниз.
 jq '.[0]."поток"[0][2]=101' second.json > same.json
 graph same --продолжить-поток "$timing"
 build reject_same -DFUMA_GRAPH_REJECTION=3
-fault path reject_same
+check_readonly path reject_same
 # Нижняя граница периода меняется, но 2000 пс допустимы в обоих графах.
 jq '."шаги"[0]."аргументы"."граф"."переменные"[0]."значение"[2]=2' "$timing" > revised.fuma
 graph second --продолжить-поток revised.fuma
 build reject_revision -DFUMA_GRAPH_REJECTION=3
-fault path reject_revision
+check_readonly path reject_revision
 # Контрольный образ с изменённым графом успешно читает собственный лист.
 cp path.raw revised.raw
 put_source_digest revised.fuma revised.raw
 build revised_ok
-fault revised revised_ok
+check_readonly revised revised_ok
 # FHS1 не содержит отпечатка и не может автоматически стать FHS2.
 cp path.raw legacy.raw
 printf '1' | dd of=legacy.raw bs=1 seek=91 conv=notrunc 2>/dev/null
 dd if=/dev/zero of=legacy.raw bs=1 seek=392 count=32 conv=notrunc 2>/dev/null
-fault legacy reject_path
+check_readonly legacy reject_path
 # Теперь меняем только само устройство. Состояние оставляем побайтно прежним.
 for offset in 120 328 392 4095; do
     cp path.raw changed.raw
     printf '\145' | dd of=changed.raw bs=1 seek="$offset" conv=notrunc 2>/dev/null
     echo "Подмена истории или заполнения по смещению $offset"
-    fault changed reject_path
+    check_readonly changed reject_path
 done
 # При 48 путях нужно 523 слова. Усечение истории запрещено.
 jq '.[0]."поток" |= (.[0] as $path | [range(48) | $path])' first.json > overflow.json
@@ -257,24 +284,24 @@ build missing -DFUMA_GRAPH_REJECTION=2
 build substitution -DFUMA_GRAPH_REJECTION=3
 cp pages.raw altered.raw
 printf '\000' | dd of=altered.raw bs=1 seek=4104 conv=notrunc 2>/dev/null
-fault altered different
+check_readonly altered different
 dd if=pages.raw of=absent.raw bs=4096 count=1 2>/dev/null
 truncate -s 8192 absent.raw
-fault absent missing
+check_readonly absent missing
 cp pages.raw duplicate.raw
 printf '\007' | dd of=duplicate.raw bs=1 seek=4103 conv=notrunc 2>/dev/null
-fault duplicate missing
+check_readonly duplicate missing
 cp pages.raw padding.raw
 printf '\001' | dd of=padding.raw bs=1 seek=8191 conv=notrunc 2>/dev/null
-fault padding substitution
+check_readonly padding substitution
 # Согласованная подмена входа и результата сохраняет адрес и проходит обычный пересчёт.
 cp pages.raw forged.raw
 printf '\003\003\000\011\000\001\001' | dd of=forged.raw bs=1 seek=4100 conv=notrunc 2>/dev/null
-fault forged substitution
+check_readonly forged substitution
 
 # Ёмкость устройства обязана совпасть с областью повтора до первого чтения.
 build capacity -DFUMA_GRAPH_REJECTION=4
 cp pages.raw extra.raw
 truncate -s 12288 extra.raw
-fault extra capacity
-fault short capacity
+check_readonly extra capacity
+check_readonly short capacity
