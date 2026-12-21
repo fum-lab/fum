@@ -39,9 +39,7 @@ private struct ЭкраннаяКлавиатура: View {
     @State private var маска = 0
     @State private var подписи = [Int: String]()
     @Environment(\.accessibilityReduceMotion) private var безАнимации
-    private let ряды = [[53,30,31,32,33,34,35,36,37,38,39,45,46], [20,26,8,21,23,28,24,12,18,19,47,48],
-                        [4,22,7,9,10,11,13,14,15,51,52],
-                        [29,27,6,25,5,17,16,54,55,56]]
+    private let ряды = позицииДворака
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -117,6 +115,9 @@ func проверитьСлойКлавиш(_ сеанс: СеансОкнаТе
     }
     слой.rootView.режим.видна = false
     guard слой.hitTest(.init(x: 600, y: 40)) == nil else { throw CocoaError(.coderInvalidValue) }
+    let подписи = try сеанс.подписи(позицииДворака.flatMap { $0 }, маска: 0)
+    guard подписи.count == 30, позицииДворака.map({ ряд in ряд.compactMap { подписи[$0] }.joined() }) == рядыДворака
+    else { throw CocoaError(.coderInvalidValue) }
     for маска in [0, 1, 4] {
         сеанс.экранноеНажатие(20, маска: маска)
     }
