@@ -984,15 +984,25 @@ echo 'Версия выбора PASS'
 # Изменение адреса для цели 5 сохраняет выбор таблицы на цели 0.
 jq '."шаги"[0]."аргументы"."граф"."результат"[3][6][2] = 4' "$rule" > altered.fuma
 jq -sc --argjson tagged true -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать}.fuma altered.fuma > altered-resume.fuma
+mkdir archive
 bind_choice() {
-    local digest
+    local digest key
     jq -cSe -s 'if length==1 then .[0] else error("Нужен один граф") end' "$1" > choice.json
-    digest=$(shasum -a 256 < choice.json | node -e '
+    key=$(shasum -a 256 < choice.json)
+    key=${key%% *}
+    digest=$(printf %s "$key" | node -e '
       const b=Buffer.from(require("fs").readFileSync(0,"utf8").split(" ")[0],"hex")
       if(b.length!==32) process.exit(1)
       console.log(JSON.stringify(Array.from({length:8},(_,i)=>b.readUInt32BE(i*4))))')
     case $2 in
         page)
+            # Публикуем целый неизменяемый снимок до подготовки сеанса.
+            if [[ ! -e archive/$key ]]; then
+                cp choice.json archive.pending
+                ln archive.pending "archive/$key"
+                unlink archive.pending
+            fi
+            cmp choice.json "archive/$key"
             jq -c --argjson session true -f "$contributions/ожидать-ответ.jq" choice.json |
                 jq -c --argjson history true --argjson mirror true --argjson digest "$digest" -f "$contributions/страница-сеанса.jq" ;;
         receipt)
@@ -1033,6 +1043,52 @@ for source in altered-resume.fuma rule-решить.fuma; do
     else session_step 8 2 "$history" 16 "$sent,$words"; fi
 done
 echo 'Содержимое выбора PASS'
+# Поиск выполняется на копии. Источник решения выбирает граф FUMA.
+cp durable.raw confirmed.raw
+jq -cn --argjson lookup true -f "$contributions/подтверждение-сеанса.jq" > lookup.fuma
+printf '%s\n' '{"длина":80,"длинаСобытия":8,"команда":[8,2]}' > lookup.json
+graph lookup --согласовать-страницы lookup.fuma
+build lookup -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP
+build reject_lookup -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP -DFUMA_GRAPH_REJECTION=1
+reference_page "[$a,$a,0,0,$b,$b,0,1]" > invalid_lookup.raw
+reference_page '[0]' >> invalid_lookup.raw
+cp invalid_lookup.raw unchanged.raw
+run reject_lookup invalid_lookup --запись
+cmp unchanged.raw invalid_lookup.raw
+dd if=confirmed.raw of=lookup.raw bs=4096 count=1 2>/dev/null
+reference_page '[0]' >> lookup.raw
+run lookup lookup --запись
+reference_page "[$history]" > expected.raw
+reference_page "[$words]" >> expected.raw
+cmp expected.raw lookup.raw
+address=$(node -e '
+  const b=require("fs").readFileSync("lookup.raw")
+  const h=Buffer.alloc(32)
+  for(let i=0;i<8;i++) h.writeUInt32BE(Number(b.readBigUInt64LE(4096+8*i)),4*i)
+  console.log(h.toString("hex"))')
+restore_choice() {
+    local file="archive/$address" actual
+    [[ -f $file && ! -L $file ]] || return 1
+    cp "$file" restored.fuma || return 1
+    actual=$(shasum -a 256 < restored.fuma) || return 1
+    [[ ${actual%% *} == "$address" ]]
+}
+mv "archive/$address" original.fuma
+if restore_choice; then exit 1; fi
+cp altered-resume.fuma "archive/$address"
+if restore_choice; then exit 1; fi
+mv original.fuma "archive/$address"
+restore_choice
+bind_choice restored.fuma replay > durable.fuma
+# Согласованный, но ошибочный запрос всё равно обязан пройти повтор решения.
+wrong="16,16,2,2,2,2,0,0,1,8,$revision,$words"
+reference_page "[$a,$a,0,0,$wrong,$wrong,0,0]" > durable.raw
+mirrored_page "$a" "$wrong" >> durable.raw
+session_step 8 2
+cp confirmed.raw durable.raw
+session_step 8 2 "$history" 16 "$sent,$words"
+cmp confirmed.raw durable.raw
+echo 'Адрес графа PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json

@@ -1,4 +1,7 @@
 # Первый вход — отдельная страница подтверждения, второй — две копии.
+($ARGS.named.lookup == true) as $lookup |
+if $lookup and ($ARGS.named|keys)!=["lookup"]
+then error("Адрес графа определяется только по подтверждениям") else . end |
 ($ARGS.named.replay[0]."шаги"[0]."аргументы"."граф"."переменные" // [] |
   map(select(."имя" == "версияВыбора") | ."значение")) as $tags |
 if ($tags|length)>1 or (($ARGS.named|has("revision")) and
@@ -13,8 +16,8 @@ if $tagged and (($revision|type)!="number" or $revision!=($revision|floor) or
 if $bound and (($tagged|not) or ($digest|type)!="array" or ($digest|length)!=8 or
    any($digest[]; type!="number" or .!=floor or .<0 or .>4294967295))
 then error("Нужны версия и восемь слов SHA-256") else . end |
-(if $tagged then 11+($digest|length) else 10 end) as $width |
-(if $bound then 40 else 24 end) as $size |
+(if $lookup then 19 elif $tagged then 11+($digest|length) else 10 end) as $width |
+(if $lookup or $bound then 40 else 24 end) as $size |
 def v($n): ["переменная",$n];
 def at($p;$i): ["путь",v("вход"),$p,$i];
 def bind($n;$x): {"имя":$n,"значение":$x};
@@ -36,8 +39,10 @@ def validate($name):
   def get($i): field($name;$i);
   bind("метки"+$name;["массив",requireTrue(eq(get(0);["умножить",2,v("номер")])),
     requireTrue(eq(get(1);get(0))),requireTrue(eq(get(9);v("номер"))),
-    (if $tagged then requireTrue(eq(get(10);$revision)) else empty end),
-    (range(11;$width) as $i | requireTrue(eq(get($i);$digest[$i-11])))]),
+    (if $lookup then requireTrue(eq(get(10);check(at(0;10);1;65535)))
+     elif $tagged then requireTrue(eq(get(10);$revision)) else empty end),
+    (range(11;$width) as $i | requireTrue(eq(get($i);
+      if $lookup then check(at(0;$i);0;4294967295) else $digest[$i-11] end)))]),
   bind("поля"+$name;["массив"]+[range(2;9) as $i | check(get($i);0;[2,2,2,2,1,5,4][$i-2])]),
   bind("ожидание"+$name;["если",eq(get(8);4),2,
     check(get(["сложить",2,get(8)]);2;2)]);
@@ -68,7 +73,7 @@ def replayChoice($graph):
   bind("выбранныйАдрес";["если",v("конфликт"),4,$graph."результат"[18]]),
   bind("проверкаВыбора";["если",v("отправка"),
     requireTrue(eq(field("Б";8);v("выбранныйАдрес"))),1]);
-($ARGS.named.adjacent // false) as $adjacent |
+($lookup or ($ARGS.named.adjacent // false)) as $adjacent |
 ($ARGS.named | has("replay")) as $replay |
 ($ARGS.named.replay[0] // {}) as $op |
 if $replay and ($adjacent != true or ($ARGS.named.replay|length) != 1 or
@@ -78,8 +83,8 @@ then error("Для повтора нужен один граф возобнов�
 (($ARGS.named.ordered // false) or $adjacent) as $ordered |
 {
   "схема":"fum.определение-оператора.2",
-  "идентификатор":"подтверждение-сеанса","версия":(
-    if $bound then (if $replay then 8 else 7 end)
+  "идентификатор":(if $lookup then "адрес-графа-сеанса" else "подтверждение-сеанса" end),"версия":(
+    if $lookup then 1 elif $bound then (if $replay then 8 else 7 end)
     elif $tagged then (if $replay then 6 else 5 end)
     elif $replay then 4 elif $adjacent then 3 elif $ordered then 2 else 1 end),
   "правила":[],"определения":[],
@@ -111,11 +116,13 @@ then error("Для повтора нужен один граф возобнов�
         requireTrue(eq(at(0;$i);if $i<2*$width then ["если",issuing,0,word($i%$width)] else 0 end))]),
       validate("запись")
       end),
+      (if $lookup then empty else
       bind("первая";matches(0)),bind("вторая";matches(64)),
       bind("совпадения";["сложить",v("первая"),v("вторая")]),
-      bind("допуск";["если",issuing,check(v("совпадения");2;2),check(v("совпадения");1;2)])],
-    "результат":["если",issuing,
+      bind("допуск";["если",issuing,check(v("совпадения");2;2),check(v("совпадения");1;2)]) end)],
+    "результат":(if $lookup then ["массив",1,["массив"]+[range(11;19) as $i | word($i)]]
+      else ["если",issuing,
       ["массив",0,["соединить-массивы",v("запись"),v("запись"),["массив"]+[range(2*$width;$size)|0]]],
-      ["массив",1,["соединить-массивы",v("запись"),["массив"]+[range($width;64)|0],v("запись")]]]
+      ["массив",1,["соединить-массивы",v("запись"),["массив"]+[range($width;64)|0],v("запись")]]] end)
   }}}]
 }
