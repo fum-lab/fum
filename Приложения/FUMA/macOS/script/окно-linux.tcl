@@ -125,6 +125,10 @@ proc receive {} {
         if {[string length $buffer]<11} return
         set greeting [string range $buffer 0 10]
         set ::stripsEnabled [expr {$greeting eq "FUMA:RGB01\n"}]
+        # READY встречается и у гостей, читающих только четыре поля вместо восьми.
+        if {$::boot eq "fumos" && $greeting eq "FUMA:READY\n"} {
+            fail "Устаревший протокол FUMOS. Обновите образ через сборку macOS."
+        }
         if {!$::stripsEnabled && $greeting ne "FUMA:READY\n"} {fail "Ошибка запуска FUMA в $::guest"}
         set buffer [string range $buffer 11 end]
         set ready 1

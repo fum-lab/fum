@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+adapter="$PWD/macOS/script"
 work=$(mktemp -d)
 trap 'find "$work" -depth -delete' EXIT
 export HOME="$work" FUMA_CHECK_LINUX=0
@@ -47,3 +48,20 @@ if session 2>/dev/null; then exit 1; fi
 pack
 changed "$linux"
 echo "PASS идентификаторы сеансов Apple VM"
+
+# Вместо гостя выдаём старое приветствие. Запрос кадра уже был бы ошибкой.
+cat > "$work/vfkit" <<'GUEST'
+#!/bin/bash
+printf 'FUMA:READY\n'
+IFS= read -r command
+printf '%s\n' "$command" > "$HOME/first-command"
+GUEST
+chmod +x "$work/vfkit"
+PATH="$work:$PATH" timeout 8 wish "$adapter/окно-linux.tcl" "$image" "$work/initrd" \
+    --проверить-свайп "$work/result" 400x801 hidden || {
+    rc=$?
+    [[ $rc == 1 ]] || exit "$rc"
+}
+grep -Fxq 'FAIL Устаревший протокол FUMOS. Обновите образ через сборку macOS.' "$work/result"
+grep -Fxq '0 0 0 0' "$work/first-command"
+echo "PASS отказ до первого кадра FUMOS"
