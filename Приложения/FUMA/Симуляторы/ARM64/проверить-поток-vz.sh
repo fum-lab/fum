@@ -105,6 +105,23 @@ apply_session() {
     build durable -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP
     run durable durable --запись
 }
+acceptance_record() {
+    printf 'FUMA1 %s %s %s %s %s %s\n' "$1" "$2" "$3" "$4" "$5" "$6"
+}
+read_acceptance() {
+    local marker epoch rank parent extra
+    [[ -f $decision && ! -L $decision ]] || { echo 'Нет принятого продолжения' >&2; return 1; }
+    cp "$decision" accepted.record
+    if ! read -r marker epoch rank parent event_epoch event_code expected extra < accepted.record ||
+       [[ $marker != FUMA1 || ! $epoch =~ ^[1-9][0-9]{0,4}$ || $epoch -gt 65535 ||
+          ! $rank =~ ^[1-9]$ || $parent != "$3" ||
+          $event_epoch != "$epoch" || ! $event_code =~ ^([1-9]|10)$ || ! $expected =~ ^[0-9a-f]{64}$ ]] ||
+       ! acceptance_record "$epoch" "$rank" "$parent" "$event_epoch" "$event_code" "$expected" | cmp -s - accepted.record; then
+        echo 'Повреждена запись принятия' >&2
+        return 1
+    fi
+    [[ $epoch == "$1" && $rank == "$2" ]] || { echo 'Не совпадает сеанс или ранг' >&2; return 1; }
+}
 if [[ $# -gt 0 ]]; then
     umask 077
     [[ ${2:-} =~ ^[1-9][0-9]{0,4}$ && $2 -le 65535 && ${3:-} =~ ^[1-9]$ ]] || exit 2
@@ -129,13 +146,35 @@ if [[ $# -gt 0 ]]; then
             cp "$4" confirmed.raw
             session=$(shasum -a 256 < confirmed.raw)
             session=${session%% *} ;;
-        --повторить-сеанс|--продолжить-сеанс)
-            if [[ $1 == --продолжить-сеанс ]]; then
-                [[ $# == 6 && $5 =~ ^[1-9][0-9]{0,4}$ && $5 -le 65535 && $6 =~ ^([1-9]|10)$ ]] || exit 2
+        --повторить-сеанс|--продолжить-сеанс|--принять-продолжение|--повторить-принятое)
+            [[ ${4:-} =~ ^[0-9a-f]{64}$ ]] || exit 2
+            accepted="$memory/FUMOS/accepted"
+            decision="$accepted/$4"
+            if [[ $1 == --продолжить-сеанс || $1 == --принять-продолжение ]]; then
+                if [[ $1 == --принять-продолжение ]]; then
+                    [[ $# == 7 && $7 =~ ^[0-9a-f]{64}$ ]] || exit 2
+                    expected=$7
+                else
+                    [[ $# == 6 ]] || exit 2
+                fi
+                [[ $5 =~ ^[1-9][0-9]{0,4}$ && $5 -le 65535 && $6 =~ ^([1-9]|10)$ ]] || exit 2
+                event_epoch=$5
+                event_code=$6
             else
                 [[ $# == 4 ]] || exit 2
             fi
-            [[ $4 =~ ^[0-9a-f]{64}$ ]] || exit 2
+            if [[ $1 == --принять-продолжение || $1 == --повторить-принятое ]]; then
+                [[ ! -L $accepted && ! -e $accepted/.git ]] || exit 2
+                if [[ $1 == --повторить-принятое ]]; then
+                    read_acceptance "$2" "$3" "$4"
+                else
+                    acceptance_record "$2" "$3" "$4" "$5" "$6" "$expected" > proposed.record
+                    if [[ -e $decision || -L $decision ]]; then
+                        [[ -f $decision && ! -L $decision ]] && cmp -s proposed.record "$decision" ||
+                            { echo 'Уже принято другое продолжение' >&2; exit 1; }
+                    fi
+                fi
+            fi
             [[ -f $sessions/$4 && ! -L $sessions/$4 ]] || exit 1
             cp "$sessions/$4" confirmed.raw
             session=$(shasum -a 256 < confirmed.raw)
@@ -160,14 +199,25 @@ if [[ $# -gt 0 ]]; then
     if [[ $1 == --сохранить-сеанс ]]; then
         publish_snapshot choice.json "$archive" "$address"
         publish_snapshot confirmed.raw "$sessions" "$session"
-    elif [[ $1 == --продолжить-сеанс ]]; then
+    elif [[ $1 != --повторить-сеанс ]]; then
         bind_choice restored.fuma page > durable.fuma
-        apply_session "$5" "$6" > event.log
+        apply_session "$event_epoch" "$event_code" > event.log
         bind_choice restored.fuma advance > durable.fuma
         apply_session "$2" "$3" > advance.log
         session=$(shasum -a 256 < durable.raw)
         session=${session%% *}
-        publish_snapshot durable.raw "$sessions" "$session"
+        if [[ $1 == --продолжить-сеанс ]]; then
+            publish_snapshot durable.raw "$sessions" "$session"
+        else
+            [[ $session == "$expected" ]] || { echo 'Получен другой снимок' >&2; exit 1; }
+            [[ -f $sessions/$session && ! -L $sessions/$session ]] &&
+                cmp -s durable.raw "$sessions/$session" ||
+                { echo 'Нет точной копии продолжения' >&2; exit 1; }
+            if [[ $1 == --принять-продолжение ]]; then
+                if [[ ! -e $accepted ]]; then mkdir "$accepted"; fi
+                publish_snapshot proposed.record "$accepted" "$4"
+            fi
+        fi
     fi
     echo "Сеанс $session граф $address"
     exit 0
@@ -1237,6 +1287,35 @@ restart --повторить-сеанс 8 4 "$child" > replayed.log
 cmp continued.log replayed.log
 cmp confirmed.raw "$memory/FUMOS/sessions/$session_key"
 echo 'Продолжение выбора PASS'
+# Две допустимые истории, но одно явно принятое продолжение.
+restart --продолжить-сеанс 8 2 "$session_key" 8 4 > alternative.log
+alternative=$(awk '/^Сеанс / {print $2}' alternative.log)
+[[ $alternative =~ ^[0-9a-f]{64}$ && $alternative != "$answer_key" ]]
+restart --продолжить-сеанс 8 3 "$alternative" 8 1 > other-next.log
+other_next=$(awk '/^Сеанс / {print $2}' other-next.log)
+[[ $other_next =~ ^[0-9a-f]{64}$ && $other_next != "$child" ]]
+reject_restart 'Нет принятого продолжения' --повторить-принятое 8 2 "$session_key"
+reject_restart 'Получен другой снимок' --принять-продолжение 8 2 "$session_key" 8 4 "$answer_key"
+decision="$memory/FUMOS/accepted/$session_key"
+[[ ! -e $decision ]]
+restart --принять-продолжение 8 2 "$session_key" 8 4 "$alternative" > accepted.log
+cmp alternative.log accepted.log
+cp "$decision" accepted.before
+restart --принять-продолжение 8 2 "$session_key" 8 4 "$alternative" > repeated.log
+cmp accepted.log repeated.log
+reject_restart 'Не совпадает сеанс или ранг' --повторить-принятое 8 3 "$session_key"
+reject_restart 'Уже принято другое продолжение' --принять-продолжение 8 2 "$session_key" 8 3 "$answer_key"
+cmp accepted.before "$decision"
+restart --повторить-принятое 8 2 "$session_key" > accepted-again.log
+cmp alternative.log accepted-again.log
+mv "$memory/FUMOS/sessions/$alternative" missing-child
+reject_restart 'Нет точной копии продолжения' --повторить-принятое 8 2 "$session_key"
+mv missing-child "$memory/FUMOS/sessions/$alternative"
+cmp accepted.before "$decision"
+printf '\n' >> "$decision"
+reject_restart 'Повреждена запись принятия' --повторить-принятое 8 2 "$session_key"
+cmp confirmed.raw "$memory/FUMOS/sessions/$session_key"
+echo 'Принятое продолжение PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
