@@ -134,6 +134,17 @@ jq '.[0]."поток"[0][1]=3 | .[0]."поток"[1][1]=17' gesture_resume.json 
 graph redistributed --продолжить-поток "$gesture"
 build reject_gesture -DFUMA_GRAPH_REJECTION=3
 check_readonly gesture reject_gesture
+# Из той же истории меняем только фазу третьего события. После отмены
+# повторяем исходное продолжение и проверяем отказ при чужом ожидании.
+jq '.[0]."поток"[2][0]=3 | .[0]."ожидание"=[1,3,3,0,0]' gesture_resume.json > cancel_gesture.json
+graph cancel_gesture --продолжить-поток
+build cancel_gesture
+check_readonly gesture cancel_gesture
+check_readonly gesture resume_gesture
+jq '.[0]."ожидание"[0]=0' cancel_gesture.json > wrong_cancel.json
+graph wrong_cancel --продолжить-поток
+build wrong_cancel -DFUMA_GRAPH_REJECTION=1
+check_readonly gesture wrong_cancel
 # Порог уже пройден. Остаток того же жеста не должен сдвинуть лист повторно.
 jq '.[0:1] | .[0] += {"сИсторией":true,"послеСобытий":2}' "$here/перелистнуть.json" > turned_resume.json
 jq '.[0] |= (del(."послеСобытий") | ."поток" |= .[:2] | ."ожидание"=[1,3,3,0,0])' turned_resume.json > turned_save.json
