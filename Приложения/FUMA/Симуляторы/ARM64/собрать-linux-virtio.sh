@@ -3,13 +3,42 @@
 set -euo pipefail
 sim=Приложения/FUMA/Симуляторы
 tools=.fum-sdk/linux-build
+if [[ ${1:-} == --сверить-kvm ]]; then
+  [[ $# == 1 ]] || exit 64
+  export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+  root=$(pwd -P)
+  revision=$(git -C "$root" rev-parse --verify HEAD)
+  scratch=$(mktemp -d)
+  trap 'find "$scratch" -depth -delete' EXIT
+  git -C "$root" archive "$revision" -- "$sim"/{ARM64/собрать-linux-virtio.sh,ARM64/выпуск-linux.sh,самосборка/program,таблица.awk,ядро.sh} |
+    tar -x -C "$scratch"
+  cd "$scratch"
+  source "$sim/ARM64/выпуск-linux.sh"
+  target=".fum-sdk/linux-$release-kvm"
+  installed="$root/$target"
+  check_image "$installed/Image"
+  [[ -s "$installed/linux.config" ]] || exit 66
+  mkdir -p "$target" .fum-sdk/bin
+  ln -s "$root/$tools" "$tools"
+  ln -s "$root/.fum-sdk/bin/fum-linux" .fum-sdk/bin/fum-linux
+  cp "$installed/linux-$release.tar.xz" "$target/"
+  echo "Самосборка Linux $release из $revision"
+  FUMA_LINUX_BOOTSTRAP="$installed/Image" bash "$sim/ARM64/собрать-linux-virtio.sh" --kvm
+  for file in Image linux.config; do
+    cmp "$target/$file" "$installed/$file"
+    shasum -a 256 "$target/$file"
+  done
+  [[ $(git -C "$root" rev-parse HEAD) == "$revision" ]] || exit 66
+  echo "PASS Linux $kernel_version-fuma ARM64, образ и конфигурация KVM совпали"
+  exit 0
+fi
 case "${1:-}" in
   '') profile=virtio-block; options=(BLOCK VIRTIO_BLK VIRTIO_PCI VIRTIO_MMIO) ;;
   --устройства) profile=usb-gpu; options=(USB_XHCI_PCI USB_HID DRM_VIRTIO_GPU) ;;
   --kvm|--первичная-kvm) profile=kvm; options=(VIRTUALIZATION KVM KVM_COMMON) ;;
   *) exit 2 ;;
 esac
-[[ $# -le 1 ]]
+[[ $# -le 1 ]] || exit 64
 source "$sim/ARM64/выпуск-linux.sh"
 check_release
 output=".fum-sdk/linux-$release-$profile"
