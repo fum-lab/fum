@@ -44,21 +44,6 @@ static Value encoded_window(const unsigned char *source, uint32_t length) {
     return text(xml_window, size);
 }
 
-static uint32_t utf8_scalar_width(const unsigned char *bytes, uint32_t length) {
-    unsigned first = bytes[0];
-    if (first < 0x80) return 1;
-    unsigned width = first < 0xc2 ? 0 : first <= 0xdf ? 2 : first <= 0xef ? 3 : first <= 0xf4 ? 4 : 0;
-    if (width == 0 || width > length)
-        return 0;
-    for (unsigned i = 1; i < width; ++i)
-        if ((bytes[i] & 0xc0) != 0x80)
-            return 0;
-    if ((first == 0xe0 && bytes[1] < 0xa0) || (first == 0xed && bytes[1] >= 0xa0) ||
-        (first == 0xf0 && bytes[1] < 0x90) || (first == 0xf4 && bytes[1] >= 0x90))
-        return 0;
-    return width;
-}
-
 static Value xml_tag(const unsigned char *source, uint32_t length) {
     Value signs = reserve(ARRAY, length);
     if (signs.kind == INVALID)

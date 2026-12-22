@@ -47,6 +47,40 @@ static inline Value text(const void *bytes, uint32_t length) {
     return (Value){(intptr_t)bytes, length, TEXT};
 }
 
+static inline uint32_t utf8_scalar_width(const unsigned char *bytes, uint32_t length) {
+    unsigned first = bytes[0];
+    if (first < 0x80) return 1;
+    unsigned width = first < 0xc2 ? 0 : first <= 0xdf ? 2 : first <= 0xef ? 3 : first <= 0xf4 ? 4 : 0;
+    if (width == 0 || width > length)
+        return 0;
+    for (unsigned i = 1; i < width; ++i)
+        if ((bytes[i] & 0xc0) != 0x80)
+            return 0;
+    if ((first == 0xe0 && bytes[1] < 0xa0) || (first == 0xed && bytes[1] >= 0xa0) ||
+        (first == 0xf0 && bytes[1] < 0x90) || (first == 0xf4 && bytes[1] >= 0x90))
+        return 0;
+    return width;
+}
+
+static inline Value text_scalars(Value value) {
+    if (value.kind != TEXT) return invalid();
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
+    uint32_t start = cursor;
+    for (uint32_t at = 0; at < value.count;) {
+        uint32_t width = utf8_scalar_width(bytes + at, value.count - at);
+        if (!width || cursor == CELL_LIMIT) {
+            cursor = start;
+            return invalid();
+        }
+        uint32_t scalar = bytes[at] & (width == 1 ? 127u : 127u >> width);
+        for (uint32_t i = 1; i < width; ++i)
+            scalar = (scalar << 6) | (bytes[at + i] & 63u);
+        cells[cursor++] = (Value){scalar, 0, INT};
+        at += width;
+    }
+    return (Value){start, cursor - start, ARRAY};
+}
+
 static int same_text(Value left, Value right) {
     if (left.count != right.count)
         return 0;

@@ -487,6 +487,18 @@ fi
         jq -Rsc 'split("\n")|map(select(length>0)|split("\u0027")|{"вход":(.[1]|fromjson),"ожидание":(.[3]|fromjson)})|
             if length==8 then . else error("Нет восьми примеров ответа") end' > browser.json
     check_graph "$p/браузер/ответ.fuma" browser.json browser
+    jq -e 'length==10 and (map(select(has("отказ")))|length)==7' "$p/браузер/статус.json" >/dev/null
+    check_graph "$p/браузер/статус.fuma" "$p/браузер/статус.json" status
+    jq '.[0]."ожидание"=201' "$p/браузер/статус.json" > wrong-status.json
+    node "$here/выпустить-граф-json-a64.mjs" "$p/браузер/статус.fuma" wrong-status.json > graph.c
+    compile_graph
+    build wrong-status -DFUMA_GRAPH_REJECTION=1
+    timeout -s KILL 8 "$vz" --проверить-arm64 "$d/wrong-status.Image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+    echo 'Подмена статуса PASS'
+    jq '."шаги"[0]."аргументы"."граф" |= (."результат"=."переменные"[0]."значение" | ."переменные"=[])' \
+        "$p/браузер/статус.fuma" > scalars.fuma
+    echo '[{"вход":"","ожидание":[]},{"вход":"A\u0000ёе\u0301€🌍","ожидание":[65,0,1105,1077,769,8364,127757]},{"вход":7,"отказ":"значение"}]' > scalars.json
+    check_graph scalars.fuma scalars.json scalars
 )
 gesture="$root/fuma/packages/текстовый-буфер/перелистнуть.fuma"
 truncate -s 4096 state.raw

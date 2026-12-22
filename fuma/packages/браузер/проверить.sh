@@ -26,11 +26,13 @@ check '["example.com","/"]' '"GET / HTTP/1.0\r\nHost: example.com\r\nAccept-Enco
 check '["example.com","/\r\nExtra: x"]' '""'
 check '["localhost","/"]' '""'
 graph="$(dirname "$0")/статус.fuma"
-check '"HTTP/1.0 200 OK"' 200
-check '"HTTP/1.1 302 Found"' 302
-check '"HTTP/1.1 404 "' 404
-for bad in 'HTTP/1.1 2' 'HTTP/1.2 200 OK' 'HTTP/1.1 2000 OK' 'HTTP/1.1 099 x' 'HTTP/1.1 600 x' 'HTTP/1.1 2a0 x' 'NOTP/1.1 200 OK'; do
-    if run "\"$bad\"" >/dev/null 2>&1; then echo "Принят $bad" >&2; exit 1; fi
+jq -ec '.[]' "$(dirname "$0")/статус.json" | while IFS= read -r row; do
+    input=$(jq -c '."вход"' <<< "$row")
+    if jq -e 'has("отказ")' <<< "$row" >/dev/null; then
+        if run "$input" >/dev/null 2>&1; then echo "Принят $input" >&2; exit 1; fi
+    else
+        check "$input" "$(jq -ce '."ожидание"' <<< "$row")"
+    fi
 done
 echo 'HTTP FUMA 13/13'
 

@@ -22,6 +22,7 @@ const binary = new Map([
 const names = new Map();
 const inputKinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY']]);
 const fixtureErrors = new Map([
+  ['значение', 'GRAPH_VALUE_ERROR'],
   ['раскладка-строк', 'GRAPH_LINE_ERROR'],
   ['тип-входа', 'GRAPH_INPUT_TYPE_ERROR'],
   ['тип-выхода', 'GRAPH_OUTPUT_TYPE_ERROR'],
@@ -187,6 +188,9 @@ class Emitter {
     case 'разделить-неотрицательные-вниз':
       arity(2);
       return this.value('divide_nonnegative(' + args.map(emit).join(', ') + ')');
+    case 'скаляры-строки':
+      arity(1);
+      return this.value('text_scalars(' + emit(args[0]) + ')');
     case 'в-строку':
       arity(1);
       return this.value('decimal_text(' + emit(args[0]) + ')');
