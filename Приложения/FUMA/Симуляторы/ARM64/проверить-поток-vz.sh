@@ -387,3 +387,27 @@ PAIRS
     echo "Два вклада $mode $hits/4"
     [[ $hits == "$target" ]]
 done
+
+# Прогноз для 11 по ответам на 00, 01 и 10. Значение 2 означает отсутствие ответа.
+echo '{"длина":3,"поток":[[0]]}' > predict.json
+graph predict --продолжить-снимок "$contributions/предсказать.fuma"
+build predict -DFUMA_VZ_WRITE
+while read -r rule first second third expected; do
+    reference_page "[$first,$second,$third]" > examples.raw
+    run predict examples --запись
+    reference_page "[$first,$second,$third,$expected,0]" | cmp - examples.raw
+    echo "Прогноз $rule $expected"
+done <<'RULES'
+zero 0 0 0 0
+one 1 1 1 1
+a 0 0 1 1
+b 0 1 0 1
+not_a 1 1 0 0
+not_b 1 0 1 0
+different 0 1 1 0
+same 1 0 0 1
+missing_00 2 1 1 2
+missing_01 0 2 1 2
+missing_10 0 1 2 2
+empty 2 2 2 2
+RULES
