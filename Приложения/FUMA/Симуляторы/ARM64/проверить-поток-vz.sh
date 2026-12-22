@@ -739,12 +739,17 @@ jq -s -f "$contributions/возобновить.jq" "$contributions"/{симме
 cp restore.json auto.json
 graph auto --согласовать-страницы auto.fuma
 build auto -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE
+build one_step -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP
+build mismatch -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_TEST_READBACK_MISMATCH -DFUMA_VZ_EXPECT_REQUESTS=4
+for requests in 1 4 7; do
+    build "expect_$requests" -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_EXPECT_REQUESTS="$requests"
+done
 build unchanged_auto -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_GRAPH_REJECTION=10
 build reject_auto -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_GRAPH_REJECTION=1
 cp version.raw final.raw
 check_auto() {
     cat "$1.raw" "$2.raw" > versions.raw
-    run auto versions --запись
+    run expect_4 versions --запись
     cat "$3.raw" "$4.raw" | cmp - versions.raw
     run unchanged_auto versions --запись
     cat "$3.raw" "$4.raw" | cmp - versions.raw
@@ -757,11 +762,28 @@ check_auto version current final current
 dd if=current.raw of=version.raw bs=8 seek=22 count=3 conv=notrunc 2>/dev/null
 check_auto version current final current
 cat version.raw old_marker.raw > versions.raw
-run auto versions --запись
+run one_step versions --запись
 cat version.raw current.raw | cmp - versions.raw
 run auto versions --запись
 cat final.raw current.raw | cmp - versions.raw
 run unchanged_auto versions --запись
+# Те же две записи за один запуск и затем запуск на согласованных данных.
+cat version.raw old_marker.raw > versions.raw
+for pass in 1 2; do
+    run auto versions --запись
+    cat final.raw current.raw | cmp - versions.raw
+done
+cat version.raw old_marker.raw > versions.raw
+run expect_7 versions --запись
+cat final.raw current.raw | cmp - versions.raw
+run expect_1 versions --запись
+cat final.raw current.raw | cmp - versions.raw
+cat version.raw old_marker.raw > versions.raw
+run mismatch versions --запись
+cat version.raw current.raw | cmp - versions.raw
+run expect_4 versions --запись
+cat final.raw current.raw | cmp - versions.raw
+echo 'Согласование за запуск PASS'
 cat broken.raw mixed.raw > versions.raw
 run reject_auto versions --запись
 cat broken.raw mixed.raw | cmp - versions.raw

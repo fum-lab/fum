@@ -139,6 +139,11 @@ _start:
     cmp w0, #4
     b.eq .LgraphStatus
     cbnz w0, .Lfailure
+#if defined(FUMA_VZ_SELECT_PAGE) && !defined(FUMA_VZ_SINGLE_STEP)
+    // Каждую страницу разрешено изменить за запуск только один раз.
+    mov w25, #0
+.LnextPage:
+#endif
     adr x0, .Lsector
 #ifdef FUMA_VZ_INPUT_PAGE
 #if !defined(FUMA_VZ_WRITE_PAGE) || FUMA_VZ_INPUT_PAGE != FUMA_VZ_WRITE_PAGE
@@ -173,6 +178,13 @@ _start:
     sub w0, w0, #8
     cmp w0, #1
     b.hi .Lwait
+#ifndef FUMA_VZ_SINGLE_STEP
+    mov w10, #1
+    lsl w10, w10, w0
+    tst w25, w10
+    b.ne .Lfailure
+    orr w25, w25, w10
+#endif
 #else
     cbnz w0, .Lwait
 #endif
@@ -196,7 +208,65 @@ _start:
 #endif
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
+#if defined(FUMA_VZ_SELECT_PAGE) && !defined(FUMA_VZ_SINGLE_STEP)
+    // После завершения FLUSH прочитать обе страницы в отдельный буфер.
+    adr x10, .Lrequest
+    str wzr, [x10]
+    str xzr, [x10, #8]
+    adr x10, .Ldesc
+    mov w11, #1
+    strh w11, [x10, #14]
+    adr x11, .Lreadback
+    str x11, [x10, #16]
+    mov w11, #8192
+    str w11, [x10, #24]
+    mov w11, #3
+    strh w11, [x10, #28]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    mov w13, #8193
+    mov x9, x27
+    mov x16, x28
+    bl .LsubmitBlock
+    cbnz w0, .Lfailure
+    adr x10, .Lsector
+    adr x11, .Lreadback
+#ifdef FUMA_VZ_TEST_READBACK_MISMATCH
+    // Только для стенда. Искажаем последний байт после настоящего чтения.
+    add x15, x11, #4096
+    ldrb w14, [x15, #4095]
+    eor w14, w14, #1
+    strb w14, [x15, #4095]
+#endif
+    mov w12, #1024
+.LcomparePages:
+    ldr x13, [x10], #8
+    ldr x14, [x11], #8
+    cmp x13, x14
+#ifdef FUMA_VZ_TEST_READBACK_MISMATCH
+    b.ne .LpageUnchanged
+#else
+    b.ne .Lfailure
+#endif
+    subs w12, w12, #1
+    b.ne .LcomparePages
+#ifdef FUMA_VZ_TEST_READBACK_MISMATCH
+    b .Lfailure
+#else
+    b .LnextPage
+#endif
+#endif
 .LpageUnchanged:
+#ifdef FUMA_VZ_EXPECT_REQUESTS
+    adr x10, .Lused
+    ldrh w11, [x10, #2]
+    cmp w11, #FUMA_VZ_EXPECT_REQUESTS
+    b.ne .Lfailure
+#endif
 #endif
 #endif
     movz x0, #8
@@ -208,6 +278,11 @@ _start:
     b .Lwait
 #ifdef FUMA_VZ_STREAM
 #include "virtio-blk.S.inc"
+#if defined(FUMA_VZ_SELECT_PAGE) && !defined(FUMA_VZ_SINGLE_STEP)
+    .balign 4096
+.Lreadback:
+    .zero 8192
+#endif
 #endif
 #ifdef FUMA_A64_UCD_JOURNAL
 .LucdResolveChecked:
