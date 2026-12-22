@@ -241,7 +241,13 @@ apply_support_page() {
         exit 3
     fi
 }
-if [[ ${1:-} == --сохранить-основания || ${1:-} == --продолжить-основания ]]; then
+support_record() {
+    local sum
+    sum=$(printf 'FUMA3 %s %s %s\n' "$1" "$2" "$3" | shasum -a 256)
+    printf 'FUMA3 %s %s %s %s\n' "$1" "$2" "$3" "${sum%% *}"
+}
+if [[ ${1:-} == --сохранить-основания || ${1:-} == --продолжить-основания ||
+      ${1:-} == --начать-основания || ${1:-} == --актуальные-основания || ${1:-} == --принять-основания ]]; then
     umask 077
     [[ ${2:-} =~ ^[1-9][0-9]{0,4}$ && $2 -le 65535 ]] || exit 2
     memory=$(external_root "${FUM_MEMORY_ROOT:-}")
@@ -251,6 +257,28 @@ if [[ ${1:-} == --сохранить-основания || ${1:-} == --прод�
         if [[ $1 == --сохранить-основания && ! -e $dir ]]; then mkdir "$dir"; fi
         [[ -d $dir && ! -e $dir/.git && ! -L $dir/.git ]] || exit 2
     done
+    mode=$1
+    selection="$archive/session-$2"
+    case $mode in
+        --начать-основания)
+            [[ $# == 3 && ! -e $selection && ! -L $selection ]] || exit 2
+            revision=0 ;;
+        --актуальные-основания|--принять-основания)
+            [[ -f $selection && ! -L $selection ]] || exit 2
+            cp "$selection" previous.record
+            read -r mark epoch revision current checksum < previous.record || exit 2
+            [[ $epoch == "$2" && $revision =~ ^(0|[1-9][0-9]{0,8})$ && $current =~ ^[0-9a-f]{64}$ ]] || exit 2
+            support_record "$2" "$revision" "$current" | cmp -s - previous.record || exit 2
+            if [[ $mode == --актуальные-основания ]]; then
+                [[ $# == 2 ]] || exit 2
+                set -- "$mode" "$2" "$current"
+            else
+                [[ $# == 9 && $3 == "$revision" && $4 == "$current" && $revision -lt 999999999 &&
+                   $5 =~ ^[0-9a-f]{64}$ && $5 != "$current" ]] || exit 2
+                candidate=$5
+                set -- --продолжить-основания "$2" "$current" "$6" "$7" "$8" "$9"
+            fi ;;
+    esac
     jq -s -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать,решить}.fuma > resume.fuma
     jq --argjson session true -f "$contributions/ожидать-ответ.jq" resume.fuma > pending.fuma
     jq -s -f "$contributions/версии-оснований.jq" "$contributions"/{основания,версия-условия}.fuma > support.fuma
@@ -260,8 +288,9 @@ if [[ ${1:-} == --сохранить-основания || ${1:-} == --прод�
         [[ $# == 3 && $3 == /* && -f $3 && ! -L $3 ]] || exit 2
         cp "$3" state.raw
     else
-        [[ $# == 7 && $3 =~ ^[0-9a-f]{64}$ ]] || exit 2
-        for word in "$4" "$5" "$6" "$7"; do
+        [[ ${3:-} =~ ^[0-9a-f]{64}$ ]] || exit 2
+        if [[ $1 == --продолжить-основания && $# != 7 ]]; then exit 2; fi
+        for word in "${@:4}"; do
             [[ $word =~ ^(0|[1-9][0-9]{0,9})$ && $word -le 2147483648 ]] || exit 2
         done
         [[ -f $archive/$3 && ! -L $archive/$3 ]] || exit 2
@@ -282,8 +311,26 @@ if [[ ${1:-} == --сохранить-основания || ${1:-} == --прод�
     fi
     cat fingerprint state.raw > bundle
     digest=$(shasum -a 256 < bundle)
-    publish_snapshot bundle "$archive" "${digest%% *}"
-    echo "${digest%% *}"
+    key=${digest%% *}
+    case $mode in
+        --начать-основания)
+            support_record "$2" "$revision" "$key" > selected.record
+            publish_snapshot selected.record "$archive" "session-$2" ;;
+        --принять-основания)
+            [[ $key == "$candidate" && -f $archive/$key && ! -L $archive/$key ]] || exit 2
+            cmp -s bundle "$archive/$key" || exit 2
+            revision=$((revision + 1))
+            stage=$(mktemp "$archive/.selected.XXXXXXXX")
+            support_record "$2" "$revision" "$key" > "$stage"
+            cmp -s previous.record "$selection" || exit 2
+            mv "$stage" "$selection" ;;
+        --актуальные-основания) ;;
+        *)
+            publish_snapshot bundle "$archive" "$key"
+            echo "$key"
+            exit 0 ;;
+    esac
+    echo "$revision $key"
     exit 0
 fi
 if [[ $# -gt 0 ]]; then
@@ -1482,6 +1529,37 @@ pending_step 3,3,0,7,7 "$only_bc,$answered,7"
     FUMA_VZ=/usr/bin/false resume_support 3 3 0 7 > reply.out 2> reply.err || rc=$?
     [[ $rc != 0 && $rc != 3 && ! -s reply.out ]]
     [[ $(resume_support 3 3 0 7) == "$expected" ]]
+    alternative=$(resume_support 3 3 1 7)
+    [[ $alternative != "$expected" ]]
+    current_support() { snapshot --актуальные-основания 7; }
+    no_selection() {
+        local rc=0
+        "$@" > selection.out 2> selection.err || rc=$?
+        [[ $rc == 2 && ! -s selection.out ]]
+    }
+    no_selection current_support
+    initial=$(snapshot --начать-основания 7 "$parent")
+    [[ $initial == "0 $parent" && $(current_support) == "$initial" ]]
+    no_selection snapshot --начать-основания 7 "$alternative"
+    choose_support() { snapshot --принять-основания 7 0 "$parent" "$1" 3 3 "$2" 7; }
+    no_selection choose_support "$alternative" 0
+    [[ $(current_support) == "$initial" ]]
+    [[ $(choose_support "$expected" 0) == "1 $expected" ]]
+    no_selection choose_support "$alternative" 1
+    [[ $(current_support) == "1 $expected" ]]
+    [[ $(resume_support 3 3 1 7) == "$alternative" ]]
+    latest=$(snapshot --продолжить-основания 7 "$expected" 1 2 6 2147483642)
+    next_support() { snapshot --принять-основания 7 "$1" "$expected" "$latest" 1 2 6 2147483642; }
+    no_selection next_support 0
+    [[ $(next_support 1) == "2 $latest" && $(current_support) == "2 $latest" ]]
+    pointer="$FUM_MEMORY_ROOT/FUMOS/support/session-7"
+    cp "$pointer" intact.record
+    printf 'x' >> "$pointer"
+    no_selection current_support
+    cp intact.record "$pointer"
+    printf 'x' >> "$FUM_MEMORY_ROOT/FUMOS/support/$latest"
+    no_selection current_support
+    echo 'Выбор снимка оснований PASS'
     printf 'x' >> "$FUM_MEMORY_ROOT/FUMOS/support/$parent"
     rc=0
     resume_support 3 3 0 7 > reply.out || rc=$?
