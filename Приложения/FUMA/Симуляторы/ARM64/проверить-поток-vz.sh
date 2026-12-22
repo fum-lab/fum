@@ -482,11 +482,11 @@ fi
     jq -Rsc 'split("\n")|map(select(length>0)|split("\t")|{"вход":(.[0]|fromjson),"ожидание":(.[1]|fromjson)})|
         if length==10 then . else error("Нет десяти примеров баланса") end' "$p/горизонты/баланс.tsv" > balance.json
     check_graph "$p/горизонты/баланс.fuma" balance.json balance
-    # Используем уже сохранённые пары из проверки браузера, без запуска клиента.
-    sed -n '1,/^echo .Сеть FUMA/p' "$p/браузер/проверить.sh" | grep '^check ' |
-        jq -Rsc 'split("\n")|map(select(length>0)|split("\u0027")|{"вход":(.[1]|fromjson),"ожидание":(.[3]|fromjson)})|
-            if length==8 then . else error("Нет восьми примеров ответа") end' > browser.json
-    check_graph "$p/браузер/ответ.fuma" browser.json browser
+    # Общие примеры хоста и гостя без запуска клиента.
+    jq -e 'length==8 and all(.[]; has("ожидание"))' "$p/браузер/ответ.json" >/dev/null
+    check_graph "$p/браузер/ответ.fuma" "$p/браузер/ответ.json" browser
+    jq -e 'length==3 and all(.[]; has("ожидание"))' "$p/браузер/запрос.json" >/dev/null
+    check_graph "$p/браузер/запрос.fuma" "$p/браузер/запрос.json" request
     jq -e 'length==10 and (map(select(has("отказ")))|length)==7' "$p/браузер/статус.json" >/dev/null
     check_graph "$p/браузер/статус.fuma" "$p/браузер/статус.json" status
     jq '.[0]."ожидание"=201' "$p/браузер/статус.json" > wrong-status.json

@@ -1,0 +1,23 @@
+[
+  {
+    "вход": [
+      "example.com",
+      "/"
+    ],
+    "ожидание": "GET / HTTP/1.0\r\nHost: example.com\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
+  },
+  {
+    "вход": [
+      "example.com",
+      "/\r\nExtra: x"
+    ],
+    "ожидание": ""
+  },
+  {
+    "вход": [
+      "localhost",
+      "/"
+    ],
+    "ожидание": ""
+  }
+]

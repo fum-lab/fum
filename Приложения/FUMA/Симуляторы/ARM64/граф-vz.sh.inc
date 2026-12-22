@@ -7,7 +7,7 @@ build() {
     truncate -s "$(od -An -tu8 -j16 -N8 "$name.Image" | tr -d '[:space:]')" "$name.Image"
 }
 compile_graph() {
-    "$llvm/clang" --target=aarch64-none-elf ${profile[@]+"${profile[@]}"} -mgeneral-regs-only -ffreestanding -fno-builtin \
+    "$llvm/clang" --target=aarch64-none-elf ${profile[@]+"${profile[@]}"} -mgeneral-regs-only -mstrict-align -ffreestanding -fno-builtin \
         -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -MMD -MF graph.d -I "$kernel_dir" -I "$here" -c graph.c -o graph.o || return 1
     if [[ "$kernel_dir" != "$here" ]]; then
         grep -Fq "$kernel_dir/граф-json-a64.h" graph.d || return 1
