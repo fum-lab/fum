@@ -152,6 +152,28 @@ class Emitter {
     }
     case 'массив':
       return this.collection('ARRAY', args.map(emit), args.length);
+    case 'обойти-множество-целых': {
+      arity(6);
+      const [set, order, initial, itemName, stateName, step] = args;
+      require(Array.isArray(set) && set[0] === 'множество-целых', 'Нужен конструктор множества');
+      require(set.length <= 65, 'Не более 64 аргументов множества');
+      require(order === 'модуль-целого-затем-целое@1', 'Неизвестный порядок множества');
+      require(typeof itemName === 'string' && typeof stateName === 'string' && itemName !== stateName,
+        'Нужны разные имена элемента и состояния');
+      const items = this.collection('ARRAY', set.slice(1).map(emit), set.length - 1);
+      this.line('order_integer_set(&' + items + ');');
+      const state = this.value(emit(initial));
+      this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
+      const i = fresh();
+      this.block('for (uint32_t ' + i + ' = 0; !failed && ' + i + ' < ' + items + '.count; ++' + i + ')', () => {
+        const item = this.value('cells[' + items + '.data + ' + i + ']');
+        this.line('(void)' + item + ';');
+        const result = this.expression(step, new Map([...scope, [itemName, item], [stateName, state]]));
+        this.line(state + ' = ' + result + ';');
+        this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
+      });
+      return state;
+    }
     case 'отобразить': {
       arity(3);
       const source = emit(args[0]);
@@ -188,6 +210,12 @@ class Emitter {
     case 'разделить-неотрицательные-вниз':
       arity(2);
       return this.value('divide_nonnegative(' + args.map(emit).join(', ') + ')');
+    case 'разбить-перед-и-после':
+      arity(3);
+      return this.value('split_markers(' + args.map(emit).join(', ') + ')');
+    case 'прочитать-скаляр-с-префиксом':
+      arity(5);
+      return this.value('read_prefixed_scalar(' + args.map(emit).join(', ') + ')');
     case 'скаляры-строки':
       arity(1);
       return this.value('text_scalars(' + emit(args[0]) + ')');

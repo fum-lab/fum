@@ -28,6 +28,33 @@ static inline Value graph_error(int code) {
 
 static Value invalid(void) { return graph_error(GRAPH_VALUE_ERROR); }
 
+static inline uint64_t integer_magnitude(int64_t x) {
+    return x < 0 ? 0 - (uint64_t)x : (uint64_t)x;
+}
+
+// Сортируем только свежий массив конструктора, не затрагивая аргументы графа.
+static inline void order_integer_set(Value *items) {
+    uint32_t used = 0;
+    Value *values = cells + items->data;
+    for (uint32_t i = 0; i < items->count; ++i) {
+        Value item = values[i];
+        if (item.kind != INT) { *items = invalid(); return; }
+        uint32_t j = used;
+        while (j) {
+            int64_t previous = values[j - 1].data;
+            if (integer_magnitude(previous) < integer_magnitude(item.data) ||
+                (integer_magnitude(previous) == integer_magnitude(item.data) && previous <= item.data))
+                break;
+            --j;
+        }
+        if (j && values[j - 1].data == item.data) continue;
+        for (uint32_t k = used; k > j; --k) values[k] = values[k - 1];
+        values[j] = item;
+        ++used;
+    }
+    items->count = used;
+}
+
 static Value reserve(Kind kind, uint32_t count) {
     uint32_t width = kind == OBJECT ? 2 : 1;
     if (count > (CELL_LIMIT - cursor) / width)
@@ -180,9 +207,7 @@ static inline Value decimal_text(Value value) {
         return storage;
     char *end = (char *)&cells[storage.data] + DECIMAL_BYTES;
     char *digit = end;
-    uint64_t magnitude = (uint64_t)value.data;
-    if (value.data < 0)
-        magnitude = 0 - magnitude;
+    uint64_t magnitude = integer_magnitude(value.data);
     do {
         *--digit = '0' + magnitude % 10;
         magnitude /= 10;
@@ -441,6 +466,85 @@ static inline Value splice_text(Value value, uint32_t begin_byte, uint32_t end_b
         joined = join_text(text("", 0), parts);
     }
     return joined;
+}
+
+static inline Value split_markers(Value source, Value before, Value after) {
+    if (source.kind != TEXT || before.kind != INT || after.kind != INT) return invalid();
+    if ((uint64_t)before.data > 127 || (uint64_t)after.data > 127)
+        return graph_error(GRAPH_RANGE_ERROR);
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)source.data;
+    uint32_t first = cursor, start = 0;
+    for (uint32_t i = 0; i < source.count; ++i) {
+        if (bytes[i] == before.data && start < i) {
+            if (cursor == CELL_LIMIT) goto full;
+            cells[cursor++] = text(bytes + start, i - start);
+            start = i;
+        }
+        if (bytes[i] == after.data) {
+            if (cursor == CELL_LIMIT) goto full;
+            cells[cursor++] = text(bytes + start, i + 1 - start);
+            start = i + 1;
+        }
+    }
+    if (start < source.count) {
+        if (cursor == CELL_LIMIT) goto full;
+        cells[cursor++] = text(bytes + start, source.count - start);
+    }
+    return (Value){first, cursor - first, ARRAY};
+full:
+    cursor = first;
+    return invalid();
+}
+
+static inline Value read_prefixed_scalar(Value source, Value prefixes, Value end, Value map, Value fallback) {
+    if (source.kind != TEXT || prefixes.kind != ARRAY || end.kind != INT || fallback.kind != TEXT)
+        return invalid();
+    if ((uint64_t)end.data > 127 || map.kind != OBJECT) return graph_error(GRAPH_RANGE_ERROR);
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)source.data;
+    uint32_t at = 0, base = 0;
+    for (uint32_t i = 0; i < prefixes.count; ++i) {
+        Value pair = cells[prefixes.data + i];
+        if (pair.kind != ARRAY || pair.count != 2) return invalid();
+        Value prefix = cells[pair.data], radix = cells[pair.data + 1];
+        if (prefix.kind != TEXT || radix.kind != INT) return invalid();
+        if (!prefix.count || radix.data < 2 || radix.data > 16) return graph_error(GRAPH_RANGE_ERROR);
+        if (prefix.count <= source.count && same_text(prefix, text(bytes, prefix.count))) {
+            at = prefix.count;
+            base = (uint32_t)radix.data;
+            break;
+        }
+    }
+    if (!base) return source;
+    uint32_t first = at, code = 0;
+    while (at < source.count) {
+        unsigned c = bytes[at];
+        unsigned digit = c >= '0' && c <= '9' ? c - '0' :
+            c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : 16;
+        if (digit >= base) break;
+        code = code * base + digit;
+        if (code > 0x110000) code = 0x110000;
+        ++at;
+    }
+    if (at == first) return source;
+    if (at < source.count && bytes[at] == end.data) ++at;
+    Value symbol = fallback;
+    if (code < 0x110000 && (code < 0xd800 || code > 0xdfff)) {
+        int missing;
+        symbol = path_step(map, decimal_text((Value){code, 0, INT}), 1, &missing);
+        if (missing) {
+            if (cursor == CELL_LIMIT) return invalid();
+            unsigned char *out = (unsigned char *)&cells[cursor++];
+            unsigned n = code < 128 ? 1 : code < 2048 ? 2 : code < 65536 ? 3 : 4;
+            for (unsigned j = n - 1; j; --j) {
+                out[j] = 128 | (code & 63);
+                code >>= 6;
+            }
+            out[0] = (n == 1 ? 0 : n == 2 ? 192 : n == 3 ? 224 : 240) | code;
+            symbol = text(out, n);
+        }
+        if (symbol.kind != TEXT) return invalid();
+    }
+    return splice_text(source, 0, at, symbol);
 }
 
 static inline Value replace_text_range(Value value, uint32_t begin_byte, uint32_t end_byte,

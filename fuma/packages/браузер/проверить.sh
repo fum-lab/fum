@@ -55,19 +55,25 @@ for field in 'Content-Length: 2\r\ncOnTeNt-Length:\t02' 'Content-length: +2' 'Co
 done
 echo 'Границы HTTP 21/21'
 
+graph="$(dirname "$0")/заголовок.fuma"
+bash "$(dirname "$0")/примеры-заголовка.sh" | jq -c '.[]' | while IFS= read -r row; do
+    check "$(jq -ce '."вход"' <<< "$row")" "$(jq -ce '."ожидание"' <<< "$row")"
+done
+echo 'Режим и текст заголовка HTML 20/20'
+
 check_title() {
     local actual
     actual=$(printf '%s' "$1" | bash "$(dirname "$0")/заголовок.sh" "$probe")
     [[ "$actual" == "$2" ]] || { echo "$actual != $2" >&2; exit 1; }
 }
-check_title '["<title>Example Domain</title><p>secret"]' '["Example Domain"]'
-check_title '["😀<title>ё","abc</title>"]' '["ё\nabc"]'
-check_title '["<title></title>"]' '[""]'
-check_title '["<title>a</title><title>b</title>"]' '["a"]'
-check_title '["<title>broken"]' '[]'
-check_title '["<title>bad<title>b</title>"]' '[]'
-check_title '["</title>"]' '[]'
-check_title '[]' '[]'
+title_cases() {
+    local cases="$(dirname "$0")/заголовок.json"
+    jq -e 'length==20' "$cases" >/dev/null
+    jq -c --argjson a "$1" --argjson b "$2" '.[$a:$b][]' "$cases" | while IFS= read -r row; do
+        check_title "$(jq -ce '."вход"' <<< "$row")" "$(jq -ce '."ожидание"' <<< "$row")"
+    done
+}
+title_cases 0 8
 echo 'Заголовок HTML 8/8'
 
 for prefix in '<!--<title>fake</title>-->' '<script>let s="<title>fake</title>"</script>' '<meta content="><title>fake</title>">' '<style><title>fake</title></style>' '<!--<script>--><SCRIPT defer><!--</script>'; do
@@ -98,20 +104,10 @@ for bad in '[]' $'\n' $'[["a"]]\n' $'[["title","ok"],["/title",""]]\ninvalid\n';
 done
 echo 'Исполнение блоков 5/5'
 
-check_title '["<title>A &amp; B</title>"]' '["A & B"]'
-check_title '["<title>&amp;lt;&amp;amp;</title>"]' '["&lt;&amp;"]'
-check_title '["<title>&lt;&gt;&quot;&apos;&amp;&amp;</title>"]' '["<>\"'\''&&"]'
-check_title '["<title>&unknown; &bogus&amp; ё &</title>"]' '["&unknown; &bogus& ё &"]'
-check_title '["<title>😀&nbsp;ё&copy; &AMP;</title>"]' '["😀 ё© &"]'
-check_title '["<title>&lt;script&gt;&lt;/title&gt;</title>"]' '["<script></title>"]'
+title_cases 8 14
 echo 'Сущности HTML 6/6'
 
-check_title '["<title>&#65;&#x451;&#X1F600;</title>"]' '["Aё😀"]'
-check_title '["<title>&#0;&#xD800;&#1114112;&#99999999999999999999999;</title>"]' '["����"]'
-check_title '["<title>&#x80;&#147;&#x94;</title>"]' '["€“”"]'
-check_title '["<title>&#x;&#-1;&#;&#xg; &#x000041;</title>"]' '["&#x;&#-1;&#;&#xg; A"]'
-check_title '["<title>&#38;lt;&amp;#65;</title>"]' '["&lt;&#65;"]'
-check_title '["<title>&#65z &#x42! &#67</title>"]' '["Az B! C"]'
+title_cases 14 20
 echo 'Числовые ссылки HTML 6/6'
 
 series() {
