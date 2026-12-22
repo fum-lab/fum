@@ -4,6 +4,7 @@ set -euo pipefail
 case "$#:${1:-}" in
     0:) dock=0 ;;
     1:--dock) dock=1 ;;
+    1:--mobile-dock) dock=1 ;;
     *) exit 64 ;;
 esac
 activate() {
@@ -34,7 +35,22 @@ dir=${FUMA_LAUNCHERS_DIR:-"$HOME/Applications/FUMA/Launchers"}
 builds="$HOME/Library/Application Support/FUMA/Builds"
 launcher=macOS/script/запустить-linux.sh
 apps=("$dir/AppleVM/FUMA.macOS.app" "$dir/AppleVM/FUMA.macOS.test.app" "$dir/FUMA.Linux.app")
-cmp "$builds/macOS/комплект.sha256" "$builds/Linux/комплект.sha256"
+if [[ ${1:-} == --mobile-dock ]]; then
+    apps=("$dir/FUMA.iOS.test.app" "$dir/FUMA.iOS.app" "$dir/FUMA.Android.app")
+    source мобильный-пакет.sh.inc
+    ios=$(mobile_build iOS)
+    android=$(mobile_build Android)
+    cmp "$ios/комплект.sha256" "$android/комплект.sha256"
+    id=$(xcrun simctl list devices booted -j | jq -er '
+        [.devices[] | .[] | select(.name=="FUMA iOS") | .udid] | select(length==1) | .[0]')
+    source Android/Листы/эмулятор.sh.inc
+    check_avd
+    emulator=$(emulator_pid)
+    [[ $emulator =~ ^[0-9]+$ ]]
+    ready_avd
+else
+    cmp "$builds/macOS/комплект.sha256" "$builds/Linux/комплект.sha256"
+fi
 for app in "${apps[@]}"; do
     codesign --verify --deep --strict "$app"
     if [[ $app == */AppleVM/* ]]; then
@@ -53,6 +69,54 @@ osascript -l JavaScript -e 'ObjC.import("AppKit");function run(paths) {
     }
 }' "${apps[@]}"
 export LC_ALL=en_US.UTF-8
+mobile_pid() {
+    local profile bundle installed line pid
+    if [[ $1 == 2 ]]; then
+        [[ $(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier') == "$emulator" ]] || return 1
+        local package=org.fum.fumos.sheets
+        "${adb[@]}" shell dumpsys activity activities | grep -F 'topResumedActivity=' |
+            grep -F "$package/org.fum.fuma.Sheets " >/dev/null || return 1
+        installed=$("${adb[@]}" shell pm path "$package" | tr -d '\r' | sed -n '1s/^package://p') || return 1
+        [[ -n $installed && $("${adb[@]}" shell sha256sum "$installed" | cut -d' ' -f1) == "$(shasum -a 256 "$android/FUMA.apk" | cut -d' ' -f1)" ]] || return 1
+        "${adb[@]}" shell pidof "$package" | tr -d '\r'
+        return
+    fi
+    [[ $(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.bundleIdentifier') == com.apple.dt.Devices ]] || return 1
+    profile=release
+    if [[ $1 == 0 ]]; then profile=test; fi
+    bundle=fum.app.sheet.simulator.sheets
+    if [[ $profile == test ]]; then bundle=fum.app.sheet.simulator.test.sheets; fi
+    [[ $(plutil -extract CFBundleIdentifier raw "$ios/$profile.app/Info.plist") == "$bundle" ]] || return 1
+    installed=$(xcrun simctl get_app_container "$id" "$bundle" app) || return 1
+    cmp -s "$installed/FUMA" "$ios/$profile.app/FUMA" || return 1
+    pid=$(xcrun simctl spawn "$id" launchctl list |
+        awk -v key="UIKitApplication:$bundle[" 'index($3,key)==1 {print $1}') || return 1
+    [[ $pid =~ ^[0-9]+$ ]] || return 1
+    line=$(xcrun simctl spawn "$id" log show --start "$started" --style compact --predicate \
+        'process == "SpringBoard" AND eventMessage CONTAINS "Application process state changed for fum.app.sheet.simulator"' 2>/dev/null |
+        grep -F "changed for $bundle:" | tail -1) || return 1
+    [[ $line == *"pid: $pid; taskState: Running; visibility: Foreground>"* ]] || return 1
+    echo "$pid"
+}
+if [[ ${1:-} == --mobile-dock ]]; then
+    for pass in 1 2; do
+        for i in 0 1 2; do
+            started=$(date '+%Y-%m-%d %H:%M:%S')
+            activate "${apps[i]}"
+            deadline=$((SECONDS+20))
+            until pid=$(mobile_pid "$i") && [[ $pid =~ ^[0-9]+$ ]]; do
+                ((SECONDS<deadline)) || { echo "Не подтверждены пакет и фокус ${apps[i]}" >&2; exit 1; }
+                sleep 0.3
+            done
+            echo "$pass $(basename "${apps[i]}") $pid"
+            if ((pass==1)); then initial[i]=$pid; fi
+            [[ ${initial[i]} == "$pid" ]] || { echo "Сменился процесс ${apps[i]}" >&2; exit 1; }
+        done
+    done
+    [[ ${initial[0]} != "${initial[1]}" ]]
+    echo "PASS повторная активация iOS и Android"
+    exit 0
+fi
 source Симуляторы/ARM64/выпуск-linux.sh
 for pass in 1 2; do
     for i in 0 1 2; do
