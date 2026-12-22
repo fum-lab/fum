@@ -108,6 +108,21 @@ proc checkBacklog {} {
         fail "Перетаскивание мышью вытеснило движение трекпада"
     }
     set queue {}
+    # Tk Aqua. Нажата двойка с Shift, отпущена после Shift.
+    foreach {phase raw symbol state char} {
+        KeyPress 322961472 at 1 @
+        KeyRelease 318767154 2 0 2
+        KeyPress 97 a 0 a
+        KeyRelease 0x00000444 Cyrillic_ef 0 ф
+        KeyPress 0xff000444 Cyrillic_ef 0 ф
+    } {
+        set event [string map [list %K $symbol %s $state %A $char %k $raw] [bind . <$phase>]]
+        {*}$event
+    }
+    if {$queue ne {{400 801 35287 64} {400 801 39127 50} {400 801 35004 97} {400 801 39100 1092} {400 801 35255 1092}}} {
+        fail "Неверные HID и символы при смене Shift или раскладки: $queue"
+    }
+    set queue {}
     set busy 0
 }
 proc checkSwipe {pixels preview} {
@@ -318,6 +333,8 @@ set sequence {
     {motionFrame -25 0} {request -25 0}
     {keyboard 0 Command_R 8 {}} {keyboard 0 e 8 e} {match upper}
     {keyboard 1 Command_R 0 {}} {keyboard 1 a 0 a} {keyboard 0 BackSpace 0 {}}
+    {keyboard 0 a 0 a} {keyboard 0 Command_R 8 {}} {keyboard 0 Cyrillic_u 8 у 0x0e000443} {match upper}
+    {keyboard 1 Cyrillic_u 8 у 0x0e000443} {keyboard 1 Command_R 0 {}} {keyboard 1 a 0 a} {keyboard 0 BackSpace 0 {}}
     {keyboard 0 Command_R 8 {}} {keyboard 0 Cyrillic_o 8 о} {save short}
     {keyboard 0 Cyrillic_be 8 б} {different short} {save search}
     {keyboard 0 Escape 8 {}} {keyboard 1 Command_R 0 {}}

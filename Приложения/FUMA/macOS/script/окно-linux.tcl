@@ -216,11 +216,24 @@ after 12000 {if {!$ready} {fail "$::guest не подтвердил готовн
 wm protocol . WM_DELETE_WINDOW stop
 bind . <Command-w> stop
 set commandHID 0
-proc keyboard {release key state chars} {
+# Tk Aqua 9 хранит виртуальный код macOS в старшем байте %k.
+# Позиции kVK_ANSI по порядку USB HID 4–56, с пропусками для служебных клавиш.
+set ansiCodes {
+    0 11 8 2 14 3 5 4 34 38 40 37 46 45 31 35 12 15 1 17 32 9 13 7 16 6
+    18 19 20 21 23 22 26 28 25 29
+    - - - - - 27 24 33 30 42 - 41 39 50 43 47 44
+}
+proc keyboard {release key state chars {raw {}}} {
     set special {Return 40 Escape 41 BackSpace 42 space 44 Right 79 Left 80 KP_Enter 88
                  comma 54 less 54 period 55 greater 55
                  Command_L 227 Command_R 231 Meta_L 227 Meta_R 231}
-    if {[dict exists $special $key]} {
+    set position -1
+    if {$raw ne {} && [tk windowingsystem] eq "aqua" && $::tk_version >= 9} {
+        set position [lsearch -exact $::ansiCodes [expr {($raw >> 24) & 255}]]
+    }
+    if {$position >= 0} {
+        set hid [expr {4+$position}]
+    } elseif {[dict exists $special $key]} {
         set hid [dict get $special $key]
     } elseif {[regexp {^[0-9]$} $key]} {
         set hid [expr {$key==0 ? 39 : 29+$key}]
@@ -243,8 +256,8 @@ proc keyboard {release key state chars} {
     }
     request [expr {35000+$hid+256*$flags+4096*$release}] $cp
 }
-bind . <KeyPress> {keyboard 0 %K %s %A}
-bind . <KeyRelease> {keyboard 1 %K %s %A}
+bind . <KeyPress> {keyboard 0 %K %s %A %k}
+bind . <KeyRelease> {keyboard 1 %K %s %A %k}
 bind . <Option-Left> {request 90 0}
 bind . <Option-Right> {request -90 0}
 bind . <Up> {request 0 60}
