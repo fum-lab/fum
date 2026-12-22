@@ -107,6 +107,14 @@ if [[ $1 == --fumos-live ]]; then
     truncate -s "$(od -An -tu8 -j16 -N8 serial.Image | tr -d '[:space:]')" serial.Image
     mv serial.Image FUMOS.Image
     bash "$here/../../macOS/script/проверить-свайп.sh" "$d/FUMOS.Image"
+    printf '\0' > "$d/shift.initrd"
+    FUMA_CHECK_LINUX=0 timeout 25 wish "$here/../../macOS/script/проверить-слои-shift.tcl" \
+        "$d/FUMOS.Image" "$d/shift.initrd" "$d/shift.result"
+    if ! grep -Fxq PASS "$d/shift.result"; then
+        cat "$d/shift.result" >&2
+        return 1
+    fi
+    echo "PASS FUMOS Shift, восемь состояний и три пробы для каждого"
     (set -C; cat FUMOS.Image > "$FUMA_VZ_OUT/FUMOS.Image")
     return 0
 fi
