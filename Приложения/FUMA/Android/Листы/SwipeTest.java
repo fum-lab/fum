@@ -207,20 +207,26 @@ public final class SwipeTest extends Instrumentation {
                 expectText(screen,first+rest);
             }
             tap(screen,20,20);
-            int[] bases={KeyEvent.KEYCODE_A,KeyEvent.KEYCODE_PERIOD,KeyEvent.KEYCODE_H,
+            int[] bases={KeyEvent.KEYCODE_SEMICOLON,KeyEvent.KEYCODE_SLASH,
+                         KeyEvent.KEYCODE_A,KeyEvent.KEYCODE_PERIOD,KeyEvent.KEYCODE_H,
                          KeyEvent.KEYCODE_Y,KeyEvent.KEYCODE_P,KeyEvent.KEYCODE_N,KeyEvent.KEYCODE_N,
                          KeyEvent.KEYCODE_Q,KeyEvent.KEYCODE_2,KeyEvent.KEYCODE_2,KeyEvent.KEYCODE_Y};
-            int[] directions={KeyEvent.KEYCODE_COMMA,KeyEvent.KEYCODE_COMMA,KeyEvent.KEYCODE_COMMA,
+            int[] directions={KeyEvent.KEYCODE_COMMA,KeyEvent.KEYCODE_COMMA,
+                              KeyEvent.KEYCODE_COMMA,KeyEvent.KEYCODE_COMMA,KeyEvent.KEYCODE_COMMA,
                               KeyEvent.KEYCODE_COMMA,KeyEvent.KEYCODE_COMMA,KeyEvent.KEYCODE_R,
                               KeyEvent.KEYCODE_PERIOD,KeyEvent.KEYCODE_O,KeyEvent.KEYCODE_R,
                               KeyEvent.KEYCODE_V,KeyEvent.KEYCODE_O};
-            String[] options={"@","3","×","÷","−","ⁿ","ₙ","𐞥","²","₂","ʸ"};
+            String[] options={"+","=","@","3","×","÷","−","ⁿ","ₙ","𐞥","²","₂","ʸ"};
             for (int i=0;i<bases.length;i++) {
                 int base=bases[i];
-                key(KeyEvent.ACTION_DOWN,base,0);
+                // Снимаем Shift до Meta. Физическая клавиша «/» остаётся зажатой.
+                boolean shifted=base==KeyEvent.KEYCODE_SLASH;
+                key(KeyEvent.ACTION_DOWN,base,shifted?KeyEvent.META_SHIFT_ON:0);
+                if (shifted) expectText(screen,"?"+first+rest);
                 key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_META_LEFT,KeyEvent.META_META_ON);
                 key(KeyEvent.ACTION_DOWN,directions[i],KeyEvent.META_META_ON);
-                expectText(screen,options[i]+first+rest);
+                try { expectText(screen,options[i]+first+rest); }
+                catch (AssertionError error) { throw new AssertionError("chord "+base+"/"+directions[i],error); }
                 key(KeyEvent.ACTION_UP,directions[i],KeyEvent.META_META_ON);
                 key(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_META_LEFT,0);
                 key(KeyEvent.ACTION_UP,base,0);
