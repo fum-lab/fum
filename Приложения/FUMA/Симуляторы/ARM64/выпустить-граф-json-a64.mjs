@@ -435,7 +435,9 @@ const diskEvent = selectPage || secondPage || process.argv[4] === '--приме�
 const updateSnapshot = diskEvent || process.argv[4] === '--обновить-снимок';
 if (updateSnapshot || process.argv[4] === '--продолжить-снимок') {
   const n = cases?.длина, events = cases?.поток;
-  require(Number.isInteger(n) && n > 0 && n <= 256 && Object.keys(cases).length === 2 &&
+  const command = selectPage && cases?.команда !== undefined;
+  require(Number.isInteger(n) && n > 0 && n <= 256 && Object.keys(cases).length === (command ? 3 : 2) &&
+    (!command || (Array.isArray(cases.команда) && cases.команда.length === 2 && cases.команда.every(Number.isSafeInteger))) &&
     (diskEvent ? Number.isInteger(cases.длинаСобытия) && cases.длинаСобытия > 0 && cases.длинаСобытия <= 512 :
     Array.isArray(events) && events.length > 0 && events.every(event =>
       Array.isArray(event) && event.length > 0 && event.length === events[0].length &&
@@ -456,8 +458,10 @@ if (updateSnapshot || process.argv[4] === '--продолжить-снимок')
     body.line('if (failed) return 1;');
     body.line('for (unsigned j=0; j<' + size + '; ++j) cells[' + event + '.data+j] = (Value){saved[' + other + '+j],0,INT};');
     if (selectPage) {
-      body.line('Value pair = reserve(ARRAY, 2); if (failed) return 1;');
+      const input = command ? body.data(cases.команда) : null;
+      body.line('Value pair = reserve(ARRAY, ' + (command ? 3 : 2) + '); if (failed) return 1;');
       body.line('cells[pair.data] = ' + state + '; cells[pair.data+1] = ' + event + ';');
+      if (command) body.line('cells[pair.data+2] = ' + input + ';');
       body.line('Value result = graph_main(pair);');
       body.line('if (failed || result.kind != ARRAY || result.count != 2) return 1;');
       body.line('Value page = cells[result.data], data = cells[result.data+1];');

@@ -788,6 +788,61 @@ cat broken.raw mixed.raw > versions.raw
 run reject_auto versions --запись
 cat broken.raw mixed.raw | cmp - versions.raw
 echo 'Выбор страницы PASS'
+# Стенд задаёт только основание и желаемое состояние условия.
+jq --arg repair transition -f "$contributions/связать-байты.jq" "$contributions/версия-условия.fuma" > next.fuma
+jq -s -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать,решить}.fuma next.fuma > change.fuma
+transition() {
+    local name=$1 expected=$2 desired=$3
+    shift 3
+    echo "{\"длина\":25,\"длинаСобытия\":3,\"команда\":[$expected,$desired]}" > change.json
+    graph change --согласовать-страницы change.fuma
+    build "$name" -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE "$@"
+}
+transition accept 255 1 -DFUMA_VZ_EXPECT_REQUESTS=7
+build interrupted_accept -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP
+build resume_accept -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_EXPECT_REQUESTS=4
+build repeat_accept -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_EXPECT_REQUESTS=1
+build reject_accept -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_GRAPH_REJECTION=1
+version_page revoked 255
+cat version.raw old_marker.raw > before.raw
+cat version.raw mixed.raw > versions.raw
+run reject_accept versions --запись
+cat version.raw mixed.raw | cmp - versions.raw
+cat broken.raw old_marker.raw > versions.raw
+run reject_accept versions --запись
+cat broken.raw old_marker.raw | cmp - versions.raw
+cp before.raw versions.raw
+run interrupted_accept versions --запись
+cat version.raw accepted.raw | cmp - versions.raw
+run resume_accept versions --запись
+version_page active 256
+cat version.raw accepted.raw | cmp - versions.raw
+cp before.raw versions.raw
+run accept versions --запись
+run repeat_accept versions --запись
+cat version.raw accepted.raw | cmp - versions.raw
+transition withdraw 256 0 -DFUMA_VZ_EXPECT_REQUESTS=7
+run withdraw versions --запись
+cat final.raw current.raw | cmp - versions.raw
+run reject_accept versions --запись
+cat final.raw current.raw | cmp - versions.raw
+for command in '254 0' '258 0' '257 0' '257 2'; do
+    transition reject_change $command -DFUMA_GRAPH_REJECTION=1
+    run reject_change versions --запись
+    cat final.raw current.raw | cmp - versions.raw
+done
+version_page active 2147483646
+marker_page 2147483646 > penultimate.raw
+cat version.raw penultimate.raw > versions.raw
+transition last 2147483646 0 -DFUMA_VZ_EXPECT_REQUESTS=7
+run last versions --запись
+version_page revoked 2147483647
+marker_page 2147483647 > end.raw
+cat version.raw end.raw | cmp - versions.raw
+transition overflow 2147483647 1 -DFUMA_GRAPH_REJECTION=1
+run overflow versions --запись
+cat version.raw end.raw | cmp - versions.raw
+echo 'Назначение версии PASS'
 profile=(-DFUMA_VZ_STREAM)
 check_decision() {
     local snapshot=$1 decision_words=$2
