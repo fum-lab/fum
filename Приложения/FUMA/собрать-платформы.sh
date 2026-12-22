@@ -143,7 +143,7 @@ for target in "${targets[@]}"; do
         echo "PASS сборка $target"
         case "$target" in
             iOS|visionOS) sed -nE '/^(UIKit |Сверен |Обновлён |FUMA .* выключен)/p' "$run/$target.log" ;;
-            Android) sed -nE '/^(INSTRUMENTATION_RESULT: swipe=PASS|Android Emulator .* выключен)/p' "$run/$target.log" ;;
+            Android) sed -nE '/^(INSTRUMENTATION_RESULT: (swipe|systemKeys)=PASS|Android Emulator .* выключен)/p' "$run/$target.log" ;;
         esac
     fi
 done

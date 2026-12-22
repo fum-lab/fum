@@ -37,4 +37,5 @@ device install --no-incremental -R signed.apk
 installed=1
 device shell am instrument -w "$package/org.fum.fuma.SwipeTest" | tee result
 grep -qx 'INSTRUMENTATION_RESULT: swipe=PASS' result
+grep -qx 'INSTRUMENTATION_RESULT: systemKeys=PASS' result
 grep -qx 'INSTRUMENTATION_CODE: -1' result

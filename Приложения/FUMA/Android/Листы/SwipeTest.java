@@ -157,11 +157,31 @@ public final class SwipeTest extends Instrumentation {
         key(KeyEvent.ACTION_DOWN,code,0);
         key(KeyEvent.ACTION_UP,code,0);
     }
+    private static final String first="Вода качнула облака,\n";
+    private static final String rest="и на мгновение река\nстала глубокой вышиной.\nИ птица пролетела подо мной.";
+    private View sheet() {
+        ViewGroup content=activity.findViewById(android.R.id.content);
+        return ((ViewGroup)content.getChildAt(0)).getChildAt(0);
+    }
+    // Системный путь выполняется вне главного потока и только в окне тестового APK.
+    private void systemStroke(int code,String expected) {
+        boolean[] focused={false};
+        runOnMainSync(()->focused[0]=activity.hasWindowFocus() && sheet().isShown());
+        if (!focused[0]) throw new AssertionError("test window inactive");
+        sendKeyDownUpSync(code);
+        waitForIdleSync();
+        Throwable[] error={null};
+        runOnMainSync(()->{
+            try {
+                if (!activity.hasWindowFocus()) throw new AssertionError("lost test window");
+                expectText(sheet(),expected);
+            } catch (Throwable t) { error[0]=t; }
+        });
+        if (error[0]!=null) throw new AssertionError("system key "+code+" "+error[0]);
+    }
     private void checkKeyboard(View screen) throws ReflectiveOperationException {
         float density=screen.getResources().getDisplayMetrics().density;
         int l=screen.getLeft(),t=screen.getTop(),r=screen.getRight(),b=screen.getBottom();
-        String first="Вода качнула облака,\n";
-        String rest="и на мгновение река\nстала глубокой вышиной.\nИ птица пролетела подо мной.";
         try {
             screen.layout(l,t,l+Math.round(400*density),t+Math.round(801*density));
             for (int line=0;line<2;line++) {
@@ -210,8 +230,7 @@ public final class SwipeTest extends Instrumentation {
     private void check() throws ReflectiveOperationException {
         window=activity.getWindow().getDecorView();
         Bitmap a=photo();
-        ViewGroup content=activity.findViewById(android.R.id.content);
-        View screen=((ViewGroup)content.getChildAt(0)).getChildAt(0);
+        View screen=sheet();
         pair(-0.3f);
         int right=screen.getRight();
         screen.layout(screen.getLeft(),screen.getTop(),right-32,screen.getBottom());
@@ -265,6 +284,18 @@ public final class SwipeTest extends Instrumentation {
             activity=startActivitySync(new Intent().setClassName(getTargetContext(),"org.fum.fuma.Sheets")
                                       .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             waitForIdleSync();
+            systemStroke(KeyEvent.KEYCODE_A,"a"+first+rest);
+            systemStroke(KeyEvent.KEYCODE_DPAD_LEFT,"a"+first+rest);
+            systemStroke(KeyEvent.KEYCODE_B,"ba"+first+rest);
+            systemStroke(KeyEvent.KEYCODE_DEL,"a"+first+rest);
+            // Стрелка включает наведение. Backspace удаляет графему под меткой.
+            systemStroke(KeyEvent.KEYCODE_DPAD_RIGHT,"a"+first+rest);
+            systemStroke(KeyEvent.KEYCODE_B,"ab"+first+rest);
+            systemStroke(KeyEvent.KEYCODE_DPAD_LEFT,"ab"+first+rest);
+            systemStroke(KeyEvent.KEYCODE_DEL,"a"+first+rest);
+            systemStroke(KeyEvent.KEYCODE_DPAD_LEFT,"a"+first+rest);
+            systemStroke(KeyEvent.KEYCODE_DEL,first+rest);
+            result.putString("systemKeys","PASS");
             runOnMainSync(()->{
                 try { check(); result.putString("swipe","PASS"); }
                 catch (Throwable t) { result.putString("failure",t.toString()); }
