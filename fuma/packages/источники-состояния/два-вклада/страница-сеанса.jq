@@ -8,19 +8,24 @@ def requireTrue($x): check(["если",$x,1,0];1;1);
 def code($n): eq(v("команда");$n);
 def half($x): ["разделить-неотрицательные-вниз",$x,2];
 ($ARGS.named.history // false) as $history |
+($ARGS.named.mirror // false) as $mirror |
+if $mirror and ($history != true or $mirror != true) then error("Для копий требуется история") else . end |
+def page($words): ["массив",1,["массив"]+$words];
 def source($i): if $history then at(1;(if $i<6 then $i+2 else $i-14 end)) else at(0;$i) end;
 def indices: range(6),22,23;
-def pair($x): ["массив",1,["массив",$x,$x]+
-  (if $history then [indices as $i | source($i)] else [] end)];
+def pair($x): page([$x,$x]+
+  (if $history then [indices as $i | source($i)] else [] end));
 def current:
   if $history then ["массив"]+[range(6) as $i | source($i)]+[range(16)|0]+[source(22),source(23)]
   else ["путь",v("вход"),0] end;
 if ."идентификатор" != "ожидать-ответ" or ."версия" != 2
 then error("Требуется ожидание с проверкой сеанса") else . end |
-."идентификатор" = "страница-сеанса" | ."версия" = (if $history then 2 else 1 end) |
+."идентификатор" = "страница-сеанса" | ."версия" = (if $mirror then 3 elif $history then 2 else 1 end) |
 ."шаги"[0]."аргументы"."граф" |= (
   walk(if . == v("вход") then v("пакет") else . end) |
   ."переменные" = ([
+    (if $mirror then bind("сверка";["массив"]+[range(10) as $i |
+      requireTrue(eq(at(1;$i);at(1;64+$i)))]) else empty end),
     bind("меткаДиска";check(at(1;0);2;131071)),
     bind("копия";requireTrue(eq(at(1;1);v("меткаДиска")))),
     bind("номер";half(v("меткаДиска"))),
@@ -42,9 +47,18 @@ then error("Требуется ожидание с проверкой сеанс
   ] + ."переменные") |
   ."результат" as $result |
   ["массив",0,$result] as $publish |
-  ."результат" = ["если",code(0),pair(["сложить",v("меткаДиска"),3]),
-    ["если",code(12),pair(["вычесть",v("меткаДиска"),1]),
-      (if $history then ["если",code(13),$publish,
-        ["массив",1,["массив",v("меткаДиска"),v("меткаДиска")]+[indices as $i | $result[$i+1]]]]
-       else $publish end)]]
+  def update($data): ["если",code(0),pair(["сложить",v("меткаДиска"),3]),
+    ["если",code(12),pair(["вычесть",v("меткаДиска"),1]),$data]];
+  def compact($values): page([v("меткаДиска"),v("меткаДиска")]+$values);
+  if $mirror then
+    ."переменные" += [
+      bind("расчёт";$result),
+      bind("запись";update(compact([indices as $i | ["путь",v("расчёт"),$i]]))),
+      bind("слова";["путь",v("запись"),1])] |
+    ."результат" = ["если",code(13),["массив",0,v("расчёт")],
+      ["массив",1,["соединить-массивы",v("слова"),["массив"]+[range(54)|0],v("слова")]]]
+  else
+    ."результат" = update(if $history then ["если",code(13),$publish,
+      compact([indices as $i | $result[$i+1]])] else $publish end)
+  end
 )

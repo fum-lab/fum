@@ -719,7 +719,11 @@ session_step() {
         cp durable.raw expected.raw
     else
         reference_page "[$3]" > expected.raw
-        reference_page "[$4,$4${5:+,$5}]" >> expected.raw
+        if [[ ${session_words:-2} == 74 ]]; then
+            mirrored_page "$4,$4,$5" >> expected.raw
+        else
+            reference_page "[$4,$4${5:+,$5}]" >> expected.raw
+        fi
     fi
     build durable "${flags[@]}"
     run durable durable --запись
@@ -784,6 +788,34 @@ session_step 7 13
 session_step 8 13 "$empty_session,8" 16 '2,2,2,2,0,0,4,8'
 unset session_words
 echo 'Откат внутри сеанса PASS'
+# Две записи по 80 байт в разных секторах страницы.
+mirrored_page() {
+    reference_page "[$1$(printf ',0%.0s' {1..54}),${2:-$1}]"
+}
+session_words=74
+jq -c --argjson history true --argjson mirror true -f "$contributions/страница-сеанса.jq" pending.fuma > durable.fuma
+reference_page "[$waiting_session,7]" > durable.raw
+mirrored_page "14,14,$before_reply" >> durable.raw
+cp durable.raw unsaved.raw
+session_step 7 3 "$waiting_session,7" 14 "$after_reply"
+cp durable.raw saved_reply.raw
+session_step 7 13 "$(prefix_state 1 4),7" 14 "$after_reply"
+for sector in 8 9; do
+    cp unsaved.raw durable.raw
+    dd if=saved_reply.raw of=durable.raw bs=512 skip="$sector" seek="$sector" count=1 conv=notrunc 2>/dev/null
+    session_step 7 13
+    session_step 7 3
+    session_step 8 0
+done
+cp saved_reply.raw durable.raw
+printf '\001' | dd of=durable.raw bs=1 seek=4112 conv=notrunc 2>/dev/null
+session_step 7 13
+cp saved_reply.raw durable.raw
+session_step 8 0 "$waiting_session,7" 17 "$after_reply"
+session_step 8 11 "$waiting_session,7" 17 '2,2,2,2,0,0,4,8'
+session_step 8 12 "$waiting_session,7" 16 '2,2,2,2,0,0,4,8'
+unset session_words
+echo 'Разрыв записи PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
