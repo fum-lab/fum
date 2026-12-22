@@ -63,7 +63,8 @@ proc stop {} {
 proc sendNext {} {
     global busy ready closing queue vm header size
     if {!$ready || $busy || $closing || ![llength $queue]} return
-    lassign [lindex $queue 0] w h dx dy
+    set command [lindex $queue 0]
+    lassign $command w h dx dy
     set ::alternateFrame [expr {$dx==34816 && $dy==34816}]
     set ::preview [expr {abs($dx-50000)<=2048}]
     set ::lastSize [list $w $h]
@@ -71,9 +72,9 @@ proc sendNext {} {
     set header "P6\n$w $h\n255\n"
     set size [expr {[string length $header]+3*$w*$h}]
     set busy 1
-    puts $vm "$w $h $dx $dy"
+    puts $vm [join $command]
 }
-proc request {dx dy} {
+proc request {dx dy args} {
     if {$::closing || !$::ready} return
     after cancel blink
     .screen configure -image sheet
@@ -84,7 +85,7 @@ proc request {dx dy} {
     if {[llength $::queue] && abs([lindex $::queue end 2]-50000)<=2048} {
         set ::queue [lrange $::queue 0 end-1]
     }
-    if {$dx>=35000 || [llength $::queue]<32 || $dx!=0} {lappend ::queue [list $w $h $dx $dy]}
+    if {$dx>=35000 || [llength $::queue]<32 || $dx!=0} {lappend ::queue [list $w $h $dx $dy {*}$args]}
     sendNext
 }
 proc receive {} {
@@ -208,26 +209,26 @@ if {[llength [info commands tk::PreciseScrollDeltas]]} {
 bind . <Shift-MouseWheel> {pad [expr {%D*12}] 0}
 bind . <MouseWheel> {request 0 [expr {max(-600,min(600,%D*12))}]}
 bind .screen <B1-Motion> {
-    if {[info exists startX]} {motionFrame [expr {%x-$startX}] [expr {%y-$startY}]}
+    if {[info exists startX]} {
+        set peak [expr {max($peak,abs(%x-$startX),abs(%y-$startY))}]
+        motionFrame [expr {%x-$startX}] [expr {%y-$startY}]
+    }
 }
-bind .screen <ButtonPress-1> {set startX %x; set startY %y}
+bind .screen <ButtonPress-1> {set startX %x; set startY %y; set peak 0}
 bind .screen <ButtonRelease-1> {
     if {[info exists startX]} {
         set dx [expr {%x-$startX}]
         set dy [expr {%y-$startY}]
-        unset startX startY
-        if {abs($dx)<3 && abs($dy)<3} {
-            set x [expr {%x-max(0,([winfo width .screen]-2048)/2)}]
-            set y [expr {%y-max(0,([winfo height .screen]-2048)/2)}]
-            if {$x>=0 && $y>=0 && $x<2048 && $y<2048} {
-                request [expr {32768+$x}] [expr {32768+$y}]
-            }
-        } else {request $dx $dy}
+        set x [expr {%x-max(0,([winfo width .screen]-2048)/2)}]
+        set y [expr {%y-max(0,([winfo height .screen]-2048)/2)}]
+        request 53000 [expr {min(2048,max($peak,abs($dx),abs($dy)))}] $x $y \
+            [expr {max(-2048,min(2048,$dx))}] [expr {max(-2048,min(2048,$dy))}]
+        unset startX startY peak
     }
 }
 proc cancelMotion {} {
     after cancel finishPad
-    unset -nocomplain ::padX ::padY ::startX ::startY
+    unset -nocomplain ::padX ::padY ::startX ::startY ::peak
 }
 bind .screen <Configure> {
     cancelMotion

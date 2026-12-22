@@ -25,6 +25,23 @@ typedef struct {
     SheetText text[3];
 } SheetView;
 
+// Промежуточные кадры могут быть пропущены. Сохраняем размах всего жеста.
+enum { SHEET_RELEASE=53000 };
+int sheet_contact_route(int,int,int,int,int);
+static inline int sheet_release(unsigned w,unsigned h,int *dx,int *dy,const int tail[4]) {
+    int peak=*dy,x=tail[0],y=tail[1];
+    if (peak<0 || peak>2048 || tail[2]<-peak || tail[2]>peak ||
+        tail[3]<-peak || tail[3]>peak) return 0;
+    int route=sheet_contact_route(2,1,1,0,peak);
+    if (route==6) { *dx=tail[2]; *dy=tail[3]; return 1; }
+    if (route!=5) return 0;
+    *dx=*dy=0;
+    if ((unsigned)x<w && (unsigned)y<h && w<=2048 && h<=2048) {
+        *dx=32768+x; *dy=32768+y;
+    }
+    return 1;
+}
+
 static inline int sheet_tap(SheetView *view, int dx, int dy) {
     if (dx<32768 || dx>=34816 || dy<32768 || dy>=34816) return 0;
     view->tap=1; view->x=dx-32768; view->y=dy-32768;

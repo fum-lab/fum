@@ -50,6 +50,11 @@ int main(int argc, char **argv) {
     int dx,dy,n,phase=0;
     while ((n=scanf("%u%u%d%d",&w,&h,&dx,&dy))==4) {
         if (live && !w && !h && !dx && !dy) return 0;
+        if (dx==SHEET_RELEASE) {
+            int tail[4];
+            if (scanf("%d%d%d%d",tail,tail+1,tail+2,tail+3)!=4 ||
+                !sheet_release(w,h,&dx,&dy,tail)) return 1;
+        }
         if (phases && scanf("%d",&phase)!=1) return 1;
         if (phases) {
             if (sheet_event(&view,phase,dx,dy)<0 || !draw_page(&view,w,h,frame)) return 1;

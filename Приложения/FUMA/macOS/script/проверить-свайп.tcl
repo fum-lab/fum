@@ -84,6 +84,14 @@ proc checkSwipe {pixels preview} {
         mouse {
             if {$preview} {checkSlide $pixels $first $second 72; return}
             if {$first ne $pixels} {fail "Изменение размера подтвердило перетаскивание"}
+            set stage dragReturn
+            event generate .screen <ButtonPress-1> -x 60 -y 726
+            event generate .screen <B1-Motion> -x 132 -y 726
+            event generate .screen <ButtonRelease-1> -x 60 -y 726
+        }
+        dragReturn {
+            if {$preview} return
+            if {$first ne $pixels} {fail "Возврат мыши сработал как нажатие"}
             set stage input
             checkInput $pixels
         }
@@ -110,6 +118,12 @@ set sequence {
     {motionFrame 7 0} {match short} {request 7 0} {match short}
     {motionFrame 25 0} {request 25 0} {match short}
     {keyboard 0 Cyrillic_be 8 б} {match search}
+    {keyboard 0 Escape 8 {}} {keyboard 1 Command_R 0 {}} {save beforeTap}
+    {apply {{} {
+        event generate .screen <ButtonPress-1> -x 60 -y 726
+        event generate .screen <ButtonRelease-1> -x 60 -y 726
+    }}}
+    {different beforeTap}
 }
 set configureScript [bind .screen <Configure>]
 bind .screen <Configure> {}

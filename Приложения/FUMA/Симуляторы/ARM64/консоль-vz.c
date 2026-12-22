@@ -68,7 +68,8 @@ static int transfer(unsigned tx,void *buf,unsigned len) {
 #include "кадр-процесса.c"
 static unsigned char pixels[2048*2048*3];
 static int command(char *line,int *args) {
-    for(int i=0;i<4;i++) {
+    int count=4;
+    for(int i=0;i<count;i++) {
         int neg=*line=='-';
         if(neg) line++;
         if(*line<'0' || *line>'9') return 0;
@@ -78,9 +79,10 @@ static int command(char *line,int *args) {
             if(n>65536) return 0;
         }
         args[i]=neg?-n:n;
-        if(*line++!=(i==3?'\n':' ')) return 0;
+        if(i==2 && args[i]==SHEET_RELEASE) count=8;
+        if(*line++!=(i==count-1?'\n':' ')) return 0;
     }
-    return 1;
+    return count==4 || sheet_release(args[0],args[1],args+2,args+3,args+4);
 }
 static char *number(char *p,unsigned n) {
     if(n>=10) p=number(p,n/10);
@@ -104,7 +106,7 @@ int console_main(volatile unsigned char *common,uintptr_t base,unsigned stride,u
             if(buf[i]!='\n') continue;
             data[pos]=0;
             pos=0;
-            int args[4];
+            int args[8];
             if(!command(data,args)) return 1;
             unsigned w=args[0],h=args[1];
             if(!w&&!h&&!args[2]&&!args[3]) return transfer(1,"FUMA:OK\n",8)!=8;
