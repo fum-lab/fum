@@ -53,14 +53,20 @@ proc checkBacklog {} {
         fail "Не объединены промежуточные кадры"
     }
     finishPad
-    if {$queue ne [linsert $prefix end {400 801 0 -50}]} {
+    set expected [linsert $prefix end {400 801 50000 -50} {400 801 0 -50}]
+    if {$queue ne $expected} {
         fail "Потеря вертикального сдвига при занятом канале"
     }
     request 0 0
     request 0 0
-    if {$queue ne [linsert $prefix end {400 801 0 -50} {400 801 0 0}]} {
+    if {$queue ne [linsert $expected end {400 801 0 0}]} {
         fail "Потеря перерисовки при занятом канале"
     }
+    set saved $queue
+    pad -72 0
+    cancelMotion
+    finishPad
+    if {$queue ne $saved} {fail "Отменённое движение осталось в очереди"}
     set queue {}
     set busy 0
 }
@@ -91,6 +97,37 @@ proc checkSwipe {pixels preview} {
         }
         finish {
             if {$preview || $first ne $pixels} {fail "Лист не восстановился"}
+            # Весь жест успел завершиться до освобождения канала.
+            set stage delayed
+            set ::busy 1
+            swipe -25
+            swipe -47
+            finishPad
+            set ::busy 0
+            sendNext
+        }
+        delayed {
+            if {!$preview} {fail "Занятый канал потерял весь предпросмотр трекпада"}
+            checkSlide $pixels $first $second 72
+            set stage delayedEnd
+        }
+        delayedEnd {
+            if {$preview || $second ne $pixels} {fail "Не подтверждён переход трекпада"}
+            set stage delayedMouse
+            set ::busy 1
+            event generate .screen <ButtonPress-1> -x 120 -y 120
+            event generate .screen <B1-Motion> -x 192 -y 120
+            event generate .screen <ButtonRelease-1> -x 192 -y 120
+            set ::busy 0
+            sendNext
+        }
+        delayedMouse {
+            if {!$preview} {fail "Занятый канал потерял весь предпросмотр мыши"}
+            checkSlide $pixels $first $second 328
+            set stage delayedReturn
+        }
+        delayedReturn {
+            if {$preview || $first ne $pixels} {fail "Не подтверждён возврат мышью"}
             set stage resize
             bind .screen <Configure> $::configureScript
             swipe -72

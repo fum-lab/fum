@@ -74,6 +74,11 @@ proc sendNext {} {
     set busy 1
     puts $vm [join $command]
 }
+proc dropPendingMotion {} {
+    if {[llength $::queue] && abs([lindex $::queue end 2]-50000)<=2048} {
+        set ::queue [lrange $::queue 0 end-1]
+    }
+}
 proc request {dx dy args} {
     if {$::closing || !$::ready} return
     after cancel blink
@@ -81,10 +86,8 @@ proc request {dx dy args} {
     set w [expr {min(2048,[winfo width .screen])}]
     set h [expr {min(2048,[winfo height .screen])}]
     if {$w<2 || $h<2} return
-    # Не копим промежуточные кадры за медленным каналом VirtIO.
-    if {[llength $::queue] && abs([lindex $::queue end 2]-50000)<=2048} {
-        set ::queue [lrange $::queue 0 end-1]
-    }
+    # Объединяем соседние движения. Отпускание идёт за последним предпросмотром.
+    if {abs($dx-50000)<=2048} {dropPendingMotion}
     # Нулевой dx бывает и у завершённого вертикального жеста.
     # Объединяем только соседние одинаковые запросы перерисовки.
     set command [list $w $h $dx $dy {*}$args]
@@ -232,6 +235,7 @@ bind .screen <ButtonRelease-1> {
     }
 }
 proc cancelMotion {} {
+    if {[info exists ::padX] || [info exists ::startX]} {dropPendingMotion}
     after cancel finishPad
     unset -nocomplain ::padX ::padY ::startX ::startY ::peak
 }
