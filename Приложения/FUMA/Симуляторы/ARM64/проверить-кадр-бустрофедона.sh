@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-[[ $# == 2 && ( $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --linux-process || $1 =~ ^[A-Fa-f0-9-]{36}$ ) && $2 == /* && -x $2 ]] || exit 64
+[[ $# == 2 && ( $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --fumos-gpu || $1 == --linux-process || $1 =~ ^[A-Fa-f0-9-]{36}$ ) && $2 == /* && -x $2 ]] || exit 64
 cd "$(dirname "$0")/../../../.."
 arm=Приложения/FUMA/Симуляторы/ARM64
 llvm=${LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
@@ -13,7 +13,7 @@ xcrun swiftc -parse-as-library -swift-version 6 -D FUMA_MEDIA_EDITOR "$here/По
 ./font "$font" font.bin metrics
 echo '#define fuma_check_graph check_ranges' > graph.c
 mode=--растр-utf8
-if [[ $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --linux-process ]]; then mode=--растр-окна; fi
+if [[ $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --fumos-gpu || $1 == --linux-process ]]; then mode=--растр-окна; fi
 node "$here/выпустить-граф-json-a64.mjs" "$graph" "$here/бустрофедон.json" "$mode" >> graph.c
 echo '#undef fuma_check_graph' >> graph.c
 xxd -i metrics.atlas >> graph.c
@@ -24,7 +24,7 @@ for index in 0 1 2; do
     xxd -i "page$index" >> graph.c
 done
 echo '#include "кадр-бустрофедона.h"' >> graph.c
-if [[ $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --linux-process ]]; then
+if [[ $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --fumos-gpu || $1 == --linux-process ]]; then
     kernel_dir="$here"
     source "$here/граф-vz.sh.inc"
     cat >> graph.c <<'END'
@@ -39,8 +39,15 @@ END
     profile=(-mstrict-align)
     compile_graph
     if [[ $1 != --apple-vm ]]; then
-        source "$here/листы-linux.sh.inc"
-        if [[ $1 == --apple-vm-gpu ]]; then source "$here/листы-gpu.sh.inc"; fi
+        root=$(cd "$here/../../../.." && pwd -P)
+        bash "$here/выпустить-жест-листа.sh" > drag.c
+        "$llvm/clang" --target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding -fpie -O2 -I "$here" -Dfuma_check_graph=check_drag -c drag.c -o drag.o
+        for i in 0 1 2; do
+            name=$(jq -er --argjson i "$i" '.[$i]."картина"|select(test("^[А-Яа-яЁё]+$"))' "$book")
+            ffmpeg -v error -i "$HOME/Library/Application Support/FUMA/$name.png" -frames:v 1 -vf 'scale=480:480:force_original_aspect_ratio=decrease' -pix_fmt rgb24 "$i.ppm"
+        done
+        if [[ $1 != --fumos-gpu ]]; then source "$here/листы-linux.sh.inc"; fi
+        if [[ $1 != --linux-process ]]; then source "$here/листы-gpu.sh.inc"; fi
         exit 0
     fi
     build window

@@ -1,19 +1,12 @@
 # Процесс Linux ARM64 на свежем ядре Apple VM. Тот же graph.o, что в гостевой проверке.
-root=$(cd "$here/../../../.." && pwd -P)
 sdk="$root/.fum-sdk"
 source "$here/выпуск-linux.sh"
 check_release
 image="$sdk/linux-$release-kvm/Image"
 check_image "$image"
 (cd "$sdk/linux-build" && shasum -a 256 -c комплект.sha256)
-bash "$here/выпустить-жест-листа.sh" > drag.c
-"$llvm/clang" --target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding -fpie -O2 -I "$here" -Dfuma_check_graph=check_drag -c drag.c -o drag.o
 cp "$here/листы-linux.c" main.c
 cp "$here/жест-листа.h" "$here/положение-листа.h" "$here/снимок-положения.h" .
-for i in 0 1 2; do
-    name=$(jq -er --argjson i "$i" '.[$i]."картина"|select(test("^[А-Яа-яЁё]+$"))' "$book")
-    ffmpeg -v error -i "$HOME/Library/Application Support/FUMA/$name.png" -frames:v 1 -vf 'scale=480:480:force_original_aspect_ratio=decrease' -pix_fmt rgb24 "$i.ppm"
-done
 cat > input <<'END'
 800 570 0 0
 400 801 -90 0
