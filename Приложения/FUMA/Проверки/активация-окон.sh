@@ -4,6 +4,7 @@ set -euo pipefail
 case "$#:${1:-}" in
     0:) dock=0 ;;
     1:--dock) dock=1 ;;
+    1:--macos-dock) dock=1 ;;
     1:--mobile-dock) dock=1 ;;
     *) exit 64 ;;
 esac
@@ -49,7 +50,11 @@ if [[ ${1:-} == --mobile-dock ]]; then
     [[ $emulator =~ ^[0-9]+$ ]]
     ready_avd
 else
-    cmp "$builds/macOS/комплект.sha256" "$builds/Linux/комплект.sha256"
+    if [[ ${1:-} == --macos-dock ]]; then
+        apps=("${apps[@]:0:2}")
+    else
+        cmp "$builds/macOS/комплект.sha256" "$builds/Linux/комплект.sha256"
+    fi
 fi
 for app in "${apps[@]}"; do
     codesign --verify --deep --strict "$app"
@@ -117,9 +122,9 @@ if [[ ${1:-} == --mobile-dock ]]; then
     echo "PASS повторная активация iOS и Android"
     exit 0
 fi
-source Симуляторы/ARM64/выпуск-linux.sh
+if [[ ${1:-} != --macos-dock ]]; then source Симуляторы/ARM64/выпуск-linux.sh; fi
 for pass in 1 2; do
-    for i in 0 1 2; do
+    for i in "${!apps[@]}"; do
         app=${apps[i]}
         if ((i==2)); then
             kernel="$(cd ../.. && pwd -P)/.fum-sdk/linux-$release-kvm/Image"

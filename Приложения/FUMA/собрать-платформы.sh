@@ -68,6 +68,11 @@ if [[ ${1:-} == --проверить-ввод-uikit ]]; then
     exit "$status"
 fi
 active=${1:-macOS}
+platforms=(macOS Linux iOS visionOS Android)
+if [[ $active == --только-macOS ]]; then
+    active=macOS
+    platforms=(macOS)
+fi
 replay=0
 if [[ $active == --сверить-git ]]; then
     replay=1
@@ -76,7 +81,6 @@ fi
 case "$active" in macOS|Linux|iOS|visionOS|Android) ;; *) exit 64 ;; esac
 [[ $# -le 1 ]] || exit 64
 base="$HOME/Library/Application Support/FUMA/Builds"
-platforms=(macOS Linux iOS visionOS Android)
 check_destination() {
     local path="$base/$1"
     if [[ -L $base || ( -e $base && ( ! -d $base || ! -O $base ) ) ]]; then
@@ -89,7 +93,7 @@ check_destination() {
     fi
 }
 for name in "${platforms[@]}"; do check_destination "$name" || exit 66; done
-bash Проверки/мобильный-запуск.sh
+if ((${#platforms[@]} > 1)); then bash Проверки/мобильный-запуск.sh; fi
 bash Проверки/единая-раскладка.sh
 bash Проверки/сеанс-окна.sh
 if ((replay)); then
@@ -236,7 +240,7 @@ failed=0
 step=0
 for target in "${targets[@]}"; do
     step=$((step+1))
-    echo "[$step/5] $target"
+    echo "[$step/${#targets[@]}] $target"
     set +e
     (set -e; build "$target") > "$run/$target.log" 2>&1
     rc=$?
