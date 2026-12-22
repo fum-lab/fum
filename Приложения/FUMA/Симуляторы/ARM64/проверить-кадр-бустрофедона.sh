@@ -40,6 +40,8 @@ xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -DIOS_PR
     -isysroot "$(xcrun --sdk iphonesimulator --show-sdk-path)" -I "$here" -O2 -Werror graph.c -o probe
 xcrun simctl spawn -s "$1" "$d/probe"
 echo 'PASS iOS' >&2
+# Шаг буфера в байтах может быть нечётным. До включения MMU нужны выровненные обращения.
+profile=(-mstrict-align)
 compile_graph
 build frame
 timeout -s KILL 8 "$vz" --проверить-arm64 "$d/frame.Image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
