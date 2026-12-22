@@ -9,9 +9,11 @@ proc swipe {dx} {
     event generate .screen <TouchpadScroll> -delta [expr {$dx<<16}]
 }
 proc checkSlide {frame left right offset} {
-    for {set y 0} {$y<801} {incr y} {
-        set row [expr {$y*1200}]
-        set end [expr {$row+1199}]
+    set stride [expr {3*$::probeWidth}]
+    if {[string length $frame]!=$stride*$::probeHeight} {fail "Размер кадра"}
+    for {set y 0} {$y<$::probeHeight} {incr y} {
+        set row [expr {$y*$stride}]
+        set end [expr {$row+$stride-1}]
         set start [expr {$row+3*$offset}]
         set expected [string range $left $start $end]
         append expected [string range $right $row [expr {$start-1}]]
@@ -88,7 +90,7 @@ proc checkSwipe {pixels preview} {
     global stage first second partial
     switch $stage {
         start {
-            checkBacklog
+            if {!$::wide} {checkBacklog}
             set first $pixels
             set stage next
             swipe -25
@@ -106,7 +108,7 @@ proc checkSwipe {pixels preview} {
         }
         back {
             if {!$preview} {fail "Нет обратного сдвига"}
-            checkSlide $pixels $first $second 328
+            checkSlide $pixels $first $second [expr {$::probeWidth-72}]
             set stage finish
         }
         finish {
@@ -140,7 +142,7 @@ proc checkSwipe {pixels preview} {
             if {[llength $times]!=20 || [lindex $times 0]<=0} {fail "Некорректные интервалы кадров"}
             set median [expr {([lindex $times 9]+[lindex $times 10])/2000.0}]
             set report [open "[lindex $::argv 3].motion" {WRONLY CREAT EXCL}]
-            puts $report [format "400x801 n=20 median=%.3fms p95=%.3fms max=%.3fms" \
+            puts $report [format "${::probeWidth}x${::probeHeight} n=20 median=%.3fms p95=%.3fms max=%.3fms" \
                 $median [expr {[lindex $times 18]/1000.0}] [expr {[lindex $times end]/1000.0}]]
             close $report
             set stage seriesEnd
@@ -148,6 +150,7 @@ proc checkSwipe {pixels preview} {
         }
         seriesEnd {
             if {$preview || $first ne $pixels} {fail "После серии не восстановлен первый лист"}
+            if {$::wide} {set stage done; stop; return}
             # Весь жест успел завершиться до освобождения канала.
             set stage delayed
             set ::busy 1
@@ -259,7 +262,9 @@ set configureScript [bind .screen <Configure>]
 bind .screen <Configure> {}
 wm withdraw .
 pack forget .screen
-place .screen -width 400 -height 801
+set wide [expr {[lindex $argv 4] eq "1728x1084"}]
+lassign [expr {$wide ? {1728 1084} : {400 801}}] probeWidth probeHeight
+place .screen -width $probeWidth -height $probeHeight
 update idletasks
 winfo id .screen
 if {[bind . <TouchpadScroll>] eq ""} {fail "Нет обработчика трекпада"}
