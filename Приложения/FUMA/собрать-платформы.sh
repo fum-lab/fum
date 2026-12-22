@@ -75,10 +75,23 @@ if [[ $active == --сверить-git ]]; then
 fi
 case "$active" in macOS|Linux|iOS|visionOS|Android) ;; *) exit 64 ;; esac
 [[ $# -le 1 ]] || exit 64
+base="$HOME/Library/Application Support/FUMA/Builds"
+platforms=(macOS Linux iOS visionOS Android)
+check_destination() {
+    local path="$base/$1"
+    if [[ -L $base || ( -e $base && ( ! -d $base || ! -O $base ) ) ]]; then
+        echo "Недопустимый каталог сборок $base" >&2
+        return 66
+    fi
+    if [[ -e $path && ! -L $path ]]; then
+        echo "На месте ссылки сборки уже есть файл или каталог $path" >&2
+        return 66
+    fi
+}
+for name in "${platforms[@]}"; do check_destination "$name" || exit 66; done
 bash Проверки/мобильный-запуск.sh
 bash Проверки/единая-раскладка.sh
 bash Проверки/сеанс-окна.sh
-base="$HOME/Library/Application Support/FUMA/Builds"
 if ((replay)); then
     export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
     repo=$(cd ../.. && pwd -P)
@@ -97,7 +110,7 @@ if ((replay)); then
     common=$(cd -P "$base/macOS/../common" && pwd -P)
 else
     mkdir -p "$base"
-    [[ ! -L $base && -O $base ]]
+    check_destination "$active" || exit 66
     run=$(mktemp -d "$base/build.XXXXXXXX")
 fi
 echo "$run"
@@ -116,6 +129,7 @@ if ((replay)); then
 fi
 build() {
     local platform=$1 dest="$run/$1" sdk profile app
+    check_destination "$platform" || return 66
     mkdir "$dest"
     case "$platform" in
         macOS)
@@ -148,7 +162,7 @@ build() {
                     [[ $audit_status == 3 ]] || return "$audit_status"
                 }
                 if [[ $sdk == xrsimulator ]]; then
-                    [[ $(plutil -extract UIDeviceFamily json -o - "$app/Info.plist") == '[7]' ]]
+                    [[ $(plutil -extract UIDeviceFamily json -o - "$app/Info.plist") == '[7]' ]] || return 66
                 fi
                 cmp "$FUMA_SHEETS/комплект.sha256" "$app/комплект.sha256"
             done ;;
@@ -209,12 +223,13 @@ build() {
             echo "FUMA $platform выключен. Установка не проверена."
         fi
     fi
-    [[ ! -e "$base/$platform" || -L "$base/$platform" ]]
+    check_destination "$platform" || return 66
     ln -s "$dest" "$run/link-$platform"
     mv -fh "$run/link-$platform" "$base/$platform"
+    [[ -L "$base/$platform" && $(readlink "$base/$platform") == "$dest" ]] || return 66
 }
 targets=("$active")
-for name in macOS Linux iOS visionOS Android; do
+for name in "${platforms[@]}"; do
     if [[ $name != "$active" ]]; then targets+=("$name"); fi
 done
 failed=0
