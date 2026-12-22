@@ -25,7 +25,14 @@ cc=("$ndk/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android36-cla
 javac --release 11 -classpath "$platform" -d classes "$src/Sheets.java"
 "$tools/d8" --min-api 36 --lib "$platform" --output zip classes/org/fum/fuma/*.class
 "$tools/aapt2" link -I "$platform" --manifest "$src/AndroidManifest.xml" --min-sdk-version 36 --target-sdk-version 37 -A assets -o raw.apk
-(cd zip && zip -q -0 -r ../raw.apk classes.dex lib)
+# Дата ZIP совпадает с записями aapt2. Метки файловой системы в APK не нужны.
+(
+    cd zip
+    export TZ=UTC
+    files=(classes.dex lib/arm64-v8a/libsheets.so)
+    touch -t 198001010000.00 "${files[@]}"
+    zip -q -0 -X ../raw.apk "${files[@]}"
+)
 "$tools/zipalign" -P 16 4 raw.apk aligned.apk
 # Локальная подпись только для эмулятора. Ключ остаётся вне репозитория.
 key="$HOME/.android/fuma-sheets-debug.p12"
