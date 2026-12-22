@@ -18,15 +18,16 @@ static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, uns
     if (failed || offset.kind!=INT || offset.data<0 || offset.data>40LL*lines) return 0;
     static RasterChoice choice;
     choice.tap=view->tap && view->x<a.tw && view->y<a.th;
-    choice.x=view->x; choice.y=view->y; choice.point=view->point[page];
+    choice.x=view->x; choice.y=view->y;
+    choice.point=view->point[page] ? view->point[page] : 1;
     choice.direction=0;
     if (!raster_choice(data,sizes[page],a.tw,offset.data,mask,w,w*a.th,&choice) ||
-        !sheet_cursor(&choice,mask,w,a.tw,a.th)) return 0;
+        !sheet_cursor(&choice,mask,w,a.tw,a.th,view->hideCaret)) return 0;
     // Указание за пределами букв не должно гасить прежнюю метку на один кадр.
     if (choice.tap && choice.point && choice.point==view->point[page]) {
         choice.direction=choice.tap=0;
         if (!raster_choice(data,sizes[page],a.tw,offset.data,mask,w,w*a.th,&choice) ||
-            !sheet_cursor(&choice,mask,w,a.tw,a.th)) return 0;
+            !sheet_cursor(&choice,mask,w,a.tw,a.th,view->hideCaret)) return 0;
     }
     view->tap=0;
     view->point[page]=choice.point;

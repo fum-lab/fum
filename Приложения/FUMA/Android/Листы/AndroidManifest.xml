@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.fum.fumos.sheets">
+  <application android:label="FUMA · FUMOS" android:allowBackup="false"
+      android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name="org.fum.fuma.Sheets" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

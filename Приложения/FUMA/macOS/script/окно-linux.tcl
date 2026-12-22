@@ -12,6 +12,28 @@ wm title . "FUMA — $guest · Apple VM"
 wm geometry . 800x570
 wm minsize . 240 320
 image create photo sheet
+image create photo alternate
+set cached 0
+set alternateFrame 0
+set lastSize {}
+proc restartBlink {} {
+    after cancel blink
+    .screen configure -image sheet
+    if {!$::check && !$::closing && [focus] ne ""} {after 500 blink}
+}
+proc blink {} {
+    if {$::closing || $::check || [focus] eq ""} {return}
+    if {!$::busy && ![llength $::queue] && [llength $::lastSize]} {
+        if {!$::cached} {
+            # Запросить у гостя вторую фазу только один раз для этого кадра.
+            lappend ::queue [list {*}$::lastSize 34816 34816]
+            sendNext
+            return
+        }
+        .screen configure -image [expr {[.screen cget -image] eq "sheet" ? "alternate" : "sheet"}]
+    }
+    after 500 blink
+}
 label .screen -image sheet -background white -borderwidth 0 -highlightthickness 0
 pack .screen -fill both -expand 1
 set ready 0
@@ -37,6 +59,8 @@ proc sendNext {} {
     global busy ready closing queue vm header size
     if {!$ready || $busy || $closing || ![llength $queue]} return
     lassign [lindex $queue 0] w h dx dy
+    set ::alternateFrame [expr {$dx==34816 && $dy==34816}]
+    set ::lastSize [list $w $h]
     set queue [lrange $queue 1 end]
     set header "P6\n$w $h\n255\n"
     set size [expr {[string length $header]+3*$w*$h}]
@@ -45,6 +69,8 @@ proc sendNext {} {
 }
 proc request {dx dy} {
     if {$::closing || !$::ready} return
+    after cancel blink
+    .screen configure -image sheet
     set w [expr {min(2048,[winfo width .screen])}]
     set h [expr {min(2048,[winfo height .screen])}]
     if {$w<2 || $h<2} return
@@ -78,7 +104,19 @@ proc receive {} {
     if {[string first $header $buffer]!=0} {fail "Ошибка заголовка кадра $::guest"}
     set data [string range $buffer 0 [expr {$size-1}]]
     set buffer [string range $buffer $size end]
+    if {$::alternateFrame} {
+        set busy 0
+        if {![llength $queue] && !$closing} {
+            alternate configure -data $data -format ppm
+            set ::cached 1
+            if {[focus] ne ""} {after cancel blink; blink}
+        }
+        sendNext
+        return
+    }
     sheet configure -data $data -format ppm
+    set ::cached 0
+    if {!$check} {restartBlink}
     incr count
     if {!$check && $count==1} {
         close [open [file join [file dirname $::ramdisk] ready] w]
@@ -131,6 +169,8 @@ proc showWindow {} {
     focus -force .screen
 }
 if {!$check} {
+    bind . <FocusIn> {restartBlink}
+    bind . <FocusOut> {after cancel blink; .screen configure -image sheet}
     set activate [open [file join [file dirname $ramdisk] activate] r+]
     fconfigure $activate -blocking 0
     fileevent $activate readable {if {[gets $activate command]>=0 && $command eq "show"} {showWindow}}

@@ -16,6 +16,13 @@ elif [[ $# == 0 ]]; then
 else
   exit 64
 fi
+session_name=fum-$guest
+if [[ $guest == fumos ]]; then
+  # Путь пакета после обновления тот же, загруженный образ у прежнего окна другой.
+  digest=$(shasum -a 256 "$kernel" | cut -d' ' -f1)
+  [[ $digest =~ ^[0-9a-f]{64}$ ]]
+  session_name+="-$digest"
+fi
 if [[ ${FUMA_CHECK_LINUX:-0} != 1 ]]; then
   # Повторный запуск из Dock возвращает текущий лист без перезапуска гостя.
   while IFS= read -r pid; do
@@ -26,7 +33,7 @@ if [[ ${FUMA_CHECK_LINUX:-0} != 1 ]]; then
     [[ $args == "$prefix"* ]] || continue
     session=${args#"$prefix"}
     session=${session%/сеанс.cpio.gz}
-    [[ $session == "${TMPDIR:-/tmp}"/fum-$guest.???????? && -O $session && ! -L $session ]] || continue
+    [[ $session == "${TMPDIR:-/tmp}/$session_name".???????? && -O $session && ! -L $session ]] || continue
     if [[ -p "$session/activate" ]]; then
       timeout 2 /bin/bash -c 'echo show > "$1"' bash "$session/activate"
     fi
@@ -59,7 +66,7 @@ prepare_linux() {
   if [[ ${FUMA_CHECK_LINUX:-0} == 1 ]]; then export FUMA_LINUX_FRAMES="$out"; fi
   bash "$arm/проверить-кадр-бустрофедона.sh" --linux-process "$linker" >&2
 }
-out=$(mktemp -d "${TMPDIR:-/tmp}/fum-$guest.XXXXXXXX")
+out=$(mktemp -d "${TMPDIR:-/tmp}/$session_name.XXXXXXXX")
 trap 'rm -f "$out/листы.cpio.gz" "$out/сеанс.cpio.gz" "$out/листы.ppm" "$out/checked"; rmdir "$out"' EXIT
 command -v vfkit >/dev/null && command -v wish >/dev/null || { echo "Нужны vfkit и tcl-tk" >&2; exit 1; }
 if [[ $guest == fumos ]]; then

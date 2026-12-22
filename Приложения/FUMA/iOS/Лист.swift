@@ -1,152 +1,114 @@
-import SwiftUI
+import UIKit
 
 @main
-struct СтендЛиста: App {
-    var body: some Scene {
-        WindowGroup { Лист() }
+final class Приложение: UIResponder, UIApplicationDelegate {
+    func application(_ application: UIApplication, configurationForConnecting session: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let конфигурация = UISceneConfiguration(name: nil, sessionRole: session.role)
+        конфигурация.delegateClass = Сцена.self
+        return конфигурация
     }
 }
 
-private let фонКлавиши = Color(uiColor: .systemBackground).opacity(0.89)
-
-struct Лист: View {
-    private static let фоны = ["Холст", "Маяк", "Лиса"].compactMap { UIImage(named: $0) }
-    @State private var лист = 0
-    @State private var текст = ""
-    @State private var ввод = true
-    @State private var штрихи: [[CGPoint]] = []
-    @State private var рисуем = false
-    @Environment(\.accessibilityReduceMotion) private var безАнимации
-    @Environment(\.displayScale) private var масштаб
-
-    private var ряды: [String] { рядыДворака }
-
-    var body: some View {
-        GeometryReader { окно in
-            let размер = SIMD2(Int(окно.size.width * масштаб), Int(окно.size.height * масштаб))
-            let верх = РазделениеПоверхностиFUMA.штатное.размерТекста(размер)
-            VStack(spacing: 0) {
-                ScrollView {
-                    Text(текст.isEmpty ? "Коснитесь для ввода" : текст)
-                        .foregroundStyle(текст.isEmpty ? Color.secondary : Color.primary)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding()
-                }
-                .frame(height: CGFloat(верх.y) / масштаб)
-                .contentShape(Rectangle()).onTapGesture { ввод = true }
-                холст.overlay {
-                    GeometryReader { область in
-                        VStack(spacing: 0) {
-                            if !Self.фоны.isEmpty {
-                                Color.clear.contentShape(Rectangle())
-                                    .gesture(DragGesture().onEnded { жест in
-                                        let новый = fum_sheet_drag(Int64(лист), Int64(Self.фоны.count),
-                                            Int64(жест.translation.width), Int64(жест.translation.height))
-                                        if новый >= 0 { лист = Int(новый) }
-                                    })
-                            }
-                            клавиатура.frame(height: Self.фоны.isEmpty ? nil :
-                                min(область.size.height, max(196, область.size.height * 0.53)))
-                        }
-                    }
-                    .opacity(ввод ? 1 : 0)
-                        .animation(безАнимации ? nil : .easeInOut(duration: 0.18), value: ввод)
-                        .allowsHitTesting(ввод).accessibilityHidden(!ввод)
-                }
-                .clipped()
-            }
-        }
-    }
-
-    private var холст: some View {
-        Canvas { контекст, размер in
-            if Self.фоны.isEmpty {
-                for y in stride(from: 10.0, to: размер.height, by: 18) {
-                    for x in stride(from: 10.0, to: размер.width, by: 18) {
-                        контекст.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 2, height: 2)),
-                                      with: .color(.secondary.opacity(0.45)))
-                    }
-                }
-            }
-            for штрих in штрихи {
-                var путь = Path()
-                путь.addLines(штрих)
-                контекст.stroke(путь, with: .color(.indigo), lineWidth: 3)
-            }
-        }
-        .background {
-            GeometryReader { область in
-                if Self.фоны.indices.contains(лист) {
-                    Image(uiImage: Self.фоны[лист]).resizable().scaledToFill()
-                        .frame(width: область.size.width, height: область.size.height).clipped()
-                } else {
-                    Color.secondary.opacity(0.09)
-                }
-            }
-        }
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0).onChanged { событие in
-            if !рисуем { штрихи.append([событие.startLocation]); рисуем = true }
-            штрихи[штрихи.count - 1].append(событие.location)
-        }.onEnded { _ in рисуем = false })
-    }
-
-    private func клавиша(_ метка: String, _ действие: @escaping () -> Void) -> some View {
-        Button(action: действие) {
-            ЗнакиКлавиш(текст: метка, размер: 18).lineLimit(1).minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(фонКлавиши, in: RoundedRectangle(cornerRadius: 7))
-                .contentShape(Rectangle())
-        }.buttonStyle(.plain)
-    }
-
-    private var клавиатура: some View {
-        VStack(spacing: 7) {
-            ForEach(ряды, id: \.self) { ряд in
-                HStack(spacing: 4) {
-                    ForEach(Array(ряд), id: \.self) { знак in
-                        Буква(знак: знак, текст: $текст)
-                    }
-                }
-            }
-            HStack(spacing: 4) {
-                клавиша("␣") { текст.append(" ") }
-                клавиша("↵") { текст.append("\n") }
-                клавиша("⌫") { if !текст.isEmpty { текст.removeLast() } }
-                клавиша("⌄") { ввод = false }
-            }
-        }.padding(6)
+final class Сцена: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIScene.ConnectionOptions) {
+        guard let сцена = scene as? UIWindowScene else { return }
+        let окно = UIWindow(windowScene: сцена)
+        let контроллер = UIViewController()
+        контроллер.view = Экран()
+        окно.rootViewController = контроллер
+        window = окно
+        окно.makeKeyAndVisible()
     }
 }
 
-private struct Буква: View {
-    let знак: Character
-    @Binding var текст: String
-    @State private var жест = ЖестКлавиши()
-    @GestureState private var нажата = false
+final class Экран: UIView {
+    private var состояние = SheetView()
+    private var размер = CGSize.zero
+    private var начало: CGPoint?
+    private let кадр = CALayer()
+    private var мигание: Task<Void, Never>?
 
-    var body: some View {
-        VStack(spacing: 3) {
-            Text(String(знак)).font(.title3)
-            ЗнакиКлавиш(текст: ЖестКлавиши.варианты(знак), размер: 9).font(.caption2).foregroundStyle(.primary.opacity(0.78))
-                .lineLimit(1).minimumScaleFactor(0.6)
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let область = bounds.inset(by: safeAreaInsets)
+        if кадр.superlayer == nil {
+            backgroundColor = .white
+            layer.addSublayer(кадр)
+            состояние.gesture = fum_sheet_start(0, 3)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(нажата ? Color.white : Color.primary)
-        .background(нажата ? Color.indigo.opacity(0.95) : фонКлавиши,
-                    in: RoundedRectangle(cornerRadius: 7))
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0)
-            .updating($нажата) { _, состояние, _ in состояние = true }
-            .onChanged { жест.принять($0.translation) }
-            .onEnded {
-                жест.принять($0.translation)
-                жест.применить(знак, к: &текст)
-                жест = ЖестКлавиши()
-            })
-        .onChange(of: нажата) { if !нажата { жест = ЖестКлавиши() } }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(знак))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { текст.append(знак) }
+        кадр.frame = область
+        if размер != область.size {
+            размер = область.size
+            показать(.zero)
+        }
+    }
+
+    private func получить(_ сдвиг: CGPoint) -> CGImage? {
+        let w = Int(размер.width), h = Int(размер.height)
+        guard (2...2048).contains(w), (2...2048).contains(h) else { return nil }
+        var данные = Data(count: w*h*3)
+        let успех = данные.withUnsafeMutableBytes { (байты: UnsafeMutableRawBufferPointer) in
+            fum_frame(&состояние, UInt32(w), UInt32(h), Int32(сдвиг.x), Int32(сдвиг.y),
+                      байты.bindMemory(to: UInt8.self).baseAddress)
+        }
+        guard успех != 0, let источник = CGDataProvider(data: данные as CFData),
+              let изображение = CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 24,
+                  bytesPerRow: w*3, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: [],
+                  provider: источник, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        else { return nil }
+        return изображение
+    }
+
+    private func вывести(_ изображение: CGImage) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        кадр.contents = изображение
+        CATransaction.commit()
+    }
+
+    private func показать(_ событие: CGPoint) {
+        мигание?.cancel()
+        guard let основной = получить(событие) else { return }
+        вывести(основной)
+        мигание = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(500))
+                guard let второй = self?.получить(CGPoint(x: 34816, y: 34816)) else { return }
+                while let экран = self, let сцена = экран.window?.windowScene {
+                    if сцена.activationState == .foregroundActive { экран.вывести(второй) }
+                    try await Task.sleep(for: .milliseconds(500))
+                    экран.вывести(основной)
+                    try await Task.sleep(for: .milliseconds(500))
+                }
+            } catch { return }
+        }
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil { мигание?.cancel(); размер = .zero }
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        начало = touches.first?.location(in: self)
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        начало = nil
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        defer { начало = nil }
+        guard let начало, let конец = touches.first?.location(in: self) else { return }
+        let сдвиг = CGPoint(x: конец.x - начало.x, y: конец.y - начало.y)
+        if abs(сдвиг.x) < 3 && abs(сдвиг.y) < 3 {
+            guard кадр.frame.contains(начало), кадр.frame.contains(конец) else { return }
+            показать(CGPoint(x: 32768 + конец.x - кадр.frame.minX,
+                            y: 32768 + конец.y - кадр.frame.minY))
+        } else {
+            показать(сдвиг)
+        }
     }
 }

@@ -19,19 +19,22 @@ check() {
     [[ $(plutil -extract CFBundleIdentifier raw "$app/Info.plist") == "$2" ]]
     [[ $(plutil -extract CFBundleName raw "$app/Info.plist") == "$3" ]]
 }
+unset FUMA_SHEETS
 export FUMA_CANVAS_DIR="$tmp/картины"
 mkdir "$FUMA_CANVAS_DIR"
-check release fum.app.sheet.simulator FUMA
-jq -e '. == []' "$tmp/release.app/картины.json" >/dev/null
-for name in Холст Лиса; do
+if bash собрать.sh "$tmp/missing.app" test; then exit 1; fi
+[[ ! -e "$tmp/missing.app" ]]
+for name in Холст Лиса Маяк; do
     printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=' | base64 -D > "$FUMA_CANVAS_DIR/$name.png"
 done
+export FUMA_SHEETS="$tmp/листы"
+mkdir "$FUMA_SHEETS"
+bash ../Симуляторы/ARM64/собрать-листы.sh "$FUMA_SHEETS"
+check release fum.app.sheet.simulator FUMA
 check test fum.app.sheet.simulator.test "FUMA Test"
-jq -e 'map(."картина") == ["Холст","Лиса"] and
-    (.[0]."текст"|startswith("Вода качнула")) and
-    (.[1]."текст"|startswith("Лиса у тёмного"))' "$tmp/test.app/картины.json" >/dev/null
-[[ ! -e "$tmp/test.app/Маяк.png" ]]
-for name in Холст Лиса; do cmp "$FUMA_CANVAS_DIR/$name.png" "$tmp/test.app/$name.png"; done
+for profile in release test; do
+    cmp "$FUMA_SHEETS/комплект.sha256" "$tmp/$profile.app/комплект.sha256"
+done
 echo 'PASS iOS profiles'
 arm=../Симуляторы/ARM64
 bash "$arm/выпустить-жест-листа.sh" > "$tmp/gesture.c"

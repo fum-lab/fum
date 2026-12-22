@@ -7,7 +7,7 @@ typedef struct {
     unsigned scroll[3];
     int64_t dy;
     unsigned point[3]; // Номер графемы плюс один, ноль до первого указания.
-    unsigned tap, x, y;
+    unsigned tap, x, y, hideCaret;
 } SheetView;
 
 static inline int sheet_tap(SheetView *view, int dx, int dy) {
@@ -17,6 +17,9 @@ static inline int sheet_tap(SheetView *view, int dx, int dy) {
 }
 
 static inline int64_t sheet_event(SheetView *view, int phase, int dx, int dy) {
+    // Вторая фаза того же кадра. Не передаём таймер в граф жестов.
+    view->hideCaret=!phase && dx==34816 && dy==34816;
+    if (view->hideCaret) return view->gesture.values[0];
     // Вне диапазона смещений окна в обеих координатах — абсолютное указание.
     if (!phase && sheet_tap(view,dx,dy)) {
         return view->gesture.values[0];

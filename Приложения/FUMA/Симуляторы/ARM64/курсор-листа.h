@@ -51,7 +51,8 @@ static int cursor_shape(Value commands, RasterChoice *r, int origin, unsigned ch
     return 1;
 }
 
-static int sheet_cursor(RasterChoice *r, unsigned char *mask,unsigned pitch,unsigned width,unsigned height) {
+static int sheet_cursor(RasterChoice *r, unsigned char *mask,unsigned pitch,unsigned width,unsigned height,
+                        unsigned hideCaret) {
     if (!r->direction) return 1;
     cursor=failed=0;
     if (r->tap) {
@@ -85,6 +86,7 @@ static int sheet_cursor(RasterChoice *r, unsigned char *mask,unsigned pitch,unsi
             if (*ink<85) *ink=85;
         }
     }
+    if (hideCaret) return 1;
     Value shape[]={LABEL("продвижение"),NUM(advance),LABEL("верх"),NUM(38),LABEL("размер"),NUM(30),
                    LABEL("низЦели"),NUM(5),LABEL("нижнийПредел"),NUM(1)};
     return cursor_shape(caret_main(cursor_input(shape,5)),r,origin,mask,pitch,width,height);

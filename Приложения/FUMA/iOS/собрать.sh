@@ -1,36 +1,33 @@
 #!/bin/bash
 set -euo pipefail
-cd "$(dirname "$0")/../../.."
+cd "$(dirname "$0")"
 out=${1:?Укажите новый каталог приложения .app}
-source Приложения/FUMA/iOS/профиль.sh.inc "${2:-default}"
-mkdir "$out"
-src=Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory
-keys=Приложения/FUMA/macOS/Sources/FUMTextWindow
-rows="$keys/МатрицаДворака.swift"
-jq -er -f Приложения/FUMA/iOS/ряды.jq fuma/packages/раскладка-клавиатуры/дворак.json | cmp - "$rows"
-arm=Приложения/FUMA/Симуляторы/ARM64
+source ./профиль.sh.inc "${2:-default}"
+case ${3:-iphonesimulator} in
+    iphonesimulator) sdk=iphonesimulator; target=arm64-apple-ios17.0-simulator ;;
+    xrsimulator) sdk=xrsimulator; target=arm64-apple-xros1.0-simulator; bundle+=.vision ;;
+    *) exit 64 ;;
+esac
+[[ $out == /* && ! -e $out ]] || exit 64
+here=$(cd ../Симуляторы/ARM64 && pwd -P)
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/fum-sheet.XXXXXXXX")
 trap 'find "$tmp" -depth -delete' EXIT
-bash "$arm/выпустить-жест-листа.sh" > "$tmp/sheet.c"
-xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -I "$arm" -O2 -Werror -c "$tmp/sheet.c" -o "$tmp/sheet.o"
-xcrun --sdk iphonesimulator swiftc -import-objc-header "$arm/жест-листа.h" "$tmp/sheet.o" "$opt" -swift-version 6 -parse-as-library -target arm64-apple-ios17.0-simulator \
-    "$src/РазделениеПоверхностиFUMA.swift" Приложения/FUMA/iOS/Жест.swift Приложения/FUMA/iOS/Лист.swift "$rows" "$keys/РисункиКлавиш.swift" "$keys/ЗнакиКлавиш.swift" -o "$out/FUMA"
-pictures="${FUMA_CANVAS_DIR:-$HOME/Library/Application Support/FUMA}"
-catalog=fuma/packages/текстовый-буфер/картины.json
-jq -er 'if type == "array" and length > 0 and
-    (map(."картина") | unique | length) == length and
-    all(.[]; (."картина" | test("^[А-Яа-яЁё]+$")) and
-        (."текст" | type == "string" and length > 0))
-    then .[]."картина" else error("Неверная таблица картин") end' "$catalog" > "$tmp/names"
-: > "$tmp/included"
-while IFS= read -r image; do
-    if [[ -f "$pictures/$image.png" ]]; then
-        cp "$pictures/$image.png" "$out/$image.png"
-        printf '%s\n' "$image" >> "$tmp/included"
-    fi
-done < "$tmp/names"
-jq --rawfile names "$tmp/included" '($names | split("\n")) as $available |
-    map(select(."картина" as $name | $available | index($name) != null))' "$catalog" > "$out/картины.json"
+(
+    cd "$tmp"
+    source "$here/комплект-листов.sh.inc"
+    assembly=photos.S
+    printf '.section __TEXT,__const\n.globl _photos\n_photos:\n' > "$assembly"
+    source "$here/картины.sh.inc"
+    cc=(xcrun --sdk "$sdk" clang -target "$target" -I "$here" -I . -O2 -Werror -c)
+    "${cc[@]}" -Dfuma_check_graph=check_drag drag.c -o drag.o
+    "${cc[@]}" graph.c -o graph.o
+    "${cc[@]}" "$here/кадр-процесса.c" -o frame.o
+    "${cc[@]}" photos.S -o photos.o
+)
+mkdir "$out"
+xcrun --sdk "$sdk" swiftc -import-objc-header "$here/кадр-процесса.h" "$tmp"/{drag,graph,frame,photos}.o \
+    "$opt" -swift-version 6 -parse-as-library -target "$target" Лист.swift -o "$out/FUMA"
+cp "$tmp/комплект.sha256" "$out/"
 plist="$out/Info.plist"
 plutil -create xml1 "$plist"
 plutil -insert CFBundleExecutable -string FUMA "$plist"
@@ -39,4 +36,5 @@ plutil -insert CFBundleName -string "$name" "$plist"
 plutil -insert CFBundlePackageType -string APPL "$plist"
 plutil -insert CFBundleVersion -string 1 "$plist"
 plutil -insert UILaunchScreen -dictionary "$plist"
+plutil -insert UIApplicationSceneManifest -json '{"UIApplicationSupportsMultipleScenes":false,"UISceneConfigurations":{}}' "$plist"
 codesign --sign - "$out"
