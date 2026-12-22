@@ -787,10 +787,10 @@ function cost(fs,g) {
     }
     return best;
 }
-function checkFirst(fs,g,q,n) {
+function firstCost(fs,g,q) {
     const branches = [0,1].map(v=>fs.filter(t=>bit(t,q)===v));
-    assert.ok(branches.every(xs=>xs.length));
-    assert.equal(1+Math.max(...branches.map(xs=>cost(xs,g))),n);
+    if (branches.some(xs=>!xs.length)) return Infinity;
+    return 1+Math.max(...branches.map(xs=>cost(xs,g)));
 }
 // Сопоставляем решения при одинаковых наблюдениях, включая неизвестные биты.
 const histories = new Map();
@@ -804,7 +804,7 @@ for (const family of [tables,tables.filter(f=>bit(f,1)===bit(f,2))])
             if (!n) assert.equal(q,4);
             else {
                 assert.ok(q<4 && !(mask & (1<<q)));
-                checkFirst(possible,g,q,n);
+                assert.equal(firstCost(possible,g,q),n);
             }
             const key = [mask,f&mask,g].join('/');
             if (!histories.has(key)) histories.set(key, new Map());
@@ -821,6 +821,7 @@ assert.equal(first,3840);
 assert.deepEqual(result.subarray(first),Buffer.alloc(4096-first));
 const counts = [0,0,0,0];
 const referenceOrder = Buffer.alloc(4096);
+const allowed = Buffer.alloc(4096);
 for (const [key,pair] of histories) {
     const [before,a] = pair.get(8), [after,b] = pair.get(16);
     assert.ok(b>=a);
@@ -829,16 +830,33 @@ for (const [key,pair] of histories) {
         let index = g;
         for (let i=3;i>=0;i--) index = index*3 + ((mask>>i)&1 ? bit(values,i) : 2);
         referenceOrder[index]=1+before+4*after;
+        for (const reply of [0,1]) {
+            const fs = tables.filter(t=>(t&mask)===values && bit(t,before)===reply);
+            const remaining = cost(fs,g);
+            assert.equal(remaining,b-1);
+            const slot = 512+2*index+reply;
+            if (!remaining && !g) {
+                // Коэффициенты полной таблицы через суммы по подмножествам.
+                const coefficients = pairs.map(i=>pairs.reduce((x,j)=>
+                    (i&j)===j ? x^bit(fs[0],j) : x,0));
+                allowed[slot] = 16+coefficients.reduce((v,x,i)=>v|(x<<i),0);
+            } else if (!remaining) allowed[slot] = 16+answer(fs[0],g);
+            else for (const q of pairs) {
+                if (firstCost(fs,g,q)===remaining) allowed[slot] |= 1<<q;
+            }
+            assert.ok(allowed[slot]);
+        }
     }
     if (before!==after && before!==4) {
         const possible = tables.filter(t=>(t&mask)===values);
-        checkFirst(possible,g,before,b);
+        assert.equal(firstCost(possible,g,before),b);
     }
     counts[before===after ? (a===b ? 0 : 1) : before===4 ? 2 : 3]++;
 }
 assert.deepEqual(counts,[252,36,72,18]);
 assert.equal(referenceOrder.filter(Boolean).length,134);
 require('node:fs').writeFileSync('order.expected',referenceOrder);
+require('node:fs').writeFileSync('order.allowed',allowed);
 console.log('Пересмотр вопроса PASS',...counts);
 JS
 echo 'Цена ответа PASS 2304 2016'
@@ -1021,7 +1039,27 @@ compile_graph
 build order -DFUMA_VZ_WRITE
 truncate -s 4096 order.raw
 run order order --запись
-cmp order.expected order.raw
+node <<'JS'
+const fs = require('node:fs'), assert = require('node:assert/strict');
+const actual = fs.readFileSync('order.raw'), expected = fs.readFileSync('order.expected');
+const allowed = fs.readFileSync('order.allowed');
+let ready=0, pending=0;
+for (const [i,value] of allowed.entries()) {
+    if (!value) continue;
+    if (value>=16) {
+        ready++;
+        expected[i]=value;
+    } else {
+        pending++;
+        const q=actual[i]-1;
+        assert.ok(q>=0 && q<4 && (value & (1<<q)), 'Адрес в ячейке '+i);
+        expected[i]=actual[i];
+    }
+}
+assert.deepEqual([ready,pending],[152,116]);
+assert.deepEqual(actual,expected);
+console.log('Повторный расчёт PASS',ready,pending);
+JS
 )
 echo 'Порядок ответа PASS'
 reference_page "[$(prefix_state 0 4),7]" > state.raw
