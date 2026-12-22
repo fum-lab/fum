@@ -5,7 +5,7 @@ base="$HOME/Applications/FUMA"
 dir=${FUMA_LAUNCHERS_DIR:-"$base/Launchers"}
 src=${FUMA_VM_APP:-"$base/FUMA.app"}
 sim=$(cd "$(dirname "$0")/../../iOS" && pwd -P)/запустить-симулятор.sh
-apps=("$dir"/FUMA.{macOS,iOS}{,.test}.app "$dir/FUMA.Linux.app")
+apps=("$dir"/FUMA.{macOS,iOS}{,.test}.app "$dir/FUMA.Linux.app" "$dir/FUMA.Android.app")
 dock_update() {
   [[ $dir == "$base/Launchers" && -z ${FUMA_LAUNCHERS_DIR:-} ]] || return 0
   local dock changed=0 app url name bid
@@ -25,21 +25,28 @@ dock_update() {
 }
 case ${1:-} in
   --dock) dock_update; exit 0 ;;
+  --android) apps=("$dir/FUMA.Android.app") ;;
   --установить) ;;
   '') ;;
   *) exit 64 ;;
 esac
 out=$(mktemp -d "${TMPDIR:-/tmp}/fum-icons.XXXXXXXX")
 echo "$out"
-for platform in macOS iOS Linux; do
+for platform in macOS iOS Linux Android; do
   for variant in '' .test; do
-    if [[ $platform == Linux && -n $variant ]]; then continue; fi
+    if [[ ( $platform == Linux || $platform == Android ) && -n $variant ]]; then continue; fi
     name="FUMA.$platform$variant"
     if [[ $platform == macOS ]]; then
       shift_y=0; light='#38C9FE'; dark='#1435B5'; device='
         <rect x="150" y="215" width="724" height="486" rx="63" fill="white"/>
         <rect x="190" y="255" width="644" height="406" rx="30" fill="#102044"/>
         <path d="M451 694 H573 L589 758 H658 V799 H366 V758 H435 Z" fill="white"/>'
+    elif [[ $platform == Android ]]; then
+      shift_y=211; light='#B6FF65'; dark='#087637'; device='
+        <path d="M340 291 L277 175 M684 291 L747 175" stroke="#092D24" stroke-width="33" stroke-linecap="round"/>
+        <path d="M172 472 A340 255 0 0 1 852 472 Z" fill="#092D24"/>
+        <circle cx="364" cy="371" r="28" fill="white"/><circle cx="660" cy="371" r="28" fill="white"/>
+        <rect x="172" y="492" width="680" height="371" rx="76" fill="#092D24"/>'
     elif [[ $platform == Linux ]]; then
       shift_y=0; light='#C296FF'; dark='#5421AC'; device='
         <rect x="125" y="185" width="774" height="654" rx="90" fill="white"/>
@@ -74,11 +81,14 @@ for platform in macOS iOS Linux; do
 done
 magick montage "$out"/*.png -tile 4x1 -geometry 112x112+6+6 -background '#e7e8ee' "$out/preview.png"
 [[ -n ${1:-} ]] || exit 0
-[[ $dir == /* && ! -L "$dir" && -f "$sim" && -f "$src/Contents/Resources/FUMOS.Image" ]]
+[[ $dir == /* && ! -L "$dir" ]]
+if [[ $1 != --android ]]; then
+[[ -f "$sim" && -f "$src/Contents/Resources/FUMOS.Image" ]]
 codesign --verify --strict "$src"
 [[ $(plutil -extract CFBundleIdentifier raw "$src/Contents/Info.plist") == org.fum-lab.fuma.vz.video ]]
 id=$(xcrun simctl list devices available -j | jq -er '[.devices|to_entries[]|select(.key|contains(".iOS-"))|.value[]|select(.name=="FUMA iOS")|.udid]|select(length==1)|.[0]')
 [[ $id =~ ^[0-9A-Fa-f-]{36}$ ]]
+fi
 mkdir -p "$dir"
 backup=$(mktemp -d "$dir/../До-значков.XXXXXXXX")
 echo "$backup"
@@ -110,13 +120,13 @@ for app in "${apps[@]}"; do
       plutil -insert LSEnvironment.CFFIXED_USER_HOME -string "$base/Test" "$plist"
     fi
   else
-    if [[ $name == FUMA.Linux ]]; then
-      linux=$(cd "$(dirname "$0")" && pwd -P)/запустить-linux.sh
-      test -f "$linux"
+    if [[ $name == FUMA.Linux || $name == FUMA.Android ]]; then
+      launcher=$(cd "$(dirname "$0")" && pwd -P)/запустить-$(echo "${name#FUMA.}" | tr '[:upper:]' '[:lower:]').sh
+      test -f "$launcher"
       osacompile -o "$copy" -e 'try' \
-        -e "do shell script \"/bin/bash \" & quoted form of \"$linux\"" \
+        -e "do shell script \"/bin/bash \" & quoted form of \"$launcher\"" \
         -e 'on error details' \
-        -e 'display alert "FUMA.Linux" message details as warning buttons {"OK"}' -e 'end try'
+        -e "display alert \"$name\" message details as warning buttons {\"OK\"}" -e 'end try'
     else
       variant=release
       if [[ $name == *.test ]]; then variant=test; fi
