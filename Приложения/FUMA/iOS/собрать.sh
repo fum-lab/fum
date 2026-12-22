@@ -42,7 +42,7 @@ if [[ ${4:-} == --проверить-сдвиг ]]; then
 fi
 mkdir "$out"
 xcrun --sdk "$sdk" swiftc -import-objc-header "$here/кадр-процесса.h" "$tmp"/{drag,graph,frame,photos}.o \
-    "$opt" -swift-version 6 -parse-as-library -target "$target" Лист.swift -o "$out/FUMA"
+    "$opt" -Xlinker -reproducible -swift-version 6 -parse-as-library -target "$target" Лист.swift -o "$out/FUMA"
 cp "$tmp/комплект.sha256" "$out/"
 plist="$out/Info.plist"
 plutil -create xml1 "$plist"
