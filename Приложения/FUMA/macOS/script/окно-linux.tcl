@@ -1,7 +1,14 @@
-# Хост передаёт события и показывает полученный из Linux кадр PPM.
+# Хост передаёт события и показывает полученный от гостя кадр PPM.
 lassign $argv kernel ramdisk
+if {[file tail $kernel] eq "FUMOS.Image"} {
+    set guest FUMOS
+    set boot fumos
+} else {
+    set guest "Linux ARM64"
+    set boot {console=hvc0 quiet panic=1 rdinit=/init}
+}
 set check [expr {[info exists env(FUMA_CHECK_LINUX)] && $env(FUMA_CHECK_LINUX) eq "1"}]
-wm title . "FUMA — Linux ARM64 · Apple VM"
+wm title . "FUMA — $guest · Apple VM"
 wm geometry . 800x570
 wm minsize . 240 320
 image create photo sheet
@@ -24,7 +31,7 @@ proc stop {} {
     set ::closing 1
     wm withdraw .
     puts $::vm "0 0 0 0"
-    after 4000 {fail "Linux не завершился"}
+    after 4000 {fail "$::guest не завершился"}
 }
 proc sendNext {} {
     global busy ready closing queue vm header size
@@ -48,9 +55,9 @@ proc receive {} {
     global vm buffer ready busy closing count size header check queue
     append buffer [read $vm 65536]
     if {[eof $vm]} {
-        if {!$closing || $buffer ne "FUMA:OK\n"} {fail "Обрыв сеанса Linux"}
+        if {!$closing || $buffer ne "FUMA:OK\n"} {fail "Обрыв сеанса $::guest"}
         if {$check} {
-            if {$count!=4} {fail "Неполная проверка Linux"}
+            if {$count!=4} {fail "Неполная проверка $::guest"}
             set result [open [file join [file dirname $::ramdisk] checked] {WRONLY CREAT EXCL}]
             puts $result $count
             close $result
@@ -59,7 +66,7 @@ proc receive {} {
     }
     if {!$ready} {
         if {[string length $buffer]<11} return
-        if {[string range $buffer 0 10] ne "FUMA:READY\n"} {fail "Ошибка запуска FUMA в Linux"}
+        if {[string range $buffer 0 10] ne "FUMA:READY\n"} {fail "Ошибка запуска FUMA в $::guest"}
         set buffer [string range $buffer 11 end]
         set ready 1
         if {$check} {
@@ -68,7 +75,7 @@ proc receive {} {
         } else {request 0 0}
     }
     if {!$busy || [string length $buffer]<$size} return
-    if {[string first $header $buffer]!=0} {fail "Ошибка заголовка кадра Linux"}
+    if {[string first $header $buffer]!=0} {fail "Ошибка заголовка кадра $::guest"}
     set data [string range $buffer 0 [expr {$size-1}]]
     set buffer [string range $buffer $size end]
     sheet configure -data $data -format ppm
@@ -87,14 +94,14 @@ proc receive {} {
 if {$check} {
     wm withdraw .
     set ref [open [file join [file dirname $ramdisk] листы.ppm] rb]
-    after 20000 {fail "Истекло время проверки Linux"}
+    after 20000 {fail "Истекло время проверки $::guest"}
 }
 # vfkit требует терминал. Отключаем эхо и преобразование переводов строк в RGB.
-set cmd [list /usr/bin/script -q /dev/null /bin/bash -c {stty raw -echo; exec "$@"} bash vfkit --log-level error -m 256 -k $kernel -i $ramdisk -C {console=hvc0 quiet panic=1 rdinit=/init} -d virtio-serial,stdio]
+set cmd [list /usr/bin/script -q /dev/null /bin/bash -c {stty raw -echo; exec "$@"} bash vfkit --log-level error -m 256 -k $kernel -i $ramdisk -C $boot -d virtio-serial,stdio]
 set vm [open [linsert $cmd 0 |] r+]
 fconfigure $vm -translation binary -buffering none -blocking 0
 fileevent $vm readable receive
-after 12000 {if {!$ready} {fail "Linux не подтвердил готовность"}}
+after 12000 {if {!$ready} {fail "$::guest не подтвердил готовность"}}
 wm protocol . WM_DELETE_WINDOW stop
 bind . <Command-w> stop
 bind . <Left> {request 90 0}

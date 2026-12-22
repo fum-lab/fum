@@ -212,6 +212,9 @@
     strb w10, [x9, #0x14]
     ldrb w10, [x9, #0x14]
     tbz w10, #3, .LblockError
+#ifdef FUMA_VZ_CONSOLE
+#include "консоль-vz.S.inc"
+#endif
 
     strh wzr, [x9, #0x16]
     ldrh w10, [x9, #0x18]

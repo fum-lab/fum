@@ -1,4 +1,5 @@
 # Передача между загрузками FUMOS через отдельную страницу VirtIO Block.
+if [[ $1 != --fumos-live ]]; then
 (
 mkdir resume
 cd resume
@@ -64,6 +65,7 @@ build damaged -Dfuma_check_graph=resume_view -DFUMA_GRAPH_REJECTION=3
 page_run damaged
 echo "PASS FUMOS VirtIO Block, сдвиг текста 31 пиксель, продолжение жеста, отказ при порче"
 )
+fi
 # В одном сеансе показываем листы и сверяем каждый буфер с прямым рендером или кадром Linux.
 cat > gpu.S <<'END'
 #include "загрузка.S"
@@ -92,6 +94,16 @@ for i in 0 1 2; do
         dd if=linux-kvm.ppm bs=921615 skip="$i" count=1 2>/dev/null | tail -c 921600 >> expected.rgb
     fi
 done
+if [[ $1 == --fumos-live ]]; then
+    [[ $FUMA_VZ_OUT == /* && -d $FUMA_VZ_OUT ]]
+    "$llvm/clang" --target=aarch64-none-elf -I "$here" -I "$root/fuma/packages/три-исполнителя/ARM64" -DFUMA_WINDOW_GPU -DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1043 -DFUMA_EXPECTED=11 -DFUMA_VZ_BLOCK -DFUMA_VZ_CONSOLE -c gpu.S -o serialboot.o
+    "$llvm/clang" --target=aarch64-none-elf -mstrict-align -mgeneral-regs-only -ffreestanding -fpie -O2 -Wall -Wextra -Werror -I "$here" -I . -c "$here/консоль-vz.c" -o serial.o
+    "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" serialboot.o serial.o graph.o drag.o -o serial.elf
+    "$llvm/llvm-objcopy" -O binary serial.elf serial.Image
+    truncate -s "$(od -An -tu8 -j16 -N8 serial.Image | tr -d '[:space:]')" serial.Image
+    (set -C; cat serial.Image > "$FUMA_VZ_OUT/FUMOS.Image")
+    return 0
+fi
 flags=()
 if [[ $1 == --apple-vm-gpu ]]; then
     test "$(wc -c < expected.rgb)" -eq "$((3*921600))"
