@@ -3,10 +3,21 @@
 // 50000 + dx — пробный кадр по абсолютному смещению от начала жеста.
 // Только обычное событие при отпускании изменяет состояние окна.
 typedef int (*SheetDraw)(SheetView *,unsigned,unsigned,unsigned char *);
+// Сравниваем вход до рисования. Само рисование меняет положение курсора.
+static int sheet_same_view(const SheetView *lhs,const SheetView *rhs) {
+    const unsigned char *a=(const unsigned char *)lhs,*b=(const unsigned char *)rhs;
+    for (unsigned i=0;i<sizeof *lhs;i++) if (a[i]!=b[i]) return 0;
+    return 1;
+}
 static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
                         unsigned char *dst,SheetDraw draw) {
     if (!w || !h || w>2048 || h>2048) return 0;
     int preview=dx>=47952 && dx<=52048;
+    // Буфер соседнего листа принадлежит последовательному рисованию одного жеста.
+    static SheetView saved;
+    static unsigned width,height;
+    static SheetDraw renderer;
+    if (!preview) renderer=0;
     if (preview) dx-=50000;
     SheetView next=*view;
     // Нулевой сдвиг — перерисовка при изменении размера или отмене.
@@ -22,7 +33,15 @@ static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
     // Направление соседнего листа, включая переход через край, определяет граф.
     static unsigned char side[2048*2048*3];
     next=*view;
-    if (sheet_event(&next,0,dx<0?-2048:2048,0)<0 || !draw(&next,w,h,side)) return 0;
+    if (sheet_event(&next,0,dx<0?-2048:2048,0)<0) return 0;
+    if (renderer!=draw || width!=w || height!=h || !sheet_same_view(&saved,&next)) {
+        renderer=0;
+        saved=next;
+        if (!draw(&next,w,h,side)) return 0;
+        width=w;
+        height=h;
+        renderer=draw;
+    }
     next=*view;
     // Как и у соседнего листа, при движении каретка видима независимо от таймера.
     next.hideCaret=0;

@@ -65,8 +65,13 @@ bash "$here/выпустить-жест-листа.sh" > drag.c
 cat > motion.c <<'END'
 #include <string.h>
 #include "движение-листа.h"
+static unsigned draws[3];
+static int reject;
 static int fill(SheetView *v,unsigned w,unsigned h,unsigned char *out) {
-    memset(out,1+v->gesture.values[0],w*h*3);
+    unsigned page=v->gesture.values[0];
+    draws[page]++;
+    memset(out,1+page+v->scroll[page],w*h*3);
+    if (reject && page) return 0;
     return 1;
 }
 int main(void) {
@@ -81,6 +86,14 @@ int main(void) {
             if (dst[k]!=(col<shift?3:col>=120+shift?2:1)) return 2;
         }
     }
+    if (draws[1]!=1 || draws[2]!=1) return 3;
+    if (!sheet_motion(&v,119,2,50030,0,dst,fill) || draws[2]!=2) return 4;
+    v.scroll[2]=9;
+    if (!sheet_motion(&v,119,2,50031,0,dst,fill) || dst[0]!=12) return 5;
+    reject=1;
+    if (sheet_motion(&v,119,2,49969,0,dst,fill)) return 6;
+    reject=0;
+    if (!sheet_motion(&v,119,2,50031,0,dst,fill) || dst[0]!=12) return 7;
     return !sheet_motion(&v,120,2,-100,0,dst,fill) || v.gesture.values[0]!=1;
 }
 END
