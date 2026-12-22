@@ -968,11 +968,89 @@ for (const вход of variants.values()) {
 for (const вход of [[1,6,7,6],[3,7,7,6],[3,3,7,6],[3,32,7,6],[3,6,0,6],[3,6,32,6],[3,6,7,7]])
     cases.push({вход,отказ:'диапазон-JSON'});
 require('node:fs').writeFileSync('forecast.json',JSON.stringify(cases));
+// Все простые графы на пяти адресах, включая циклы и изолированные вершины.
+function checkCuts() {
+    const {pairs,tables,cost,firstCost}=oracle(5);
+    const edges=pairs.flatMap(i=>pairs.filter(j=>i<j).map(j=>[i,j]));
+    const cache=new Map(), samples=new Map();
+    function optimal(fs,g) {
+        const key=g+'/'+fs.join();
+        if (!cache.has(key)) {
+            const n=cost(fs,g);
+            cache.set(key,pairs.filter(q=>firstCost(fs,g,q)===n));
+        }
+        return cache.get(key);
+    }
+    function component(links,q) {
+        let group=1<<q, previous;
+        do {
+            previous=group;
+            for (const [i,j] of links) {
+                const edge=(1<<i)|(1<<j);
+                if (group&edge) group|=edge;
+            }
+        } while (group!==previous);
+        return group;
+    }
+    const size=m=>pairs.filter(i=>bit(m,i)).length;
+    const counts=Array.from({length:11},()=>[0,0]);
+    for (let code=0;code<1024;code++) {
+        const links=edges.filter((_,i)=>bit(code,i));
+        const variants=[links,...links.map(e=>links.filter(f=>f!==e))];
+        const allowed=variants.map(es=>tables.filter(t=>es.every(([i,j])=>bit(t,i)===bit(t,j))));
+        const groups=pairs.map(q=>component(links,q));
+        const cuts=links.map(([i,j],k)=>{
+            const a=component(variants[k+1],i);
+            return bit(a,j) ? [0,0] : [a,groups[i]^a];
+        });
+        for (const mask of tables) for (const values of new Set(allowed[0].map(t=>t&mask))) {
+            const fs=allowed.map(ts=>ts.filter(t=>(t&mask)===values));
+            for (let g=0;g<=6;g++) {
+                const now=optimal(fs[0],g);
+                if (!now.length) continue;
+                let common=now;
+                for (const ts of fs.slice(1)) {
+                    const next=optimal(ts,g);
+                    common=common.filter(q=>next.includes(q));
+                }
+                counts[links.length][0]++;
+                if (!common.length) counts[links.length][1]++;
+                if (g!==6) {
+                    assert.ok(common.length);
+                    continue;
+                }
+                const start=groups.reduce((v,m)=>v|((mask&m)||!(size(m)%2) ? 0 : m),0);
+                const expected=common.reduce((v,i)=>v|(1<<i),0);
+                const stable=cuts.reduce((v,[a,b])=>v&~(size(a)%2 ? b : a),start);
+                assert.equal(stable,expected);
+                if (!links.length) continue;
+                const key=[links.length,size(start),size(expected),cuts.filter(([a])=>a).length].join();
+                if (!samples.has(key)) samples.set(key,{вход:[start],поток:cuts,ожидание:[expected]});
+            }
+        }
+    }
+    assert.deepEqual(counts,[[827,0],[5170,0],[12105,120],[13680,210],[9690,125],
+        [4764,150],[1970,0],[840,0],[315,0],[70,0],[7,0]]);
+    assert.equal(samples.size,31);
+    console.log('Разрывы PASS',JSON.stringify(counts),samples.size);
+    const runs=[...samples.values()].flatMap(t=>[t,{...t,поток:t.поток.map(([a,b])=>[b,a]).reverse()}]);
+    // Отдельно проверяем все разбиения неизвестной нечётной группы на две части.
+    for (const a of tables) for (const b of tables) {
+        if (!a || !b || (a&b) || !(size(a|b)%2)) continue;
+        const ts=tables.filter(t=>[a,b].every(m=>!(t&m) || (t&m)===m) && !(t&~(a|b)));
+        const expected=optimal(ts,6).reduce((v,i)=>v|(1<<i),0);
+        runs.push({вход:[a|b],поток:[[a,b]],ожидание:[expected]});
+    }
+    assert.equal(runs.length,152);
+    require('node:fs').writeFileSync('cuts.json',JSON.stringify(runs));
+}
+checkCuts();
 JS
 (
     profile=()
     check_graph "$contributions/устойчивость.fuma" choices.json choices
     check_graph "$contributions/предсказать-конфликт.fuma" forecast.json forecast
+    check_graph "$contributions/общие-адреса.fuma" cuts.json cuts
 )
 echo 'Цена ответа PASS 2304 2016'
 for action in resume revoke; do
