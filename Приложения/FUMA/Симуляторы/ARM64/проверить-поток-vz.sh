@@ -885,8 +885,28 @@ reference_page "[$pair]" > durable.raw
 mirrored_page "14,14,$after_reply" >> durable.raw
 printf '\001' | dd of=durable.raw bs=1 seek=208 conv=notrunc 2>/dev/null
 session_step 7 2
-unset session_words snapshot_words
 echo 'Порядок подтверждений PASS'
+# Ранги 1, 2, 3 — пустая таблица без симметрии, запрос и ответ.
+jq -cn --argjson adjacent true -f "$contributions/подтверждение-сеанса.jq" > durable.fuma
+blank='14,14,2,2,2,2,0,0,4,7'
+start_receipt="$blank,$blank"
+adjacent_input() {
+    reference_page "[$1,0,0,0,0,$2]" > durable.raw
+    mirrored_page "14,14,$before_reply" "14,14,$after_reply" >> durable.raw
+}
+adjacent_input "$old_receipt" "$receipt"
+session_step 7 3 "$old_receipt,0,0,0,0,$receipt" 14 "$after_reply"
+adjacent_input "$start_receipt" "$receipt"
+session_step 7 3
+adjacent_input "$start_receipt" "$old_receipt"
+session_step 7 3
+session_step 7 2 "$start_receipt,0,0,0,0,$old_receipt" 14 "$before_reply"
+adjacent_input "$receipt" "$old_receipt"
+session_step 7 3
+adjacent_input "$receipt" "$receipt"
+session_step 7 3
+unset session_words snapshot_words
+echo 'Соседство подтверждений PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json

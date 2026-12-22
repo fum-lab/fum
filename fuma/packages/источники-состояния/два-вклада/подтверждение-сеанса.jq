@@ -37,22 +37,38 @@ def precedes($a;$b):
     ["если",eq(new(["сложить",2,old(8)]);2),0,1]]]),
   bind("порядок"+$a;["если",["меньше",old(6),new(6)],0,
     ["побитовое-и",v("наблюдения"+$a),v("запрос"+$a)]]);
-($ARGS.named.ordered // false) as $ordered |
+# Отправка и приём добавляют по единице, отзыв возможен один раз.
+def rank($name):
+  def known($i): ["если",eq(field($name;$i);2),0,2];
+  ["сложить",
+    ["сложить",["сложить",known(2),known(3)],["сложить",known(4),known(5)]],
+    ["сложить",["если",eq(field($name;8);4),0,1],["вычесть",1,field($name;6)]]];
+($ARGS.named.adjacent // false) as $adjacent |
+(($ARGS.named.ordered // false) or $adjacent) as $ordered |
 {
   "схема":"fum.определение-оператора.2",
-  "идентификатор":"подтверждение-сеанса","версия":(if $ordered then 2 else 1 end),
+  "идентификатор":"подтверждение-сеанса","версия":(if $adjacent then 3 elif $ordered then 2 else 1 end),
   "правила":[],"определения":[],
   "шаги":[{"идентификатор":"сверить","оператор":"вычислить-JSON","аргументы":{"граф":{
     "схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
     "переменные":[
       bind("номер";check(at(2;0);1;65535)),
       (if $ordered then
-      bind("режим";check(at(2;1);2;2)),
+      bind("режим";if $adjacent then check(at(2;1);1;9) else check(at(2;1);2;2) end),
       receipt("А";0),receipt("Б";24),
       bind("цель";requireTrue(eq(field("А";7);field("Б";7)))),
-      precedes("А";"Б"),precedes("Б";"А"),
+      precedes("А";"Б"),
+      (if $adjacent then
+      bind("рангА";rank("А")),bind("рангБ";rank("Б")),
+      bind("направление";check(v("порядокА");1;1)),
+      bind("соседство";requireTrue(eq(["сложить",v("рангА"),1];v("рангБ")))),
+      bind("граница";requireTrue(eq(v("рангБ");v("режим")))),
+      bind("запись";v("Б"))
+      else
+      precedes("Б";"А"),
       bind("сравнимы";check(["сложить",v("порядокА"),v("порядокБ")];1;2)),
       bind("запись";["если",eq(v("порядокА");1),v("Б"),v("А")])
+      end)
       else
       bind("режим";check(at(2;1);0;1)),
       bind("запись";["если",issuing,row(1;0),row(0;0)]),
