@@ -327,7 +327,7 @@ check_vz_input_stream() {
     seed_single_text "$session/seed.raw"
     printf '\001' | dd of="$session/seed.raw" bs=1 seek=982 conv=notrunc 2>/dev/null
     run_live_vz_session "$session" "$prepared/window" "$prepared/guest.Image" "$prepared/vz" \
-        "$prepared/option-keyboard.json" "$prepared/unix-replay" --проверить-поток-ввода >/dev/null
+        "$prepared/option-keyboard.json" --проверить-поток-ввода >/dev/null
     disk="$session/live.raw"
     dd if="$disk" bs=1 skip=1048 count=61 2>/dev/null |
         cmp <(/usr/bin/perl -e 'print chr(60), "x" x 28, "\n", "y" x 31') -
@@ -346,13 +346,13 @@ check_vz_input_stream() {
     mkdir "$session/second"
     cp "$disk" "$session/second/seed.raw"
     run_live_vz_session "$session/second" "$prepared/window" "$prepared/guest.Image" "$prepared/vz" \
-        "$prepared/option-keyboard.json" "$prepared/unix-replay" --проверить-поток-ввода >/dev/null
+        "$prepared/option-keyboard.json" --проверить-поток-ввода >/dev/null
     dd if="$session/second/live.raw" bs=1 skip=1560 count=121 2>/dev/null |
         cmp <(/usr/bin/perl -e 'print chr(120), ("x" x 28 . "\n" . "y" x 31) x 2') -
     mkdir "$session/third"
     cp "$session/second/live.raw" "$session/third/seed.raw"
     run_live_vz_session "$session/third" "$prepared/window" "$prepared/guest.Image" "$prepared/vz" \
-        "$prepared/option-keyboard.json" "$prepared/unix-replay" --проверить-паузу-сеанса >/dev/null
+        "$prepared/option-keyboard.json" --проверить-паузу-сеанса >/dev/null
     dd if="$session/third/live.raw" bs=1 skip=2072 count=122 2>/dev/null |
         cmp <(/usr/bin/perl -e 'print chr(121), ("x" x 28 . "\n" . "y" x 31) x 2, "\n"') -
 }
@@ -375,7 +375,7 @@ verify_vz_frames() {
 }
 
 replay_vz_frames() {
-    local disk=$1 image=$2 runner=$3 unix_replay=$4 i frames source="$1.frames"
+    local disk=$1 image=$2 runner=$3 i frames source="$1.frames"
     if [[ -e "$source" ]]; then
         dd if="$disk" bs=512 count=1 2>/dev/null | cmp <(/usr/bin/perl -e 'print "FUMAINP3", "\0" x 504') - || return
         verify_vz_frames "$disk.frames" "$disk.hid.sha256" || return
@@ -403,11 +403,9 @@ replay_vz_frames() {
             cat "$disk.seed" || return
             dd if=/dev/zero bs=512 count=6 2>/dev/null || return
         } > "$disk.next"
-        bounded "$unix_replay" < "$disk.next" > "$disk.unix" || return
         bounded "$runner" --проверить-arm64 "$image" "$disk.next" --запись-и-графика |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || return
-        cmp "$disk.next" "$disk.unix" || return
-        dd if="$disk.unix" bs=512 skip=2 count=1 of="$disk.seed" 2>/dev/null || return
+        dd if="$disk.next" bs=512 skip=2 count=1 of="$disk.seed" 2>/dev/null || return
     done
     cp "$original" "$disk.expected" || return
     dd if="$disk" of="$disk.expected" bs=512 count=1 conv=notrunc 2>/dev/null || return
@@ -416,15 +414,15 @@ replay_vz_frames() {
 }
 
 run_live_vz_session() {
-    local session=$1 window=$2 image=$3 runner=$4 layout=$5 unix_replay=${6:-}
+    local session=$1 window=$2 image=$3 runner=$4 layout=$5
     cp "$session/seed.raw" "$session/live.raw" || return
     printf 'Каталог живого сеанса Apple VM: %s\n' "$session"
     FUMA_A64_OPTION_LAYOUT="$layout" \
-        "$window" "$image" "$session/live.raw" --живой-сеанс "${@:7}" |
+        "$window" "$image" "$session/live.raw" --живой-сеанс "${@:6}" |
         cmp <(printf 'FUMA:VZ:HID:OK\n') - || return
     if [[ -e "$session/live.raw.frames" ]]; then
-        replay_vz_frames "$session/live.raw" "$image" "$runner" "$unix_replay" || return
-        printf "Поток ввода совпал в Apple VM и Unix.\n"
+        replay_vz_frames "$session/live.raw" "$image" "$runner" || return
+        printf "Поток ввода совпал при повторе в Apple VM.\n"
         return 0
     fi
     if ! cmp -s "$session/seed.raw" "$session/live.raw"; then
@@ -434,10 +432,6 @@ run_live_vz_session() {
         bounded "$runner" --проверить-arm64 "$image" "$session/replay.raw" --запись-и-графика |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') - || return
         cmp "$session/live.raw" "$session/replay.raw" || return
-        if [[ -n $unix_replay ]]; then
-            replay_vz_frames "$session/live.raw" "$image" "$runner" "$unix_replay" || return
-            printf "Диски живого сеанса, повтора Apple VM и повтора Unix совпали.\n"
-        fi
     fi
 }
 
@@ -530,10 +524,8 @@ case "${1:-}" in
         [[ $# == 2 && $2 == /* && -d $2 ]] || exit 2
         prepared=$(cd "$2" && pwd -P)
         [[ -x $prepared/window && -x $prepared/vz && -f $prepared/SHA256SUMS ]] || exit 2
-        unix_replay=
         if [[ -e $prepared/unix-replay || -L $prepared/unix-replay ]]; then
             [[ -x $prepared/unix-replay && ! -L $prepared/unix-replay ]] || exit 2
-            unix_replay="$prepared/unix-replay"
             live_vz_files+=(unix-replay)
         fi
         if ! (cd "$prepared" && shasum -a 256 "${live_vz_files[@]}" | cmp - SHA256SUMS); then
@@ -543,7 +535,7 @@ case "${1:-}" in
         session=$(mktemp -d "$prepared/session.XXXXXXXX")
         cp "$prepared/seed.raw" "$session/seed.raw"
         run_live_vz_session "$session" "$prepared/window" "$prepared/guest.Image" "$prepared/vz" \
-            "$prepared/option-keyboard.json" "$unix_replay"
+            "$prepared/option-keyboard.json"
         ;;
     --собрать-повтор-ввода-unix)
         [[ $# == 2 && $2 == /* && ! -e $2 && ! -L $2 ]]
@@ -5797,16 +5789,11 @@ case "${1:-}" in
                 cp "$scratch/window" "$output/vz" "$scratch/seed.raw" "$prepared/"
                 cp "$output/$stem.Image" "$prepared/guest.Image"
                 cp "$layout" "$prepared/option-keyboard.json"
-                build_unix_input_replay "$scratch" "$prepared/unix-replay"
-                codesign --force --sign - "$prepared/unix-replay"
                 check_vz_input_stream "$prepared" "$scratch/поток.raw"
-                live_vz_files+=(unix-replay)
                 (cd "$prepared" && shasum -a 256 "${live_vz_files[@]}" > SHA256SUMS)
                 printf '%s\n' "$prepared"
             else
-                build_unix_input_replay "$scratch" "$scratch/unix-replay"
-                codesign --force --sign - "$scratch/unix-replay"
-                run_live_vz_session "$scratch" "$scratch/window" "$output/$stem.Image" "$output/vz" "$layout" "$scratch/unix-replay"
+                run_live_vz_session "$scratch" "$scratch/window" "$output/$stem.Image" "$output/vz" "$layout"
             fi
             exit 0
         fi

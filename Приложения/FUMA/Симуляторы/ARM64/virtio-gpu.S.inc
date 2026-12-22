@@ -103,7 +103,10 @@
     b.ne .Lfailure
 
 #ifdef FUMA_A64_SHEET_PIXELS
+    // Отрисовка графем меняет x16. Адрес уведомления GPU переживает вызов в x27.
+    mov x27, x16
     bl .LdrawSheetSnapshot
+    mov x16, x27
 #else
     bl .LgpuTestColors
     bl .LgpuFillTestFrame
