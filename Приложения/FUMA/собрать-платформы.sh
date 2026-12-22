@@ -69,15 +69,12 @@ if [[ ${1:-} == --проверить-ввод-uikit ]]; then
 fi
 active=${1:-macOS}
 platforms=(macOS Linux iOS visionOS Android)
-if [[ $active == --только-macOS ]]; then
-    active=macOS
-    platforms=(macOS)
-fi
 replay=0
-if [[ $active == --сверить-git ]]; then
-    replay=1
-    active=macOS
-fi
+case "$active" in
+    --только-macOS) platforms=(macOS); active=macOS ;;
+    --сверить-macOS) platforms=(macOS); active=macOS; replay=1 ;;
+    --сверить-git) active=macOS; replay=1 ;;
+esac
 case "$active" in macOS|Linux|iOS|visionOS|Android) ;; *) exit 64 ;; esac
 [[ $# -le 1 ]] || exit 64
 base="$HOME/Library/Application Support/FUMA/Builds"
@@ -101,11 +98,15 @@ if ((replay)); then
     repo=$(cd ../.. && pwd -P)
     revision=$(git -C "$repo" rev-parse --verify HEAD)
     echo "Сверка $revision"
-    [[ -s "$HOME/.android/fuma-sheets-debug.p12" ]] || exit 66
+    inputs=(fuma/packages Приложения/FUMA/{Симуляторы/ARM64,Операторы,macOS/script,мобильный-пакет.sh.inc})
+    if ((${#platforms[@]} > 1)); then
+        [[ -s "$HOME/.android/fuma-sheets-debug.p12" ]] || exit 66
+        inputs+=(Приложения/FUMA/{Симуляторы/init.S,iOS,Android/Листы})
+    fi
     run=$(mktemp -d)
     trap 'find "$run" -depth -delete' EXIT
     mkdir "$run/src"
-    git -C "$repo" archive "$revision" -- fuma/packages Приложения/FUMA/{Симуляторы/ARM64,Симуляторы/init.S,Операторы,macOS/script,iOS,Android/Листы,мобильный-пакет.sh.inc} |
+    git -C "$repo" archive "$revision" -- "${inputs[@]}" |
         tar -x -C "$run/src"
     ln -s "$repo/.fum-sdk" "$run/src/.fum-sdk"
     cd "$run/src/Приложения/FUMA"
@@ -197,7 +198,12 @@ build() {
         [[ "$current" == "${common%/*}/$platform" ]] || return 66
         cmp "$dest/комплект.sha256" "$current/комплект.sha256"
         case "$platform" in
-            macOS) cmp "$dest/FUMOS.Image" "$current/FUMOS.Image" ;;
+            macOS)
+                cmp "$dest/FUMOS.Image" "$current/FUMOS.Image"
+                # Ярлыки читают эти два файла при запуске вне образа гостя.
+                for file in macOS/script/{запустить-linux.sh,окно-linux.tcl}; do
+                    cmp "$file" "$repo/Приложения/FUMA/$file"
+                done ;;
             Linux)
                 for file in сеанс.cpio.gz листы.cpio.gz листы.ppm session.sha256; do
                     cmp "$dest/$file" "$current/$file"
@@ -263,6 +269,6 @@ if ((replay)); then
     for target in "${targets[@]}"; do
         [[ $(cd "$base/$target" && pwd -P) == "${common%/*}/$target" ]] || exit 66
     done
-    if ((!failed)); then echo "PASS комплекты пяти платформ совпали с $revision"; fi
+    if ((!failed)); then echo "PASS сверка с $revision — ${targets[*]}"; fi
 fi
 exit "$failed"
