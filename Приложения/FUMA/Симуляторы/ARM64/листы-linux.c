@@ -7,14 +7,14 @@ extern int fuma_check_graph(void);
 extern int check_drag(void);
 #include <string.h>
 #include "снимок-положения.h"
-static unsigned char rgb[480*480][3], frame[2048*2048*3];
+static unsigned char rgb[2048*2048][3], frame[2048*2048*3];
 static int render(SheetView *view, unsigned page, unsigned w, unsigned h) {
     unsigned sw, sh;
     char path[]="/0.ppm";
     path[1]+=(char)page;
     FILE *f=fopen(path,"rb");
     if (!f || fscanf(f,"P6 %u %u 255",&sw,&sh)!=2 || fgetc(f)!='\n' ||
-        !sw || !sh || sw>480 || sh>480 || fread(rgb,3,sw*sh,f)!=sw*sh ||
+        !sw || !sh || sw>2048 || sh>2048 || fread(rgb,3,sw*sh,f)!=sw*sh ||
         fgetc(f)!=EOF || fclose(f)) return 1;
     if (!compose_sheet(view,w,h,&rgb[0][0],sw,sh,frame,3)) return 1;
     printf("P6\n%u %u\n255\n",w,h);

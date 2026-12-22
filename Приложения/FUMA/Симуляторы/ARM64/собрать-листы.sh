@@ -36,6 +36,8 @@ END
 bash "$here/выпустить-жест-листа.sh" > drag.c
 for i in 0 1 2; do
     name=$(jq -er --argjson i "$i" '.[$i]."картина"|select(test("^[А-Яа-яЁё]+$"))' "$book")
-    ffmpeg -v error -i "${FUMA_CANVAS_DIR:-$HOME/Library/Application Support/FUMA}/$name.png" -frames:v 1 -vf 'scale=480:480:force_original_aspect_ratio=decrease' -pix_fmt rgb24 "$i.ppm"
+    ffmpeg -v error -i "${FUMA_CANVAS_DIR:-$HOME/Library/Application Support/FUMA}/$name.png" -frames:v 1 \
+        -vf "scale='min(iw,2048)':'min(ih,2048)':force_original_aspect_ratio=decrease:flags=lanczos" \
+        -pix_fmt rgb24 "$i.ppm"
 done
 shasum -a 256 graph.c drag.c 0.ppm 1.ppm 2.ppm > комплект.sha256
