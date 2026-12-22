@@ -1,5 +1,23 @@
 # Пути внутри отпечатка не зависят от расположения рабочего дерева.
-sheet_payload=(graph.c drag.c 0.ppm 1.ppm 2.ppm)
+sheet_files=(graph.c drag.c 0.ppm 1.ppm 2.ppm inputs.sha256 картины.sha256)
+sheet_image_path() {
+    local name
+    name=$(jq -er --argjson i "$2" '.[$i]."картина"|select(test("^[А-Яа-яЁё]+$"))' "$1") || return 1
+    printf '%s/%s.png\n' "${FUMA_CANVAS_DIR:-$HOME/Library/Application Support/FUMA}" "$name"
+}
+sheet_images() (
+    local i png_file
+    for i in 0 1 2; do
+        png_file=$(sheet_image_path "$1/../../../../fuma/packages/текстовый-буфер/картины.json" "$i") || return 1
+        shasum -a 256 < "$png_file" || return 1
+    done
+)
+check_sheet_images() {
+    (set -o pipefail; sheet_images "$1" | cmp -s - "$2") || {
+        echo "Картины FUMOS отличаются от комплекта листов. Нужна пересборка." >&2
+        return 1
+    }
+}
 sheet_window_graph() {
     node "$1/выпустить-граф-json-a64.mjs" \
         "$1/../../../../fuma/packages/текстовый-буфер/бустрофедон.fuma" \
@@ -18,7 +36,7 @@ sheet_sources() (
     bash ./выпустить-жест-листа.sh | shasum -a 256 | sed 's/  -$/  drag.c/'
 )
 sheet_manifest() {
-    shasum -a 256 "${sheet_payload[@]}" inputs.sha256
+    shasum -a 256 "${sheet_files[@]}"
 }
 check_sheet_sources() {
     sheet_sources "$1" | cmp -s - "$2" || {

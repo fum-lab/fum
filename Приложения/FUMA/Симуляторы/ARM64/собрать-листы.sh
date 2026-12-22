@@ -12,6 +12,7 @@ fi
 here="$PWD/$arm"; book="$PWD/fuma/packages/текстовый-буфер/картины.json"; font="$PWD/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"; cd "$d"
 source "$here/состав-листов.sh.inc"
 sheet_sources "$here" > inputs.sha256
+sheet_images "$here" > картины.sha256
 xcrun swiftc -parse-as-library -swift-version 6 -D FUMA_MEDIA_EDITOR "$here/ПодготовкаШрифта.swift" -o font
 ./font "$font" font.bin metrics
 echo '#define fuma_check_graph check_ranges' > graph.c
@@ -68,10 +69,11 @@ END
 xcrun clang -O2 -I "$here" motion.c drag.c -o motion
 ./motion
 for i in 0 1 2; do
-    name=$(jq -er --argjson i "$i" '.[$i]."картина"|select(test("^[А-Яа-яЁё]+$"))' "$book")
-    ffmpeg -v error -i "${FUMA_CANVAS_DIR:-$HOME/Library/Application Support/FUMA}/$name.png" -frames:v 1 \
+    png_file=$(sheet_image_path "$book" "$i")
+    ffmpeg -v error -i "$png_file" -frames:v 1 \
         -vf "scale='min(iw,2048)':'min(ih,2048)':force_original_aspect_ratio=decrease:flags=lanczos" \
         -pix_fmt rgb24 "$i.ppm"
 done
 check_sheet_sources "$here" inputs.sha256
+check_sheet_images "$here" картины.sha256
 sheet_manifest > комплект.sha256

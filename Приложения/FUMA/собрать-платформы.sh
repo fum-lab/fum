@@ -16,8 +16,10 @@ echo "$run"
 arm="$root/Симуляторы/ARM64"
 lld=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"}
 export FUMA_SHEETS="$run/common"
+export FUMA_CANVAS_DIR="${FUMA_CANVAS_DIR:-$HOME/Library/Application Support/FUMA}"
 mkdir "$FUMA_SHEETS"
 bash "$arm/собрать-листы.sh" "$FUMA_SHEETS"
+bash "$arm/проверить-комплект-листов.sh" "$FUMA_SHEETS"
 source "$arm/состав-листов.sh.inc"
 source "$root/мобильный-пакет.sh.inc"
 cp "$FUMA_SHEETS/комплект.sha256" "$run/комплект.sha256"
@@ -96,6 +98,7 @@ build() {
             fi ;;
     esac
     check_sheet_sources "$arm" "$FUMA_SHEETS/inputs.sha256"
+    check_sheet_images "$arm" "$FUMA_SHEETS/картины.sha256"
     (cd "$FUMA_SHEETS" && sheet_manifest) | cmp - "$run/комплект.sha256"
     cp "$run/комплект.sha256" "$dest/"
     case "$platform" in
