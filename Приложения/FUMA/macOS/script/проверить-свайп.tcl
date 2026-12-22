@@ -20,6 +20,27 @@ proc checkSlide {frame left right offset} {
         }
     }
 }
+# Сравниваем кадр после отмены с тем же вводом без прерывания.
+proc checkInput {pixels} {
+    global sequence sample stage
+    while {[llength $sequence]} {
+        set action [lindex $sequence 0]
+        set sequence [lrange $sequence 1 end]
+        lassign $action op key
+        switch $op {
+            save {set sample($key) $pixels}
+            match {
+                if {$pixels ne $sample($key)} {fail "Отмена изменила ввод, $key"}
+            }
+            different {
+                if {$pixels eq $sample($key)} {fail "Ввод не изменил кадр, $key"}
+            }
+            default {{*}$action; return}
+        }
+    }
+    set stage done
+    stop
+}
 proc checkSwipe {pixels preview} {
     global stage first second partial
     switch $stage {
@@ -46,14 +67,29 @@ proc checkSwipe {pixels preview} {
         }
         finish {
             if {$preview || $first ne $pixels} {fail "Лист не восстановился"}
-            set stage done
-            stop
+            set stage input
+            checkInput $pixels
         }
+        input {checkInput $pixels}
         default {fail "Лишний кадр"}
     }
 }
 set stage start
 set partial {}
+set sequence {
+    {keyboard 0 a 1 A} {save upper}
+    {keyboard 1 a 0 a} {keyboard 0 BackSpace 0 {}}
+    {keyboard 0 a 0 a} {different upper}
+    {motionFrame -25 0} {request 0 0}
+    {keyboard 0 Command_R 8 {}} {keyboard 0 e 8 e} {match upper}
+    {keyboard 1 Command_R 0 {}} {keyboard 1 a 0 a} {keyboard 0 BackSpace 0 {}}
+    {keyboard 0 Command_R 8 {}} {keyboard 0 Cyrillic_o 8 о} {save short}
+    {keyboard 0 Cyrillic_be 8 б} {different short} {save search}
+    {keyboard 0 Escape 8 {}} {keyboard 1 Command_R 0 {}}
+    {keyboard 0 Command_R 8 {}} {keyboard 0 Cyrillic_o 8 о} {match short}
+    {motionFrame -25 0} {request 0 0}
+    {keyboard 0 Cyrillic_be 8 б} {match search}
+}
 wm withdraw .
 pack forget .screen
 place .screen -width 400 -height 801

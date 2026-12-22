@@ -9,7 +9,10 @@ static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
     int preview=dx>=47952 && dx<=52048;
     if (preview) dx-=50000;
     SheetView next=*view;
-    if (sheet_event(&next,0,dx,dy)<0) return 0;
+    // Нулевой сдвиг — перерисовка при изменении размера или отмене.
+    // Показываем каретку, сохраняя удержанные клавиши и шаблон поиска.
+    if (!dx && !dy) next.hideCaret=0;
+    else if (sheet_event(&next,0,dx,dy)<0) return 0;
     if (!preview || next.gesture.values[2]==2 || !dx) {
         if (!draw(&next,w,h,dst)) return 0;
         if (!preview) *view=next;

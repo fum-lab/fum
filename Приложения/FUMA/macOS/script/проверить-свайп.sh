@@ -23,4 +23,4 @@ if [[ ! -s $work/result || $(cat "$work/result") != PASS ]]; then
     if [[ -s $work/result ]]; then cat "$work/result" >&2; fi
     exit 1
 fi
-echo "PASS трекпад Apple VM, сдвиг на 25 пикселей, переход и возврат"
+echo "PASS трекпад Apple VM, сдвиг на 25 пикселей, переход, возврат, аккорд и поиск после отмены"
