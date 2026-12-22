@@ -429,7 +429,8 @@ if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
 emitProgram(program, 'graph_main');
-const diskEvent = process.argv[4] === '--применить-событие';
+const secondPage = process.argv[4] === '--обновить-вторую-страницу';
+const diskEvent = secondPage || process.argv[4] === '--применить-событие';
 const updateSnapshot = diskEvent || process.argv[4] === '--обновить-снимок';
 if (updateSnapshot || process.argv[4] === '--продолжить-снимок') {
   const n = cases?.длина, events = cases?.поток;
@@ -440,17 +441,19 @@ if (updateSnapshot || process.argv[4] === '--продолжить-снимок')
       event.every(Number.isSafeInteger))), 'Нужны длина состояния и последовательность событий');
   const body = new Emitter();
   body.line('if (capacity != ' + (diskEvent ? 8192 : 4096) + ') return 2;');
-  body.line('for (unsigned j=' + n + '; j<512; ++j) if (saved[j]) return 3;');
+  const base = secondPage ? 512 : 0;
+  const other = 512 - base;
+  body.line('for (unsigned j=' + n + '; j<512; ++j) if (saved[' + base + '+j]) return 3;');
   body.line('cursor = failed = 0;');
   const state = body.value('reserve(ARRAY, ' + n + ')');
   body.line('if (failed) return 1;');
-  body.line('for (unsigned j=0; j<' + n + '; ++j) cells[' + state + '.data+j] = (Value){saved[j],0,INT};');
+  body.line('for (unsigned j=0; j<' + n + '; ++j) cells[' + state + '.data+j] = (Value){saved[' + base + '+j],0,INT};');
   if (diskEvent) {
     const size = cases.длинаСобытия;
-    body.line('for (unsigned j=' + (512 + size) + '; j<1024; ++j) if (saved[j]) return 3;');
+    body.line('for (unsigned j=' + size + '; j<512; ++j) if (saved[' + other + '+j]) return 3;');
     const event = body.value('reserve(ARRAY, ' + size + ')');
     body.line('if (failed) return 1;');
-    body.line('for (unsigned j=0; j<' + size + '; ++j) cells[' + event + '.data+j] = (Value){saved[512+j],0,INT};');
+    body.line('for (unsigned j=0; j<' + size + '; ++j) cells[' + event + '.data+j] = (Value){saved[' + other + '+j],0,INT};');
     body.line('if (stream_step(' + state + ', ' + event + ')) return 1;');
   } else {
     const stream = body.data(events);
@@ -458,7 +461,7 @@ if (updateSnapshot || process.argv[4] === '--продолжить-снимок')
     body.line('for (unsigned i=0; i<' + events.length + '; ++i) if (stream_step(' + state +
       ', cells[' + stream + '.data+i])) return 1;');
   }
-  const offset = updateSnapshot ? 0 : n;
+  const offset = updateSnapshot ? base : n;
   body.line('for (unsigned j=0; j<' + n + '; ++j) saved[' + offset + '+j] = cells[' + state + '.data+j].data;');
   body.line('return 0;');
   source.push('#include "поток-целых.h"', 'int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {\n' +

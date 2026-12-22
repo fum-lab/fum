@@ -673,6 +673,66 @@ run restore versions --запись
 version_page revoked 511
 cat version.raw valid.raw | cmp - versions.raw
 echo 'Оборванная метка PASS'
+# Повтор восстановления меняет только приёмник. Без целого источника — отказ.
+jq --arg repair snapshot -f "$contributions/связать-байты.jq" "$contributions/версия-условия.fuma" > repair.fuma
+jq -s -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать,решить}.fuma repair.fuma > rebuild.fuma
+cp restore.json rebuild.json
+graph rebuild --применить-событие rebuild.fuma
+build rebuild -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
+build reject_rebuild -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
+marker_page 257 > current.raw
+version_page revoked 255
+dd if=mixed.raw of=version.raw bs=8 seek=22 count=3 conv=notrunc 2>/dev/null
+cp version.raw broken.raw
+cat broken.raw current.raw > versions.raw
+version_page revoked 257
+for pass in 1 2; do
+    run rebuild versions --запись
+    cat version.raw current.raw | cmp - versions.raw
+done
+jq --arg repair event -f "$contributions/связать-байты.jq" "$contributions/версия-условия.fuma" > mirror.fuma
+echo '{"длина":3,"длинаСобытия":25}' > mirror.json
+graph mirror --обновить-вторую-страницу mirror.fuma
+build mirror -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=1
+build reject_mirror -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=1 -DFUMA_GRAPH_REJECTION=1
+version_page revoked 255
+cat version.raw mixed.raw > versions.raw
+for pass in 1 2; do
+    run mirror versions --запись
+    cat version.raw old_marker.raw | cmp - versions.raw
+done
+cat broken.raw mixed.raw > versions.raw
+for image in reject_rebuild reject_mirror; do
+    run "$image" versions --запись
+    cat broken.raw mixed.raw | cmp - versions.raw
+done
+cat version.raw current.raw > versions.raw
+run mirror versions --запись
+cat version.raw current.raw | cmp - versions.raw
+run rebuild versions --запись
+version_page revoked 257
+cat version.raw current.raw | cmp - versions.raw
+# Целая метка с оборванными производными данными и устаревшим соседом.
+version_page active 256
+cat version.raw old_marker.raw > versions.raw
+run rebuild versions --запись
+cat version.raw old_marker.raw | cmp - versions.raw
+run mirror versions --запись
+marker_page 256 > accepted.raw
+cat version.raw accepted.raw | cmp - versions.raw
+dd if=current.raw of=version.raw bs=8 seek=22 count=3 conv=notrunc 2>/dev/null
+cat version.raw current.raw > versions.raw
+run rebuild versions --запись
+version_page revoked 257
+cat version.raw current.raw | cmp - versions.raw
+# Отказ при повреждённом источнике даже с целым приёмником.
+cat version.raw mixed.raw > versions.raw
+run reject_rebuild versions --запись
+cat version.raw mixed.raw | cmp - versions.raw
+cat broken.raw current.raw > versions.raw
+run reject_mirror versions --запись
+cat broken.raw current.raw | cmp - versions.raw
+echo 'Повтор восстановления PASS'
 profile=(-DFUMA_VZ_STREAM)
 check_decision() {
     local snapshot=$1 decision_words=$2
