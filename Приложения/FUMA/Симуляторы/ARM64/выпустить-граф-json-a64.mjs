@@ -368,6 +368,10 @@ function emitUTF8() {
 if (['--растр-utf8', '--растр-окна'].includes(process.argv[4])) emitUTF8();
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/разделение-окна.fuma', import.meta.url)), 'window_main');
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/прокрутка-листа.fuma', import.meta.url)), 'scroll_main');
+if (process.argv[4] === '--растр-окна') {
+  for (const [file, entry] of [['выбор-указателем','pick_main'], ['метки-курсора','marks_main'], ['контур-метки-вставки','caret_main']])
+    emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/' + file + '.json', import.meta.url)), entry);
+}
 const saveStream = process.argv[4] === '--сохранить-поток';
 const loadStream = process.argv[4] === '--продолжить-поток';
 if (saveStream || loadStream) {

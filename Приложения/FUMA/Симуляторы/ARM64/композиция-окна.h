@@ -1,4 +1,5 @@
 #include "положение-листа.h"
+#include "курсор-листа.h"
 static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, unsigned h, unsigned *rect) {
     if (!view || view->gesture.values[0]<0 || view->gesture.values[0]>=3) return 0;
     unsigned page=view->gesture.values[0];
@@ -15,7 +16,20 @@ static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, uns
     for (unsigned i=0;i<5;i++) cells[input.data+i]=(Value){args[i],0,INT};
     Value offset=scroll_main(input);
     if (failed || offset.kind!=INT || offset.data<0 || offset.data>40LL*lines) return 0;
-    if (!raster_utf8(data,sizes[page],a.tw,offset.data,mask,w,w*a.th)) return 0;
+    static RasterChoice choice;
+    choice.tap=view->tap && view->x<a.tw && view->y<a.th;
+    choice.x=view->x; choice.y=view->y; choice.point=view->point[page];
+    choice.direction=0;
+    if (!raster_choice(data,sizes[page],a.tw,offset.data,mask,w,w*a.th,&choice) ||
+        !sheet_cursor(&choice,mask,w,a.tw,a.th)) return 0;
+    // Указание за пределами букв не должно гасить прежнюю метку на один кадр.
+    if (choice.tap && choice.point && choice.point==view->point[page]) {
+        choice.direction=choice.tap=0;
+        if (!raster_choice(data,sizes[page],a.tw,offset.data,mask,w,w*a.th,&choice) ||
+            !sheet_cursor(&choice,mask,w,a.tw,a.th)) return 0;
+    }
+    view->tap=0;
+    view->point[page]=choice.point;
     view->scroll[page]=offset.data;
     view->dy=0;
     rect[0]=a.x; rect[1]=a.y; rect[2]=a.w; rect[3]=a.h;

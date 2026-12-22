@@ -6,9 +6,21 @@ typedef struct {
     FumSheetState gesture;
     unsigned scroll[3];
     int64_t dy;
+    unsigned point[3]; // Номер графемы плюс один, ноль до первого указания.
+    unsigned tap, x, y;
 } SheetView;
 
+static inline int sheet_tap(SheetView *view, int dx, int dy) {
+    if (dx<32768 || dx>=34816 || dy<32768 || dy>=34816) return 0;
+    view->tap=1; view->x=dx-32768; view->y=dy-32768;
+    return 1;
+}
+
 static inline int64_t sheet_event(SheetView *view, int phase, int dx, int dy) {
+    // Вне диапазона смещений окна в обеих координатах — абсолютное указание.
+    if (!phase && sheet_tap(view,dx,dy)) {
+        return view->gesture.values[0];
+    }
     int64_t pending = phase == 1 && view->gesture.values[2] == 0 ? view->gesture.values[4] : 0;
     int64_t page = fum_sheet_event(&view->gesture,phase,dx,dy);
     if (page >= 0) view->dy = pending + dy;

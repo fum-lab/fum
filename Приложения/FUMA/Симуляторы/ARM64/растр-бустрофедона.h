@@ -1,9 +1,14 @@
 // После генерации graph_main для бустрофедона. Один вызов за раз.
 // Атлас Canada1500, 30 пикселей на em. Номера 0..190, перевод строки 255.
 // Результат — полное число строк или 0 при ошибке. Без буфера только измеряем.
+typedef struct {
+    unsigned tap, x, y, point, first, length, total;
+    int origin, direction, top;
+    unsigned positions[4097];
+} RasterChoice;
 static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
                              unsigned width, unsigned scroll, unsigned char *out,
-                             unsigned pitch, unsigned bytes) {
+                             unsigned pitch, unsigned bytes, RasterChoice *choice) {
     if ((!glyphs && count) || width <= 32 || width > 16416 ||
         (out && (pitch < width || bytes < pitch)) || (!out && bytes)) return 0;
     unsigned field = width - 32;
@@ -39,6 +44,15 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
         int top = (int)(40*i) - (int)scroll;
         if (top >= 0 && (unsigned)top >= rows) break;
         int64_t advance = 0;
+        int capture = choice && (choice->tap ?
+            ((int)choice->y>=top && (int)choice->y<top+40) :
+            (choice->point>v[0].data && (choice->point<=v[1].data ||
+             (choice->point==v[1].data+1 && (v[1].data==count || glyphs[v[1].data]==255)))));
+        if (capture) {
+            choice->first=v[0].data; choice->length=v[1].data-v[0].data;
+            choice->total=count; choice->top=top; choice->origin=16+x;
+            choice->direction=direction; choice->positions[0]=0;
+        }
         for (unsigned j = v[0].data; j < v[1].data; ++j) {
             unsigned code = glyphs[j];
             if (code >= 191) return 0;
@@ -55,6 +69,7 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
                 }
             }
             advance += cells[steps.data+j].data;
+            if (capture) choice->positions[j+1-choice->first]=advance/1000;
         }
     }
     return lines.count;
@@ -63,9 +78,9 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
 #include "блок-utf8.h"
 
 // Сначала проверяем весь текст. Ошибка декодирования не затрагивает кадр.
-static unsigned raster_utf8(const unsigned char *bytes, unsigned length,
+static unsigned raster_choice(const unsigned char *bytes, unsigned length,
                             unsigned width, unsigned scroll, unsigned char *out,
-                            unsigned pitch, unsigned capacity) {
+                            unsigned pitch, unsigned capacity, RasterChoice *choice) {
     static unsigned char glyphs[4096];
     if (!bytes && length) return 0;
     uint32_t offset = 0, used = 0;
@@ -82,5 +97,10 @@ static unsigned raster_utf8(const unsigned char *bytes, unsigned length,
             else return 0;
         }
     }
-    return raster_lines(glyphs,used,width,scroll,out,pitch,capacity);
+    return raster_lines(glyphs,used,width,scroll,out,pitch,capacity,choice);
+}
+static unsigned raster_utf8(const unsigned char *bytes, unsigned length,
+                            unsigned width, unsigned scroll, unsigned char *out,
+                            unsigned pitch, unsigned capacity) {
+    return raster_choice(bytes,length,width,scroll,out,pitch,capacity,0);
 }

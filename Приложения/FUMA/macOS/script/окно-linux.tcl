@@ -110,7 +110,20 @@ bind . <Up> {request 0 60}
 bind . <Down> {request 0 -60}
 bind . <MouseWheel> {request 0 [expr {max(-600,min(600,%D*12))}]}
 bind .screen <ButtonPress-1> {set startX %x; set startY %y}
-bind .screen <ButtonRelease-1> {if {[info exists startX]} {request [expr {%x-$startX}] [expr {%y-$startY}]}}
+bind .screen <ButtonRelease-1> {
+    if {[info exists startX]} {
+        set dx [expr {%x-$startX}]
+        set dy [expr {%y-$startY}]
+        unset startX startY
+        if {abs($dx)<3 && abs($dy)<3} {
+            set x [expr {%x-max(0,([winfo width .screen]-2048)/2)}]
+            set y [expr {%y-max(0,([winfo height .screen]-2048)/2)}]
+            if {$x>=0 && $y>=0 && $x<2048 && $y<2048} {
+                request [expr {32768+$x}] [expr {32768+$y}]
+            }
+        } else {request $dx $dy}
+    }
+}
 bind .screen <Configure> {after cancel {request 0 0}; after 100 {request 0 0}}
 proc showWindow {} {
     wm deiconify .

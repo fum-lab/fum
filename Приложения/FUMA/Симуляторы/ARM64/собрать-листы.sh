@@ -29,7 +29,7 @@ cat >> graph.c <<'END'
 #include "композиция-окна.h"
 #include "проверка-окна.h"
 int fuma_check_graph(void) {
-    return paint() || check_scroll() || check_window(801,570,400,570) || check_window(400,801,400,400) ||
+    return paint() || check_scroll() || check_pointer() || check_window(801,570,400,570) || check_window(400,801,400,400) ||
            check_window(401,401,200,401);
 }
 END

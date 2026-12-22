@@ -1,3 +1,21 @@
+static int check_pointer(void) {
+    static unsigned char buf[400*400];
+    unsigned rect[4];
+    SheetView v={.gesture=fum_sheet_start(0,3)};
+    // «Вода…» и «и на…». Вторая строка читается справа налево.
+    const unsigned samples[][3]={{20,20,1},{312,60,22},{20,20,1}};
+    for (unsigned i=0;i<3;i++) {
+        unsigned x=samples[i][0],y=samples[i][1];
+        if (!sheet_tap(&v,32768+x,32768+y) ||
+            !sheet_text(&v,buf,400,801,rect) || v.point[0]!=samples[i][2] || v.tap) return 1;
+        unsigned gray=0;
+        for (unsigned k=0;k<12;k++) gray+=buf[y*400+(i==1?315-k:16+k)]==85;
+        if (!gray ||
+            !sheet_text(&v,buf,400,801,rect) || v.point[0]!=samples[i][2]) return 1;
+    }
+    return 0;
+}
+
 static int check_window(unsigned w, unsigned h, unsigned tw, unsigned th) {
     static unsigned char buf[802*570];
     unsigned pitch = w+1;
