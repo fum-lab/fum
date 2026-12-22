@@ -1045,12 +1045,48 @@ function checkCuts() {
     require('node:fs').writeFileSync('cuts.json',JSON.stringify(runs));
 }
 checkCuts();
+// По два независимых основания для AB, BC и AC. Эталон перебирает заполнения.
+function checkSupport() {
+    const {tables,pairs,cost,firstCost}=oracle(3);
+    const edges=[[0,1],[1,2],[0,2]];
+    const sources=Array.from({length:6},(_,i)=>i);
+    const models=active=>tables.filter(t=>active.every(i=>{
+        const [u,v]=edges[i%3];
+        return bit(t,u)===bit(t,v);
+    }));
+    const best=active=>{
+        const fs=models(active);
+        return pairs.filter(q=>firstCost(fs,4,q)===cost(fs,4));
+    };
+    const encode=xs=>xs.reduce((v,i)=>v|(1<<i),0);
+    const states=Array.from({length:64},(_,mask)=>{
+        const active=sources.filter(i=>bit(mask,i)), fs=models(active);
+        const closure=edges.flatMap(([u,v],i)=>fs.every(t=>bit(t,u)===bit(t,v))?[i]:[]);
+        let stable=best(active);
+        for (const i of active) {
+            const next=best(active.filter(j=>i!==j));
+            stable=stable.filter(q=>next.includes(q));
+        }
+        return [mask,encode(active.map(i=>i%3)),encode(closure),encode(stable)];
+    });
+    for (const i of sources) {
+        const tests=states.flatMap(вход=>[0,1].map(on=>{
+            const next=on ? вход[0]|(1<<i) : вход[0]&~(1<<i);
+            return {вход,поток:[[i,on]],ожидание:states[next]};
+        }));
+        require('node:fs').writeFileSync('support'+i+'.json',JSON.stringify(tests));
+    }
+}
+checkSupport();
 JS
 (
     profile=()
     check_graph "$contributions/устойчивость.fuma" choices.json choices
     check_graph "$contributions/предсказать-конфликт.fuma" forecast.json forecast
     check_graph "$contributions/общие-адреса.fuma" cuts.json cuts
+    for i in {0..5}; do
+        check_graph "$contributions/основания.fuma" "support$i.json" "support$i"
+    done
 )
 echo 'Цена ответа PASS 2304 2016'
 for action in resume revoke; do
@@ -1141,12 +1177,14 @@ echo 'Запоздалый ответ PASS'
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 prepare_pending() {
     jq --argjson session "$1" -f "$contributions/ожидать-ответ.jq" resume.fuma > pending.fuma
+    prepare_snapshot pending.fuma "$2" "$3"
+}
+prepare_snapshot() {
     printf '{"длина":%s,"длинаСобытия":%s}\n' "$2" "$3" > pending.json
-    graph pending --применить-событие pending.fuma
+    graph pending --применить-событие "$1"
     build pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
     build reject_pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
 }
-prepare_pending false 23 3
 pending_step() {
     local event=$1
     reference_page "[$event]" > message.raw
@@ -1161,6 +1199,23 @@ pending_step() {
         dd if=pending.raw of=state.raw bs=4096 count=1 2>/dev/null
     fi
 }
+prepare_snapshot "$contributions/основания.fuma" 4 2
+reference_page '[0,0,0,7]' > state.raw
+pending_step 0,1 1,1,1,4
+pending_step 1,1 3,3,7,0
+cp state.raw chain-state.raw
+pending_step 3,1 11,3,7,4
+pending_step 0,0 10,3,7,0
+pending_step 0,0 10,3,7,0
+pending_step 3,0 2,2,2,1
+cp chain-state.raw state.raw
+pending_step 2,1 7,7,7,7
+pending_step 6,1
+pending_step 1,2
+pending_step 2,0 3,3,7,0
+cmp state.raw chain-state.raw
+echo 'Память оснований PASS'
+prepare_pending false 23 3
 reference_page '[0,2,0,2,1,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4]' > state.raw
 cp state.raw initial.raw
 pending_step 3,3,0
