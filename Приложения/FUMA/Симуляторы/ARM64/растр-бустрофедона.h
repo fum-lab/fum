@@ -59,3 +59,28 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
     }
     return lines.count;
 }
+
+#include "блок-utf8.h"
+
+// Сначала проверяем весь текст. Ошибка декодирования не затрагивает кадр.
+static unsigned raster_utf8(const unsigned char *bytes, unsigned length,
+                            unsigned width, unsigned scroll, unsigned char *out,
+                            unsigned pitch, unsigned capacity) {
+    static unsigned char glyphs[4096];
+    if (!bytes && length) return 0;
+    uint32_t offset = 0, used = 0;
+    cursor = failed = 0;
+    while (offset < length) {
+        uint32_t points[64], count;
+        if (decode_editor_block(bytes,length,&offset,points,&count) ||
+            count > sizeof glyphs - used) return 0;
+        for (uint32_t i=0; i<count; ++i) {
+            uint32_t point = points[i];
+            if (point == 10) glyphs[used++] = 255;
+            else if (point >= 32 && point <= 126) glyphs[used++] = point - 32;
+            else if (point >= 0x400 && point <= 0x45f) glyphs[used++] = 95 + point - 0x400;
+            else return 0;
+        }
+    }
+    return raster_lines(glyphs,used,width,scroll,out,pitch,capacity);
+}

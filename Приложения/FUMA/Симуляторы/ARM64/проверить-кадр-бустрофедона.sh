@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-[[ $# == 2 && $1 =~ ^[A-Fa-f0-9-]{36}$ && $2 == /* && -x $2 ]] || exit 64
+[[ $# == 2 && ( $1 == --apple-vm || $1 == --linux-process || $1 =~ ^[A-Fa-f0-9-]{36}$ ) && $2 == /* && -x $2 ]] || exit 64
 cd "$(dirname "$0")/../../../.."
 arm=Приложения/FUMA/Симуляторы/ARM64
 llvm=${LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
@@ -12,13 +12,48 @@ here="$PWD/$arm"; graph="$PWD/fuma/packages/текстовый-буфер/бус
 xcrun swiftc -parse-as-library -swift-version 6 -D FUMA_MEDIA_EDITOR "$here/ПодготовкаШрифта.swift" -o font
 ./font "$font" font.bin metrics
 echo '#define fuma_check_graph check_ranges' > graph.c
-node "$here/выпустить-граф-json-a64.mjs" "$graph" "$here/бустрофедон.json" >> graph.c
+mode=--растр-utf8
+if [[ $1 == --apple-vm || $1 == --linux-process ]]; then mode=--растр-окна; fi
+node "$here/выпустить-граф-json-a64.mjs" "$graph" "$here/бустрофедон.json" "$mode" >> graph.c
 echo '#undef fuma_check_graph' >> graph.c
 xxd -i metrics.atlas >> graph.c
 jq -er '"static const unsigned widths[] = {" + (map(tostring)|join(",")) + "};"' metrics.widths >> graph.c
-jq -er 'if length != 3 then error("Ожидаются три строфы") else . end | to_entries[] | "static const unsigned char page" + (.key|tostring) + "[] = {" +
-  (.value."текст"|explode|map(if .==10 then 255 elif .>=32 and .<=126 then .-32 elif .>=1024 and .<=1119 then .-929 else error("Нет символа в атласе") end)|map(tostring)|join(",")) + "};"' "$book" >> graph.c
+jq -e 'length == 3 and all(.[]; ."текст"|type == "string" and length > 0)' "$book" >/dev/null
+for index in 0 1 2; do
+    jq -jr --argjson i "$index" '.[$i]."текст"' "$book" > "page$index"
+    xxd -i "page$index" >> graph.c
+done
 echo '#include "кадр-бустрофедона.h"' >> graph.c
+if [[ $1 == --apple-vm || $1 == --linux-process ]]; then
+    kernel_dir="$here"
+    source "$here/граф-vz.sh.inc"
+    cat >> graph.c <<'END'
+#include "растр-окна.h"
+#include "проверка-окна.h"
+unsigned sheet_text(unsigned page, unsigned char *mask, unsigned w, unsigned h, unsigned *rect) {
+    const unsigned char *pages[] = {page0,page1,page2};
+    const unsigned sizes[] = {sizeof page0,sizeof page1,sizeof page2};
+    WindowAreas a;
+    if (page>=3 || w>2048 || h>2048 || !window_text(pages[page],sizes[page],0,mask,w,w*h,w,h,&a)) return 0;
+    rect[0]=a.x; rect[1]=a.y; rect[2]=a.w; rect[3]=a.h;
+    return 1;
+}
+int fuma_check_graph(void) {
+    return paint() || check_window(801,570,400,570) || check_window(400,801,400,400) ||
+           check_window(401,401,200,401);
+}
+END
+    profile=(-mstrict-align)
+    compile_graph
+    if [[ $1 == --linux-process ]]; then
+        source "$here/листы-linux.sh.inc"
+        exit 0
+    fi
+    build window
+    timeout -s KILL 8 "$vz" --проверить-arm64 "$d/window.Image" | cmp - <(printf "FUMA:VZ:PSCI:OFF\n")
+    echo "PASS Apple VM" >&2
+    exit 0
+fi
 clang -O2 -I "$here" -DPRINT_FRAME graph.c -o frame; ./frame > frame.pgm
 kernel_dir="$here"
 source "$here/граф-vz.sh.inc"

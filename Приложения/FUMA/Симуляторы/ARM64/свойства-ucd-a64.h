@@ -443,14 +443,7 @@ static int segment_edit_bounds(const PropertySpan *sources, const uint32_t *poin
                                     points, count, position, output);
 }
 
-static Value decode_string_block(const unsigned char *bytes, uint32_t length) {
-    Value input = reserve(OBJECT, 2);
-    cells[input.data] = UCD_KEY("длина");
-    cells[input.data + 1] = guest_int(length);
-    cells[input.data + 2] = UCD_KEY("байты");
-    cells[input.data + 3] = property_bytes((PropertySpan){bytes, bytes + length});
-    return utf8_main(input);
-}
+#include "блок-utf8.h"
 
 static Value decode_string_bytes(const unsigned char *bytes, uint32_t length) {
     cursor = 0;
@@ -482,27 +475,6 @@ static Value segment_long_offsets(const PropertySpan *sources, const uint32_t *p
     }
     offsets.count = used;
     return offsets;
-}
-
-static int decode_editor_block(const unsigned char *bytes, uint32_t length, uint32_t *offset,
-                               uint32_t *points, uint32_t *count) {
-    uint32_t start = *offset;
-    uint32_t end = length - start > MAX_STRING_SCALARS ? start + MAX_STRING_SCALARS : length;
-    while (end < length && end > start && (bytes[end] & 0xc0) == 0x80) --end;
-    if (end == start) return 1;
-    uint32_t mark = cursor;
-    Value decoded = decode_string_block(bytes + start, end - start);
-    Value scalars = path(decoded, UCD_KEY("скаляры"), 0);
-    if (failed || scalars.kind != ARRAY || scalars.count > end - start) return 1;
-    for (uint32_t i = 0; i < scalars.count; ++i) {
-        Value point = path(cells[scalars.data + i], guest_int(0), 0);
-        if (failed || point.kind != INT) return 1;
-        points[i] = (uint32_t)point.data;
-    }
-    cursor = mark;
-    *offset = end;
-    *count = scalars.count;
-    return 0;
 }
 
 static int decode_editor_points(const unsigned char *bytes, uint32_t length,

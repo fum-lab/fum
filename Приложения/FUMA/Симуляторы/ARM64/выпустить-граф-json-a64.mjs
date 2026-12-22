@@ -362,6 +362,11 @@ if (editorDisk) {
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);
 }
+function emitUTF8() {
+    emitProgram(read(new URL('../../../../fuma/packages/строки-fumos/определение.json', import.meta.url)), 'utf8_main');
+}
+if (['--растр-utf8', '--растр-окна'].includes(process.argv[4])) emitUTF8();
+if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/разделение-окна.fuma', import.meta.url)), 'window_main');
 const saveStream = process.argv[4] === '--сохранить-поток';
 const loadStream = process.argv[4] === '--продолжить-поток';
 if (saveStream || loadStream) {
@@ -391,7 +396,7 @@ if (streaming || graphemeProperty) {
     source.push('#ifdef FUMA_A64_EDITOR_GRAPHEMES');
     emitProgram(read(new URL('../../Операторы/Лингвистика/Транслитерация-строки/глифы.fuma', import.meta.url)), 'sheet_forms');
     source.push('#endif');
-    emitProgram(read(new URL('../../../../fuma/packages/строки-fumos/определение.json', import.meta.url)), 'utf8_main');
+    emitUTF8();
     emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/графемы.json', import.meta.url)), 'segment_main');
     emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/поток-графем.json', import.meta.url)), 'segment_stream_main');
     emitProgram(read(new URL('../../../../fuma/packages/правила-unicode/выбрать-кадр.json', import.meta.url)), 'catalog_main');
