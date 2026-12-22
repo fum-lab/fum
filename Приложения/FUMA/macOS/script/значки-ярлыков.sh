@@ -5,7 +5,35 @@ base="$HOME/Applications/FUMA"
 dir=${FUMA_LAUNCHERS_DIR:-"$base/Launchers"}
 src=${FUMA_VM_APP:-"$base/FUMA.app"}
 sim=$(cd "$(dirname "$0")/../../iOS" && pwd -P)/запустить-симулятор.sh
-apps=("$dir"/FUMA.{macOS,iOS}{,.test}.app "$dir/FUMA.Linux.app" "$dir/FUMA.Android.app")
+apps=("$dir"/AppleVM/FUMA.macOS{,.test}.app "$dir"/FUMA.iOS{,.test}.app "$dir/FUMA.Linux.app" "$dir/FUMA.Android.app")
+bundle_id() {
+  local id="org.fum-lab.launch.${1/iOS/ios}"
+  if [[ $1 == FUMA.macOS* ]]; then id+=.sheets; fi
+  echo "$id"
+}
+refresh_tile() {
+  # Старая закладка Dock следует за перемещённым редактором в резервную папку.
+  osascript -l JavaScript -e 'ObjC.import("Foundation");function run(a) {
+    const prefs=$.NSUserDefaults.alloc.initWithSuiteName("com.apple.dock");
+    const key="persistent-apps", list=prefs.arrayForKey(key).mutableCopy;
+    for(let i=0;i<list.count;i++){
+      const tile=list.objectAtIndex(i), data=tile.objectForKey("tile-data");
+      if(!data || !data.js) continue;
+      const url=data.valueForKeyPath("file-data._CFURLString");
+      if(![a[0],a[0].replace("/AppleVM/","/")].includes(ObjC.unwrap(url))) continue;
+      const old=ObjC.unwrap(data.objectForKey("bundle-identifier"));
+      if(old===a[1] && ObjC.unwrap(url)===a[0] && a[3]!=="install") return "same";
+      if(old!==a[1] && old!==a[1].replace(/\.sheets$/,"")) throw Error("Чужая запись Dock");
+      const replacement=$({"tile-type":"file-tile","tile-data":{"file-label":a[2],
+        "bundle-identifier":a[1],"file-type":41,"file-data":{"_CFURLString":a[0],"_CFURLStringType":15}}});
+      list.replaceObjectAtIndexWithObject(i,replacement);
+      prefs.setObjectForKey(list,key);
+      if(!prefs.synchronize) throw Error("Не удалось обновить Dock");
+      return "changed";
+    }
+    return "absent";
+  }' "$@"
+}
 dock_update() {
   [[ $dir == "$base/Launchers" && -z ${FUMA_LAUNCHERS_DIR:-} ]] || return 0
   local dock changed=0 app url name bid
@@ -13,9 +41,16 @@ dock_update() {
   for app in "${apps[@]}"; do
     codesign --verify --strict "$app"
     name=$(basename "$app" .app)
-    bid="org.fum-lab.launch.${name/iOS/ios}"
+    bid=$(bundle_id "$name")
     [[ $(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist") == "$bid" ]]
     url=$(osascript -l JavaScript -e 'ObjC.import("Foundation");function run(a){return ObjC.unwrap($.NSURL.fileURLWithPathIsDirectory(a[0],true).absoluteString)}' "$app")
+    if [[ $name == FUMA.macOS* ]]; then
+      local result
+      result=$(refresh_tile "$url" "$bid" "$name" "${1:-check}")
+      if [[ $result == same ]]; then continue; fi
+      if [[ $result == changed ]]; then changed=1; continue; fi
+      [[ $result == absent ]]
+    fi
     if [[ "$dock" == *"$url"* || "$dock" == *"\"$bid\""* ]]; then continue; fi
     defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-type</key><string>file-tile</string><key>tile-data</key><dict><key>file-label</key><string>$name</string><key>bundle-identifier</key><string>$bid</string><key>file-type</key><integer>41</integer><key>file-data</key><dict><key>_CFURLString</key><string>$url</string><key>_CFURLStringType</key><integer>15</integer></dict></dict></dict>"
     defaults read com.apple.dock persistent-apps | grep -F "$url" >/dev/null
@@ -26,6 +61,7 @@ dock_update() {
 case ${1:-} in
   --dock) dock_update; exit 0 ;;
   --android) apps=("$dir/FUMA.Android.app") ;;
+  --macos) apps=("$dir"/AppleVM/FUMA.macOS{,.test}.app) ;;
   --установить) ;;
   '') ;;
   *) exit 64 ;;
@@ -83,22 +119,35 @@ magick montage "$out"/*.png -tile 4x1 -geometry 112x112+6+6 -background '#e7e8ee
 [[ -n ${1:-} ]] || exit 0
 [[ $dir == /* && ! -L "$dir" ]]
 if [[ $1 != --android ]]; then
-[[ -f "$sim" && -f "$src/Contents/Resources/FUMOS.Image" ]]
+[[ -f "$src/Contents/Resources/FUMOS.Image" ]]
 codesign --verify --strict "$src"
 [[ $(plutil -extract CFBundleIdentifier raw "$src/Contents/Info.plist") == org.fum-lab.fuma.vz.video ]]
+launcher=$(cd "$(dirname "$0")" && pwd -P)/запустить-linux.sh
+arm=$(cd "$(dirname "$0")/../../Симуляторы/ARM64" && pwd -P)
+lld=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"}
+command -v vfkit >/dev/null && command -v wish >/dev/null || exit 69
+FUMA_VZ_OUT="$out" bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-live "$lld"
+fi
+if [[ $1 == --установить ]]; then
+[[ -f $sim ]]
 id=$(xcrun simctl list devices available -j | jq -er '[.devices|to_entries[]|select(.key|contains(".iOS-"))|.value[]|select(.name=="FUMA iOS")|.udid]|select(length==1)|.[0]')
 [[ $id =~ ^[0-9A-Fa-f-]{36}$ ]]
 fi
 mkdir -p "$dir"
+if [[ $1 != --android ]]; then
+  [[ ! -L "$dir/AppleVM" ]]
+  mkdir -p "$dir/AppleVM"
+fi
 backup=$(mktemp -d "$dir/../До-значков.XXXXXXXX")
 echo "$backup"
 stage=$(mktemp -d "$dir/../Подготовка.XXXXXXXX")
 for app in "${apps[@]}"; do
   name=$(basename "$app" .app)
-  bid="org.fum-lab.launch.${name/iOS/ios}"
+  bid=$(bundle_id "$name")
   [[ ! -L "$app" ]]
   if [[ -e "$app" ]]; then
-    [[ $(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist") == "$bid" ]]
+    previous=$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")
+    [[ $previous == "$bid" || $previous == "${bid%.sheets}" ]]
     codesign --verify --strict "$app"
     codesign -dv "$app" 2>&1 | grep -x "Signature=adhoc" >/dev/null
   fi
@@ -114,11 +163,27 @@ for app in "${apps[@]}"; do
   copy="$stage/$name.app"
   plist="$copy/Contents/Info.plist"
   if [[ $name == FUMA.macOS* ]]; then
-    ditto "$src" "$copy"
+    osacompile -o "$copy" -e 'use framework "AppKit"' -e 'use scripting additions' \
+      -e 'try' -e "set flags to (current application's NSEvent's modifierFlags()) as integer" \
+      -e 'if (flags div 524288) mod 2 is 1 then' \
+      -e 'do shell script "/usr/bin/open " & quoted form of POSIX path of (path to resource "Editor.app")' \
+      -e 'else' -e 'set kernel to POSIX path of (path to resource "FUMOS.Image")' \
+      -e "do shell script \"/bin/bash \" & quoted form of \"$launcher\" & \" --fumos \" & quoted form of kernel" \
+      -e 'end if' -e 'on error details' \
+      -e "display alert \"$name\" message details as warning buttons {\"OK\"}" -e 'end try'
+    plutil -remove CFBundleIconName "$plist"
+    rm -f "$copy/Contents/Resources/Assets.car" "$copy/Contents/Resources/applet.icns"
+    cp "$out/FUMOS.Image" "$copy/Contents/Resources/"
+    editor="$copy/Contents/Resources/Editor.app"
+    ditto "$src" "$editor"
+    ep="$editor/Contents/Info.plist"
+    plutil -replace CFBundleIdentifier -string "$bid.editor" "$ep"
     if [[ $name == *.test ]]; then
-      plutil -insert LSEnvironment -json '{}' "$plist"
-      plutil -insert LSEnvironment.CFFIXED_USER_HOME -string "$base/Test" "$plist"
+      plutil -insert LSEnvironment -json '{}' "$ep"
+      plutil -insert LSEnvironment.CFFIXED_USER_HOME -string "$base/Test" "$ep"
     fi
+    codesign --force --sign - --identifier "$bid.editor" --preserve-metadata=entitlements,flags,runtime "$editor"
+    codesign --verify --strict "$editor"
   else
     if [[ $name == FUMA.Linux || $name == FUMA.Android ]]; then
       launcher=$(cd "$(dirname "$0")" && pwd -P)/запустить-$(echo "${name#FUMA.}" | tr '[:upper:]' '[:lower:]').sh
@@ -154,4 +219,4 @@ for app in "${apps[@]}"; do
   osascript -l JavaScript -e 'ObjC.import("AppKit");function run(a){$.NSWorkspace.sharedWorkspace.noteFileSystemChanged(a[0])}' "$app"
 done
 rmdir "$stage"
-dock_update
+dock_update install
