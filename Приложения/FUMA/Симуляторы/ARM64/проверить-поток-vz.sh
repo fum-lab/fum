@@ -100,6 +100,8 @@ check_graph() {
     echo "PASS $3"
 }
 check_graph "$forms/глифы.fuma" "$forms/глифы.json" forms
+typography="$root/Приложения/FUMA/Операторы/Лингвистика/Типографика"
+check_graph "$typography/разметка.fuma" "$typography/примеры.json" typography
 machine="$root/fuma/packages/машина"
 check_graph "$machine/узел.fuma" "$machine/узел.json" node
 check_graph "$machine/баланс.fuma" "$machine/сценарии.json" budget
