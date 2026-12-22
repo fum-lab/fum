@@ -570,26 +570,30 @@ echo 'Восстановление отзыва PASS'
 # Для одной гипотезы 2 и 4 — два принятия, 3 и 5 — соответствующие отзывы.
 marker="$contributions/версия-условия.fuma"
 for code in 2 3 4 5; do
-    echo "{\"длина\":1,\"поток\":[[$code]]}" > mark.json
+    echo "{\"длина\":2,\"поток\":[[$code,$((2147483648-code))]]}" > mark.json
     graph mark --обновить-снимок "$marker"
     build "mark_$code" -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=1 -DFUMA_VZ_INPUT_PAGE=1
 done
+build reject_mark -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=1 -DFUMA_VZ_INPUT_PAGE=1 -DFUMA_GRAPH_REJECTION=1
 jq -s -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать,решить}.fuma "$marker" > versioned.fuma
-echo '{"длина":23,"длинаСобытия":1}' > restore.json
+echo '{"длина":24,"длинаСобытия":2}' > restore.json
 graph restore --применить-событие versioned.fuma
 build restore -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
 build reject_version -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
+marker_page() {
+    reference_page "[$1,$((2147483648-$1))]"
+}
 version_page() {
     cp "$1.raw" version.raw
-    reference_page "[$2]" > marker.raw
-    dd if=marker.raw of=version.raw bs=8 seek=22 count=1 conv=notrunc 2>/dev/null
+    marker_page "$2" > marker.raw
+    dd if=marker.raw of=version.raw bs=8 seek=22 count=2 conv=notrunc 2>/dev/null
 }
 version_page active 2
-reference_page '[2]' > latest.raw
+marker_page 2 > latest.raw
 cat version.raw latest.raw > versions.raw
 while read -r code latest state; do
     run "mark_$code" versions --запись
-    reference_page "[$latest]" > latest.raw
+    marker_page "$latest" > latest.raw
     cat version.raw latest.raw | cmp - versions.raw
     run restore versions --запись
     version_page "$state" "$latest"
@@ -606,7 +610,7 @@ done <<'VERSIONS'
 5 5 revoked
 VERSIONS
 # Откат только страницы событий не должен воскресить отозванное условие.
-reference_page '[4]' > stale.raw
+marker_page 4 > stale.raw
 cat version.raw stale.raw > versions.raw
 run restore versions --запись
 cat version.raw stale.raw | cmp - versions.raw
@@ -614,17 +618,32 @@ cat active.raw latest.raw > versions.raw
 run reject_version versions --запись
 cat active.raw latest.raw | cmp - versions.raw
 version_page active 2147483646
-reference_page '[2147483647]' > latest.raw
+marker_page 2147483647 > latest.raw
 cat version.raw latest.raw > versions.raw
 run restore versions --запись
 version_page revoked 2147483647
 cat version.raw latest.raw | cmp - versions.raw
 for invalid in 1 2147483648; do
-    reference_page "[$invalid]" > bad_marker.raw
+    marker_page "$invalid" > bad_marker.raw
     cat version.raw bad_marker.raw > versions.raw
     run reject_version versions --запись
     cat version.raw bad_marker.raw | cmp - versions.raw
 done
+# Младший байт прежней метки 255 поверх 256 даёт допустимое число 511.
+marker_page 255 > old_marker.raw
+marker_page 256 > torn_marker.raw
+dd if=old_marker.raw of=torn_marker.raw bs=1 count=1 conv=notrunc 2>/dev/null
+reference_page '[511,2147483392]' | cmp - torn_marker.raw
+cat version.raw torn_marker.raw > versions.raw
+for image in reject_version reject_mark; do
+    run "$image" versions --запись
+    cat version.raw torn_marker.raw | cmp - versions.raw
+done
+dd if=torn_marker.raw of=version.raw bs=8 seek=22 count=2 conv=notrunc 2>/dev/null
+cat version.raw latest.raw > versions.raw
+run reject_version versions --запись
+cat version.raw latest.raw | cmp - versions.raw
+echo 'Оборванная метка PASS'
 profile=(-DFUMA_VZ_STREAM)
 check_decision() {
     local snapshot=$1 decision_words=$2
