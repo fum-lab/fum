@@ -473,17 +473,28 @@ done <<'SYMMETRY'
 2,2,2,1 1 2,2,2,1 0 5 2,2,2,2,0,0,2
 1,1,1,0 0 1,1,1,0 0 5 2,2,2,2,0,4,1
 SYMMETRY
-# Повторно загружаем только исходную часть страницы после решения.
+# Один диск на всю последовательность. Хост только сверяет результат каждого запуска.
+jq -s -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать,решить}.fuma > resume.fuma
+for action in resume revoke; do
+    event=0
+    if [[ $action == revoke ]]; then event=1; fi
+    echo "{\"длина\":22,\"поток\":[[$event]]}" > "$action.json"
+    graph "$action" --обновить-снимок resume.fuma
+    build "$action" -DFUMA_VZ_WRITE
+done
+check_resume() {
+    local action=$1 enabled=$2 derived=$3 source=$4 expected=$5
+    run "$action" memory --запись
+    local result="$expected,0,$goal,$enabled"
+    if [[ $source == 3 ]]; then result=0,0,0,0,0,0,0,0,0,0; fi
+    reference_page "[$history,$enabled,$goal,$derived,$source,$goal,$result]" | cmp - memory.raw
+}
 while read -r history derived source goal accepted withdrawn; do
-    reference_page "[$history,1,$goal]" > evidence.raw
-    check_history "$history" 1 "$derived" "$source" "$goal" "$accepted"
-    dd if=evidence.raw of=checkpoint.raw bs=8 count=6 2>/dev/null
-    truncate -s 4096 checkpoint.raw
-    cp checkpoint.raw evidence.raw
-    check_history "$history" 1 "$derived" "$source" "$goal" "$accepted"
-    cp checkpoint.raw evidence.raw
-    printf '\000' | dd of=evidence.raw bs=1 seek=32 conv=notrunc 2>/dev/null
-    check_history "$history" 0 "$history" 0 "$goal" "$withdrawn"
+    reference_page "[$history,1,$goal]" > memory.raw
+    check_resume resume 1 "$derived" "$source" "$accepted"
+    check_resume resume 1 "$derived" "$source" "$accepted"
+    check_resume revoke 0 "$history" 0 "$withdrawn"
+    check_resume resume 0 "$history" 0 "$withdrawn"
     echo "Отзыв $history $goal"
 done <<'REVOKE'
 0,1,2,0 0,1,1,0 2 3 2,2,2,2,0,4,1 2,2,2,2,0,2,2

@@ -429,7 +429,8 @@ if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
 emitProgram(program, 'graph_main');
-if (process.argv[4] === '--продолжить-снимок') {
+const updateSnapshot = process.argv[4] === '--обновить-снимок';
+if (updateSnapshot || process.argv[4] === '--продолжить-снимок') {
   const n = cases?.длина, events = cases?.поток;
   require(Number.isInteger(n) && n > 0 && n <= 256 && Object.keys(cases).length === 2 &&
     Array.isArray(events) && events.length > 0 && events.every(event =>
@@ -446,7 +447,8 @@ if (process.argv[4] === '--продолжить-снимок') {
   body.line('if (failed) return 1;');
   body.line('for (unsigned i=0; i<' + events.length + '; ++i) if (stream_step(' + state +
     ', cells[' + stream + '.data+i])) return 1;');
-  body.line('for (unsigned j=0; j<' + n + '; ++j) saved[' + n + '+j] = cells[' + state + '.data+j].data;');
+  const offset = updateSnapshot ? 0 : n;
+  body.line('for (unsigned j=0; j<' + n + '; ++j) saved[' + offset + '+j] = cells[' + state + '.data+j].data;');
   body.line('return 0;');
   source.push('#include "поток-целых.h"', 'int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {\n' +
     body.lines.join('\n') + '\n}');
