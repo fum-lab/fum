@@ -34,6 +34,28 @@ refresh_tile() {
     return "absent";
   }' "$@"
 }
+desktop_macos() {
+  [[ -z ${FUMA_LAUNCHERS_DIR:-} ]] || return 0
+  local name app link old tmp
+  for name in FUMA.macOS{,.test}.app; do
+    app="$dir/AppleVM/$name"
+    link="$HOME/Desktop/$name"
+    old="$dir/$name"
+    [[ -L $link && $(readlink "$link") == "$old" ]] || continue
+    [[ -d $app && ! -L $app && -s $app/Contents/Resources/FUMOS.Image ]] || return 66
+    codesign --verify --deep --strict "$app" || return 66
+    [[ $(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist") == "$(bundle_id "${name%.app}")" ]] || return 66
+    tmp=$(mktemp -d "$HOME/Desktop/.fum-link.XXXXXXXX")
+    ln -s "$app" "$tmp/new"
+    if [[ -L $link && $(readlink "$link") == "$old" ]]; then
+      mv -fh "$tmp/new" "$link"
+      [[ $(readlink "$link") == "$app" ]] || return 66
+    else
+      unlink "$tmp/new"
+    fi
+    rmdir "$tmp"
+  done
+}
 dock_update() {
   [[ $dir == "$base/Launchers" && -z ${FUMA_LAUNCHERS_DIR:-} ]] || return 0
   local dock changed=0 app url name bid
@@ -59,6 +81,7 @@ dock_update() {
   if [[ $changed == 1 ]]; then killall -u "$(id -un)" Dock; fi
 }
 case ${1:-} in
+  --desktop-macos) desktop_macos; exit 0 ;;
   --dock) dock_update; exit 0 ;;
   --android) apps=("$dir/FUMA.Android.app") ;;
   --macos) apps=("$dir"/AppleVM/FUMA.macOS{,.test}.app) ;;
@@ -219,4 +242,5 @@ for app in "${apps[@]}"; do
   osascript -l JavaScript -e 'ObjC.import("AppKit");function run(a){$.NSWorkspace.sharedWorkspace.noteFileSystemChanged(a[0])}' "$app"
 done
 rmdir "$stage"
+if [[ $1 == --macos || $1 == --установить ]]; then desktop_macos; fi
 dock_update install
