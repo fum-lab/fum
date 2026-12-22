@@ -1,6 +1,10 @@
-# Процесс Linux ARM64 на двух ядрах Apple VM. Тот же graph.o, что в гостевой проверке.
+# Процесс Linux ARM64 на свежем ядре Apple VM. Тот же graph.o, что в гостевой проверке.
 root=$(cd "$here/../../../.." && pwd -P)
 sdk="$root/.fum-sdk"
+source "$here/выпуск-linux.sh"
+check_release
+image="$sdk/linux-$release-kvm/Image"
+check_image "$image"
 (cd "$sdk/linux-build" && shasum -a 256 -c комплект.sha256)
 bash "$here/выпустить-жест-листа.sh" > drag.c
 "$llvm/clang" --target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding -fpie -O2 -I "$here" -Dfuma_check_graph=check_drag -c drag.c -o drag.o
@@ -31,7 +35,7 @@ cat > program <<'END'
 #!/bin/bash
 set -euo pipefail
 export PATH=/usr/bin:/bin
-test "$(uname -r)" = 7.3.7-fuma
+test "$(uname -r)" = "$(cat /release)-fuma"
 test -c /dev/null || mknod /dev/null c 1 3
 gcc -O2 -Wall -Wextra -Werror main.c graph.o drag.o -o /tmp/fuma
 /tmp/fuma --phases < /phases > /tmp/stream.ppm
@@ -69,20 +73,17 @@ echo FUMA:FRAMES
 echo FUMA:END
 END
 chmod +x program
+echo "$kernel_version" > release
 { cat "$sdk/linux-build/комплект.cpio.gz"
-  printf '%s\n' input phases program main.c жест-листа.h положение-листа.h снимок-положения.h graph.o drag.o 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -1
+  printf '%s\n' input phases program release main.c жест-листа.h положение-листа.h снимок-положения.h graph.o drag.o 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -1
 } > boot.cpio.gz
-for kernel in linux-7.3.7 linux-kvm; do
-    "$sdk/bin/fum-linux" "$sdk/$kernel/Image" "$d/boot.cpio.gz" --собрать-ядро | tr -d '\r' > "$kernel.log"
-    grep -qx FUMA:OK "$kernel.log" || { head -c 600 "$kernel.log" >&2; exit 1; }
-    sed -n '/^FUMA:FRAMES$/,/^FUMA:END$/p' "$kernel.log" | sed '1d;$d' | base64 -D | gzip -dc > "$kernel.ppm"
-    sed -n '/^FUMA:VIEW$/,/^FUMA:VIEWEND$/p' "$kernel.log" | sed '1d;$d' | base64 -D > "$kernel.view"
-    sed -n '/^FUMA:SCROLL$/,/^FUMA:SCROLLED$/p' "$kernel.log" | sed '1d;$d' | base64 -D | gzip -dc > "$kernel.scroll"
-done
-cmp linux-7.3.7.view linux-kvm.view
+"$sdk/bin/fum-linux" "$image" "$d/boot.cpio.gz" --собрать-ядро | tr -d '\r' > "linux-kvm.log"
+grep -qx FUMA:OK "linux-kvm.log" || { head -c 600 "linux-kvm.log" >&2; exit 1; }
+sed -n '/^FUMA:FRAMES$/,/^FUMA:END$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D | gzip -dc > "linux-kvm.ppm"
+sed -n '/^FUMA:VIEW$/,/^FUMA:VIEWEND$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D > "linux-kvm.view"
+sed -n '/^FUMA:SCROLL$/,/^FUMA:SCROLLED$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D | gzip -dc > "linux-kvm.scroll"
 test "$(wc -c < linux-kvm.view)" -eq 4096
-echo "PASS перезапуск процесса, 9 кадров на каждом ядре"
-cmp linux-7.3.7.scroll linux-kvm.scroll
+echo "PASS перезапуск процесса, 9 кадров на актуальном ядре"
 node <<'CHECK'
 const assert = require('node:assert/strict');
 const data = require('node:fs').readFileSync('linux-kvm.scroll');
@@ -101,9 +102,8 @@ assert.ok(rows(0,120,121).equals(rows(2,120,121)), 'картина сдвину�
 assert.ok(!rows(2).equals(rows(3)) && rows(2).equals(rows(4)), 'возврат к позиции');
 assert.ok(!rows(4).equals(rows(5)) && rows(5).equals(rows(6)), 'нижний предел');
 assert.ok(rows(0).equals(rows(7)), 'верхний предел');
-console.log('PASS прокрутка, 8 кадров на каждом ядре');
+console.log('PASS прокрутка, 8 кадров на актуальном ядре');
 CHECK
-cmp linux-7.3.7.ppm linux-kvm.ppm
 if [[ $1 == --apple-vm-gpu ]]; then
     test "$(wc -c < linux-kvm.ppm)" -eq "$((4*(640*480*3+15)))"
     return 0
@@ -111,4 +111,4 @@ fi
 test "$(wc -c < linux-kvm.ppm)" -eq "$((3*(800*570*2+400*801+640*480)+4*15))"
 cmp <(head -c 1368015 linux-kvm.ppm) <(tail -c 1368015 linux-kvm.ppm)
 shasum -a 256 linux-kvm.ppm
-echo 'PASS Linux ARM64, 4 кадра на каждом ядре'
+echo 'PASS Linux ARM64, 4 кадра на актуальном ядре'

@@ -5,9 +5,15 @@ test "$1" = --собрать-ядро
 target=6.12.120
 if test -f /target; then
     target=$(cat /target)
-    test "$target" = 7.3.7
+    [[ $target == 7.3.7 || $target == 7.4.0 ]]
 fi
-[[ $(uname -r) = 6.12.120-fuma || $(uname -r) = "$target-fuma" ]]
+args=("$target")
+if [[ $target == 7.4.0 ]]; then
+    [[ $(uname -r) == "$target-fuma" ]]
+    args+=(arm64 --архив-выпуска)
+else
+    [[ $(uname -r) = 6.12.120-fuma || $(uname -r) = "$target-fuma" ]]
+fi
 test -c /dev/null || mknod /dev/null c 1 3
 test -c /dev/zero || mknod /dev/zero c 1 5
 test -c /dev/urandom || mknod /dev/urandom c 1 9
@@ -40,7 +46,7 @@ test "$(date +%s)" -ge 1796039222
 ) &
 watch=$!
 trap 'kill "$watch" 2>/dev/null || :' EXIT
-if ! gzip -dc /input | bash /kernel.sh "$target" 2>&1 | tee /tmp/build.log |
+if ! gzip -dc /input | bash /kernel.sh "${args[@]}" 2>&1 | tee /tmp/build.log |
     awk 'NR%100==0 {print "FUMA:STEP " NR; fflush()}'; then
     tail -24 /tmp/build.log
     exit 1

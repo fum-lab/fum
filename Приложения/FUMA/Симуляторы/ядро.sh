@@ -14,6 +14,8 @@ mkdir ядро
 cd ядро
 if [[ ${3:-} == --архив-github ]]; then
   tar -z --strip-components=1 --exclude='*.py' -xf -
+elif [[ ${3:-} == --архив-выпуска ]]; then
+  tar --strip-components=1 --exclude='*.py' -xf -
 else
   tar --exclude='*.py' -xf -
 fi
@@ -36,7 +38,7 @@ if test -f /usb-gpu; then
   scripts/config -e USB_SUPPORT -e USB -e USB_XHCI_HCD -e USB_XHCI_PCI -e HID -e USB_HID \
     -e INPUT -e INPUT_EVDEV -e DRM -e DRM_VIRTIO_GPU
 fi
-if test -f /kvm; then
+if [[ -f /kvm || ${4:-} == --kvm ]]; then
   test "${ARCH:-arm64}" = arm64
   scripts/config -e VIRTUALIZATION -e KVM
 fi
