@@ -68,15 +68,38 @@ if [[ ${1:-} == --проверить-ввод-uikit ]]; then
     exit "$status"
 fi
 active=${1:-macOS}
+replay=0
+if [[ $active == --сверить-git ]]; then
+    replay=1
+    active=macOS
+fi
 case "$active" in macOS|Linux|iOS|visionOS|Android) ;; *) exit 64 ;; esac
 [[ $# -le 1 ]] || exit 64
 bash Проверки/мобильный-запуск.sh
 bash Проверки/единая-раскладка.sh
 bash Проверки/сеанс-окна.sh
 base="$HOME/Library/Application Support/FUMA/Builds"
-mkdir -p "$base"
-[[ ! -L $base && -O $base ]]
-run=$(mktemp -d "$base/build.XXXXXXXX")
+if ((replay)); then
+    export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+    repo=$(cd ../.. && pwd -P)
+    revision=$(git -C "$repo" rev-parse --verify HEAD)
+    echo "Сверка $revision"
+    [[ -s "$HOME/.android/fuma-sheets-debug.p12" ]] || exit 66
+    run=$(mktemp -d)
+    trap 'find "$run" -depth -delete' EXIT
+    mkdir "$run/src"
+    git -C "$repo" archive "$revision" -- fuma/packages Приложения/FUMA/{Симуляторы/ARM64,Симуляторы/init.S,Операторы,macOS/script,iOS,Android/Листы,мобильный-пакет.sh.inc} |
+        tar -x -C "$run/src"
+    ln -s "$repo/.fum-sdk" "$run/src/.fum-sdk"
+    cd "$run/src/Приложения/FUMA"
+    root=$(pwd -P)
+    source "$root/мобильный-пакет.sh.inc"
+    common=$(cd -P "$base/macOS/../common" && pwd -P)
+else
+    mkdir -p "$base"
+    [[ ! -L $base && -O $base ]]
+    run=$(mktemp -d "$base/build.XXXXXXXX")
+fi
 echo "$run"
 arm="$root/Симуляторы/ARM64"
 lld=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"}
@@ -87,6 +110,10 @@ bash "$arm/собрать-листы.sh" "$FUMA_SHEETS"
 bash "$arm/проверить-комплект-листов.sh" "$FUMA_SHEETS"
 source "$arm/состав-листов.sh.inc"
 cp "$FUMA_SHEETS/комплект.sha256" "$run/комплект.sha256"
+if ((replay)); then
+    cmp "$common/комплект.sha256" "$run/комплект.sha256"
+    (cd "$common" && sheet_manifest) | cmp - "$run/комплект.sha256"
+fi
 build() {
     local platform=$1 dest="$run/$1" sdk profile app
     mkdir "$dest"
@@ -95,7 +122,7 @@ build() {
             bash "$arm/проверить-кадр-бустрофедона.sh" --apple-vm "$lld"
             FUMA_VZ_OUT="$dest" bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-live "$lld"
             bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-gpu "$lld"
-            bash macOS/script/значки-ярлыков.sh --macos
+            if ((!replay)); then bash macOS/script/значки-ярлыков.sh --macos; fi
             for app in "${FUMA_LAUNCHERS_DIR:-$HOME/Applications/FUMA/Launchers}"/AppleVM/FUMA.macOS{,.test}.app; do
                 codesign --verify --deep --strict "$app"
                 cmp "$dest/FUMOS.Image" "$app/Contents/Resources/FUMOS.Image"
@@ -129,12 +156,14 @@ build() {
             source Android/Листы/эмулятор.sh.inc
             ANDROID_SDK_ROOT="$sdk" bash Android/Листы/собрать.sh "$dest/FUMA.apk"
             unzip -p "$dest/FUMA.apk" 'assets/*.sha256' | cmp - "$FUMA_SHEETS/комплект.sha256"
-            if [[ -n $avd ]]; then check_avd; fi
-            if [[ -n $avd ]] && emulator_pid >/dev/null; then
-                ready_avd
-                verify_swipe "$dest/FUMA.apk" "$root/Android/Листы"
-            else
-                echo 'Android Emulator FUMA выключен. Проверка свайпа при запуске ярлыка.'
+            if ((!replay)); then
+                if [[ -n $avd ]]; then check_avd; fi
+                if [[ -n $avd ]] && emulator_pid >/dev/null; then
+                    ready_avd
+                    verify_swipe "$dest/FUMA.apk" "$root/Android/Листы"
+                else
+                    echo 'Android Emulator FUMA выключен. Проверка свайпа при запуске ярлыка.'
+                fi
             fi ;;
     esac
     check_sheet_sources "$arm" "$FUMA_SHEETS/inputs.sha256"
@@ -144,6 +173,28 @@ build() {
     case "$platform" in
         iOS|visionOS|Android) mobile_manifest "$dest" "$platform" > "$dest/запуск.sha256" ;;
     esac
+    if ((replay)); then
+        local current file
+        current=$(cd "$base/$platform" && pwd -P)
+        [[ "$current" == "${common%/*}/$platform" ]] || return 66
+        cmp "$dest/комплект.sha256" "$current/комплект.sha256"
+        case "$platform" in
+            macOS) cmp "$dest/FUMOS.Image" "$current/FUMOS.Image" ;;
+            Linux)
+                for file in сеанс.cpio.gz листы.cpio.gz листы.ppm session.sha256; do
+                    cmp "$dest/$file" "$current/$file"
+                done ;;
+            *)
+                cmp "$dest/запуск.sha256" "$current/запуск.sha256"
+                mobile_manifest "$current" "$platform" | cmp - "$dest/запуск.sha256"
+                if [[ $platform != Android ]]; then
+                    for profile in release test; do
+                        codesign --verify --strict "$current/$profile.app"
+                    done
+                fi ;;
+        esac
+        return 0
+    fi
     if [[ $platform == iOS || $platform == visionOS ]]; then
         local id runtime=iOS
         if [[ $platform == visionOS ]]; then runtime=xrOS; fi
@@ -188,4 +239,11 @@ for target in "${targets[@]}"; do
         esac
     fi
 done
+if ((replay)); then
+    [[ $(git -C "$repo" rev-parse HEAD) == "$revision" ]] || exit 66
+    for target in "${targets[@]}"; do
+        [[ $(cd "$base/$target" && pwd -P) == "${common%/*}/$target" ]] || exit 66
+    done
+    if ((!failed)); then echo "PASS комплекты пяти платформ совпали с $revision"; fi
+fi
 exit "$failed"
