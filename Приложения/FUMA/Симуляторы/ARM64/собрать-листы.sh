@@ -71,7 +71,7 @@ static int fill(SheetView *v,unsigned w,unsigned h,unsigned char *out) {
     unsigned page=v->gesture.values[0];
     draws[page]++;
     memset(out,1+page+v->scroll[page],w*h*3);
-    if (reject && page) return 0;
+    if ((reject==1 && page) || (reject==2 && !page)) return 0;
     return 1;
 }
 int main(void) {
@@ -87,6 +87,10 @@ int main(void) {
         }
     }
     if (draws[1]!=1 || draws[2]!=1) return 3;
+    // Вне 15 кадров мёртвой зоны текущий лист нужен один раз для обеих сторон.
+    if (draws[0]>16) return 8;
+    memset(dst,0,sizeof dst);
+    if (!sheet_motion(&v,120,2,50030,0,dst,fill) || dst[90]!=1) return 9;
     if (!sheet_motion(&v,119,2,50030,0,dst,fill) || draws[2]!=2) return 4;
     v.scroll[2]=9;
     if (!sheet_motion(&v,119,2,50031,0,dst,fill) || dst[0]!=12) return 5;
@@ -94,6 +98,11 @@ int main(void) {
     if (sheet_motion(&v,119,2,49969,0,dst,fill)) return 6;
     reject=0;
     if (!sheet_motion(&v,119,2,50031,0,dst,fill) || dst[0]!=12) return 7;
+    reject=2;
+    v.scroll[0]=5;
+    if (sheet_motion(&v,119,2,50031,0,dst,fill)) return 10;
+    reject=0;
+    if (!sheet_motion(&v,119,2,50031,0,dst,fill) || dst[93]!=6) return 11;
     return !sheet_motion(&v,120,2,-100,0,dst,fill) || v.gesture.values[0]!=1;
 }
 END
