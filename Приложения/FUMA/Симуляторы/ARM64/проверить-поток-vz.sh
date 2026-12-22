@@ -699,7 +699,8 @@ echo "PASS invalid boundaries"
 jq '[.[0], (.[4] | ."адрес"=[0,9] | ."эталон"[0][0]=[0,9])]' "$here/снимок-повтора.json" > pages.json
 node "$here/выпустить-граф-json-a64.mjs" "$root/fuma/packages/внимание/сверить-повтор.fuma" pages.json --страница-повтора > graph.c
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2 -DFUMA_CAPTURE_PAGE)
-compile_graph
+# Захват на прежнем ядре, повтор и запись результата на текущем.
+kernel_dir=previous compile_graph
 build capture -DFUMA_VZ_WRITE
 truncate -s 8192 pages.raw
 run capture pages --запись
@@ -2675,8 +2676,8 @@ for world in 0000 0001; do
         [[ $request == "$step" ]] || exit 1
         if [[ $request == 4 ]]; then
             case "$world" in
-                0000) [[ $size == 3 ]] ;;
-                0001) [[ $size == 4 ]] ;;
+                0000) [[ $size == 3 ]] || exit 1 ;;
+                0001) [[ $size == 4 ]] || exit 1 ;;
             esac
             echo "Запросы $world $size"
             break
