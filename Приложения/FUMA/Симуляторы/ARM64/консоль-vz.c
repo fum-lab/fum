@@ -112,10 +112,9 @@ int console_main(volatile unsigned char *common,uintptr_t base,unsigned stride,u
             unsigned w=args[0],h=args[1];
             if(!w&&!h&&!args[2]&&!args[3]) return transfer(1,"FUMA:OK\n",8)!=8;
             if(w<2||h<2||w>2048||h>2048) return 1;
-            int strips=sheet_console_preview(&args[2]);
-            if(!fum_frame(&view,w,h,args[2],args[3],pixels)) return 1;
             char header[24]="P6\n";
-            w=sheet_packet(pixels,w,h,strips,header);
+            w=sheet_packet(&view,w,h,args[2],args[3],pixels,draw_page,header);
+            if(!w) return 1;
             char *p=number(header+3,w);
             *p++=' ';
             p=number(p,h);

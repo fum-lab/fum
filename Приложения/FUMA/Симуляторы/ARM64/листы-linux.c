@@ -55,13 +55,14 @@ int main(int argc, char **argv) {
             if (scanf("%d%d%d%d",tail,tail+1,tail+2,tail+3)!=4 ||
                 !sheet_release(w,h,&dx,&dy,tail)) return 1;
         }
-        int strips=live && !phases && sheet_console_preview(&dx);
+        char kind='P';
         if (phases && scanf("%d",&phase)!=1) return 1;
         if (phases) {
             if (sheet_event(&view,phase,dx,dy)<0 || !draw_page(&view,w,h,frame)) return 1;
+        } else if (live) {
+            w=sheet_packet(&view,w,h,dx,dy,frame,draw_page,&kind);
+            if (!w) return 1;
         } else if (!sheet_motion(&view,w,h,dx,dy,frame,draw_page)) return 1;
-        char kind;
-        w=sheet_packet(frame,w,h,strips,&kind);
         printf("%c6\n%u %u\n255\n",kind,w,h);
         if (fwrite(frame,3,w*h,stdout)!=w*h) return 1;
         if (live && fflush(stdout)) return 1;

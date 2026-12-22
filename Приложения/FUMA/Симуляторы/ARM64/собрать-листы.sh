@@ -66,6 +66,14 @@ cat > motion.c <<'END'
 #include <string.h>
 #include "движение-листа.h"
 static unsigned draws[3];
+static int pattern(SheetView *v,unsigned w,unsigned h,unsigned char *out) {
+    for (unsigned y=0;y<h;y++) for (unsigned x=0;x<w;x++) {
+        *out++=v->gesture.values[0];
+        *out++=x;
+        *out++=y;
+    }
+    return 1;
+}
 static int reject;
 static int fill(SheetView *v,unsigned w,unsigned h,unsigned char *out) {
     unsigned page=v->gesture.values[0];
@@ -113,6 +121,27 @@ int main(void) {
     if (!sheet_motion(&v,120,2,0,0,dst,fill) ||
         !sheet_motion(&v,120,2,34816,34816,dst,fill) ||
         !sheet_motion(&v,120,2,50008,0,dst,fill) || sheet_strip!=8) return 16;
+    // Вне полосы выходной буфер должен остаться нетронутым.
+    for (int sign=-1;sign<=1;sign+=2) {
+        if (!sheet_motion(&v,120,2,0,0,dst,pattern)) return 17;
+        int offsets[]={0,8,105,19,120,8};
+        for (int k=1;k<=5;k++) {
+            int delta=sign*(offsets[k]-offsets[k-1]),dx=60000+sign*offsets[k];
+            unsigned width=delta<0?-delta:delta;
+            char kind;
+            memset(dst,255,sizeof dst);
+            if (sheet_packet(&v,120,2,dx,0,dst,pattern,&kind)!=width ||
+                kind!=(delta<0?'L':'R')) return 18;
+            for (unsigned i=width*6;i<sizeof dst;i++) if (dst[i]!=255) return 19;
+            for (unsigned i=0;i<width*2;i++) {
+                int screen=(delta<0?120-width:0)+i%width;
+                int source=screen-sign*offsets[k];
+                int page=source<0?2:source>=120?1:0;
+                if (dst[3*i]!=page || dst[3*i+1]!=(source+120)%120 ||
+                    dst[3*i+2]!=i/width) return 20;
+            }
+        }
+    }
     return !sheet_motion(&v,120,2,-100,0,dst,fill) || v.gesture.values[0]!=1;
 }
 END

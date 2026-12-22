@@ -28,13 +28,8 @@ static int sheet_layer(SheetLayer *layer,SheetView *v,unsigned w,unsigned h,Shee
 }
 // Только консоль с запросом 60000 + dx принимает полосу вместо полного PPM.
 static int sheet_strip;
-static inline int sheet_console_preview(int *dx) {
-    if (*dx<57952 || *dx>62048) return 0;
-    *dx-=10000;
-    return 1;
-}
-static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
-                        unsigned char *dst,SheetDraw draw) {
+static int sheet_render(SheetView *view,unsigned w,unsigned h,int dx,int dy,
+                        unsigned char *dst,SheetDraw draw,int strips) {
     static int previous;
     // В окне фаза без каретки хранится отдельно от основного изображения.
     // Запоминаем вход рисования основного кадра до изменения состояния листа.
@@ -86,6 +81,19 @@ static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
     if (first) sheet_strip=previous;
     else if (neighbor==1 && base==1 && last && (last<0)==(previous<0))
         sheet_strip=previous-last;
+    unsigned span=sheet_strip<0?-sheet_strip:sheet_strip;
+    if (strips && span && span<w) {
+        // При продолжении открывается сосед, при возврате — текущий лист.
+        // Левая граница полосы в исходном слое зависит от нового смещения.
+        int forward=(dx<0)==(sheet_strip<0);
+        const unsigned char *src=forward?side.pixels:current.pixels;
+        unsigned x=(dx<0?n:w-n)-(sheet_strip<0?span:0);
+        for (unsigned j=0;j<h;j++) {
+            const unsigned char *row=src+3*(j*w+x);
+            for (unsigned i=0;i<3*span;i++) dst[3*j*span+i]=row[i];
+        }
+        return 1;
+    }
     for (unsigned j=0;j<h;j++) {
         unsigned char *p=dst+3*j*w;
         const unsigned char *q=side.pixels+3*j*w,*r=current.pixels+3*j*w;
@@ -100,16 +108,18 @@ static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
     }
     return 1;
 }
-// Уплотняем только открытый край. Строки идут вперёд, источник не затирается.
-static inline unsigned sheet_packet(unsigned char *dst,unsigned w,unsigned h,int enabled,char *kind) {
+static inline int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
+                               unsigned char *dst,SheetDraw draw) {
+    return sheet_render(view,w,h,dx,dy,dst,draw,0);
+}
+static inline unsigned sheet_packet(SheetView *view,unsigned w,unsigned h,int dx,int dy,
+                                    unsigned char *dst,SheetDraw draw,char *kind) {
+    int strips=dx>=57952 && dx<=62048;
+    if (!sheet_render(view,w,h,strips?dx-10000:dx,dy,dst,draw,strips)) return 0;
     *kind='P';
-    if (!enabled || !sheet_strip) return w;
+    if (!strips || !sheet_strip) return w;
     unsigned n=sheet_strip<0?-sheet_strip:sheet_strip;
     if (n>=w) return w;
     *kind=sheet_strip<0?'L':'R';
-    for (unsigned y=0;y<h;y++) {
-        unsigned start=3*(y*w+(sheet_strip<0?w-n:0));
-        for (unsigned i=0;i<3*n;i++) dst[y*3*n+i]=dst[start+i];
-    }
     return n;
 }
