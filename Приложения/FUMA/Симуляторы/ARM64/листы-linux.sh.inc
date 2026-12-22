@@ -3,7 +3,7 @@ root=$(cd "$here/../../../.." && pwd -P)
 sdk="$root/.fum-sdk"
 (cd "$sdk/linux-build" && shasum -a 256 -c комплект.sha256)
 bash "$here/выпустить-жест-листа.sh" > drag.c
-"$llvm/clang" --target=aarch64-none-elf -ffreestanding -fpie -O2 -I "$here" -Dfuma_check_graph=check_drag -c drag.c -o drag.o
+"$llvm/clang" --target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding -fpie -O2 -I "$here" -Dfuma_check_graph=check_drag -c drag.c -o drag.o
 cp "$here/листы-linux.c" main.c
 for i in 0 1 2; do
     name=$(jq -er --argjson i "$i" '.[$i]."картина"|select(test("^[А-Яа-яЁё]+$"))' "$book")

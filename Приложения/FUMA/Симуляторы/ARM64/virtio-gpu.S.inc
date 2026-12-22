@@ -107,10 +107,8 @@
     adrp x10, .LwindowStackEnd
     add x10, x10, :lo12:.LwindowStackEnd
     mov sp, x10
-    adr x0, .LgpuPixels
-    bl fuma_window_gpu
-    cbz w0, .Lfailure
-    mov x16, x27
+    mov x26, #0
+    bl .LwindowFrame
 #elif defined(FUMA_A64_SHEET_PIXELS)
     // Отрисовка графем меняет x16. Адрес уведомления GPU переживает вызов в x27.
     mov x27, x16
@@ -167,6 +165,26 @@
     b .LvideoNext
 #endif
     bl .LgpuPresent
+#ifdef FUMA_WINDOW_GPU
+    // Следующий кадр меняет буфер только после завершения FLUSH.
+.LwindowNext:
+    add x26, x26, #1
+    cmp x26, x25
+    b.hs .LwindowDone
+    bl .LwindowFrame
+    bl .LgpuPresent
+    b .LwindowNext
+.LwindowFrame:
+    mov x24, x30
+    adr x0, .LgpuPixels
+    mov x1, x26
+    bl fuma_window_gpu
+    cbz w0, .Lfailure
+    mov w25, w0
+    mov x16, x27
+    ret x24
+.LwindowDone:
+#endif
 #ifdef FUMA_GPU_TWO_FRAMES
     mov x0, #3
     bl .LgpuWaitForCapture
