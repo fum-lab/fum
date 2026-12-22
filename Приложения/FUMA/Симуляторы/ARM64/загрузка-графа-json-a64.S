@@ -139,13 +139,58 @@ _start:
     cmp w0, #4
     b.eq .LgraphStatus
     cbnz w0, .Lfailure
+#ifdef FUMA_VZ_INBOX
+#if !defined(FUMA_VZ_SELECT_PAGE) || defined(FUMA_VZ_SINGLE_STEP) || FUMA_VZ_STREAM_PAGES != 3
+#error "Command stream requires two state pages and one input page"
+#endif
+    // В третьей странице 170 неизменяемых после публикации записей по 24 байта.
+    adr x24, .Lsector
+    add x24, x24, #8192
+.LinboxNext:
+    adr x10, .Lsector
+    add x10, x10, #12288
+    add x11, x24, #24
+    cmp x11, x10
+    b.hi .Lfailure
+    ldr x10, [x24, #16]
+#ifdef FUMA_GRAPH_REJECTION
+    // Проверка отказа предъявляет первую команду сразу.
+    cmp x10, #1
+    b.ne .Lfailure
+#else
+    cmp x10, #2
+    b.eq .LinboxDone
+    cmp x10, #1
+    b.eq .LinboxReady
+    cbnz x10, .Lfailure
+    // Ожидается публикация. Повторно читается только область отправителя.
+    mrs x10, cntfrq_el0
+    mrs x11, cntvct_el0
+    add x11, x11, x10, lsr #10
+.LinboxDelay:
+    mrs x10, cntvct_el0
+    cmp x10, x11
+    b.lo .LinboxDelay
+    adr x0, .Lsector
+    add x0, x0, #8192
+    mov w1, #4096
+    mov x2, #16
+    bl .LreadPages
+    cbnz w0, .Lfailure
+    b .LinboxNext
+.LinboxReady:
+#endif
+#endif
 #if defined(FUMA_VZ_SELECT_PAGE) && !defined(FUMA_VZ_SINGLE_STEP)
-    // Каждую страницу разрешено изменить за запуск только один раз.
+    // Каждую страницу разрешено изменить только один раз на команду.
     mov w25, #0
 .LnextPage:
 #endif
     adr x0, .Lsector
-#ifdef FUMA_VZ_INPUT_PAGE
+#ifdef FUMA_VZ_INBOX
+    mov w1, #8192
+    mov x2, x24
+#elif defined(FUMA_VZ_INPUT_PAGE)
 #if !defined(FUMA_VZ_WRITE_PAGE) || FUMA_VZ_INPUT_PAGE != FUMA_VZ_WRITE_PAGE
 #error "Single page update must write its input page"
 #endif
@@ -155,7 +200,9 @@ _start:
     mov w1, #(4096 * FUMA_VZ_STREAM_PAGES)
 #endif
 #endif
-#if defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)
+#ifdef FUMA_VZ_INBOX
+    bl fuma_check_graph_message
+#elif defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)
     bl fuma_check_graph_write
 #else
     bl fuma_check_graph
@@ -170,7 +217,7 @@ _start:
     b.ne .Lwait
 #else
 #ifdef FUMA_VZ_SELECT_PAGE
-#if FUMA_VZ_STREAM_PAGES != 2 || !defined(FUMA_VZ_WRITE) || defined(FUMA_VZ_WRITE_PAGE) || defined(FUMA_VZ_INPUT_PAGE)
+#if (!defined(FUMA_VZ_INBOX) && FUMA_VZ_STREAM_PAGES != 2) || !defined(FUMA_VZ_WRITE) || defined(FUMA_VZ_WRITE_PAGE) || defined(FUMA_VZ_INPUT_PAGE)
 #error "Page selection requires two pages without a fixed destination"
 #endif
     cmp w0, #10
@@ -210,16 +257,21 @@ _start:
     cbnz w0, .Lfailure
 #if defined(FUMA_VZ_SELECT_PAGE) && !defined(FUMA_VZ_SINGLE_STEP)
     // После завершения FLUSH прочитать обе страницы в отдельный буфер.
+    adr x0, .Lreadback
+    mov w1, #8192
+    mov x2, #0
+    bl .LreadPages
+    cbnz w0, .Lfailure
+    b .LverifyPages
+.LreadPages:
     adr x10, .Lrequest
     str wzr, [x10]
-    str xzr, [x10, #8]
+    str x2, [x10, #8]
     adr x10, .Ldesc
     mov w11, #1
     strh w11, [x10, #14]
-    adr x11, .Lreadback
-    str x11, [x10, #16]
-    mov w11, #8192
-    str w11, [x10, #24]
+    str x0, [x10, #16]
+    str w1, [x10, #24]
     mov w11, #3
     strh w11, [x10, #28]
     adr x10, .LrequestStatus
@@ -228,11 +280,12 @@ _start:
     adr x10, .Lavail
     ldrh w12, [x10, #2]
     add w12, w12, #1
-    mov w13, #8193
+    uxth w12, w12
+    add w13, w1, #1
     mov x9, x27
     mov x16, x28
-    bl .LsubmitBlock
-    cbnz w0, .Lfailure
+    b .LsubmitBlock
+.LverifyPages:
     adr x10, .Lsector
     adr x11, .Lreadback
 #ifdef FUMA_VZ_TEST_READBACK_MISMATCH
@@ -261,6 +314,11 @@ _start:
 #endif
 #endif
 .LpageUnchanged:
+#ifdef FUMA_VZ_INBOX
+    add x24, x24, #24
+    b .LinboxNext
+.LinboxDone:
+#endif
 #ifdef FUMA_VZ_EXPECT_REQUESTS
     adr x10, .Lused
     ldrh w11, [x10, #2]

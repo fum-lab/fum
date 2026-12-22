@@ -430,12 +430,13 @@ if (replayMemory) {
 }
 emitProgram(program, 'graph_main');
 const secondPage = process.argv[4] === '--обновить-вторую-страницу';
-const selectPage = process.argv[4] === '--согласовать-страницы';
+const inbox = process.argv[4] === '--поток-команд';
+const selectPage = inbox || process.argv[4] === '--согласовать-страницы';
 const diskEvent = selectPage || secondPage || process.argv[4] === '--применить-событие';
 const updateSnapshot = diskEvent || process.argv[4] === '--обновить-снимок';
 if (updateSnapshot || process.argv[4] === '--продолжить-снимок') {
   const n = cases?.длина, events = cases?.поток;
-  const command = selectPage && cases?.команда !== undefined;
+  const command = selectPage && !inbox && cases?.команда !== undefined;
   require(Number.isInteger(n) && n > 0 && n <= 256 && Object.keys(cases).length === (command ? 3 : 2) &&
     (!command || (Array.isArray(cases.команда) && cases.команда.length === 2 && cases.команда.every(Number.isSafeInteger))) &&
     (diskEvent ? Number.isInteger(cases.длинаСобытия) && cases.длинаСобытия > 0 && cases.длинаСобытия <= 512 :
@@ -458,10 +459,11 @@ if (updateSnapshot || process.argv[4] === '--продолжить-снимок')
     body.line('if (failed) return 1;');
     body.line('for (unsigned j=0; j<' + size + '; ++j) cells[' + event + '.data+j] = (Value){saved[' + other + '+j],0,INT};');
     if (selectPage) {
-      const input = command ? body.data(cases.команда) : null;
-      body.line('Value pair = reserve(ARRAY, ' + (command ? 3 : 2) + '); if (failed) return 1;');
+      const input = inbox ? body.value('reserve(ARRAY, 2)') : command ? body.data(cases.команда) : null;
+      body.line('Value pair = reserve(ARRAY, ' + (command || inbox ? 3 : 2) + '); if (failed) return 1;');
       body.line('cells[pair.data] = ' + state + '; cells[pair.data+1] = ' + event + ';');
-      if (command) body.line('cells[pair.data+2] = ' + input + ';');
+      if (inbox) body.line('for (unsigned j=0; j<2; ++j) cells[' + input + '.data+j] = (Value){message[j],0,INT};');
+      if (command || inbox) body.line('cells[pair.data+2] = ' + input + ';');
       body.line('Value result = graph_main(pair);');
       body.line('if (failed || result.kind != ARRAY || result.count != 2) return 1;');
       body.line('Value page = cells[result.data], data = cells[result.data+1];');
@@ -488,7 +490,8 @@ if (updateSnapshot || process.argv[4] === '--продолжить-снимок')
     body.line('return 0;');
     source.push('#include "поток-целых.h"');
   }
-  source.push('int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {\n' +
+  source.push('int ' + (inbox ? 'fuma_check_graph_message' : 'fuma_check_graph_write') + '(volatile int64_t *saved, uint32_t capacity' +
+    (inbox ? ', const volatile int64_t *message' : '') + ') {\n' +
     body.lines.join('\n') + '\n}');
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);

@@ -843,6 +843,60 @@ transition overflow 2147483647 1 -DFUMA_GRAPH_REJECTION=1
 run overflow versions --запись
 cat version.raw end.raw | cmp - versions.raw
 echo 'Назначение версии PASS'
+profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=3)
+cp restore.json inbox.json
+graph inbox --поток-команд change.fuma
+build inbox -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_INBOX
+build inbox_repeat -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_INBOX -DFUMA_VZ_EXPECT_REQUESTS=13
+build inbox_reject -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_INBOX -DFUMA_GRAPH_REJECTION=1
+version_page active 256
+cat version.raw accepted.raw > after_accept.raw
+cat final.raw current.raw > after_withdraw.raw
+reference_page '[255,1,1,255,1,1,256,0,1,0,0,2]' > commands.raw
+cat before.raw commands.raw > live.raw
+run inbox_repeat live --запись
+cat after_withdraw.raw commands.raw | cmp - live.raw
+reference_page '[255,1,1,0,0,2]' > commands.raw
+cat after_withdraw.raw commands.raw > live.raw
+run inbox_reject live --запись
+cat after_withdraw.raw commands.raw | cmp - live.raw
+reference_page '[255,1,1]' > commands.raw
+cat before.raw commands.raw > live.raw
+node - "$vz" "$d" <<'JS'
+const fs = require('node:fs');
+const { spawn } = require('node:child_process');
+const [vz, dir] = process.argv.slice(2);
+const disk = dir + '/live.raw';
+const expected = fs.readFileSync('after_accept.raw');
+const vm = spawn(vz, ['--проверить-arm64', dir + '/inbox.Image', disk, '--запись'],
+  {stdio: ['ignore', 'pipe', 'inherit'], timeout: 8000, killSignal: 'SIGKILL'});
+let sent = false, response = '';
+vm.stdout.on('data', chunk => response += chunk);
+const poll = setInterval(() => {
+  if (!fs.readFileSync(disk).subarray(0, 8192).equals(expected)) return;
+  clearInterval(poll);
+  const fd = fs.openSync(disk, 'r+');
+  try {
+    function publish(offset, words) {
+      const b = Buffer.alloc(8 * words.length);
+      words.forEach((v, i) => b.writeBigInt64LE(BigInt(v), i * 8));
+      if (fs.writeSync(fd, b, 0, b.length, 8192 + offset) !== b.length) throw Error('Короткая запись');
+      fs.fsyncSync(fd);
+    }
+    publish(24, [256, 0]);
+    publish(40, [1]);
+    publish(64, [2]);
+    sent = true;
+  } finally { fs.closeSync(fd); }
+}, 5);
+vm.on('close', code => {
+  clearInterval(poll);
+  if (code !== 0 || !sent || response !== 'FUMA:VZ:PSCI:OFF\n') process.exitCode = 1;
+});
+JS
+reference_page '[255,1,1,256,0,1,0,0,2]' > commands.raw
+cat after_withdraw.raw commands.raw | cmp - live.raw
+echo 'Команда во время работы PASS'
 profile=(-DFUMA_VZ_STREAM)
 check_decision() {
     local snapshot=$1 decision_words=$2
