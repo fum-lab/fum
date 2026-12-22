@@ -8,8 +8,28 @@ export HOME="$work" FUMA_AVD=fuma_android_test
 export ANDROID_SDK_ROOT="$work/sdk"
 mkdir "$work/bin"
 export PATH="$work/bin:$PATH"
-printf '#!/bin/bash\nexit 99\n' > "$work/bin/xcrun"
+printf '#!/bin/bash\ntouch "$HOME/simctl-called"\nexit 99\n' > "$work/bin/xcrun"
 chmod +x "$work/bin/xcrun"
+(
+    mkdir "$work/mock" "$work/profile.app"
+    printf '#!/bin/bash\nexit 0\n' > "$work/mock/codesign"
+    chmod +x "$work/mock/codesign"
+    export PATH="$work/mock:$PATH"
+    check_profile() {
+        local expected=$1 actual=$2 family=$3 rc=0
+        printf '{"CFBundleIdentifier":"%s","UIDeviceFamily":%s}\n' "$actual" "$family" > "$work/profile.app/Info.plist"
+        bash iOS/обновить-пакет.sh fake "$work/profile.app" "$expected" 2>"$work/profile.log" || rc=$?
+        [[ $rc == 66 && ! -e "$work/simctl-called" ]] && grep -Fq "Профиль пакета не соответствует $expected" "$work/profile.log" || {
+            echo "Неверный профиль дошёл до simctl или код не равен 66 ($rc)" >&2
+            exit 1
+        }
+    }
+    ios=fum.app.sheet.simulator.sheets
+    vision=fum.app.sheet.simulator.vision.sheets
+    check_profile "$ios" fum.app.sheet.simulator.test.sheets '[1]'
+    check_profile "$vision" "$vision" '[1]'
+    check_profile "$ios" "$ios" '[7]'
+)
 reject() {
     local rc=0
     bash "$@" >"$work/log" 2>&1 || rc=$?
