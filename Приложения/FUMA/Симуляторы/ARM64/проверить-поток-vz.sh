@@ -820,6 +820,7 @@ assert.equal(queries,2016);
 assert.equal(first,3840);
 assert.deepEqual(result.subarray(first),Buffer.alloc(4096-first));
 const counts = [0,0,0,0];
+let stable=0, fragile=0;
 const referenceOrder = Buffer.alloc(4096);
 const allowed = Buffer.alloc(4096);
 for (const [key,pair] of histories) {
@@ -827,6 +828,17 @@ for (const [key,pair] of histories) {
     assert.ok(b>=a);
     const [mask,values,g] = key.split('/').map(Number);
     if (before!==4) {
+        const all = tables.filter(t=>(t&mask)===values);
+        const symmetric = all.filter(t=>bit(t,1)===bit(t,2));
+        const optimal = pairs.filter(q=>firstCost(symmetric,g,q)===a);
+        assert.ok(optimal.includes(before));
+        const lost = optimal.filter(q=>firstCost(all,g,q)!==b);
+        // Только косвенный запрос бита через его зеркальную пару теряет ценность.
+        const indirect = (g===2 || g===3) && !(mask&6);
+        assert.deepEqual(lost,indirect ? [4-g] : [],key);
+        assert.ok(!lost.includes(before),key);
+        stable+=optimal.length-lost.length;
+        fragile+=lost.length;
         let index = g;
         for (let i=3;i>=0;i--) index = index*3 + ((mask>>i)&1 ? bit(values,i) : 2);
         referenceOrder[index]=1+before+4*after;
@@ -847,13 +859,11 @@ for (const [key,pair] of histories) {
             assert.ok(allowed[slot]);
         }
     }
-    if (before!==after && before!==4) {
-        const possible = tables.filter(t=>(t&mask)===values);
-        assert.equal(firstCost(possible,g,before),b);
-    }
     counts[before===after ? (a===b ? 0 : 1) : before===4 ? 2 : 3]++;
 }
 assert.deepEqual(counts,[252,36,72,18]);
+assert.deepEqual([stable,fragile],[162,18]);
+console.log('Устойчивость выбора PASS',stable,fragile);
 assert.equal(referenceOrder.filter(Boolean).length,134);
 require('node:fs').writeFileSync('order.expected',referenceOrder);
 require('node:fs').writeFileSync('order.allowed',allowed);
