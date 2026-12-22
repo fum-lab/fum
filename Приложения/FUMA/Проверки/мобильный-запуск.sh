@@ -22,6 +22,7 @@ for profile in release test; do
     reject iOS/запустить-симулятор.sh "$profile" 00000000-0000-0000-0000-000000000000
 done
 reject macOS/script/запустить-android.sh
+reject собрать-платформы.sh --проверить-ввод-uikit
 source ./мобильный-пакет.sh.inc
 base="$HOME/Library/Application Support/FUMA/Builds"
 mkdir -p "$base/run/Android" "$base/run/iOS/"{test,release}.app
@@ -40,5 +41,6 @@ done
 echo old > "$base/Android/FUMA.apk"
 reject macOS/script/запустить-android.sh
 echo old > "$base/iOS/test.app/FUMA"
+reject собрать-платформы.sh --проверить-ввод-uikit
 reject iOS/запустить-симулятор.sh test 00000000-0000-0000-0000-000000000000
 echo 'PASS mobile launch'

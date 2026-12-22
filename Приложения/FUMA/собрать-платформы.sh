@@ -3,6 +3,70 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 root=$(pwd -P)
+source "$root/мобильный-пакет.sh.inc"
+sheet_bundle() {
+    local suffix=
+    if [[ $2 == test ]]; then suffix=.test; fi
+    if [[ $1 == visionOS ]]; then suffix+=.vision; fi
+    echo "fum.app.sheet.simulator$suffix.sheets"
+}
+# Проверяем готовый arm64-пакет. Наличие тела функции в нём не означает вызов.
+audit_uikit() {
+    local binary=$1 profile=$2 methods code selector missing=
+    methods=$(xcrun otool -ov "$binary") || return 1
+    code=$(xcrun otool -tvV "$binary") || return 1
+    for selector in touchesBegan:withEvent: touchesEnded:withEvent: touchesCancelled:withEvent:; do
+        grep -Eq "[[:space:]]$selector$" <<< "$methods" || {
+            echo "UIKit $profile потерян $selector" >&2
+            return 1
+        }
+    done
+    grep -Eq '[[:space:]](bl|b)[[:space:]]+_fum_frame$' <<< "$code" || {
+        echo "UIKit $profile нет вызова fum_frame" >&2
+        return 1
+    }
+    for selector in touchesMoved:withEvent: setMultipleTouchEnabled:; do
+        if ! grep -Eq "[[:space:]]$selector$" <<< "$methods"; then missing+=" $selector"; fi
+    done
+    if ! grep -Eq '[[:space:]](bl|b)[[:space:]]+_sheet_contacts$' <<< "$code"; then
+        missing+=" вызов sheet_contacts"
+    fi
+    if [[ -n $missing ]]; then
+        echo "UIKit $profile — отсутствуют$missing"
+        return 3
+    else
+        echo "UIKit $profile найдены селекторы и вызов общего ввода. Жест в окне не проверен."
+    fi
+}
+# Повторная проверка выбранных ярлыками пакетов без сборки и запуска.
+if [[ ${1:-} == --проверить-ввод-uikit ]]; then
+    [[ $# == 1 ]] || exit 64
+    status=0
+    reference=
+    for platform in iOS visionOS; do
+        dest=$(mobile_build "$platform") || exit 66
+        if [[ -n $reference ]] && ! cmp -s "$reference" "$dest/комплект.sha256"; then
+            echo "Разные комплекты FUMOS у iOS и visionOS" >&2
+            exit 66
+        fi
+        reference="$dest/комплект.sha256"
+        for profile in release test; do
+            app="$dest/$profile.app"
+            cmp "$reference" "$app/комплект.sha256" || exit 66
+            [[ $(plutil -extract CFBundleIdentifier raw "$app/Info.plist") == "$(sheet_bundle "$platform" "$profile")" ]] || {
+                echo "Неверный профиль $platform $profile" >&2
+                exit 66
+            }
+            codesign --verify --strict "$app" || exit 66
+            audit_uikit "$app/FUMA" "$platform $profile" || {
+                rc=$?
+                [[ $rc == 3 ]] || exit "$rc"
+                status=3
+            }
+        done
+    done
+    exit "$status"
+fi
 active=${1:-macOS}
 case "$active" in macOS|Linux|iOS|visionOS|Android) ;; *) exit 64 ;; esac
 [[ $# -le 1 ]] || exit 64
@@ -22,35 +86,7 @@ mkdir "$FUMA_SHEETS"
 bash "$arm/собрать-листы.sh" "$FUMA_SHEETS"
 bash "$arm/проверить-комплект-листов.sh" "$FUMA_SHEETS"
 source "$arm/состав-листов.sh.inc"
-source "$root/мобильный-пакет.sh.inc"
 cp "$FUMA_SHEETS/комплект.sha256" "$run/комплект.sha256"
-# Проверяем готовый arm64-пакет. Наличие тела функции в нём не означает вызов.
-audit_uikit() {
-    local binary=$1 profile=$2 methods code selector missing=
-    methods=$(xcrun otool -ov "$binary")
-    code=$(xcrun otool -tvV "$binary")
-    for selector in touchesBegan:withEvent: touchesEnded:withEvent: touchesCancelled:withEvent:; do
-        grep -Eq "[[:space:]]$selector$" <<< "$methods" || {
-            echo "UIKit $profile потерян $selector" >&2
-            return 1
-        }
-    done
-    grep -Eq '[[:space:]](bl|b)[[:space:]]+_fum_frame$' <<< "$code" || {
-        echo "UIKit $profile нет вызова fum_frame" >&2
-        return 1
-    }
-    for selector in touchesMoved:withEvent: setMultipleTouchEnabled:; do
-        if ! grep -Eq "[[:space:]]$selector$" <<< "$methods"; then missing+=" $selector"; fi
-    done
-    if ! grep -Eq '[[:space:]](bl|b)[[:space:]]+_sheet_contacts$' <<< "$code"; then
-        missing+=" вызов sheet_contacts"
-    fi
-    if [[ -n $missing ]]; then
-        echo "UIKit $profile — отсутствуют$missing"
-    else
-        echo "UIKit $profile найдены селекторы и вызов общего ввода. Жест в окне не проверен."
-    fi
-}
 build() {
     local platform=$1 dest="$run/$1" sdk profile app
     mkdir "$dest"
@@ -80,7 +116,10 @@ build() {
                 plutil -replace CFBundleIdentifier -string "$bid.sheets" "$app/Info.plist"
                 codesign -f -s - "$app"
                 codesign --verify --strict "$app"
-                audit_uikit "$app/FUMA" "$profile"
+                audit_uikit "$app/FUMA" "$profile" || {
+                    local audit_status=$?
+                    [[ $audit_status == 3 ]] || return "$audit_status"
+                }
                 if [[ $sdk == xrsimulator ]]; then
                     [[ $(plutil -extract UIDeviceFamily json -o - "$app/Info.plist") == '[7]' ]]
                 fi
@@ -106,14 +145,15 @@ build() {
         iOS|visionOS|Android) mobile_manifest "$dest" "$platform" > "$dest/запуск.sha256" ;;
     esac
     if [[ $platform == iOS || $platform == visionOS ]]; then
-        local id runtime=iOS suffix=
-        if [[ $platform == visionOS ]]; then runtime=xrOS; suffix=.vision; fi
+        local id runtime=iOS
+        if [[ $platform == visionOS ]]; then runtime=xrOS; fi
         id=$(xcrun simctl list devices booted -j | jq -er --arg runtime ".$runtime-" --arg name "FUMA $platform" '
             [.devices|to_entries[]|select(.key|contains($runtime))|.value[]|select(.name==$name)|.udid] |
             if length>1 then error("Несколько " + $name) else .[0] // "" end')
         if [[ -n $id ]]; then
-            bash iOS/обновить-пакет.sh "$id" "$dest/test.app" "fum.app.sheet.simulator.test$suffix.sheets"
-            bash iOS/обновить-пакет.sh "$id" "$dest/release.app" "fum.app.sheet.simulator$suffix.sheets"
+            for profile in test release; do
+                bash iOS/обновить-пакет.sh "$id" "$dest/$profile.app" "$(sheet_bundle "$platform" "$profile")"
+            done
         else
             echo "FUMA $platform выключен. Установка не проверена."
         fi
