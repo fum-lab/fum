@@ -24,6 +24,8 @@ static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
     next=*view;
     if (sheet_event(&next,0,dx<0?-2048:2048,0)<0 || !draw(&next,w,h,side)) return 0;
     next=*view;
+    // Как и у соседнего листа, при движении каретка видима независимо от таймера.
+    next.hideCaret=0;
     if (!draw(&next,w,h,dst)) return 0;
     unsigned n=dx<0?-dx:dx;
     if (n>w) n=w;
