@@ -433,24 +433,28 @@ done <<'GOALS'
 4 3 2
 GOALS
 # Сохраняем исходную историю отдельно от условного вывода.
-echo '{"длина":5,"поток":[[0]]}' > symmetry.json
+echo '{"длина":6,"поток":[[0]]}' > symmetry.json
 graph symmetry --продолжить-снимок "$contributions/симметрия.fuma"
 build symmetry -DFUMA_VZ_WRITE
-while read -r history enabled derived source goal decision; do
-    reference_page "[$history,$enabled]" > evidence.raw
+check_history() {
+    local history=$1 enabled=$2 derived=$3 source=$4 goal=$5 decision=$6 status
     run symmetry evidence --запись
-    reference_page "[$history,$enabled,$derived,$source]" | cmp - evidence.raw
-    status=$(od -An -tu1 -j72 -N1 evidence.raw | tr -d '[:space:]')
+    reference_page "[$history,$enabled,$goal,$derived,$source,$goal]" | cmp - evidence.raw
+    status=$(od -An -tu1 -j80 -N1 evidence.raw | tr -d '[:space:]')
     echo "Симметрия $history $enabled $status"
-    if [[ $status == 3 ]]; then continue; fi
-    dd if=evidence.raw of=inferred.raw bs=8 skip=5 count=4 2>/dev/null
+    if [[ $status == 3 ]]; then return 0; fi
+    dd if=evidence.raw of=inferred.raw bs=8 skip=6 count=4 2>/dev/null
     truncate -s 4096 inferred.raw
     run transform inferred --запись
-    printf '%b' "\\0$goal" | dd of=inferred.raw bs=1 seek=64 conv=notrunc 2>/dev/null
+    dd if=evidence.raw of=inferred.raw bs=8 skip=11 seek=8 count=1 conv=notrunc 2>/dev/null
     dd if=evidence.raw of=inferred.raw bs=8 skip=4 seek=9 count=1 conv=notrunc 2>/dev/null
     run decide inferred --запись
     dd if=inferred.raw bs=8 skip=10 count=10 2>/dev/null |
         cmp - <(reference_page "[$decision,0,$goal,$enabled]" | dd bs=8 count=10 2>/dev/null)
+}
+while read -r history enabled derived source goal decision; do
+    reference_page "[$history,$enabled,$goal]" > evidence.raw
+    check_history "$history" "$enabled" "$derived" "$source" "$goal" "$decision"
 done <<'SYMMETRY'
 0,1,2,0 0 0,1,2,0 0 3 2,2,2,2,0,2,2
 0,1,2,0 1 0,1,1,0 2 3 2,2,2,2,0,4,1
@@ -469,6 +473,24 @@ done <<'SYMMETRY'
 2,2,2,1 1 2,2,2,1 0 5 2,2,2,2,0,0,2
 1,1,1,0 0 1,1,1,0 0 5 2,2,2,2,0,4,1
 SYMMETRY
+# Повторно загружаем только исходную часть страницы после решения.
+while read -r history derived source goal accepted withdrawn; do
+    reference_page "[$history,1,$goal]" > evidence.raw
+    check_history "$history" 1 "$derived" "$source" "$goal" "$accepted"
+    dd if=evidence.raw of=checkpoint.raw bs=8 count=6 2>/dev/null
+    truncate -s 4096 checkpoint.raw
+    cp checkpoint.raw evidence.raw
+    check_history "$history" 1 "$derived" "$source" "$goal" "$accepted"
+    cp checkpoint.raw evidence.raw
+    printf '\000' | dd of=evidence.raw bs=1 seek=32 conv=notrunc 2>/dev/null
+    check_history "$history" 0 "$history" 0 "$goal" "$withdrawn"
+    echo "Отзыв $history $goal"
+done <<'REVOKE'
+0,1,2,0 0,1,1,0 2 3 2,2,2,2,0,4,1 2,2,2,2,0,2,2
+0,1,1,0 0,1,1,0 0 3 2,2,2,2,0,4,1 2,2,2,2,0,4,1
+0,2,2,1 0,2,2,1 0 5 2,2,2,2,0,4,1 2,2,2,2,0,1,2
+0,1,0,0 0,1,0,0 3 3 - 2,2,2,2,0,4,0
+REVOKE
 check_decision() {
     local snapshot=$1 decision_words=$2
     run decide table --запись
