@@ -51,6 +51,9 @@ plutil -insert CFBundleIdentifier -string "$bundle" "$plist"
 plutil -insert CFBundleName -string "$name" "$plist"
 plutil -insert CFBundlePackageType -string APPL "$plist"
 plutil -insert CFBundleVersion -string 1 "$plist"
+if [[ $sdk == xrsimulator ]]; then
+    plutil -insert UIDeviceFamily -json '[7]' "$plist"
+fi
 plutil -insert UILaunchScreen -dictionary "$plist"
 plutil -insert UIApplicationSceneManifest -json '{"UIApplicationSupportsMultipleScenes":false,"UISceneConfigurations":{}}' "$plist"
 codesign --sign - "$out"

@@ -49,6 +49,9 @@ build() {
                 plutil -replace CFBundleIdentifier -string "$bid.sheets" "$app/Info.plist"
                 codesign -f -s - "$app"
                 codesign --verify --strict "$app"
+                if [[ $sdk == xrsimulator ]]; then
+                    [[ $(plutil -extract UIDeviceFamily json -o - "$app/Info.plist") == '[7]' ]]
+                fi
                 cmp "$FUMA_SHEETS/комплект.sha256" "$app/комплект.sha256"
             done ;;
         Android)
@@ -69,16 +72,17 @@ build() {
     case "$platform" in
         iOS|visionOS|Android) mobile_manifest "$dest" "$platform" > "$dest/запуск.sha256" ;;
     esac
-    if [[ $platform == iOS ]]; then
-        local id
-        id=$(xcrun simctl list devices booted -j | jq -er '[.devices|to_entries[]|
-            select(.key|contains(".iOS-"))|.value[]|select(.name=="FUMA iOS")|.udid] |
-            if length>1 then error("Несколько FUMA iOS") else .[0] // "" end')
+    if [[ $platform == iOS || $platform == visionOS ]]; then
+        local id runtime=iOS suffix=
+        if [[ $platform == visionOS ]]; then runtime=xrOS; suffix=.vision; fi
+        id=$(xcrun simctl list devices booted -j | jq -er --arg runtime ".$runtime-" --arg name "FUMA $platform" '
+            [.devices|to_entries[]|select(.key|contains($runtime))|.value[]|select(.name==$name)|.udid] |
+            if length>1 then error("Несколько " + $name) else .[0] // "" end')
         if [[ -n $id ]]; then
-            bash iOS/обновить-пакет.sh "$id" "$dest/test.app" fum.app.sheet.simulator.test.sheets
-            bash iOS/обновить-пакет.sh "$id" "$dest/release.app" fum.app.sheet.simulator.sheets
+            bash iOS/обновить-пакет.sh "$id" "$dest/test.app" "fum.app.sheet.simulator.test$suffix.sheets"
+            bash iOS/обновить-пакет.sh "$id" "$dest/release.app" "fum.app.sheet.simulator$suffix.sheets"
         else
-            echo 'FUMA iOS выключен. Проверка установки при запуске ярлыка.'
+            echo "FUMA $platform выключен. Установка не проверена."
         fi
     fi
     [[ ! -e "$base/$platform" || -L "$base/$platform" ]]

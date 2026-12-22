@@ -3,7 +3,12 @@ set -euo pipefail
 id=$1
 app=$(cd "$2" && pwd -P)
 bundle=$3
-[[ $bundle == fum.app.sheet.simulator.sheets || $bundle == fum.app.sheet.simulator.test.sheets ]]
+case "$bundle" in
+    fum.app.sheet.simulator.sheets|fum.app.sheet.simulator.test.sheets) ;;
+    fum.app.sheet.simulator.vision.sheets|fum.app.sheet.simulator.test.vision.sheets)
+        [[ $(plutil -extract UIDeviceFamily json -o - "$app/Info.plist") == '[7]' ]] ;;
+    *) exit 64 ;;
+esac
 codesign --verify --strict "$app"
 [[ $(plutil -extract CFBundleIdentifier raw "$app/Info.plist") == "$bundle" ]]
 matches() {
