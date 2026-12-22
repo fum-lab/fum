@@ -897,6 +897,44 @@ JS
 reference_page '[255,1,1,256,0,1,0,0,2]' > commands.raw
 cat after_withdraw.raw commands.raw | cmp - live.raw
 echo 'Команда во время работы PASS'
+profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=4)
+graph inbox --продолжить-команды change.fuma
+checkpoint=(-DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_INBOX -DFUMA_VZ_RECEIPTS)
+for requests in 1 4 7 10 13 22; do
+    build "continue_$requests" "${checkpoint[@]}" -DFUMA_VZ_EXPECT_REQUESTS="$requests"
+done
+build invalid_prefix "${checkpoint[@]}" -DFUMA_GRAPH_REJECTION=5
+reference_page '[255,1,1,255,1,1,256,0,1,0,0,2]' > input.raw
+reference_page '[255,1,1]' > first.raw
+reference_page '[255,1,1,255,1,1]' > two.raw
+reference_page '[255,1,1,255,1,1,256,0,1]' > complete.raw
+cat after_withdraw.raw input.raw complete.raw > finished.raw
+continue_commands() {
+    cat "$1.raw" input.raw "$2.raw" > stream.raw
+    run "continue_$3" stream --запись
+    cmp finished.raw stream.raw
+}
+continue_commands before empty 22
+run continue_1 stream --запись
+cmp finished.raw stream.raw
+continue_commands after_accept first 13
+continue_commands after_accept two 10
+continue_commands after_withdraw two 4
+continue_commands after_withdraw complete 1
+version_page active 256
+cat version.raw current.raw > interrupted.raw
+continue_commands interrupted two 7
+for bad in '[254,0,1]' '[0,0,0,255,1,1]' '[255,1,0]'; do
+    reference_page "$bad" > invalid.raw
+    cat after_accept.raw input.raw invalid.raw > stream.raw
+    run invalid_prefix stream --запись
+    cat after_accept.raw input.raw invalid.raw | cmp - stream.raw
+done
+reference_page '[253,1,1,255,1,1,256,0,1,0,0,2]' > replaced.raw
+cat after_withdraw.raw replaced.raw complete.raw > stream.raw
+run invalid_prefix stream --запись
+cat after_withdraw.raw replaced.raw complete.raw | cmp - stream.raw
+echo 'Продолжение списка PASS'
 profile=(-DFUMA_VZ_STREAM)
 check_decision() {
     local snapshot=$1 decision_words=$2

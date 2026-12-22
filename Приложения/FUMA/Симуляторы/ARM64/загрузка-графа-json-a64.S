@@ -140,12 +140,28 @@ _start:
     b.eq .LgraphStatus
     cbnz w0, .Lfailure
 #ifdef FUMA_VZ_INBOX
-#if !defined(FUMA_VZ_SELECT_PAGE) || defined(FUMA_VZ_SINGLE_STEP) || FUMA_VZ_STREAM_PAGES != 3
+#ifdef FUMA_VZ_RECEIPTS
+#define FUMA_INBOX_PAGES 4
+#else
+#define FUMA_INBOX_PAGES 3
+#endif
+#if !defined(FUMA_VZ_SELECT_PAGE) || defined(FUMA_VZ_SINGLE_STEP) || FUMA_VZ_STREAM_PAGES != FUMA_INBOX_PAGES
 #error "Command stream requires two state pages and one input page"
 #endif
     // В третьей странице 170 неизменяемых после публикации записей по 24 байта.
     adr x24, .Lsector
     add x24, x24, #8192
+#ifdef FUMA_VZ_RECEIPTS
+    mov x0, x24
+    bl fuma_command_position
+    cmp w0, #169
+    b.ls .LpositionReady
+    mov w0, #5
+    b .LgraphStatus
+.LpositionReady:
+    mov x10, #24
+    madd x24, x0, x10, x24
+#endif
 .LinboxNext:
     adr x10, .Lsector
     add x10, x10, #12288
@@ -153,6 +169,17 @@ _start:
     cmp x11, x10
     b.hi .Lfailure
     ldr x10, [x24, #16]
+#ifdef FUMA_VZ_RECEIPTS
+    // Последняя позиция зарезервирована для конца потока.
+    cmp x10, #1
+    b.ne 1f
+    add x11, x11, #24
+    adr x12, .Lsector
+    add x12, x12, #12288
+    cmp x11, x12
+    b.hi .Lfailure
+1:
+#endif
 #ifdef FUMA_GRAPH_REJECTION
     // Проверка отказа предъявляет первую команду сразу.
     cmp x10, #1
@@ -243,6 +270,7 @@ _start:
     mov x0, #FUMA_VZ_WRITE_PAGE
 #endif
 #if defined(FUMA_VZ_WRITE_PAGE) || defined(FUMA_VZ_SELECT_PAGE)
+.LwriteSelected:
     adr x10, .Ldesc
     adr x11, .Lsector
     add x11, x11, x0, lsl #12
@@ -260,6 +288,12 @@ _start:
     adr x0, .Lreadback
     mov w1, #8192
     mov x2, #0
+#ifdef FUMA_VZ_RECEIPTS
+    tbz w25, #3, 1f
+    mov w1, #4096
+    mov x2, #24
+1:
+#endif
     bl .LreadPages
     cbnz w0, .Lfailure
     b .LverifyPages
@@ -296,6 +330,11 @@ _start:
     strb w14, [x15, #4095]
 #endif
     mov w12, #1024
+#ifdef FUMA_VZ_RECEIPTS
+    tbz w25, #3, .LcomparePages
+    add x10, x10, #12288
+    mov w12, #512
+#endif
 .LcomparePages:
     ldr x13, [x10], #8
     ldr x14, [x11], #8
@@ -307,6 +346,9 @@ _start:
 #endif
     subs w12, w12, #1
     b.ne .LcomparePages
+#ifdef FUMA_VZ_RECEIPTS
+    tbnz w25, #3, .LadvanceMessage
+#endif
 #ifdef FUMA_VZ_TEST_READBACK_MISMATCH
     b .Lfailure
 #else
@@ -315,6 +357,18 @@ _start:
 #endif
 .LpageUnchanged:
 #ifdef FUMA_VZ_INBOX
+#ifdef FUMA_VZ_RECEIPTS
+    // Подтверждение публикуется только после согласования обеих страниц.
+    add x10, x24, #4096
+    ldp x11, x12, [x24]
+    stp x11, x12, [x10]
+    ldr x11, [x24, #16]
+    str x11, [x10, #16]
+    mov w25, #8
+    mov x0, #3
+    b .LwriteSelected
+.LadvanceMessage:
+#endif
     add x24, x24, #24
     b .LinboxNext
 .LinboxDone:

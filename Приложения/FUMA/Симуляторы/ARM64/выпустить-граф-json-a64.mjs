@@ -430,7 +430,33 @@ if (replayMemory) {
 }
 emitProgram(program, 'graph_main');
 const secondPage = process.argv[4] === '--обновить-вторую-страницу';
-const inbox = process.argv[4] === '--поток-команд';
+const receipts = process.argv[4] === '--продолжить-команды';
+if (receipts) {
+  emitProgram(read(new URL('../../../../fuma/packages/источники-состояния/два-вклада/продолжить-команды.fuma', import.meta.url)), 'prefix_step');
+  source.push(`
+int fuma_command_position(const volatile int64_t *commands) {
+  const volatile int64_t *copies = commands + 512;
+  int position = 0;
+  for (int i = 0; i < 169; ++i) {
+    cursor = failed = 0;
+    Value row = reserve(ARRAY, 8);
+    if (failed) return -1;
+    Value *p = cells + row.data;
+    p[0] = (Value){position,0,INT};
+    p[1] = (Value){i,0,INT};
+    for (int j = 0; j < 3; ++j) {
+      p[2+j] = (Value){commands[3*i+j],0,INT};
+      p[5+j] = (Value){copies[3*i+j],0,INT};
+    }
+    Value next = prefix_step(row);
+    if (failed || next.kind != INT || (uint64_t)next.data > 169) return -1;
+    position = (int)next.data;
+  }
+  for (int i = 3*169; i < 512; ++i) if (copies[i]) return -1;
+  return position;
+}`);
+}
+const inbox = receipts || process.argv[4] === '--поток-команд';
 const selectPage = inbox || process.argv[4] === '--согласовать-страницы';
 const diskEvent = selectPage || secondPage || process.argv[4] === '--применить-событие';
 const updateSnapshot = diskEvent || process.argv[4] === '--обновить-снимок';
