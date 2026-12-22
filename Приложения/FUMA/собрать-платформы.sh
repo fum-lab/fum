@@ -140,6 +140,7 @@ build() {
         macOS)
             bash "$arm/проверить-кадр-бустрофедона.sh" --apple-vm "$lld"
             FUMA_VZ_OUT="$dest" bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-live "$lld"
+            bash macOS/script/проверить-свайп.sh --visible "$dest/FUMOS.Image"
             bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-gpu "$lld"
             if ((!replay)); then bash macOS/script/значки-ярлыков.sh --macos; fi
             for app in "${FUMA_LAUNCHERS_DIR:-$HOME/Applications/FUMA/Launchers}"/AppleVM/FUMA.macOS{,.test}.app; do
@@ -258,7 +259,7 @@ for target in "${targets[@]}"; do
     else
         echo "PASS сборка $target"
         case "$target" in
-            macOS|Linux) sed -nE '/^(FUMOS|Linux) motion |^Linux KVM /p' "$run/$target.log" ;;
+            macOS|Linux) sed -nE '/^(FUMOS|Linux) motion |^Linux KVM |^PASS очередь Tk,/p' "$run/$target.log" ;;
             iOS|visionOS) sed -nE '/^(UIKit |Сверен |Обновлён |FUMA .* выключен)/p' "$run/$target.log" ;;
             Android) sed -nE '/^(INSTRUMENTATION_RESULT: (swipe|systemKeys)=PASS|Android Emulator .* выключен)/p' "$run/$target.log" ;;
         esac

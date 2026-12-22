@@ -1,5 +1,38 @@
 #define LABEL(s) text(s,sizeof(s)-1)
 #define NUM(n) (Value){(n),0,INT}
+// Вёрстка строки использует ту же арену, что и раскладка. Сначала сохраняем
+// прямоугольники с текстом, затем выводим их целиком поверх клавиш.
+typedef struct {
+    unsigned x,y,w,h,enabled,length;
+    unsigned char text[16];
+} SheetCaption;
+static int sheet_caption(const SheetCaption *box,unsigned char *dst,unsigned pitch,unsigned channels) {
+    enum { stride=240 };
+    static unsigned char line[stride*40];
+    if (raster_utf8(box->text,box->length,stride,0,line,stride,sizeof line)!=1) return 0;
+    unsigned left=stride,right=0;
+    for (unsigned j=0;j<40;j++) for (unsigned i=0;i<stride;i++) {
+        if (!line[j*stride+i]) continue;
+        if (i<left) left=i;
+        if (i>=right) right=i+1;
+    }
+    if (left>=right || box->w<=2) return 1;
+    unsigned width=right-left;
+    unsigned h=box->h<26?box->h:26;
+    if (width*h>(box->w-2)*40) h=(box->w-2)*40/width;
+    if (!h) return 1;
+    unsigned w=(width*h+39)/40;
+    unsigned ox=box->x+(box->w-w)/2,oy=box->y+(box->h-h)/2;
+    for (unsigned j=0;j<h;j++) for (unsigned i=0;i<w;i++) {
+        unsigned z=j*40/h,u=left+i*40/h;
+        const unsigned char *p=line+z*stride+u;
+        unsigned next=u+1<stride;
+        unsigned ink=(p[0]+p[next]+p[stride]+p[stride+next])/4;
+        unsigned char *q=dst+((oy+j)*pitch+ox+i)*channels;
+        for (unsigned c=0;c<3;c++) q[c]=q[c]*(255-(box->enabled?ink:ink/2))/255;
+    }
+    return 1;
+}
 // Прямоугольники и раскладку выдаёт FUMA. Один обход для касания и кадра.
 static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned pitch,unsigned channels) {
     if (a.w<200 || a.h<100) return 1;
@@ -9,6 +42,8 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
     cursor=failed=0;
     Value layout=sheet_layout(),labels=sheet_labels();
     unsigned saved=cursor;
+    SheetCaption boxes[64];
+    unsigned count=0;
     for (unsigned i=0;i<64;i++) {
         cursor=saved;
         Value row=key_rect_main(NUM(i));
@@ -56,21 +91,13 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
         }
         if (caption.kind!=TEXT || !caption.count) continue;
         const unsigned char *s=(const unsigned char *)(intptr_t)caption.data;
-        unsigned step=(r-l-2)/caption.count;
-        if (step>b-t) step=b-t;
-        if (step>26) step=26;
-        for (unsigned n=0;n<caption.count;n++) {
-            if (s[n]<32 || s[n]>126) continue;
-            const unsigned char *glyph=metrics_atlas+(s[n]-32)*1600;
-            unsigned ox=l+(r-l-step*caption.count)/2+n*step,oy=t+(b-t-step)/2;
-            for (unsigned j=0;j<step;j++) for (unsigned k=0;k<step;k++) {
-                unsigned u=k*40/step,z=j*40/step;
-                unsigned ink=(glyph[z*40+u]+glyph[z*40+u+1]+glyph[(z+1)*40+u]+glyph[(z+1)*40+u+1])/4;
-                unsigned char *q=dst+((oy+j)*pitch+ox+k)*channels;
-                for (unsigned c=0;c<3;c++) q[c]=q[c]*(255-(enabled?ink:ink/2))/255;
-            }
-        }
+        SheetCaption *box=&boxes[count++];
+        if (caption.count>sizeof box->text) return 0;
+        box->x=l; box->y=t; box->w=r-l; box->h=b-t;
+        box->enabled=enabled; box->length=caption.count;
+        for (unsigned n=0;n<box->length;n++) box->text[n]=s[n];
     }
+    for (unsigned i=0;i<count;i++) if (!sheet_caption(&boxes[i],dst,pitch,channels)) return 0;
     return 1;
 }
 #undef NUM

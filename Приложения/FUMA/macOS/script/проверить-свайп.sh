@@ -47,6 +47,7 @@ fi
 if [[ $# == 2 ]]; then guest=Linux; fi
 echo "$guest motion $(cat "$work/result.motion")"
 if [[ $mode == visible ]]; then
+    grep -Fxq 'arrows=8' "$work/result.motion" || { echo "Не подтверждена очередь стрелок Tk" >&2; exit 1; }
     echo "PASS очередь Tk, отсев автоповтора и возврат курсора за восемь кадров"
 fi
 if [[ $size != 400x801 ]]; then exit 0; fi

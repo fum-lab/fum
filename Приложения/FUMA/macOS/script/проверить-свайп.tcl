@@ -386,6 +386,9 @@ proc checkSwipe {pixels preview} {
             }
             if {![llength $::arrowFrames]} {
                 if {[llength $::queue] || $::pendingRelease ne {}} {fail "Лишние события стрелок Tk"}
+                set report [open "[lindex $::argv 3].motion" a]
+                puts $report "arrows=8"
+                close $report
                 set stage done
                 stop
             }

@@ -3,30 +3,46 @@ static void check_start_view(SheetView *view) {
     for (unsigned i=0;i<sizeof *view;i++) p[i]=0;
     view->gesture=fum_sheet_start(0,3);
 }
-// Контрольный образец строчной a на чёрной подложке, без обращения к раскладке.
-// Биты слева направо. Проверяем штрихи и просветы, оставляя сглаживание свободным.
+// Границы краски внутри клавиши на чёрной подложке.
+static int check_caption(unsigned char *frame,unsigned pitch,unsigned channels,
+                         unsigned x,unsigned y,unsigned w,unsigned h,unsigned limit) {
+    unsigned first=w,last=0;
+    for (unsigned j=2;j<h-2;j++) for (unsigned i=2;i<w-2;i++) {
+        if (frame[((y+j)*pitch+x+i)*channels]>=180) continue;
+        if (i<first) first=i;
+        if (i>last) last=i;
+    }
+    return first>=last || last-first>limit || first+last+4<w || first+last>w+2;
+}
 static int check_keyboard(void) {
     static unsigned char frame[400*801*4];
     static const unsigned char black[3]={0,0,0};
-    // Семь столбцов, точка отсчёта (57,726). Старший бит строки — левый.
-    const unsigned char dark[]={0x1e,0x01,0x01,0x1f,0x61,0x61,0x63};
-    const unsigned char light[]={0x00,0x5c,0x7c,0x40,0x1e,0x1c,0x00};
+    // Семь столбцов, точка отсчёта (61,726). Старший бит строки — левый.
+    const unsigned char dark[]={0x0c,0x3f,0x01,0x03,0x31,0x61,0x61,0x3f};
+    const unsigned char light[]={0x61,0x00,0x7e,0x78,0x00,0x1e,0x1c,0x00};
     SheetView v;
     check_start_view(&v);
     for (unsigned channels=3;channels<=4;channels++) {
         if (!compose_sheet(&v,400,801,black,1,1,frame,channels)) return 1;
-        for (unsigned y=0;y<7;y++) {
+        if (check_caption(frame,400,channels,7,742,58,25,42) ||
+            check_caption(frame,400,channels,334,742,59,25,42)) return 1;
+        for (unsigned y=0;y<8;y++) {
             unsigned row=(726+y)*400;
             for (unsigned c=0;c<3;c++) {
                 if (frame[(row+71)*channels+c]<190 || frame[(row+78)*channels+c]) return 1;
                 for (unsigned x=0;x<7;x++) {
-                    unsigned pixel=frame[(row+57+x)*channels+c],bit=64u>>x;
+                    unsigned pixel=frame[(row+61+x)*channels+c],bit=64u>>x;
                     if (((dark[y]&bit) && pixel>100) || ((light[y]&bit) && pixel<145)) return 1;
                 }
             }
         }
     }
-    return 0;
+    static unsigned char wide[864*320*3];
+    for (unsigned i=0;i<sizeof wide;i++) wide[i]=0;
+    if (!sheet_keyboard(&v,(WindowAreas){0,0,0,0,864,320},wide,864,3)) return 1;
+    return check_caption(wide,864,3,7,229,130,40,44) ||
+           check_caption(wide,864,3,726,229,131,40,44) ||
+           check_caption(wide,864,3,770,102,87,40,32);
 }
 static int check_pointer(void) {
     // Проверяем все дополнительные маски, в том числе номера 255 и выше.
