@@ -20,6 +20,33 @@ bash "$arm/собрать-листы.sh" "$FUMA_SHEETS"
 source "$arm/состав-листов.sh.inc"
 source "$root/мобильный-пакет.sh.inc"
 cp "$FUMA_SHEETS/комплект.sha256" "$run/комплект.sha256"
+# Проверяем готовый arm64-пакет. Наличие тела функции в нём не означает вызов.
+audit_uikit() {
+    local binary=$1 profile=$2 methods code selector missing=
+    methods=$(xcrun otool -ov "$binary")
+    code=$(xcrun otool -tvV "$binary")
+    for selector in touchesBegan:withEvent: touchesEnded:withEvent: touchesCancelled:withEvent:; do
+        grep -Eq "[[:space:]]$selector$" <<< "$methods" || {
+            echo "UIKit $profile потерян $selector" >&2
+            return 1
+        }
+    done
+    grep -Eq '[[:space:]](bl|b)[[:space:]]+_fum_frame$' <<< "$code" || {
+        echo "UIKit $profile нет вызова fum_frame" >&2
+        return 1
+    }
+    for selector in touchesMoved:withEvent: setMultipleTouchEnabled:; do
+        if ! grep -Eq "[[:space:]]$selector$" <<< "$methods"; then missing+=" $selector"; fi
+    done
+    if ! grep -Eq '[[:space:]](bl|b)[[:space:]]+_sheet_contacts$' <<< "$code"; then
+        missing+=" вызов sheet_contacts"
+    fi
+    if [[ -n $missing ]]; then
+        echo "UIKit $profile — отсутствуют$missing"
+    else
+        echo "UIKit $profile найдены селекторы и вызов общего ввода. Жест в окне не проверен."
+    fi
+}
 build() {
     local platform=$1 dest="$run/$1" sdk profile app
     mkdir "$dest"
@@ -49,6 +76,7 @@ build() {
                 plutil -replace CFBundleIdentifier -string "$bid.sheets" "$app/Info.plist"
                 codesign -f -s - "$app"
                 codesign --verify --strict "$app"
+                audit_uikit "$app/FUMA" "$profile"
                 if [[ $sdk == xrsimulator ]]; then
                     [[ $(plutil -extract UIDeviceFamily json -o - "$app/Info.plist") == '[7]' ]]
                 fi
@@ -107,7 +135,11 @@ for target in "${targets[@]}"; do
         tail -12 "$run/$target.log" >&2
         failed=1
     else
-        echo "PASS $target"
+        echo "PASS сборка $target"
+        case "$target" in
+            iOS|visionOS) sed -nE '/^(UIKit |Сверен |Обновлён |FUMA .* выключен)/p' "$run/$target.log" ;;
+            Android) sed -nE '/^(INSTRUMENTATION_RESULT: swipe=PASS|Android Emulator .* выключен)/p' "$run/$target.log" ;;
+        esac
     fi
 done
 exit "$failed"
