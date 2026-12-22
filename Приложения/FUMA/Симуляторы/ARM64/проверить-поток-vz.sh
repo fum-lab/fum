@@ -392,11 +392,29 @@ done
 echo '{"длина":3,"поток":[[0]]}' > predict.json
 graph predict --продолжить-снимок "$contributions/предсказать.fuma"
 build predict -DFUMA_VZ_WRITE
+echo '{"длина":6,"поток":[[0]]}' > feedback.json
+graph feedback --продолжить-снимок "$contributions/сверить.fuma"
+build feedback -DFUMA_VZ_WRITE
 while read -r rule first second third expected; do
     reference_page "[$first,$second,$third]" > examples.raw
     run predict examples --запись
     reference_page "[$first,$second,$third,$expected,0]" | cmp - examples.raw
     echo "Прогноз $rule $expected"
+    # Обе развилки получают один и тот же уже записанный прогноз.
+    for observed in 0 1; do
+        cp examples.raw feedback.raw
+        printf '%b' "\\0$observed" | dd of=feedback.raw bs=1 seek=32 conv=notrunc 2>/dev/null
+        case "$expected$observed" in
+            00|11) verdict=0 ;;
+            01|10) verdict=1 ;;
+            20|21) verdict=2 ;;
+            *) exit 1 ;;
+        esac
+        run feedback feedback --запись
+        evidence="$first,$second,$third,$expected,$observed"
+        reference_page "[$evidence,0,$evidence,$verdict]" | cmp - feedback.raw
+        echo "Сверка $rule $observed $verdict"
+    done
 done <<'RULES'
 zero 0 0 0 0
 one 1 1 1 1
