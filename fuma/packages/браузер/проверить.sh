@@ -92,17 +92,23 @@ echo 'Граница обзора HTML 8/8'
 blocks() {
     "$probe" исполнить-блоки "$(dirname "$0")/заголовок.fuma" 0 4
 }
-bash "$examples" | jq -ce 'if length==14 then .[] else error("Нужно 14 примеров") end' |
-while IFS= read -r row; do
-    jq -e '."вход"[:2]==[0,4]' <<< "$row" >/dev/null
-    code=0
-    output=$(jq -c '."вход"[2][]' <<< "$row" | blocks 2>/dev/null) || code=$?
-    if jq -e 'has("отказ")' <<< "$row" >/dev/null; then
-        [[ $code != 0 && -z $output ]] || exit 1
-    else
-        [[ $code == 0 && $output == "$(jq -ce '."ожидание"' <<< "$row")" ]] || exit 1
-    fi
-done
+check_records() {
+    local script="$1" command="$2" count="$3" row code output expected
+    bash "$script" | jq -ce --argjson count "$count" 'if length==$count then .[] else error("Потерян пример") end' |
+    while IFS= read -r row; do
+        jq -e '."вход"[:2]==[0,4]' <<< "$row" >/dev/null
+        code=0
+        output=$(jq -c '."вход"[2][]' <<< "$row" |
+            "$probe" "$command" "$(dirname "$0")/заголовок.fuma" 0 4 2>/dev/null) || code=$?
+        if jq -e 'has("отказ")' <<< "$row" >/dev/null; then
+            [[ $code != 0 && -z $output ]] || exit 1
+        else
+            expected=$(jq -ce 'if ."серия" then ."ожидание"[] else ."ожидание" end' <<< "$row")
+            [[ $code == 0 && $output == "$expected" ]] || exit 1
+        fi
+    done
+}
+check_records "$examples" исполнить-блоки 14
 for bad in '[]' $'\n' $'[["a"]]\n' $'[["title","ok"],["/title",""]]\ninvalid\n'; do
     code=0
     output=$(printf '%s' "$bad" | blocks 2>/dev/null) || code=$?
@@ -119,7 +125,8 @@ echo 'Числовые ссылки HTML 6/6'
 series() {
     bash "$(dirname "$0")/заголовок.sh" "$probe" --серия
 }
-pages=$(jq -cn '[["<script>"],["<title>one</title>"],[],["<!--"],["<meta>"*64+"<title>&#65;</title>"],["<title></title>"]]')
+series_examples="$(dirname "$0")/примеры-серии.sh"
+pages=$(bash "$series_examples" --страницы)
 actual=$(printf '%s' "$pages" | series)
 [[ $actual == $'[]\n["one"]\n[]\n[]\n["A"]\n[""]' ]] || { echo "$actual" >&2; exit 1; }
 for bad in '[["<title>one</title>"],42]' '[]' '[["a"],[null]]'; do
@@ -128,6 +135,9 @@ for bad in '[["<title>one</title>"],42]' '[]' '[["a"],[null]]'; do
     [[ $code != 0 && -z $output ]] || exit 1
 done
 echo 'Серия HTML 4/4'
+
+check_records "$series_examples" исполнить-серию 14
+echo 'Результаты серии HTML 14/14'
 
 for bad in $'2\nnull\n' $'1\nnull\nnull\n' $'2\nnull\ninvalid\nnull\n' $'1\nnull'; do
     code=0

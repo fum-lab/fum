@@ -631,9 +631,10 @@ if (guestPage) {
   }
 }
 cases.forEach((row, index) => {
-  const blocks = Object.hasOwn(row, 'блоки');
+  const series = Object.hasOwn(row, 'серия');
+  const blocks = series || Object.hasOwn(row, 'блоки');
   if (blocks) {
-    require(row.блоки === true && Object.keys(row).length === 3 &&
+    require((series ? row.серия : row.блоки) === true && Object.keys(row).length === 3 &&
       !Object.hasOwn(row, 'поток') && !guestPage, 'Неверный пример потока блоков');
   }
   if (Object.hasOwn(row, 'послеСобытий')) {
@@ -758,7 +759,10 @@ cases.forEach((row, index) => {
       }
       argument = array(array(address), pages, array(array(address, bytes)));
     }
-    const result = test.value(blocks ? 'run_blocks(' + argument + ', graph_main)' : 'graph_main(' + argument + ')');
+    if (series && refuses) test.line('const uint32_t before_series = cursor;');
+    const result = test.value(blocks ? 'run_blocks(' + argument + ', graph_main, ' + Number(series) + ')'
+      : 'graph_main(' + argument + ')');
+    if (series && refuses) test.line('if (cursor != before_series) return ' + (index + 1) + ';');
     if (replayMemory) {
       const original = test.data([row.вход, row.адрес, row.эталон]);
       if (guestPage) {

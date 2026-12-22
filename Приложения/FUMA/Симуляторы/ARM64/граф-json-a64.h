@@ -469,10 +469,7 @@ static inline Value splice_text(Value value, uint32_t begin_byte, uint32_t end_b
 }
 
 // Вход уже разобран. Состояние и условие остановки задаёт вызывающая сторона.
-static inline Value run_blocks(Value input, Value (*step)(Value)) {
-    if (failed || input.kind != ARRAY || input.count != 3) return invalid();
-    Value state = cells[input.data], stop = cells[input.data + 1], blocks = cells[input.data + 2];
-    if (state.kind != INT || stop.kind != INT || blocks.kind != ARRAY) return invalid();
+static inline Value run_document(Value state, Value stop, Value blocks, Value (*step)(Value)) {
     uint32_t floor = cursor;
     Value result = reserve(ARRAY, 2);
     if (failed) return invalid();
@@ -501,6 +498,54 @@ static inline Value run_blocks(Value input, Value (*step)(Value)) {
             (answer.count && cells[answer.data].kind != TEXT)) return invalid();
     }
     return result;
+}
+
+static inline Value run_blocks(Value input, Value (*step)(Value), int series) {
+    if (failed || input.kind != ARRAY || input.count != 3) return invalid();
+    Value start = cells[input.data], stop = cells[input.data + 1], records = cells[input.data + 2];
+    if (start.kind != INT || stop.kind != INT || records.kind != ARRAY) return invalid();
+    if (!series) return run_document(start, stop, records, step);
+    if (!records.count) return invalid();
+    Value count = cells[records.data];
+    if (count.kind != INT || count.data < 1 || count.data > 1024) return invalid();
+    uint32_t checkpoint = cursor;
+    Value results = reserve(ARRAY, (uint32_t)count.data);
+    if (failed) return invalid();
+    uint32_t at = 1;
+    for (uint32_t i = 0; i < results.count; ++i) {
+        uint32_t first = at;
+        while (at < records.count && cells[records.data + at].kind != NIL) ++at;
+        if (at == records.count) goto reject;
+        Value blocks = {records.data + first, at - first, ARRAY};
+        ++at;
+        Value pair = reserve(ARRAY, 2);
+        Value answer = reserve(ARRAY, 1);
+        if (failed) goto reject;
+        uint32_t floor = cursor;
+        Value result = run_document(start, stop, blocks, step);
+        if (failed) goto reject;
+        cells[results.data + i] = pair;
+        cells[pair.data] = cells[result.data];
+        Value strings = cells[result.data + 1];
+        answer.count = strings.count;
+        cells[pair.data + 1] = answer;
+        cursor = floor;
+        if (strings.count) {
+            // Источник лежит во входе, константах или не ниже floor. Копируем вперёд.
+            Value value = cells[strings.data];
+            uint32_t size = value.count;
+            if (size > (CELL_LIMIT - cursor) * sizeof(Value)) goto reject;
+            unsigned char *dest = (unsigned char *)&cells[cursor];
+            const unsigned char *source = (const unsigned char *)(intptr_t)value.data;
+            for (uint32_t j = 0; j < size; ++j) dest[j] = source[j];
+            cursor += (size + sizeof(Value) - 1) / sizeof(Value);
+            cells[answer.data] = text(dest, size);
+        }
+    }
+    if (at == records.count) return results;
+reject:
+    cursor = checkpoint;
+    return invalid();
 }
 
 static inline Value split_markers(Value source, Value before, Value after) {

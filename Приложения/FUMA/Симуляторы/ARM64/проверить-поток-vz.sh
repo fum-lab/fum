@@ -504,6 +504,9 @@ fi
     bash "$p/браузер/примеры-блоков.sh" > blocks.json
     jq -e 'length==14 and (map(select(has("отказ")))|length)==3' blocks.json >/dev/null
     check_graph "$p/браузер/заголовок.fuma" blocks.json blocks
+    bash "$p/браузер/примеры-серии.sh" > series.json
+    jq -e 'length==14 and (map(select(has("отказ")))|length)==9' series.json >/dev/null
+    check_graph "$p/браузер/заголовок.fuma" series.json series
     # У заголовка уже упорядоченные индексы. Отдельно проверяем знаки, повторы и типы.
     jq '."шаги"[0]."аргументы"."граф" |= (
         ."результат"=["обойти-множество-целых",["множество-целых",2,-1,0,-2,1,-1,["путь",["переменная","вход"],0]],
