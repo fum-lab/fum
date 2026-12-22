@@ -6,6 +6,12 @@ image="$sdk/linux-$release-kvm/Image"
 check_image "$image"
 (cd "$sdk/linux-build" && shasum -a 256 -c комплект.sha256)
 cp "$here/листы-linux.c" main.c
+if [[ -n ${FUMA_LINUX_INITRAMFS:-} ]]; then
+    [[ $1 == --linux-process && $FUMA_LINUX_INITRAMFS == /* && -d $FUMA_LINUX_INITRAMFS ]]
+    cp "$here/../init.S" init.S
+else
+    : > init.S
+fi
 cp "$here/жест-листа.h" "$here/положение-листа.h" "$here/снимок-положения.h" .
 cat > input <<'END'
 800 570 0 0
@@ -30,7 +36,17 @@ set -euo pipefail
 export PATH=/usr/bin:/bin
 test "$(uname -r)" = "$(cat /release)-fuma"
 test -c /dev/null || mknod /dev/null c 1 3
-gcc -O2 -Wall -Wextra -Werror main.c graph.o drag.o -o /tmp/fuma
+flags=()
+if [[ -s init.S ]]; then flags=(-static -s); fi
+gcc "${flags[@]}" -O2 -Wall -Wextra -Werror main.c graph.o drag.o -o /tmp/fuma
+if [[ -s init.S ]]; then
+    gcc -static -nostdlib init.S -o /tmp/init
+    echo FUMA:INIT
+    base64 /tmp/init
+    echo FUMA:PROGRAM
+    base64 /tmp/fuma
+    echo FUMA:READY
+fi
 /tmp/fuma --phases < /phases > /tmp/stream.ppm
 printf '96 120 0 0\n96 120 0 0\n96 120 -60 0\n96 120 0 0\n96 120 0 0\n96 120 60 0\n' | /tmp/fuma > /tmp/steps.ppm
 cmp /tmp/stream.ppm /tmp/steps.ppm
@@ -68,11 +84,29 @@ END
 chmod +x program
 echo "$kernel_version" > release
 { cat "$sdk/linux-build/комплект.cpio.gz"
-  printf '%s\n' input phases program release main.c жест-листа.h положение-листа.h снимок-положения.h graph.o drag.o 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -1
+  printf '%s\n' input phases program release main.c init.S жест-листа.h положение-листа.h снимок-положения.h graph.o drag.o 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -1
 } > boot.cpio.gz
 "$sdk/bin/fum-linux" "$image" "$d/boot.cpio.gz" --собрать-ядро | tr -d '\r' > "linux-kvm.log"
 grep -qx FUMA:OK "linux-kvm.log" || { head -c 600 "linux-kvm.log" >&2; exit 1; }
 sed -n '/^FUMA:FRAMES$/,/^FUMA:END$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D | gzip -dc > "linux-kvm.ppm"
+if [[ -n ${FUMA_LINUX_INITRAMFS:-} ]]; then
+    mkdir -p minimal/dev minimal/proc
+    sed -n '/^FUMA:INIT$/,/^FUMA:PROGRAM$/p' linux-kvm.log | sed '1d;$d' | base64 -D > minimal/init
+    sed -n '/^FUMA:PROGRAM$/,/^FUMA:READY$/p' linux-kvm.log | sed '1d;$d' | base64 -D > minimal/program
+    chmod 755 minimal/init minimal/program
+    cp input 0.ppm 1.ppm 2.ppm minimal/
+    (cd minimal; printf '%s\n' init program input dev proc 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -n -1) > minimal.gz
+    "$sdk/bin/fum-linux" "$image" "$d/minimal.gz" '' > console.raw
+    # Консоль Linux добавляет CR перед LF, в том числе внутри RGB.
+    node <<'COMPARE'
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const raw = fs.readFileSync('console.raw').toString('latin1').replace(/\r\n/g, '\n');
+const end = 'FUMA:OK\n';
+assert.ok(raw.endsWith(end));
+assert.ok(Buffer.from(raw.slice(0, -end.length), 'latin1').equals(fs.readFileSync('linux-kvm.ppm')));
+COMPARE
+fi
 sed -n '/^FUMA:VIEW$/,/^FUMA:VIEWEND$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D > "linux-kvm.view"
 sed -n '/^FUMA:SCROLL$/,/^FUMA:SCROLLED$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D | gzip -dc > "linux-kvm.scroll"
 test "$(wc -c < linux-kvm.view)" -eq 4096
@@ -105,6 +139,10 @@ test "$(wc -c < linux-kvm.ppm)" -eq "$((3*(800*570*2+400*801+640*480)+4*15))"
 cmp <(head -c 1368015 linux-kvm.ppm) <(tail -c 1368015 linux-kvm.ppm)
 shasum -a 256 linux-kvm.ppm
 echo 'PASS Linux ARM64, 4 кадра на актуальном ядре'
+if [[ -n ${FUMA_LINUX_INITRAMFS:-} ]]; then
+    (set -C; cat minimal.gz > "$FUMA_LINUX_INITRAMFS/листы.cpio.gz")
+    echo 'PASS минимальный initramfs Linux, совпали все 4 кадра'
+fi
 if [[ -n ${FUMA_LINUX_FRAMES:-} ]]; then
     (set -C; cat linux-kvm.ppm > "$FUMA_LINUX_FRAMES/листы.ppm")
 fi
