@@ -5,6 +5,8 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.view.KeyEvent;
+import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
@@ -26,8 +28,42 @@ public final class Sheets extends Activity {
             v.setPadding(a.left,a.top,a.right,a.bottom);
             return insets;
         });
-        root.addView(new Screen());
+        screen=new Screen();
+        root.addView(screen);
         setContentView(root);
+    }
+
+    private Screen screen;
+    // Тот же пакет HID, что у окна Apple VM. Аккорды и поиск обрабатывает FUMOS.
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        int action=event.getAction();
+        if (screen==null || screen.visible==null || !event.isFromSource(InputDevice.SOURCE_KEYBOARD) ||
+            (action!=KeyEvent.ACTION_DOWN && action!=KeyEvent.ACTION_UP))
+            return super.dispatchKeyEvent(event);
+        int code=event.getKeyCode();
+        int hid;
+        if (code>=KeyEvent.KEYCODE_A && code<=KeyEvent.KEYCODE_Z)
+            hid=4+code-KeyEvent.KEYCODE_A;
+        else switch (code) {
+            case KeyEvent.KEYCODE_ENTER: hid=40; break;
+            case KeyEvent.KEYCODE_ESCAPE: hid=41; break;
+            case KeyEvent.KEYCODE_DEL: hid=42; break;
+            case KeyEvent.KEYCODE_SPACE: hid=44; break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: hid=79; break;
+            case KeyEvent.KEYCODE_DPAD_LEFT: hid=80; break;
+            case KeyEvent.KEYCODE_NUMPAD_ENTER: hid=88; break;
+            case KeyEvent.KEYCODE_META_LEFT: hid=227; break;
+            case KeyEvent.KEYCODE_META_RIGHT: hid=231; break;
+            default:
+                if (!event.isPrintingKey()) return super.dispatchKeyEvent(event);
+                hid=255;
+        }
+        int flags=(event.isShiftPressed()?1:0)|(event.isCtrlPressed()?2:0)|
+                  (event.isAltPressed()?4:0)|(event.isMetaPressed()?8:0);
+        int cp=event.getUnicodeChar(event.getMetaState() & ~(KeyEvent.META_META_MASK|KeyEvent.META_CTRL_MASK));
+        if (cp<0 || cp>0xffff) cp=0;
+        screen.update(35000+hid+256*flags+(action==KeyEvent.ACTION_UP?4096:0),cp);
+        return true;
     }
 
     private final class Screen extends View implements Runnable {
@@ -76,7 +112,10 @@ public final class Sheets extends Activity {
         }
         @Override public void onWindowFocusChanged(boolean focus) {
             super.onWindowFocusChanged(focus);
-            if (!focus && visible!=null && contact(state,3,0,0,0,0,0,0,0,input)==2) update(0,0);
+            if (!focus && visible!=null) {
+                contact(state,3,0,0,0,0,0,0,0,input);
+                update(35000,0);
+            }
             else restart();
         }
         @Override protected void onDetachedFromWindow() {

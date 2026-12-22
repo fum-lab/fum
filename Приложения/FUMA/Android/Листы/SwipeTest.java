@@ -9,6 +9,7 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -146,6 +147,16 @@ public final class SwipeTest extends Instrumentation {
         if (bounds.isEmpty()) throw new AssertionError("no blinking caret");
         return bounds;
     }
+    private void key(int action,int code,int modifiers) {
+        long t=SystemClock.uptimeMillis();
+        KeyEvent event=new KeyEvent(t,t,action,code,0,modifiers);
+        event.setSource(InputDevice.SOURCE_KEYBOARD);
+        if (!activity.dispatchKeyEvent(event)) throw new AssertionError("unhandled key "+code+"/"+action);
+    }
+    private void stroke(int code) {
+        key(KeyEvent.ACTION_DOWN,code,0);
+        key(KeyEvent.ACTION_UP,code,0);
+    }
     private void checkKeyboard(View screen) throws ReflectiveOperationException {
         float density=screen.getResources().getDisplayMetrics().density;
         int l=screen.getLeft(),t=screen.getTop(),r=screen.getRight(),b=screen.getBottom();
@@ -161,7 +172,8 @@ public final class SwipeTest extends Instrumentation {
                 if (!before.sameAs(capture(screen))) throw new AssertionError("key gap "+line);
                 tap(screen,66,728);
                 expectText(screen,line==0?"a"+first+rest:first+"a"+rest);
-                Rect typed=caret(screen,capture(screen),line);
+                Bitmap inserted=capture(screen);
+                Rect typed=caret(screen,inserted,line);
                 if (line==0 ? typed.left<=position.left : typed.right>=position.right)
                     throw new AssertionError("caret direction "+line);
                 tap(screen,374,675);
@@ -169,7 +181,30 @@ public final class SwipeTest extends Instrumentation {
                 if (!position.equals(caret(screen,capture(screen),-1))) throw new AssertionError("caret after delete "+line);
                 tap(screen,line==0?20:312,20+40*line);
                 if (!before.sameAs(capture(screen))) throw new AssertionError("selection after delete "+line);
+                stroke(KeyEvent.KEYCODE_A);
+                if (!inserted.sameAs(capture(screen))) throw new AssertionError("hardware key "+line);
+                stroke(KeyEvent.KEYCODE_DEL);
+                expectText(screen,first+rest);
             }
+            tap(screen,20,20);
+            key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_A,0);
+            key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_META_RIGHT,KeyEvent.META_META_ON);
+            key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_E,KeyEvent.META_META_ON);
+            expectText(screen,"A"+first+rest);
+            key(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_E,KeyEvent.META_META_ON);
+            key(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_META_RIGHT,0);
+            key(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_A,0);
+            stroke(KeyEvent.KEYCODE_DEL);
+            expectText(screen,first+rest);
+            key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_A,0);
+            key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_META_RIGHT,KeyEvent.META_META_ON);
+            screen.dispatchWindowFocusChanged(false);
+            screen.dispatchWindowFocusChanged(true);
+            stroke(KeyEvent.KEYCODE_E);
+            expectText(screen,"ae"+first+rest);
+            stroke(KeyEvent.KEYCODE_DEL);
+            stroke(KeyEvent.KEYCODE_DEL);
+            expectText(screen,first+rest);
         } finally { screen.layout(l,t,r,b); }
     }
     private void check() throws ReflectiveOperationException {
