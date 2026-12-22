@@ -40,8 +40,11 @@ flags=()
 if [[ -s init.S ]]; then flags=(-static -s); fi
 gcc "${flags[@]}" -O2 -Wall -Wextra -Werror main.c graph.o drag.o -o /tmp/fuma
 if [[ -s init.S ]]; then
-    gcc -static -nostdlib init.S -o /tmp/init
-    gcc -static -nostdlib -DFUMA_LIVE_CONSOLE init.S -o /tmp/live
+    # Стабильные имена объектов в таблице символов ELF.
+    gcc -c init.S -o /tmp/init.o
+    gcc -c -DFUMA_LIVE_CONSOLE init.S -o /tmp/live.o
+    gcc -static -nostdlib /tmp/init.o -o /tmp/init
+    gcc -static -nostdlib /tmp/live.o -o /tmp/live
     echo FUMA:LIVE
     base64 /tmp/live
     echo FUMA:INIT
@@ -98,7 +101,33 @@ if [[ -n ${FUMA_LINUX_INITRAMFS:-} ]]; then
     sed -n '/^FUMA:PROGRAM$/,/^FUMA:READY$/p' linux-kvm.log | sed '1d;$d' | base64 -D > minimal/program
     chmod 755 minimal/init minimal/program
     cp input 0.ppm 1.ppm 2.ppm minimal/
-    (cd minimal; printf '%s\n' init program input dev proc 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -n -1) > minimal.gz
+    # Как в Linux-RV64, исключаем номера узлов, владельца и время хоста из newc.
+    pack_sheets() (
+        cd minimal
+        local names=(init program "$@" dev proc 0.ppm 1.ppm 2.ppm)
+        printf '%s\n' "${names[@]}" | cpio -o -H newc |
+            perl -0777 -e '
+                use strict;
+                my $data = <STDIN>;
+                my ($pos,$ino) = (0,0);
+                for my $name (@ARGV,"TRAILER!!!") {
+                    die "newc header" unless substr($data,$pos,6) eq "070701";
+                    my $size = hex substr($data,$pos+54,8);
+                    my $len = hex substr($data,$pos+94,8);
+                    die "newc name" unless substr($data,$pos+110,$len) eq "$name\0";
+                    my $mode = $name eq "TRAILER!!!" ? 0 :
+                        $name =~ /^(dev|proc)$/ ? 0040755 :
+                        $name =~ /^(init|program)$/ ? 0100755 : 0100644;
+                    substr($data,$pos+6,32) = sprintf "%08x%08x%016x", ++$ino,$mode,0;
+                    substr($data,$pos+46,8) = "0" x 8;
+                    substr($data,$pos+62,16) = "0" x 16;
+                    $pos = (($pos+110+$len+3)&~3) + (($size+3)&~3);
+                }
+                die "newc tail" if $pos>length($data) || substr($data,$pos) =~ /[^\0]/;
+                print $data;
+            ' "${names[@]}" | gzip -n -1
+    )
+    pack_sheets input > minimal.gz
     "$sdk/bin/fum-linux" "$image" "$d/minimal.gz" '' > console.raw
     # Консоль Linux добавляет CR перед LF, в том числе внутри RGB.
     node <<'COMPARE'
@@ -111,7 +140,7 @@ assert.ok(Buffer.from(raw.slice(0, -end.length), 'latin1').equals(fs.readFileSyn
 COMPARE
     sed -n '/^FUMA:LIVE$/,/^FUMA:INIT$/p' linux-kvm.log | sed '1d;$d' | base64 -D > minimal/init
     test -s minimal/init
-    (cd minimal; printf '%s\n' init program dev proc 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -n -1) > live.gz
+    pack_sheets > live.gz
 fi
 sed -n '/^FUMA:VIEW$/,/^FUMA:VIEWEND$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D > "linux-kvm.view"
 sed -n '/^FUMA:SCROLL$/,/^FUMA:SCROLLED$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D | gzip -dc > "linux-kvm.scroll"
