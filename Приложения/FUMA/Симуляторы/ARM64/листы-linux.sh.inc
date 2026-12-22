@@ -146,6 +146,7 @@ cmp <(head -c 1368015 linux-kvm.ppm) <(tail -c 1368015 linux-kvm.ppm)
 shasum -a 256 linux-kvm.ppm
 echo 'PASS Linux ARM64, 4 кадра на актуальном ядре'
 if [[ -n ${FUMA_LINUX_INITRAMFS:-} ]]; then
+    bash "$here/../../macOS/script/проверить-свайп.sh" "$image" "$d/live.gz"
     (set -C; cat minimal.gz > "$FUMA_LINUX_INITRAMFS/листы.cpio.gz")
     (set -C; cat live.gz > "$FUMA_LINUX_INITRAMFS/сеанс.cpio.gz")
     echo 'PASS минимальный initramfs Linux, совпали все 4 кадра'

@@ -105,7 +105,9 @@ if [[ $1 == --fumos-live ]]; then
     "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" serialboot.o serial.o graph.o drag.o -o serial.elf
     "$llvm/llvm-objcopy" -O binary serial.elf serial.Image
     truncate -s "$(od -An -tu8 -j16 -N8 serial.Image | tr -d '[:space:]')" serial.Image
-    (set -C; cat serial.Image > "$FUMA_VZ_OUT/FUMOS.Image")
+    mv serial.Image FUMOS.Image
+    bash "$here/../../macOS/script/проверить-свайп.sh" "$d/FUMOS.Image"
+    (set -C; cat FUMOS.Image > "$FUMA_VZ_OUT/FUMOS.Image")
     return 0
 fi
 flags=()

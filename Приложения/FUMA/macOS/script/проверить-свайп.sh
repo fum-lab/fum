@@ -1,0 +1,26 @@
+#!/bin/bash
+# wish на macOS может вернуть ноль даже после ошибки. Требуем ответ после FUMA:OK.
+set -euo pipefail
+dir=$(cd "$(dirname "$0")" && pwd -P)
+work=$(mktemp -d)
+cleanup() {
+    # При аварийном выходе wish процесс за псевдотерминалом может пережить окно.
+    # Отличаем свою VM по отдельному initrd даже для одного и того же ядра.
+    local pid args
+    while read -r pid; do
+        args=$(ps -ww -p "$pid" -o args=) || continue
+        if [[ $args == *" -i $work/initrd -C "* ]]; then
+            kill -TERM "$pid" 2>/dev/null || true
+        fi
+    done < <(pgrep -u "$(id -u)" -x vfkit || true)
+    find "$work" -depth -delete
+}
+trap cleanup EXIT
+if [[ $# == 2 ]]; then cp "$2" "$work/initrd"; else printf '\0' > "$work/initrd"; fi
+FUMA_CHECK_LINUX=0 timeout 25 wish "$dir/окно-linux.tcl" "$1" "$work/initrd" --проверить-свайп "$work/result"
+if [[ ! -s $work/result || $(cat "$work/result") != PASS ]]; then
+    echo "Не подтверждён сдвиг листа в Apple VM" >&2
+    if [[ -s $work/result ]]; then cat "$work/result" >&2; fi
+    exit 1
+fi
+echo "PASS трекпад Apple VM, сдвиг на 25 пикселей, переход и возврат"

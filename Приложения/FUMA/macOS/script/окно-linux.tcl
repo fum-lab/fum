@@ -1,5 +1,6 @@
 # Хост передаёт события и показывает полученный от гостя кадр PPM.
 lassign $argv kernel ramdisk
+set probe [expr {[lindex $argv 2] eq "--проверить-свайп"}]
 if {[file tail $kernel] eq "FUMOS.Image"} {
     set guest FUMOS
     set boot fumos
@@ -43,8 +44,12 @@ set count 0
 set buffer ""
 set queue {}
 proc fail {why} {
+    if {$::probe} {
+        if {!$::closing && [info exists ::vm]} {catch {puts $::vm "0 0 0 0"}}
+        probeResult "FAIL $why"
+    }
     puts stderr $why
-    if {!$::check} {tk_messageBox -icon error -message $why}
+    if {!$::check && !$::probe} {tk_messageBox -icon error -message $why}
     exit 1
 }
 proc bgerror {why} {fail $why}
@@ -87,6 +92,7 @@ proc receive {} {
     append buffer [read $vm 65536]
     if {[eof $vm]} {
         if {!$closing || $buffer ne "FUMA:OK\n"} {fail "Обрыв сеанса $::guest"}
+        if {$::probe && $::stage eq "done"} {probeResult PASS}
         if {$check} {
             if {$count!=4} {fail "Неполная проверка $::guest"}
             set result [open [file join [file dirname $::ramdisk] checked] {WRONLY CREAT EXCL}]
@@ -121,13 +127,14 @@ proc receive {} {
     }
     sheet configure -data $data -format ppm
     set ::cached 0
-    if {!$check && !$::preview} {restartBlink}
+    if {!$check && !$::probe && !$::preview} {restartBlink}
     incr count
-    if {!$check && $count==1} {
+    if {!$check && !$::probe && $count==1} {
         close [open [file join [file dirname $::ramdisk] ready] w]
         showWindow
     }
     set busy 0
+    if {$::probe} {checkSwipe [string range $data [string length $header] end] $::preview}
     if {$check} {
         if {$data ne [read $::ref $size]} {fail "Расхождение кадра $count"}
         if {$count==4} {stop; return}
@@ -224,7 +231,10 @@ proc showWindow {} {
     raise .
     focus -force .screen
 }
-if {!$check} {
+if {$probe} {
+    bind .screen <Configure> {}
+    source [file join [file dirname [info script]] проверить-свайп.tcl]
+} elseif {!$check} {
     bind . <FocusIn> {restartBlink}
     bind . <FocusOut> {after cancel finishPad; unset -nocomplain padX padY startX startY; after cancel blink; .screen configure -image sheet; set ::commandHID 0; request 35000 0}
     set activate [open [file join [file dirname $ramdisk] activate] r+]
