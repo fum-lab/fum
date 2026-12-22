@@ -34,6 +34,31 @@ int fuma_check_graph(void) {
 }
 END
 bash "$here/выпустить-жест-листа.sh" > drag.c
+# Два соседних листа разных цветов. Проверяем каждый пиксель и сохранность
+# положения до отпускания, включая возврат через ноль и переход через край.
+cat > motion.c <<'END'
+#include <string.h>
+#include "движение-листа.h"
+static int fill(SheetView *v,unsigned w,unsigned h,unsigned char *out) {
+    memset(out,1+v->gesture.values[0],w*h*3);
+    return 1;
+}
+int main(void) {
+    SheetView v={.gesture=fum_sheet_start(0,3)};
+    unsigned char before[sizeof v],dst[120*3*2];
+    memcpy(before,&v,sizeof v);
+    for (int x=-100;x<=100;x+=10) {
+        if (!sheet_motion(&v,120,2,50000+x,0,dst,fill) || memcmp(before,&v,sizeof v)) return 1;
+        for (int k=0;k<720;k++) {
+            int col=(k/3)%120;
+            if (dst[k]!=(col<x?3:col>=120+x?2:1)) return 2;
+        }
+    }
+    return !sheet_motion(&v,120,2,-100,0,dst,fill) || v.gesture.values[0]!=1;
+}
+END
+xcrun clang -O2 -I "$here" motion.c drag.c -o motion
+./motion
 for i in 0 1 2; do
     name=$(jq -er --argjson i "$i" '.[$i]."картина"|select(test("^[А-Яа-яЁё]+$"))' "$book")
     ffmpeg -v error -i "${FUMA_CANVAS_DIR:-$HOME/Library/Application Support/FUMA}/$name.png" -frames:v 1 \

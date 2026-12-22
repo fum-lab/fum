@@ -12,7 +12,7 @@ if [[ -n ${FUMA_LINUX_INITRAMFS:-} ]]; then
 else
     : > init.S
 fi
-cp "$here/жест-листа.h" "$here/положение-листа.h" "$here/снимок-положения.h" .
+cp "$here/жест-листа.h" "$here/положение-листа.h" "$here/движение-листа.h" "$here/снимок-положения.h" .
 cat > input <<'END'
 800 570 0 0
 400 801 -90 0
@@ -87,7 +87,7 @@ END
 chmod +x program
 echo "$kernel_version" > release
 { cat "$sdk/linux-build/комплект.cpio.gz"
-  printf '%s\n' input phases program release main.c init.S жест-листа.h положение-листа.h снимок-положения.h graph.o drag.o 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -1
+  printf '%s\n' input phases program release main.c init.S жест-листа.h положение-листа.h движение-листа.h снимок-положения.h graph.o drag.o 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -1
 } > boot.cpio.gz
 "$sdk/bin/fum-linux" "$image" "$d/boot.cpio.gz" --собрать-ядро | tr -d '\r' > "linux-kvm.log"
 grep -qx FUMA:OK "linux-kvm.log" || { head -c 600 "linux-kvm.log" >&2; exit 1; }

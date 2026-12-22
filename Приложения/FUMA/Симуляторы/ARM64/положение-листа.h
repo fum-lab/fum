@@ -18,6 +18,7 @@ typedef struct {
     unsigned point[3]; // Номер графемы плюс один, ноль до первого указания.
     unsigned tap, x, y, hideCaret;
     unsigned key, scalar;
+    unsigned shift;
     unsigned baseHID, baseScalar, transforming, lastScalar;
     unsigned char lastDirection[3];
     SheetSearch search;

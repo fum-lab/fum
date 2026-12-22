@@ -1,16 +1,20 @@
 #include "положение-листа.h"
 #include "курсор-листа.h"
+#include "клавиатура-листа.h"
 static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, unsigned h, unsigned *rect) {
     if (!view || view->gesture.values[0]<0 || view->gesture.values[0]>=3) return 0;
     unsigned page=view->gesture.values[0];
+    WindowAreas a;
+    if (!window_areas(w,h,&a)) return 0;
+    int touch=view->tap && view->x>=a.x && view->y>=a.y;
+    if (touch && !sheet_keyboard(view,a,0,w,0)) return 0;
     const unsigned char *data = page==0 ? page0 : page==1 ? page1 : page2;
     unsigned sizes[] = {sizeof page0,sizeof page1,sizeof page2};
     SheetText *edited=&view->text[page];
     if (edited->edited) { data=edited->bytes; sizes[page]=edited->length; }
     if (view->key && !sheet_edit(view,page,data,sizes[page])) return 0;
+    if (touch) view->baseHID=view->baseScalar=view->transforming=0;
     if (edited->edited) { data=edited->bytes; sizes[page]=edited->length; }
-    WindowAreas a;
-    if (!window_areas(w,h,&a)) return 0;
     unsigned lines=raster_utf8(data,sizes[page],a.tw,0,0,0,0);
     if (!lines) return 0;
     cursor=failed=0;
@@ -86,5 +90,5 @@ int compose_sheet(SheetView *view, unsigned w, unsigned h, const unsigned char *
             if (channels==4) pixel[3]=255;
         }
     }
-    return 1;
+    return sheet_keyboard(view,(WindowAreas){0,0,x0,y0,cw,ch},dst,w,channels);
 }

@@ -34,7 +34,7 @@ public final class Sheets extends Activity {
         ByteBuffer rgb;
         int[] pixels;
         Bitmap visible, hidden;
-        boolean alternate, tracking;
+        boolean alternate, tracking, pair;
         float sx, sy, startX, startY;
         Screen() { super(Sheets.this); }
         @Override protected void onSizeChanged(int w,int h,int oldW,int oldH) {
@@ -82,19 +82,41 @@ public final class Sheets extends Activity {
             if (visible!=null) canvas.drawBitmap(alternate?hidden:visible,null,bounds,null);
         }
         @Override public boolean onTouchEvent(MotionEvent event) {
+            if (visible==null) return true;
             float x=event.getX()*sx, y=event.getY()*sy;
+            if (event.getPointerCount()==2) {
+                x=(x+event.getX(1)*sx)/2;
+                y=(y+event.getY(1)*sy)/2;
+            }
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    startX=x; startY=y; tracking=true; break;
-                case MotionEvent.ACTION_CANCEL:
+                    startX=x; startY=y; tracking=true; pair=false; break;
                 case MotionEvent.ACTION_POINTER_DOWN:
-                    tracking=false; break;
+                    if (tracking && event.getPointerCount()==2) {
+                        startX=x; startY=y; pair=true;
+                        update(0,0);
+                        break;
+                    }
+                    // При третьем касании возвращаем исходный кадр.
+                case MotionEvent.ACTION_CANCEL:
+                    tracking=false; update(0,0); break;
+                case MotionEvent.ACTION_MOVE:
+                    if (tracking) {
+                        removeCallbacks(this);
+                        alternate=false;
+                        drawFrame(visible,50000+Math.max(-2048,Math.min(2048,(int)(x-startX))),
+                                  Math.max(-2048,Math.min(2048,(int)(y-startY))));
+                        invalidate();
+                    }
+                    break;
+                case MotionEvent.ACTION_POINTER_UP:
                 case MotionEvent.ACTION_UP:
-                    if (!tracking || visible==null) break;
+                    if (!tracking) break;
                     tracking=false;
                     if (Math.abs(x-startX)<3 && Math.abs(y-startY)<3) {
-                        if (x>=0 && y>=0 && x<visible.getWidth() && y<visible.getHeight())
+                        if (!pair && x>=0 && y>=0 && x<visible.getWidth() && y<visible.getHeight())
                             update(32768+(int)x,32768+(int)y);
+                        else update(0,0);
                     } else update((int)(x-startX),(int)(y-startY));
                     break;
             }

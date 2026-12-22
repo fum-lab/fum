@@ -48,6 +48,11 @@ static int check_pointer(void) {
         if (!sheet_text(&v,buf,400,801,rect) || v.point[0]!=leap[i][2] || v.text[0].edited) return 1;
     }
     if (v.search.direction) return 1;
+    check_start_view(&v);
+    if (!sheet_tap(&v,32768+66,32768+728) || !sheet_text(&v,buf,400,801,rect) ||
+        v.point[0]!=2 || v.text[0].bytes[0]!='a' || v.baseHID) return 1;
+    if (!sheet_tap(&v,32768+374,32768+675) || !sheet_text(&v,buf,400,801,rect) ||
+        v.point[0]!=1 || v.text[0].length!=sizeof page0) return 1;
     // В поле 48 пикселей помещаются три a. Четвёртая открывает обратную строку.
     check_start_view(&v);
     v.text[0].edited=1; v.text[0].length=3;

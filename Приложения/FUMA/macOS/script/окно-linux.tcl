@@ -60,6 +60,7 @@ proc sendNext {} {
     if {!$ready || $busy || $closing || ![llength $queue]} return
     lassign [lindex $queue 0] w h dx dy
     set ::alternateFrame [expr {$dx==34816 && $dy==34816}]
+    set ::preview [expr {abs($dx-50000)<=2048}]
     set ::lastSize [list $w $h]
     set queue [lrange $queue 1 end]
     set header "P6\n$w $h\n255\n"
@@ -74,7 +75,11 @@ proc request {dx dy} {
     set w [expr {min(2048,[winfo width .screen])}]
     set h [expr {min(2048,[winfo height .screen])}]
     if {$w<2 || $h<2} return
-    if {$dx>=35000 || [llength $::queue]<32} {lappend ::queue [list $w $h $dx $dy]}
+    # Не копим промежуточные кадры за медленным каналом VirtIO.
+    if {[llength $::queue] && abs([lindex $::queue end 2]-50000)<=2048} {
+        set ::queue [lrange $::queue 0 end-1]
+    }
+    if {$dx>=35000 || [llength $::queue]<32 || $dx!=0} {lappend ::queue [list $w $h $dx $dy]}
     sendNext
 }
 proc receive {} {
@@ -116,7 +121,7 @@ proc receive {} {
     }
     sheet configure -data $data -format ppm
     set ::cached 0
-    if {!$check} {restartBlink}
+    if {!$check && !$::preview} {restartBlink}
     incr count
     if {!$check && $count==1} {
         close [open [file join [file dirname $::ramdisk] ready] w]
@@ -173,7 +178,31 @@ bind . <Option-Left> {request 90 0}
 bind . <Option-Right> {request -90 0}
 bind . <Up> {request 0 60}
 bind . <Down> {request 0 -60}
+proc motionFrame {x y} {
+    request [expr {50000+max(-2048,min(2048,$x))}] [expr {max(-2048,min(2048,$y))}]
+}
+proc finishPad {} {
+    after cancel finishPad
+    if {![info exists ::padX]} return
+    request $::padX $::padY
+    unset ::padX ::padY
+}
+proc pad {x y} {
+    if {![info exists ::padX]} {set ::padX 0; set ::padY 0}
+    set ::padX [expr {max(-2048,min(2048,$::padX+$x))}]
+    set ::padY [expr {max(-2048,min(2048,$::padY+$y))}]
+    motionFrame $::padX $::padY
+    after cancel finishPad
+    after 100 finishPad
+}
+if {[llength [info commands tk::PreciseScrollDeltas]]} {
+    bind . <TouchpadScroll> {pad {*}[tk::PreciseScrollDeltas %D]}
+}
+bind . <Shift-MouseWheel> {pad [expr {%D*12}] 0}
 bind . <MouseWheel> {request 0 [expr {max(-600,min(600,%D*12))}]}
+bind .screen <B1-Motion> {
+    if {[info exists startX]} {motionFrame [expr {%x-$startX}] [expr {%y-$startY}]}
+}
 bind .screen <ButtonPress-1> {set startX %x; set startY %y}
 bind .screen <ButtonRelease-1> {
     if {[info exists startX]} {
@@ -197,7 +226,7 @@ proc showWindow {} {
 }
 if {!$check} {
     bind . <FocusIn> {restartBlink}
-    bind . <FocusOut> {after cancel blink; .screen configure -image sheet; set ::commandHID 0; request 35000 0}
+    bind . <FocusOut> {after cancel finishPad; unset -nocomplain padX padY startX startY; after cancel blink; .screen configure -image sheet; set ::commandHID 0; request 35000 0}
     set activate [open [file join [file dirname $ramdisk] activate] r+]
     fconfigure $activate -blocking 0
     fileevent $activate readable {if {[gets $activate command]>=0 && $command eq "show"} {showWindow}}

@@ -375,6 +375,9 @@ if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../..
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/прокрутка-листа.fuma', import.meta.url)), 'scroll_main');
 if (process.argv[4] === '--растр-окна') {
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/переход.json', import.meta.url)), 'edit_main');
+  const keyboard = file => read(new URL('../../../../fuma/packages/раскладка-клавиатуры/' + file, import.meta.url));
+  emitProgram(keyboard('keyboard-macos.fuma'), 'key_rect_main');
+  emitProgram(keyboard('определение.json'), 'layout_main');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/маршрут-клавиши.json', import.meta.url)), 'key_main');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/поиск-leap.json', import.meta.url)), 'leap_main');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/маршрут-command-keyboard.json', import.meta.url)), 'route_main');
@@ -382,6 +385,8 @@ if (process.argv[4] === '--растр-окна') {
   const rows = read(new URL('../../../../fuma/packages/правила-unicode/компоненты-keyboard.json', import.meta.url)).строки
     .filter(([sign]) => /^[ -~А-Яа-яЁё]$/u.test(sign));
   for (const [name, data] of [
+    ['sheet_layout', keyboard('латиница.json')],
+    ['sheet_labels', keyboard('keyboard-macos.json').подписи],
     ['sheet_commands', read(new URL('../../../../fuma/packages/раскладка-клавиатуры/команды-leap.json', import.meta.url))],
     ['sheet_signs', Object.fromEntries(rows.map(([s, parts]) => [parts.join(','), s]))],
     ['sheet_components', Object.fromEntries(rows.map(([s, parts]) => [String(s.codePointAt(0)), parts]))]
