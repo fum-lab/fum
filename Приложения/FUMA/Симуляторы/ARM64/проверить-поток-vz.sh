@@ -1076,9 +1076,24 @@ function checkSupport() {
         }));
         require('node:fs').writeFileSync('support'+i+'.json',JSON.stringify(tests));
     }
+    const snapshot=marks=>[
+        ...states[encode(sources.filter(i=>marks[i]%2===0))],7,
+        ...marks.flatMap(m=>[m,2147483648-m])
+    ];
+    const versioned=[];
+    for (const i of sources) for (const old of [3,4,5,6,2147483647])
+    for (const next of [3,4,5,6,2147483646,2147483647]) {
+        const marks=sources.map(j=>j===i ? old : 8+j);
+        const вход=snapshot(marks);
+        marks[i]=Math.max(old,next);
+        versioned.push({вход,поток:[[i,next,2147483648-next,7]],ожидание:snapshot(marks)});
+    }
+    assert.equal(versioned.length,180);
+    require('node:fs').writeFileSync('versions.json',JSON.stringify(versioned));
 }
 checkSupport();
 JS
+jq -s -f "$contributions/версии-оснований.jq" "$contributions"/{основания,версия-условия}.fuma > support.fuma
 (
     profile=()
     check_graph "$contributions/устойчивость.fuma" choices.json choices
@@ -1087,6 +1102,7 @@ JS
     for i in {0..5}; do
         check_graph "$contributions/основания.fuma" "support$i.json" "support$i"
     done
+    check_graph support.fuma versions.json versions
 )
 echo 'Цена ответа PASS 2304 2016'
 for action in resume revoke; do
@@ -1215,6 +1231,39 @@ pending_step 1,2
 pending_step 2,0 3,3,7,0
 cmp state.raw chain-state.raw
 echo 'Память оснований PASS'
+prepare_snapshot support.fuma 17 4
+support_state() {
+    local result="$1,7" m
+    shift
+    for m in "$@"; do result="$result,$m,$((2147483648-m))"; done
+    echo "$result"
+}
+support_event() {
+    pending_step "$1,$2,$((2147483648-$2)),7" "$3"
+}
+reference_page "[$(support_state 0,0,0,7 3 3 3 3 3 3)]" > state.raw
+support_event 0 10 "$(support_state 1,1,1,4 10 3 3 3 3 3)"
+support_event 1 4 "$(support_state 3,3,7,0 10 4 3 3 3 3)"
+support_event 2 4 "$(support_state 7,7,7,7 10 4 4 3 3 3)"
+revoked_support=$(support_state 3,3,7,0 10 4 5 3 3 3)
+support_event 2 5 "$revoked_support"
+cp state.raw withdrawn.raw
+support_event 2 4 "$revoked_support"
+support_event 2 5 "$revoked_support"
+pending_step 2,6,2147483642,8
+pending_step 2,6,2147483643,7
+cmp withdrawn.raw state.raw
+reference_page "[63,7,7,7,${revoked_support#3,3,7,0,}]" > state.raw
+support_event 2 4 "$revoked_support"
+cmp withdrawn.raw state.raw
+printf '\000' | dd of=state.raw bs=1 seek=128 conv=notrunc 2>/dev/null
+pending_step 2,6,2147483642,7
+cp withdrawn.raw state.raw
+support_event 2 6 "$(support_state 7,7,7,7 10 4 6 3 3 3)"
+support_event 3 4 "$(support_state 15,7,7,7 10 4 6 4 3 3)"
+support_event 0 11 "$(support_state 14,7,7,7 11 4 6 4 3 3)"
+support_event 2 7 "$(support_state 10,3,7,0 11 4 7 4 3 3)"
+echo 'Версии оснований PASS'
 prepare_pending false 23 3
 reference_page '[0,2,0,2,1,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4]' > state.raw
 cp state.raw initial.raw
