@@ -935,6 +935,22 @@ cat after_withdraw.raw replaced.raw complete.raw > stream.raw
 run invalid_prefix stream --запись
 cat after_withdraw.raw replaced.raw complete.raw | cmp - stream.raw
 echo 'Продолжение списка PASS'
+# При состоянии 256 каждая доставка принятия меняет только подтверждения.
+repeated_page() {
+    reference_page "$(jq -cn --argjson count "$1" --argjson end "$2" '[range($count) | 255,1,1] + $end')"
+}
+repeated_page 169 '[0,0,2]' > repeated_input.raw
+repeated_page 169 '[]' > repeated_complete.raw
+cat after_accept.raw repeated_input.raw repeated_complete.raw > repeated_expected.raw
+for confirmed in 0 1 127 128 168 169; do
+    requests=$((1 + 3 * (169 - confirmed)))
+    build "boundary_$confirmed" "${checkpoint[@]}" -DFUMA_VZ_EXPECT_REQUESTS="$requests"
+    repeated_page "$confirmed" '[]' > repeated_prefix.raw
+    cat after_accept.raw repeated_input.raw repeated_prefix.raw > stream.raw
+    run "boundary_$confirmed" stream --запись
+    cmp repeated_expected.raw stream.raw
+done
+echo 'Границы позиции PASS'
 profile=(-DFUMA_VZ_STREAM)
 check_decision() {
     local snapshot=$1 decision_words=$2
