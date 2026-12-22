@@ -23,6 +23,9 @@ public final class SwipeTest extends Instrumentation {
         send(action,count,dx,dx);
     }
     private void send(int action,int count,float first,float second) {
+        send(action,count,first,second,0);
+    }
+    private void send(int action,int count,float first,float second,int flags) {
         long now=SystemClock.uptimeMillis();
         if (action==MotionEvent.ACTION_DOWN) start=now;
         for (int i=0;i<count;i++) {
@@ -36,7 +39,7 @@ public final class SwipeTest extends Instrumentation {
             coords[i].size=0.1f;
         }
         MotionEvent e=MotionEvent.obtain(start,now,action,count,props,coords,0,0,1,1,0,0,
-                                        InputDevice.SOURCE_TOUCHSCREEN,0);
+                                        InputDevice.SOURCE_TOUCHSCREEN,flags);
         try {
             if (!activity.dispatchTouchEvent(e)) throw new AssertionError("event "+action);
         } finally { e.recycle(); }
@@ -77,6 +80,12 @@ public final class SwipeTest extends Instrumentation {
         if (a.sameAs(moving)) throw new AssertionError("no preview");
         send(MotionEvent.ACTION_CANCEL,2,-0.3f);
         if (!a.sameAs(photo())) throw new AssertionError("cancel");
+        pair(-0.3f);
+        send(MotionEvent.ACTION_POINTER_UP | (1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+             2,-0.3f,-0.3f,MotionEvent.FLAG_CANCELED);
+        if (!a.sameAs(photo())) throw new AssertionError("cancelled pointer turned page");
+        send(MotionEvent.ACTION_UP,1,-0.3f);
+        if (!a.sameAs(photo())) throw new AssertionError("remaining pointer turned page");
         pair(-0.3f);
         release(-0.3f,1);
         Bitmap b=photo();

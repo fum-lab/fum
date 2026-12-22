@@ -113,6 +113,11 @@ public final class Sheets extends Activity {
                 case MotionEvent.ACTION_UP:
                     if (!tracking) break;
                     tracking=false;
+                    // Android может отменить один контакт, оставив второй на экране.
+                    if ((event.getFlags() & MotionEvent.FLAG_CANCELED)!=0) {
+                        update(0,0);
+                        break;
+                    }
                     if (Math.abs(x-startX)<3 && Math.abs(y-startY)<3) {
                         if (!pair && x>=0 && y>=0 && x<visible.getWidth() && y<visible.getHeight())
                             update(32768+(int)x,32768+(int)y);
