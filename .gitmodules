@@ -26,3 +26,11 @@
 	path = Зависимости/qemu
 	url = https://github.com/fum-lab/qemu.git
 	fumUpstream = https://github.com/qemu/qemu.git
+[submodule "Зависимости/cldr"]
+	path = Зависимости/cldr
+	url = https://github.com/fum-lab/cldr.git
+	fumUpstream = https://github.com/unicode-org/cldr.git
+[submodule "Зависимости/unicodetools"]
+	path = Зависимости/unicodetools
+	url = https://github.com/fum-lab/unicodetools.git
+	fumUpstream = https://github.com/unicode-org/unicodetools.git
