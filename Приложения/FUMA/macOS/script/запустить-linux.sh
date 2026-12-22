@@ -10,7 +10,8 @@ if [[ ${FUMA_CHECK_LINUX:-0} != 1 ]]; then
   # Повторный запуск из Dock возвращает текущий лист без перезапуска гостя.
   while IFS= read -r pid; do
     [[ $pid =~ ^[0-9]+$ ]] || continue
-    args=$(ps -p "$pid" -o args=) || continue
+    # В локали C у applet команда ps экранирует кириллицу в пути.
+    args=$(LC_ALL=en_US.UTF-8 ps -ww -p "$pid" -o args=) || continue
     prefix="wish Приложения/FUMA/macOS/script/окно-linux.tcl $dir/Image "
     [[ $args == "$prefix"* ]] || continue
     session=${args#"$prefix"}
@@ -32,7 +33,7 @@ if [[ ${FUMA_CHECK_LINUX:-0} != 1 ]]; then
       throw Error("Окно Linux не получило фокус");
     }' "$pid"
     exit 0
-  done < <(pgrep -u "$(id -u)" -f '^wish Приложения/FUMA/macOS/script/окно-linux[.]tcl ' || true)
+  done < <(LC_ALL=en_US.UTF-8 pgrep -u "$(id -u)" -f '^wish Приложения/FUMA/macOS/script/окно-linux[.]tcl ' | sort -rn || true)
 fi
 if [[ ! -e "$dir/Image" ]]; then
   seed="$dir/самосборка/Image"
