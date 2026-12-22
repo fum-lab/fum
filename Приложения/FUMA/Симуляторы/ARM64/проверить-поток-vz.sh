@@ -49,7 +49,7 @@ publish_snapshot() {
         ln "$stage" "$target"
         unlink "$stage"
     fi
-    [[ -f $target && ! -L $target ]]
+    [[ -f $target && ! -L $target ]] || return 2
     cmp "$1" "$target"
 }
 bind_choice() {
@@ -257,7 +257,8 @@ replace_selection() {
     mv "$stage" "$1"
 }
 if [[ ${1:-} == --сохранить-основания || ${1:-} == --продолжить-основания ||
-      ${1:-} == --начать-основания || ${1:-} == --актуальные-основания || ${1:-} == --принять-основания ]]; then
+      ${1:-} == --начать-основания || ${1:-} == --актуальные-основания ||
+      ${1:-} == --принять-основания || ${1:-} == --завершить-принятие-оснований ]]; then
     umask 077
     [[ ${2:-} =~ ^[1-9][0-9]{0,4}$ && $2 -le 65535 ]] || exit 2
     memory=$(external_root "${FUM_MEMORY_ROOT:-}")
@@ -282,13 +283,16 @@ if [[ ${1:-} == --сохранить-основания || ${1:-} == --прод�
                 [[ ! -e $witness_file && ! -L $witness_file ]] || exit 2
             fi
             revision=0 ;;
-        --актуальные-основания|--принять-основания)
+        --актуальные-основания|--принять-основания|--завершить-принятие-оснований)
             [[ -f $selection && ! -L $selection ]] || exit 2
             cp "$selection" previous.record
             read -r mark epoch revision current checksum < previous.record || exit 2
             [[ $epoch == "$2" && $revision =~ ^(0|[1-9][0-9]{0,8})$ && $current =~ ^[0-9a-f]{64}$ ]] || exit 2
             support_record "$2" "$revision" "$current" | cmp -s - previous.record || exit 2
-            if [[ $support_format == FUMA4 ]]; then
+            if [[ $mode == --завершить-принятие-оснований ]]; then
+                [[ $support_format == FUMA4 && $# == 9 && -f $witness_file && ! -L $witness_file ]] || exit 2
+                support_record "$2" "$((revision + 1))" "$5" | cmp -s - "$witness_file" || exit 2
+            elif [[ $support_format == FUMA4 ]]; then
                 [[ -f $witness_file && ! -L $witness_file ]] || exit 2
                 cmp -s previous.record "$witness_file" || exit 2
             fi
@@ -342,12 +346,17 @@ if [[ ${1:-} == --сохранить-основания || ${1:-} == --прод�
                 publish_snapshot selected.record "$witness" "support-$2"
             fi
             publish_snapshot selected.record "$archive" "session-$2" ;;
-        --принять-основания)
+        --принять-основания|--завершить-принятие-оснований)
             [[ $key == "$candidate" && -f $archive/$key && ! -L $archive/$key ]] || exit 2
             cmp -s bundle "$archive/$key" || exit 2
             revision=$((revision + 1))
             support_record "$2" "$revision" "$key" > selected.record
-            if [[ $support_format == FUMA4 ]]; then replace_selection "$witness_file"; fi
+            if [[ $mode == --завершить-принятие-оснований ]]; then
+                [[ -f $witness_file && ! -L $witness_file ]] || exit 2
+                cmp -s selected.record "$witness_file" || exit 2
+            elif [[ $support_format == FUMA4 ]]; then
+                replace_selection "$witness_file"
+            fi
             replace_selection "$selection" ;;
         --актуальные-основания) ;;
         *)
@@ -775,7 +784,7 @@ for mode in full no_a no_b erase invert; do
         reference_page "[$a,$b]" > pair.raw
         run merge_bits pair --запись
         bit=$(od -An -tu1 -j16 -N1 pair.raw | tr -d '[:space:]')
-        [[ $bit == "$merged" ]]
+        [[ $bit == "$merged" ]] || exit 1
         reference_page "[$a,$b,$bit,0]" | cmp - pair.raw
         # Во второй диск переносим только третье слово. Все остальные байты нулевые.
         cp empty.raw choice.raw
@@ -787,7 +796,7 @@ for mode in full no_a no_b erase invert; do
         reference_page "[$bit]" | cmp - choice.raw
         run choose_bit choice --запись
         command_id=$(od -An -tu1 -j8 -N1 choice.raw | tr -d '[:space:]')
-        [[ $command_id == $((7+2*bit)) ]]
+        [[ $command_id == $((7+2*bit)) ]] || exit 1
         reference_page "[$bit,$command_id]" | cmp - choice.raw
         if [[ $command_id == "$expected" ]]; then hits=$((hits+1)); fi
     done <<'PAIRS'
@@ -802,7 +811,7 @@ PAIRS
         *) target=2 ;;
     esac
     echo "Два вклада $mode $hits/4"
-    [[ $hits == "$target" ]]
+    [[ $hits == "$target" ]] || exit 1
 done
 
 # Прогноз для 11 по ответам на 00, 01 и 10. Значение 2 означает отсутствие ответа.
@@ -1538,11 +1547,14 @@ pending_step 3,3,0,7,7 "$only_bc,$answered,7"
     trap 'rm -rf -- "$FUM_MEMORY_ROOT"' EXIT
     unset FUM_WITNESS_ROOT
     snapshot() { bash "$here/проверить-поток-vz.sh" "$@"; }
+    ln -s "$d/state.raw" "$FUM_MEMORY_ROOT/linked"
+    if publish_snapshot state.raw "$FUM_MEMORY_ROOT" linked; then exit 1; fi
+    unlink "$FUM_MEMORY_ROOT/linked"
     parent=$(snapshot --сохранить-основания 7 "$d/saved-support.raw")
     expected=$(snapshot --сохранить-основания 7 "$d/state.raw")
-    [[ $parent != "$expected" ]]
+    [[ $parent != "$expected" ]] || exit 1
     resume_support() { snapshot --продолжить-основания 7 "$parent" "$@"; }
-    [[ $(resume_support 1 2 4 2147483644) == "$parent" ]]
+    [[ $(resume_support 1 2 4 2147483644) == "$parent" ]] || exit 1
     expect_rejection() {
         local rc=0
         resume_support "$@" > reply.out 2> reply.err || rc=$?
@@ -1553,15 +1565,15 @@ pending_step 3,3,0,7,7 "$only_bc,$answered,7"
     expect_rejection 3 3 0 8
     rc=0
     FUMA_VZ=/usr/bin/false resume_support 3 3 0 7 > reply.out 2> reply.err || rc=$?
-    [[ $rc != 0 && $rc != 3 && ! -s reply.out ]]
-    [[ $(resume_support 3 3 0 7) == "$expected" ]]
+    [[ $rc != 0 && $rc != 3 && ! -s reply.out ]] || exit 1
+    [[ $(resume_support 3 3 0 7) == "$expected" ]] || exit 1
     alternative=$(resume_support 3 3 1 7)
-    [[ $alternative != "$expected" ]]
+    [[ $alternative != "$expected" ]] || exit 1
     current_support() { snapshot --актуальные-основания 7; }
     no_selection() {
         local rc=0
         "$@" > selection.out 2> selection.err || rc=$?
-        [[ $rc == 2 && ! -s selection.out ]]
+        [[ $rc == 2 && ! -s selection.out ]] || exit 1
     }
     no_selection current_support
     (
@@ -1573,17 +1585,26 @@ pending_step 3,3,0,7,7 "$only_bc,$answered,7"
         trap 'rm -rf -- "$FUM_WITNESS_ROOT" "$FUM_MEMORY_ROOT"' EXIT
         cp -R "$original/FUMOS" "$FUM_MEMORY_ROOT/"
         (export FUM_WITNESS_ROOT="$FUM_MEMORY_ROOT/FUMOS"; no_selection snapshot --начать-основания 7 "$parent")
-        [[ $(snapshot --начать-основания 7 "$parent") == "0 $parent" ]]
+        [[ $(snapshot --начать-основания 7 "$parent") == "0 $parent" ]] || exit 1
         cp -R "$FUM_MEMORY_ROOT/FUMOS" "$FUM_MEMORY_ROOT/old"
-        [[ $(snapshot --принять-основания 7 0 "$parent" "$expected" 3 3 0 7) == "1 $expected" ]]
-        [[ $(current_support) == "1 $expected" ]]
+        [[ $(snapshot --принять-основания 7 0 "$parent" "$expected" 3 3 0 7) == "1 $expected" ]] || exit 1
+        [[ $(current_support) == "1 $expected" ]] || exit 1
         mv "$FUM_MEMORY_ROOT/FUMOS" "$FUM_MEMORY_ROOT/new"
         mv "$FUM_MEMORY_ROOT/old" "$FUM_MEMORY_ROOT/FUMOS"
         no_selection current_support
         no_selection snapshot --принять-основания 7 0 "$parent" "$alternative" 3 3 1 7
-        mv "$FUM_MEMORY_ROOT/FUMOS" "$FUM_MEMORY_ROOT/old"
-        mv "$FUM_MEMORY_ROOT/new" "$FUM_MEMORY_ROOT/FUMOS"
-        [[ $(current_support) == "1 $expected" ]]
+        finish_support() { snapshot --завершить-принятие-оснований 7 0 "$parent" "$1" 3 3 "$2" 7; }
+        cp "$FUM_WITNESS_ROOT/support-7" witness-before.record
+        no_selection finish_support "$alternative" 1
+        no_selection finish_support "$expected" 1
+        (unset FUM_WITNESS_ROOT; no_selection finish_support "$expected" 0)
+        no_selection current_support
+        [[ $(finish_support "$expected" 0) == "1 $expected" ]] || exit 1
+        no_selection finish_support "$expected" 0
+        cmp witness-before.record "$FUM_WITNESS_ROOT/support-7"
+        cmp "$FUM_MEMORY_ROOT"/{new,FUMOS}/support/session-7
+        [[ $(current_support) == "1 $expected" ]] || exit 1
+        echo 'Завершение принятия PASS'
         (unset FUM_WITNESS_ROOT; no_selection current_support)
         mv "$FUM_WITNESS_ROOT/support-7" "$FUM_WITNESS_ROOT/saved"
         no_selection current_support
@@ -1592,19 +1613,19 @@ pending_step 3,3,0,7,7 "$only_bc,$answered,7"
         echo 'Граница оснований PASS'
     )
     initial=$(snapshot --начать-основания 7 "$parent")
-    [[ $initial == "0 $parent" && $(current_support) == "$initial" ]]
+    [[ $initial == "0 $parent" && $(current_support) == "$initial" ]] || exit 1
     no_selection snapshot --начать-основания 7 "$alternative"
     choose_support() { snapshot --принять-основания 7 0 "$parent" "$1" 3 3 "$2" 7; }
     no_selection choose_support "$alternative" 0
-    [[ $(current_support) == "$initial" ]]
-    [[ $(choose_support "$expected" 0) == "1 $expected" ]]
+    [[ $(current_support) == "$initial" ]] || exit 1
+    [[ $(choose_support "$expected" 0) == "1 $expected" ]] || exit 1
     no_selection choose_support "$alternative" 1
-    [[ $(current_support) == "1 $expected" ]]
-    [[ $(resume_support 3 3 1 7) == "$alternative" ]]
+    [[ $(current_support) == "1 $expected" ]] || exit 1
+    [[ $(resume_support 3 3 1 7) == "$alternative" ]] || exit 1
     latest=$(snapshot --продолжить-основания 7 "$expected" 1 2 6 2147483642)
     next_support() { snapshot --принять-основания 7 "$1" "$expected" "$latest" 1 2 6 2147483642; }
     no_selection next_support 0
-    [[ $(next_support 1) == "2 $latest" && $(current_support) == "2 $latest" ]]
+    [[ $(next_support 1) == "2 $latest" && $(current_support) == "2 $latest" ]] || exit 1
     pointer="$FUM_MEMORY_ROOT/FUMOS/support/session-7"
     cp "$pointer" intact.record
     printf 'x' >> "$pointer"
@@ -1616,7 +1637,7 @@ pending_step 3,3,0,7,7 "$only_bc,$answered,7"
     printf 'x' >> "$FUM_MEMORY_ROOT/FUMOS/support/$parent"
     rc=0
     resume_support 3 3 0 7 > reply.out || rc=$?
-    [[ $rc == 2 && ! -s reply.out ]]
+    [[ $rc == 2 && ! -s reply.out ]] || exit 1
     echo 'Возврат к основаниям PASS'
 )
 pending_step 1,2,6,7,2147483642 "$(support_state 6,6,7,0 5 4 6 3 3 3),0,2,0,0,1,5,0,0,0,0,1,5,2,2,2,2,0,4,0,0,5,1,4,7"
@@ -1975,7 +1996,7 @@ reject_restart() {
 session_key=$(shasum -a 256 < confirmed.raw)
 session_key=${session_key%% *}
 reject_restart 'Граф не соответствует сеансу' --сохранить-сеанс 8 2 "$d/confirmed.raw" "$d/altered-resume.fuma"
-[[ ! -e $memory/FUMOS/sessions/$session_key ]]
+[[ ! -e $memory/FUMOS/sessions/$session_key ]] || exit 1
 restart --сохранить-сеанс 8 2 "$d/confirmed.raw" "$d/restored.fuma" > saved.log
 grep -qx "Сеанс $session_key граф $address" saved.log
 cmp confirmed.raw "$memory/FUMOS/sessions/$session_key"
@@ -2022,14 +2043,14 @@ echo 'Продолжение выбора PASS'
 # Две допустимые истории, но одно явно принятое продолжение.
 restart --продолжить-сеанс 8 2 "$session_key" 8 4 > alternative.log
 alternative=$(awk '/^Сеанс / {print $2}' alternative.log)
-[[ $alternative =~ ^[0-9a-f]{64}$ && $alternative != "$answer_key" ]]
+[[ $alternative =~ ^[0-9a-f]{64}$ && $alternative != "$answer_key" ]] || exit 1
 restart --продолжить-сеанс 8 3 "$alternative" 8 1 > other-next.log
 other_next=$(awk '/^Сеанс / {print $2}' other-next.log)
-[[ $other_next =~ ^[0-9a-f]{64}$ && $other_next != "$child" ]]
+[[ $other_next =~ ^[0-9a-f]{64}$ && $other_next != "$child" ]] || exit 1
 reject_restart 'Нет принятого продолжения' --повторить-принятое 8 2 "$session_key"
 reject_restart 'Получен другой снимок' --принять-продолжение 8 2 "$session_key" 8 4 "$answer_key"
 decision="$memory/FUMOS/accepted/$session_key"
-[[ ! -e $decision ]]
+[[ ! -e $decision ]] || exit 1
 restart --принять-продолжение 8 2 "$session_key" 8 4 "$alternative" > accepted.log
 cmp alternative.log accepted.log
 cp "$decision" accepted.before
@@ -2611,7 +2632,7 @@ for world in 0000 0001; do
         run decide table --запись
         request=$(od -An -tu1 -j120 -N1 table.raw | tr -d '[:space:]')
         size=$(od -An -tu1 -j112 -N1 table.raw | tr -d '[:space:]')
-        [[ $request == "$step" ]]
+        [[ $request == "$step" ]] || exit 1
         if [[ $request == 4 ]]; then
             case "$world" in
                 0000) [[ $size == 3 ]] ;;
@@ -2620,7 +2641,7 @@ for world in 0000 0001; do
             echo "Запросы $world $size"
             break
         fi
-        [[ $size == 0 ]]
+        [[ $size == 0 ]] || exit 1
         answer=${world:request:1}
         printf '%b' "\\0$answer" | dd of=history.raw bs=1 seek=$((8*request)) conv=notrunc 2>/dev/null
     done
