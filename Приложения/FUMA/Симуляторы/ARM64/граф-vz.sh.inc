@@ -14,9 +14,10 @@ compile_graph() {
     fi
 }
 check_graph() {
-    node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" > graph.c
-    compile_graph
-    build "$3"
-    timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$3.Image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+    node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" > graph.c || return 1
+    compile_graph || return 1
+    build "$3" || return 1
+    (set -o pipefail
+     timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$3.Image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')) || return 1
     echo "PASS $3"
 }

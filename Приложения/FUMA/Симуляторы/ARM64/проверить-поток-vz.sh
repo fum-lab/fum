@@ -466,6 +466,28 @@ if [[ $# -gt 0 ]]; then
     echo "Сеанс $session граф $address"
     exit 0
 fi
+# Ошибка любого этапа должна дойти до вызывающего условия даже без errexit.
+(
+    profile=()
+    (
+        node() { [[ $fault != emit ]]; }
+        compile_graph() { [[ $fault != compile ]]; }
+        build() { [[ $fault != link ]]; }
+        timeout() { printf 'FUMA:VZ:PSCI:OFF\n'; [[ $fault != launch ]]; }
+        for fault in emit compile link launch; do
+            if check_graph input cases probe; then exit 1; fi
+        done
+    )
+    p="$root/fuma/packages"
+    jq -Rsc 'split("\n")|map(select(length>0)|split("\t")|{"вход":(.[0]|fromjson),"ожидание":(.[1]|fromjson)})|
+        if length==10 then . else error("Нет десяти примеров баланса") end' "$p/горизонты/баланс.tsv" > balance.json
+    check_graph "$p/горизонты/баланс.fuma" balance.json balance
+    # Используем уже сохранённые пары из проверки браузера, без запуска клиента.
+    sed -n '1,/^echo .Сеть FUMA/p' "$p/браузер/проверить.sh" | grep '^check ' |
+        jq -Rsc 'split("\n")|map(select(length>0)|split("\u0027")|{"вход":(.[1]|fromjson),"ожидание":(.[3]|fromjson)})|
+            if length==8 then . else error("Нет восьми примеров ответа") end' > browser.json
+    check_graph "$p/браузер/ответ.fuma" browser.json browser
+)
 gesture="$root/fuma/packages/текстовый-буфер/перелистнуть.fuma"
 truncate -s 4096 state.raw
 reference_page '[1,3,1,20,1]' > expected.raw
