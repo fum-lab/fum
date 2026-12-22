@@ -13,7 +13,7 @@ here="$PWD/$arm"; book="$PWD/fuma/packages/текстовый-буфер/кар�
 source "$here/состав-листов.sh.inc"
 sheet_sources "$here" > inputs.sha256
 check_fuma_suite() {
-    local status
+    local status=0 expected=${3:-0}
     node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" --тесты-fuma > suite.c
     local count
     count=$(jq -er 'length' "$2")
@@ -24,13 +24,15 @@ check_fuma_suite() {
     }
     echo 'int main(void) { return fuma_check_graph(); }' >> suite.c
     xcrun clang -O2 -Werror -I "$here" suite.c -o check-suite
-    ./check-suite || {
-        status=$?
-        echo "Ошибка FUMA в $2, код $status" >&2
-        return "$status"
-    }
-    echo "PASS FUMA $(basename "$2")"
+    ./check-suite || status=$?
+    if [[ $status != "$expected" ]]; then
+        echo "Ошибка FUMA в $2, ожидался код $expected, получен $status" >&2
+        return 1
+    fi
+    echo "PASS FUMA $(basename "$2") код $status"
 }
+# В позициях 2 и 4 намеренные расхождения. После успеха в позиции 5 остаётся первое.
+check_fuma_suite "$root/fuma/packages/сверка-результата-теста/определение.json" "$here/две-ошибки-сверки.json" 2
 check_fuma_suite "$root/fuma/packages/текстовый-буфер/навигация-листа.fuma" "$here/навигация-листа.json"
 sheet_images "$here" > картины.sha256
 xcrun swiftc -parse-as-library -swift-version 6 -D FUMA_MEDIA_EDITOR "$here/ПодготовкаШрифта.swift" -o font
