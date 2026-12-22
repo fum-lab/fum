@@ -4,6 +4,8 @@ set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 cd "$(dirname "$0")/../../../.."
 arm=Приложения/FUMA/Симуляторы/ARM64
+identify=0
+if [[ ${1:-} == --идентификатор ]]; then identify=1; shift; fi
 if [[ $# == 2 && $1 == --fumos ]]; then
   kernel=$2
   [[ $kernel == /*/Contents/Resources/FUMOS.Image && -s $kernel ]] || exit 66
@@ -17,25 +19,37 @@ else
   exit 64
 fi
 session_name=fum-$guest
+window_script=Приложения/FUMA/macOS/script/окно-linux.tcl
+inputs=("$window_script" "$kernel")
 cache="$HOME/Library/Application Support/FUMA/Builds/Linux"
 if [[ $guest == linux && -s "$cache/session.sha256" && ${FUMA_CHECK_LINUX:-0} != 1 ]]; then
   cache=$(cd "$cache" && pwd -P)
-  (cd "$cache" && shasum -a 256 -c session.sha256 >/dev/null)
-  session_name+="-$(cut -d' ' -f1 "$cache/session.sha256")"
+  (cd "$cache" && shasum -a 256 сеанс.cpio.gz | cmp -s - session.sha256) || {
+    echo "Образ сеанса Linux отличается от проверенного" >&2
+    exit 66
+  }
+  inputs+=("$cache/session.sha256")
 fi
-if [[ $guest == fumos ]]; then
-  # Путь пакета после обновления тот же, загруженный образ у прежнего окна другой.
-  digest=$(shasum -a 256 "$kernel" | cut -d' ' -f1)
+reuse=0
+if [[ ${FUMA_CHECK_LINUX:-0} != 1 && -s $kernel && ( $guest == fumos || ${#inputs[@]} == 3 ) ]]; then
+  # Один и тот же путь может указывать на новый обработчик, ядро или образ листов.
+  digest=$(shasum -a 256 "${inputs[@]}" | cut -d' ' -f1 | shasum -a 256 | cut -d' ' -f1)
   [[ $digest =~ ^[0-9a-f]{64}$ ]]
   session_name+="-$digest"
+  reuse=1
 fi
-if [[ ${FUMA_CHECK_LINUX:-0} != 1 ]]; then
+if ((identify)); then
+  ((reuse)) || exit 66
+  echo "$session_name"
+  exit 0
+fi
+if ((reuse)); then
   # Повторный запуск из Dock возвращает текущий лист без перезапуска гостя.
   while IFS= read -r pid; do
     [[ $pid =~ ^[0-9]+$ ]] || continue
     # В локали C у applet команда ps экранирует кириллицу в пути.
     args=$(LC_ALL=en_US.UTF-8 ps -ww -p "$pid" -o args=) || continue
-    prefix="wish Приложения/FUMA/macOS/script/окно-linux.tcl $kernel "
+    prefix="wish $window_script $kernel "
     [[ $args == "$prefix"* ]] || continue
     session=${args#"$prefix"}
     session=${session%/сеанс.cpio.gz}
@@ -66,7 +80,7 @@ prepare_linux() {
     FUMA_LINUX_BOOTSTRAP="$seed" bash "$arm/собрать-linux-virtio.sh" --kvm >&2
   fi
   check_image "$dir/Image"
-  if [[ $session_name == fum-linux-* ]]; then
+  if [[ ${#inputs[@]} == 3 ]]; then
     cp "$cache/сеанс.cpio.gz" "$out/"
     return
   fi
@@ -86,7 +100,7 @@ if [[ $guest == fumos ]]; then
 else
   prepare_linux
 fi
-window=(wish Приложения/FUMA/macOS/script/окно-linux.tcl "$kernel" "$out/сеанс.cpio.gz")
+window=(wish "$window_script" "$kernel" "$out/сеанс.cpio.gz")
 if [[ ${FUMA_CHECK_LINUX:-0} == 1 ]]; then
   "${window[@]}"
   grep -qx 4 "$out/checked"
