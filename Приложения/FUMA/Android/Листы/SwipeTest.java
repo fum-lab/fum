@@ -225,6 +225,27 @@ public final class SwipeTest extends Instrumentation {
             stroke(KeyEvent.KEYCODE_DEL);
             stroke(KeyEvent.KEYCODE_DEL);
             expectText(screen,first+rest);
+            for (boolean cancel:new boolean[]{true,false}) {
+                stroke(KeyEvent.KEYCODE_A);
+                stroke(KeyEvent.KEYCODE_B);
+                tap(screen,20,20);
+                Bitmap origin=capture(screen);
+                key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_META_RIGHT,KeyEvent.META_META_ON);
+                key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_B,KeyEvent.META_META_ON);
+                key(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_B,KeyEvent.META_META_ON);
+                expectText(screen,"ab"+first+rest);
+                if (origin.sameAs(capture(screen))) throw new AssertionError("LEAP did not move");
+                long now=SystemClock.uptimeMillis();
+                KeyEvent up=new KeyEvent(now,now,KeyEvent.ACTION_UP,KeyEvent.KEYCODE_META_RIGHT,
+                    0,0,-1,0,cancel?KeyEvent.FLAG_CANCELED:0,InputDevice.SOURCE_KEYBOARD);
+                if (!activity.dispatchKeyEvent(up) || origin.sameAs(capture(screen))!=cancel)
+                    throw new AssertionError("LEAP cancel="+cancel);
+                stroke(KeyEvent.KEYCODE_DEL);
+                expectText(screen,(cancel?"b":"a")+first+rest);
+                tap(screen,20,20);
+                stroke(KeyEvent.KEYCODE_DEL);
+                expectText(screen,first+rest);
+            }
         } finally { screen.layout(l,t,r,b); }
     }
     private void check() throws ReflectiveOperationException {

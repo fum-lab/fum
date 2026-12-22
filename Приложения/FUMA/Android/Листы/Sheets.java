@@ -58,6 +58,11 @@ public final class Sheets extends Activity {
                 if (!event.isPrintingKey()) return super.dispatchKeyEvent(event);
                 hid=255;
         }
+        // Отмена прерывает ввод так же, как потеря фокуса.
+        if (event.isCanceled()) {
+            screen.update(35000,0);
+            return true;
+        }
         int flags=(event.isShiftPressed()?1:0)|(event.isCtrlPressed()?2:0)|
                   (event.isAltPressed()?4:0)|(event.isMetaPressed()?8:0);
         int cp=event.getUnicodeChar(event.getMetaState() & ~(KeyEvent.META_META_MASK|KeyEvent.META_CTRL_MASK));
