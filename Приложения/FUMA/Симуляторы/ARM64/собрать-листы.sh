@@ -3,7 +3,12 @@ set -euo pipefail
 [[ $# == 1 && $1 == /* && -d $1 ]] || exit 64
 cd "$(dirname "$0")/../../../.."
 arm=Приложения/FUMA/Симуляторы/ARM64
-d=$1
+d=$(cd "$1" && pwd -P)
+root=$(pwd -P)
+if [[ $d == "$root" || $d == "$root/"* || -n $(find "$d" -mindepth 1 -maxdepth 1 -print -quit) ]]; then
+    echo "Для сборки нужен пустой каталог вне дерева FUM" >&2
+    exit 64
+fi
 here="$PWD/$arm"; graph="$PWD/fuma/packages/текстовый-буфер/бустрофедон.fuma"; book="$PWD/fuma/packages/текстовый-буфер/картины.json"; font="$PWD/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"; cd "$d"
 xcrun swiftc -parse-as-library -swift-version 6 -D FUMA_MEDIA_EDITOR "$here/ПодготовкаШрифта.swift" -o font
 ./font "$font" font.bin metrics

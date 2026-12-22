@@ -13,6 +13,13 @@ trap report_exit EXIT
 umask 077
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 root=$(git -C "$PWD" rev-parse --show-toplevel)
+stage=untracked
+count=$(git -C "$root" ls-files --others --exclude-standard -z | tr -cd '\000' | wc -c)
+if (( count )); then
+  printf 'FUM: в рабочем дереве %d неотслеживаемых файлов. Проверьте git status перед сборкой.\n' "$count" >&2
+  exit 1
+fi
+stage=source
 oid=$(git -C "$root" rev-parse --verify 'HEAD^{commit}')
 unknown_route() {
   echo "FUM UNKNOWN ROUTE: check origin and active branch" >&2
