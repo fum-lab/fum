@@ -225,18 +225,25 @@ bind .screen <ButtonRelease-1> {
         } else {request $dx $dy}
     }
 }
-bind .screen <Configure> {after cancel {request 0 0}; after 100 {request 0 0}}
+proc cancelMotion {} {
+    after cancel finishPad
+    unset -nocomplain ::padX ::padY ::startX ::startY
+}
+bind .screen <Configure> {
+    cancelMotion
+    after cancel {request 0 0}
+    after 100 {request 0 0}
+}
 proc showWindow {} {
     wm deiconify .
     raise .
     focus -force .screen
 }
 if {$probe} {
-    bind .screen <Configure> {}
     source [file join [file dirname [info script]] проверить-свайп.tcl]
 } elseif {!$check} {
     bind . <FocusIn> {restartBlink}
-    bind . <FocusOut> {after cancel finishPad; unset -nocomplain padX padY startX startY; after cancel blink; .screen configure -image sheet; set ::commandHID 0; request 35000 0}
+    bind . <FocusOut> {cancelMotion; after cancel blink; .screen configure -image sheet; set ::commandHID 0; request 35000 0}
     set activate [open [file join [file dirname $ramdisk] activate] r+]
     fconfigure $activate -blocking 0
     fileevent $activate readable {if {[gets $activate command]>=0 && $command eq "show"} {showWindow}}

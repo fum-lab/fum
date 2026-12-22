@@ -67,6 +67,23 @@ proc checkSwipe {pixels preview} {
         }
         finish {
             if {$preview || $first ne $pixels} {fail "Лист не восстановился"}
+            set stage resize
+            bind .screen <Configure> $::configureScript
+            swipe -72
+            event generate .screen <Configure>
+        }
+        resize {
+            if {$preview} {checkSlide $pixels $first $second 72; return}
+            if {$first ne $pixels} {fail "Изменение размера подтвердило свайп"}
+            set stage mouse
+            event generate .screen <ButtonPress-1> -x 200 -y 120
+            event generate .screen <B1-Motion> -x 128 -y 120
+            event generate .screen <Configure>
+            event generate .screen <ButtonRelease-1> -x 128 -y 120
+        }
+        mouse {
+            if {$preview} {checkSlide $pixels $first $second 72; return}
+            if {$first ne $pixels} {fail "Изменение размера подтвердило перетаскивание"}
             set stage input
             checkInput $pixels
         }
@@ -90,6 +107,8 @@ set sequence {
     {motionFrame -25 0} {request 0 0}
     {keyboard 0 Cyrillic_be 8 б} {match search}
 }
+set configureScript [bind .screen <Configure>]
+bind .screen <Configure> {}
 wm withdraw .
 pack forget .screen
 place .screen -width 400 -height 801
