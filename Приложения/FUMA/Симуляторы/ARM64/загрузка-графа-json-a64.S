@@ -236,6 +236,21 @@ _start:
 #endif
 #endif
 .LgraphStatus:
+#ifdef FUMA_VZ_REPORT_REJECTION
+#if !defined(FUMA_VZ_STREAM) || FUMA_VZ_STREAM_PAGES != 2 || !defined(FUMA_VZ_WRITE) || !defined(FUMA_VZ_WRITE_PAGE) || FUMA_VZ_WRITE_PAGE != 0 || defined(FUMA_GRAPH_REJECTION) || defined(FUMA_VZ_SELECT_PAGE)
+#error "Rejection reporting requires state page 0 and scratch event page 1"
+#endif
+    // Код 1 возвращаем в первом слове временной страницы события.
+    // На входе там беззнаковый вид события. Состояние на диске не трогаем.
+    cmp w0, #1
+    b.ne 1f
+    adr x10, .Lsector
+    mov x11, #-1
+    str x11, [x10, #4096]
+    mov x0, #1
+    b .LwriteSelected
+1:
+#endif
 #ifdef FUMA_GRAPH_REJECTION
     cmp w0, #FUMA_GRAPH_REJECTION
     b.ne .Lwait

@@ -223,16 +223,23 @@ verify_chain() {
 prepare_snapshot() {
     printf '{"длина":%s,"длинаСобытия":%s}\n' "$2" "$3" > pending.json
     graph pending --применить-событие "$1"
-    build pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
+    build pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 "${@:4}"
     build reject_pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
 }
 combine_support() {
     jq -sc -f "$contributions/сеанс-оснований.jq" support.fuma pending.fuma > combined.fuma
 }
-support_event() {
+apply_support_page() {
     reference_page "[$1]" > message.raw
     cat state.raw message.raw > pending.raw
     run pending pending --запись > run.log
+    dd if=pending.raw of=returned.raw bs=4096 skip=1 2>/dev/null
+    if ! cmp -s message.raw returned.raw; then
+        reference_page "[-1,${1#*,}]" > rejection.raw
+        cat state.raw rejection.raw | cmp - pending.raw
+        echo 'FUMA: отказ графа, состояние сохранено без изменений' >&2
+        exit 3
+    fi
 }
 if [[ ${1:-} == --сохранить-основания || ${1:-} == --продолжить-основания ]]; then
     umask 077
@@ -266,11 +273,11 @@ if [[ ${1:-} == --сохранить-основания || ${1:-} == --прод�
     fi
     [[ $(wc -c < state.raw) -eq 4096 ]] || exit 2
     profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
-    prepare_snapshot combined.fuma 41 5
-    support_event "0,0,0,$2,0"
+    prepare_snapshot combined.fuma 41 5 -DFUMA_VZ_REPORT_REJECTION
+    apply_support_page "0,0,0,$2,0"
     cat state.raw message.raw | cmp - pending.raw
     if [[ $1 == --продолжить-основания ]]; then
-        support_event "$4,$5,$6,$2,$7"
+        apply_support_page "$4,$5,$6,$2,$7"
         dd if=pending.raw of=state.raw bs=4096 count=1 2>/dev/null
     fi
     cat fingerprint state.raw > bundle
@@ -1463,10 +1470,22 @@ pending_step 3,3,0,7,7 "$only_bc,$answered,7"
     [[ $parent != "$expected" ]]
     resume_support() { snapshot --продолжить-основания 7 "$parent" "$@"; }
     [[ $(resume_support 1 2 4 2147483644) == "$parent" ]]
-    if resume_support 3 1 0 7 || resume_support 3 3 0 8; then exit 1; fi
+    expect_rejection() {
+        local rc=0
+        resume_support "$@" > reply.out 2> reply.err || rc=$?
+        [[ $rc == 3 && ! -s reply.out ]] || { cat reply.err >&2; exit 1; }
+        printf 'FUMA: отказ графа, состояние сохранено без изменений\n' | cmp - reply.err
+    }
+    expect_rejection 3 1 0 7
+    expect_rejection 3 3 0 8
+    rc=0
+    FUMA_VZ=/usr/bin/false resume_support 3 3 0 7 > reply.out 2> reply.err || rc=$?
+    [[ $rc != 0 && $rc != 3 && ! -s reply.out ]]
     [[ $(resume_support 3 3 0 7) == "$expected" ]]
     printf 'x' >> "$FUM_MEMORY_ROOT/FUMOS/support/$parent"
-    if resume_support 3 3 0 7; then exit 1; fi
+    rc=0
+    resume_support 3 3 0 7 > reply.out || rc=$?
+    [[ $rc == 2 && ! -s reply.out ]]
     echo 'Возврат к основаниям PASS'
 )
 pending_step 1,2,6,7,2147483642 "$(support_state 6,6,7,0 5 4 6 3 3 3),0,2,0,0,1,5,0,0,0,0,1,5,2,2,2,2,0,4,0,0,5,1,4,7"
