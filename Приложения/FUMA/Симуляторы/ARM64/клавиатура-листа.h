@@ -6,6 +6,29 @@ typedef struct {
     unsigned x,y,w,h,enabled,length;
     unsigned char text[16];
 } SheetCaption;
+// Для мелких надписей один выходной пиксель перекрывает больше 2×2 точек.
+// В целых долях его сторона равна 40, сторона исходного пикселя равна h.
+static unsigned caption_ink(const unsigned char *line,unsigned stride,unsigned width,
+                            unsigned i,unsigned j,unsigned h) {
+    unsigned x0=i*40,y0=j*40;
+    if (h>=20) {
+        unsigned u=x0/h;
+        const unsigned char *p=line+(y0/h)*stride+u;
+        unsigned neighbor=u+1<width?p[1]+p[stride+1]:0;
+        return (p[0]+p[stride]+neighbor)/4;
+    }
+    unsigned sum=0;
+    for (unsigned y=y0/h;y*h<y0+40;y++) {
+        unsigned top=y*h>y0?y*h:y0;
+        unsigned bottom=(y+1)*h<y0+40?(y+1)*h:y0+40;
+        for (unsigned x=x0/h;x<width && x*h<x0+40;x++) {
+            unsigned left=x*h>x0?x*h:x0;
+            unsigned right=(x+1)*h<x0+40?(x+1)*h:x0+40;
+            sum+=line[y*stride+x]*(right-left)*(bottom-top);
+        }
+    }
+    return (sum+800)/1600;
+}
 static int sheet_caption(const SheetCaption *box,unsigned char *dst,unsigned pitch,unsigned channels) {
     enum { stride=240 };
     static unsigned char line[stride*40];
@@ -24,10 +47,7 @@ static int sheet_caption(const SheetCaption *box,unsigned char *dst,unsigned pit
     unsigned w=(width*h+39)/40;
     unsigned ox=box->x+(box->w-w)/2,oy=box->y+(box->h-h)/2;
     for (unsigned j=0;j<h;j++) for (unsigned i=0;i<w;i++) {
-        unsigned z=j*40/h,u=left+i*40/h;
-        const unsigned char *p=line+z*stride+u;
-        unsigned next=u+1<stride;
-        unsigned ink=(p[0]+p[next]+p[stride]+p[stride+next])/4;
+        unsigned ink=caption_ink(line+left,stride,width,i,j,h);
         unsigned char *q=dst+((oy+j)*pitch+ox+i)*channels;
         for (unsigned c=0;c<3;c++) q[c]=q[c]*(255-(box->enabled?ink:ink/2))/255;
     }

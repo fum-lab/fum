@@ -14,7 +14,23 @@ static int check_caption(unsigned char *frame,unsigned pitch,unsigned channels,
     }
     return first>=last || last-first>limit || first+last+4<w || first+last>w+2;
 }
+// Зеркальные знаки должны сохранять сопоставимую площадь штрихов при уменьшении.
+static int check_small_arrows(void) {
+    unsigned char frame[24*13*3];
+    for (unsigned h=4;h<=13;h++) {
+        unsigned ink[2]={0,0};
+        for (unsigned side=0;side<2;side++) {
+            SheetCaption box={0,0,24,h,1,1,{side?'>':'<'}};
+            for (unsigned i=0;i<sizeof frame;i++) frame[i]=255;
+            if (!sheet_caption(&box,frame,24,3)) return 1;
+            for (unsigned i=0;i<24*h;i++) ink[side]+=255-frame[3*i];
+        }
+        if (!ink[0] || 4*ink[0]<3*ink[1] || 4*ink[1]<3*ink[0]) return 1;
+    }
+    return 0;
+}
 static int check_keyboard(void) {
+    if (check_small_arrows()) return 1;
     static unsigned char frame[400*801*4];
     static const unsigned char black[3]={0,0,0};
     // Семь столбцов, точка отсчёта (61,726). Старший бит строки — левый.
