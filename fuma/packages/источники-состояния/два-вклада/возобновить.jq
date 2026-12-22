@@ -14,15 +14,16 @@ def stage($op;$name;$args;$event):
 def stage($op;$name;$args): stage($op;$name;$args;["массив",0]);
 if (length != 3 and length != 4) or any(.[]; (."шаги"|length) != 1 or ."определения" != [])
 then error("Нужны три оператора и необязательное сопоставление версий") else . end |
-. as $ops | (length == 4) as $versioned | .[0] |
-."идентификатор" = (if $versioned then "возобновить-версию-решения" else "возобновить-решение" end) | ."версия" = (if $versioned then 3 else 2 end) |
+. as $ops | (length == 4) as $versioned |
+(if $versioned and $ops[3]."версия" == 3 then 3 else 2 end) as $width | .[0] |
+."идентификатор" = (if $versioned then "возобновить-версию-решения" else "возобновить-решение" end) | ."версия" = (if $versioned then ($width+1) else 2 end) |
 ."шаги"[0]."идентификатор" = "возобновить" |
 ."шаги"[0]."аргументы"."граф" |= (
   ."переменные" = (
     [bind("снимок"; at("вход";0)),
      bind("исходноеУсловие"; ["потребовать-диапазон",at("снимок";4),0,1])]
     + (if $versioned then
-         stage($ops[3];"метка";[at("снимок";22),at("снимок";23)];at("вход";1))
+         stage($ops[3];"метка";[range(22;22+$width) as $i | at("снимок";$i)];at("вход";1))
          + [bind("условие"; ["вычесть",1,["побитовое-и",at("метка";0),1]])]
        else
          [bind("отзыв"; ["потребовать-диапазон",["путь",var("вход"),1,0],0,1]),
@@ -37,5 +38,5 @@ then error("Нужны три оператора и необязательное
   ."результат" = (["массив"]+words("снимок";4)+[var("условие"),at("снимок";5)]
     + words("связь";6)
     + [range(10) as $i | ["если",var("конфликт"),0,at("выбор";$i)]]
-    + (if $versioned then words("метка";2) else [] end))
+    + (if $versioned then words("метка";$width) else [] end))
 )

@@ -568,25 +568,32 @@ run reject_tail damaged --запись
 cat active.raw tail.raw | cmp - damaged.raw
 echo 'Восстановление отзыва PASS'
 # Для одной гипотезы 2 и 4 — два принятия, 3 и 5 — соответствующие отзывы.
-marker="$contributions/версия-условия.fuma"
+marker=linked.fuma
+jq -f "$contributions/связать-байты.jq" "$contributions/версия-условия.fuma" > "$marker"
+# Независимый эталон с явным порядком пар.
+marker_words() {
+    local m=$1 a=$(($1&255)) b=$(($1>>8&255)) c=$(($1>>16&255)) high=$(($1>>24&255))
+    local w=$(( (1<<48) | ((a+b)&255) | (((a+c)&255)<<8) | (((a+high)&255)<<16) | (((b+c)&255)<<24) | (((b+high)&255)<<32) | (((c+high)&255)<<40) ))
+    echo "[$m,$((2147483648-m)),$w]"
+}
 for code in 2 3 4 5; do
-    echo "{\"длина\":2,\"поток\":[[$code,$((2147483648-code))]]}" > mark.json
+    echo "{\"длина\":3,\"поток\":[$(marker_words "$code")]}" > mark.json
     graph mark --обновить-снимок "$marker"
     build "mark_$code" -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=1 -DFUMA_VZ_INPUT_PAGE=1
 done
 build reject_mark -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=1 -DFUMA_VZ_INPUT_PAGE=1 -DFUMA_GRAPH_REJECTION=1
 jq -s -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать,решить}.fuma "$marker" > versioned.fuma
-echo '{"длина":24,"длинаСобытия":2}' > restore.json
+echo '{"длина":25,"длинаСобытия":3}' > restore.json
 graph restore --применить-событие versioned.fuma
 build restore -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
 build reject_version -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
 marker_page() {
-    reference_page "[$1,$((2147483648-$1))]"
+    reference_page "$(marker_words "$1")"
 }
 version_page() {
     cp "$1.raw" version.raw
     marker_page "$2" > marker.raw
-    dd if=marker.raw of=version.raw bs=8 seek=22 count=2 conv=notrunc 2>/dev/null
+    dd if=marker.raw of=version.raw bs=8 seek=22 count=3 conv=notrunc 2>/dev/null
 }
 version_page active 2
 marker_page 2 > latest.raw
@@ -633,16 +640,38 @@ done
 marker_page 255 > old_marker.raw
 marker_page 256 > torn_marker.raw
 dd if=old_marker.raw of=torn_marker.raw bs=1 count=1 conv=notrunc 2>/dev/null
-reference_page '[511,2147483392]' | cmp - torn_marker.raw
+test "$(od -An -tu8 -N8 torn_marker.raw | tr -d ' ')" = 511
 cat version.raw torn_marker.raw > versions.raw
 for image in reject_version reject_mark; do
     run "$image" versions --запись
     cat version.raw torn_marker.raw | cmp - versions.raw
 done
-dd if=torn_marker.raw of=version.raw bs=8 seek=22 count=2 conv=notrunc 2>/dev/null
+dd if=torn_marker.raw of=version.raw bs=8 seek=22 count=3 conv=notrunc 2>/dev/null
 cat version.raw latest.raw > versions.raw
 run reject_version versions --запись
 cat version.raw latest.raw | cmp - versions.raw
+# Смешанная пара 511 имеет верное дополнение. Смешиваем и байты связей.
+version_page revoked 257
+marker_page 257 > mixed.raw
+for offset in 0 8 16 18; do
+    dd if=old_marker.raw of=mixed.raw bs=1 skip="$offset" seek="$offset" count=1 conv=notrunc 2>/dev/null
+done
+marker_page 511 > valid.raw
+cmp <(head -c 16 valid.raw) <(head -c 16 mixed.raw)
+cat version.raw mixed.raw > versions.raw
+for image in reject_version reject_mark; do
+    run "$image" versions --запись
+    cat version.raw mixed.raw | cmp - versions.raw
+done
+dd if=mixed.raw of=version.raw bs=8 seek=22 count=3 conv=notrunc 2>/dev/null
+cat version.raw valid.raw > versions.raw
+run reject_version versions --запись
+cat version.raw valid.raw | cmp - versions.raw
+version_page revoked 257
+cat version.raw valid.raw > versions.raw
+run restore versions --запись
+version_page revoked 511
+cat version.raw valid.raw | cmp - versions.raw
 echo 'Оборванная метка PASS'
 profile=(-DFUMA_VZ_STREAM)
 check_decision() {
