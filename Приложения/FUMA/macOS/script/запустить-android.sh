@@ -2,14 +2,11 @@
 # Ярлык управляет только выделенным эмулятором FUMA.
 set -euo pipefail
 src=$(cd "$(dirname "$0")/../../Android/Листы" && pwd -P)
+source "$src/../../мобильный-пакет.sh.inc"
+dir=$(mobile_build Android)
+apk="$dir/FUMA.apk"
+package=org.fum.fumos.sheets
 source "$src/эмулятор.sh.inc"
-apk="$HOME/Library/Application Support/FUMA/Android/FUMA.apk"
-package=org.fum.fumos
-candidate="$HOME/Library/Application Support/FUMA/Builds/Android/FUMA.apk"
-if [[ -s "$candidate" ]]; then
-  apk="$(cd "$(dirname "$candidate")" && pwd -P)/FUMA.apk"
-  package+=.sheets
-fi
 check_avd
 if ! pid=$(emulator_pid); then
   "$sdk/emulator/emulator" -list-avds | grep -Fx "$avd" >/dev/null
@@ -31,9 +28,15 @@ osascript -l JavaScript -e 'ObjC.import("AppKit");function run(a){
   }
 }' "$pid"
 ready_avd
-if [[ $package == *.sheets ]]; then verify_swipe "$apk" "$src"; fi
-installed=$("${adb[@]}" shell pm path "$package" | tr -d '\r' | sed -n '1s/^package://p')
-if [[ -z $installed ]] || [[ $package == *.sheets && $("${adb[@]}" shell sha256sum "$installed" | cut -d' ' -f1) != "$(shasum -a 256 "$apk" | cut -d' ' -f1)" ]]; then
+verify_swipe "$apk" "$src"
+expected=$(shasum -a 256 "$apk" | cut -d' ' -f1)
+matches() {
+  local installed
+  installed=$("${adb[@]}" shell pm path "$package" | tr -d '\r' | sed -n '1s/^package://p') || return 1
+  [[ -n $installed && $("${adb[@]}" shell sha256sum "$installed" | cut -d' ' -f1) == "$expected" ]]
+}
+if ! matches; then
   "${adb[@]}" install -r "$apk"
+  matches || { echo "После установки $package отличается от сборки" >&2; exit 1; }
 fi
 "${adb[@]}" shell am start -W --activity-single-top -n "$package/org.fum.fuma.Sheets"

@@ -6,6 +6,7 @@ root=$(pwd -P)
 active=${1:-macOS}
 case "$active" in macOS|Linux|iOS|visionOS|Android) ;; *) exit 64 ;; esac
 [[ $# -le 1 ]] || exit 64
+bash Проверки/мобильный-запуск.sh
 base="$HOME/Library/Application Support/FUMA/Builds"
 mkdir -p "$base"
 [[ ! -L $base && -O $base ]]
@@ -17,6 +18,7 @@ export FUMA_SHEETS="$run/common"
 mkdir "$FUMA_SHEETS"
 bash "$arm/собрать-листы.sh" "$FUMA_SHEETS"
 source "$arm/состав-листов.sh.inc"
+source "$root/мобильный-пакет.sh.inc"
 cp "$FUMA_SHEETS/комплект.sha256" "$run/комплект.sha256"
 build() {
     local platform=$1 dest="$run/$1" sdk profile app
@@ -64,6 +66,9 @@ build() {
     check_sheet_sources "$arm" "$FUMA_SHEETS/inputs.sha256"
     (cd "$FUMA_SHEETS" && sheet_manifest) | cmp - "$run/комплект.sha256"
     cp "$run/комплект.sha256" "$dest/"
+    case "$platform" in
+        iOS|visionOS|Android) mobile_manifest "$dest" "$platform" > "$dest/запуск.sha256" ;;
+    esac
     if [[ $platform == iOS ]]; then
         local id
         id=$(xcrun simctl list devices booted -j | jq -er '[.devices|to_entries[]|
