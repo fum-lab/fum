@@ -329,6 +329,17 @@ public final class SwipeTest extends Instrumentation {
         if (a.sameAs(moving)) throw new AssertionError("no preview");
         send(MotionEvent.ACTION_CANCEL,2,-0.3f);
         if (!a.sameAs(photo())) throw new AssertionError("cancel");
+        // На границе адаптера имитируем потерю UP/CANCEL без автоотмены ViewGroup.
+        pair(-0.3f);
+        if (!moving.sameAs(photo())) throw new AssertionError("missing interrupted preview");
+        long now=SystemClock.uptimeMillis();
+        MotionEvent restart=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,
+                screen.getWidth()/2f,screen.getHeight()/2f,0);
+        try {
+            if (!screen.dispatchTouchEvent(restart) || !a.sameAs(photo()))
+                throw new AssertionError("new down kept interrupted preview");
+        } finally { restart.recycle(); }
+        send(MotionEvent.ACTION_CANCEL,2,-0.3f);
         pair(-0.3f);
         send(MotionEvent.ACTION_POINTER_UP | (1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),
              2,-0.3f,-0.3f,MotionEvent.FLAG_CANCELED);
