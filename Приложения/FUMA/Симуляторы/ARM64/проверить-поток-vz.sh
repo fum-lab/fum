@@ -220,6 +220,65 @@ verify_chain() {
     [[ ! -e $accepted/$session && ! -L $accepted/$session ]] ||
         { echo 'Есть запись за ожидаемой границей' >&2; exit 1; }
 }
+prepare_snapshot() {
+    printf '{"длина":%s,"длинаСобытия":%s}\n' "$2" "$3" > pending.json
+    graph pending --применить-событие "$1"
+    build pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
+    build reject_pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
+}
+combine_support() {
+    jq -sc -f "$contributions/сеанс-оснований.jq" support.fuma pending.fuma > combined.fuma
+}
+support_event() {
+    reference_page "[$1]" > message.raw
+    cat state.raw message.raw > pending.raw
+    run pending pending --запись > run.log
+}
+if [[ ${1:-} == --сохранить-основания || ${1:-} == --продолжить-основания ]]; then
+    umask 077
+    [[ ${2:-} =~ ^[1-9][0-9]{0,4}$ && $2 -le 65535 ]] || exit 2
+    memory=$(external_root "${FUM_MEMORY_ROOT:-}")
+    archive="$memory/FUMOS/support"
+    for dir in "$memory/FUMOS" "$archive"; do
+        [[ ! -L $dir ]] || exit 2
+        if [[ $1 == --сохранить-основания && ! -e $dir ]]; then mkdir "$dir"; fi
+        [[ -d $dir && ! -e $dir/.git && ! -L $dir/.git ]] || exit 2
+    done
+    jq -s -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать,решить}.fuma > resume.fuma
+    jq --argjson session true -f "$contributions/ожидать-ответ.jq" resume.fuma > pending.fuma
+    jq -s -f "$contributions/версии-оснований.jq" "$contributions"/{основания,версия-условия}.fuma > support.fuma
+    combine_support
+    shasum -a 256 < combined.fuma | cut -c1-64 | tr -d '\n' > fingerprint
+    if [[ $1 == --сохранить-основания ]]; then
+        [[ $# == 3 && $3 == /* && -f $3 && ! -L $3 ]] || exit 2
+        cp "$3" state.raw
+    else
+        [[ $# == 7 && $3 =~ ^[0-9a-f]{64}$ ]] || exit 2
+        for word in "$4" "$5" "$6" "$7"; do
+            [[ $word =~ ^(0|[1-9][0-9]{0,9})$ && $word -le 2147483648 ]] || exit 2
+        done
+        [[ -f $archive/$3 && ! -L $archive/$3 ]] || exit 2
+        cp "$archive/$3" bundle
+        digest=$(shasum -a 256 < bundle)
+        [[ ${digest%% *} == "$3" ]] || exit 2
+        head -c 64 bundle | cmp - fingerprint
+        dd if=bundle of=state.raw bs=64 skip=1 2>/dev/null
+    fi
+    [[ $(wc -c < state.raw) -eq 4096 ]] || exit 2
+    profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
+    prepare_snapshot combined.fuma 41 5
+    support_event "0,0,0,$2,0"
+    cat state.raw message.raw | cmp - pending.raw
+    if [[ $1 == --продолжить-основания ]]; then
+        support_event "$4,$5,$6,$2,$7"
+        dd if=pending.raw of=state.raw bs=4096 count=1 2>/dev/null
+    fi
+    cat fingerprint state.raw > bundle
+    digest=$(shasum -a 256 < bundle)
+    publish_snapshot bundle "$archive" "${digest%% *}"
+    echo "${digest%% *}"
+    exit 0
+fi
 if [[ $# -gt 0 ]]; then
     umask 077
     [[ ${2:-} =~ ^[1-9][0-9]{0,4}$ && $2 -le 65535 && ${3:-} =~ ^[1-9]$ ]] || exit 2
@@ -1195,12 +1254,6 @@ prepare_pending() {
     jq --argjson session "$1" -f "$contributions/ожидать-ответ.jq" resume.fuma > pending.fuma
     prepare_snapshot pending.fuma "$2" "$3"
 }
-prepare_snapshot() {
-    printf '{"длина":%s,"длинаСобытия":%s}\n' "$2" "$3" > pending.json
-    graph pending --применить-событие "$1"
-    build pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
-    build reject_pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
-}
 pending_step() {
     local event=$1
     reference_page "[$event]" > message.raw
@@ -1382,7 +1435,7 @@ pending_step 2,0,0,65535,0 "$(prefix_state 0 0),65535"
 reference_page "[$(prefix_state 0 4),65536]" > state.raw
 pending_step 2,0,0,65536,0
 # A и B обозначают ответы 01 и 10. C — внешний свидетель равенства.
-jq -sc -f "$contributions/сеанс-оснований.jq" support.fuma pending.fuma > combined.fuma
+combine_support
 jq -e '(."шаги"[0]."аргументы"."граф"."переменные"|length)<=64 and ([paths|length]|max)<=16' combined.fuma >/dev/null
 prepare_snapshot combined.fuma 41 5
 triangle=$(support_state 7,7,7,7 4 4 4 3 3 3)
@@ -1395,10 +1448,27 @@ pending_step 2,0,0,7,0 "$triangle,$waiting"
 pending_step 1,0,5,7,2147483643 "$via_c,$waiting"
 pending_step 1,2,5,8,2147483643
 pending_step 1,2,5,7,2147483643 "$only_bc,$projection,3,7"
+cp state.raw saved-support.raw
 pending_step 1,2,4,7,2147483644 "$only_bc,$projection,3,7"
 pending_step 3,1,0,7,7
 pending_step 3,3,0,7,8
 pending_step 3,3,0,7,7 "$only_bc,$answered,7"
+(
+    export FUM_MEMORY_ROOT
+    FUM_MEMORY_ROOT=$(mktemp -d /tmp/fuma-support.XXXXXXXX)
+    trap 'rm -rf -- "$FUM_MEMORY_ROOT"' EXIT
+    snapshot() { bash "$here/проверить-поток-vz.sh" "$@"; }
+    parent=$(snapshot --сохранить-основания 7 "$d/saved-support.raw")
+    expected=$(snapshot --сохранить-основания 7 "$d/state.raw")
+    [[ $parent != "$expected" ]]
+    resume_support() { snapshot --продолжить-основания 7 "$parent" "$@"; }
+    [[ $(resume_support 1 2 4 2147483644) == "$parent" ]]
+    if resume_support 3 1 0 7 || resume_support 3 3 0 8; then exit 1; fi
+    [[ $(resume_support 3 3 0 7) == "$expected" ]]
+    printf 'x' >> "$FUM_MEMORY_ROOT/FUMOS/support/$parent"
+    if resume_support 3 3 0 7; then exit 1; fi
+    echo 'Возврат к основаниям PASS'
+)
 pending_step 1,2,6,7,2147483642 "$(support_state 6,6,7,0 5 4 6 3 3 3),0,2,0,0,1,5,0,0,0,0,1,5,2,2,2,2,0,4,0,0,5,1,4,7"
 cp prior-session.raw state.raw
 echo 'Связь оснований с выбором PASS'
