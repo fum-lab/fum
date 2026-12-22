@@ -24,8 +24,9 @@ SheetInput sheet_contacts(SheetContacts *s,int phase,int count,int x,int y,
             s->moved=route==4;
             return (SheetInput){1,50000+dx,dy};
     }
+    int tap=route==5 && sheet_inside(w,h,s->x,s->y,SHEET_UNIT) && sheet_inside(w,h,x,y,SHEET_UNIT);
     *s=(SheetContacts){0};
-    if (route==5 && x>=0 && y>=0 && (unsigned)x/SHEET_UNIT<w && (unsigned)y/SHEET_UNIT<h)
+    if (tap)
         return (SheetInput){2,32768+x/SHEET_UNIT,32768+y/SHEET_UNIT};
     if (route==6) return (SheetInput){2,dx,dy};
     return (SheetInput){route==7 || route==5 ? 2 : -1,0,0};

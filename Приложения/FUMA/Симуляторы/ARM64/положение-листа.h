@@ -28,6 +28,9 @@ typedef struct {
 // Промежуточные кадры могут быть пропущены. Сохраняем размах всего жеста.
 enum { SHEET_RELEASE=53000 };
 int sheet_contact_route(int,int,int,int,int);
+static inline int sheet_inside(unsigned w,unsigned h,int64_t x,int64_t y,unsigned unit) {
+    return w<=2048 && h<=2048 && x>=0 && y>=0 && x<w*unit && y<h*unit;
+}
 static inline int sheet_release(unsigned w,unsigned h,int *dx,int *dy,const int tail[4]) {
     int peak=*dy,x=tail[0],y=tail[1];
     if (peak<0 || peak>2048 || tail[2]<-peak || tail[2]>peak ||
@@ -36,7 +39,7 @@ static inline int sheet_release(unsigned w,unsigned h,int *dx,int *dy,const int 
     if (route==6) { *dx=tail[2]; *dy=tail[3]; return 1; }
     if (route!=5) return 0;
     *dx=*dy=0;
-    if ((unsigned)x<w && (unsigned)y<h && w<=2048 && h<=2048) {
+    if (sheet_inside(w,h,x,y,1) && sheet_inside(w,h,(int64_t)x-tail[2],(int64_t)y-tail[3],1)) {
         *dx=32768+x; *dy=32768+y;
     }
     return 1;

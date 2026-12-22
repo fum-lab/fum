@@ -18,6 +18,28 @@ int main(void) {
     touch(&contacts,0,1,20,40,0,0);
     input=touch(&contacts,2,1,22,41,0,0);
     CHECK(input.action==2 && input.x==32790 && input.y==32809);
+    // Вход снаружи на один пиксель не нажимает клавишу и не ставит курсор.
+    const int edges[][4]={{-1,40,0,40},{w,40,w-1,40},{20,-1,20,0},{20,h,20,h-1}};
+    for (unsigned i=0;i<4;i++) {
+        const int *p=edges[i];
+        for (int end=0;end<=2;end+=2) {
+            touch(&contacts,0,1,p[end],p[end+1],0,0);
+            input=touch(&contacts,2,1,p[2-end],p[3-end],0,0);
+            CHECK(input.action==2 && !input.x && !input.y && !contacts.count);
+            int packet[]={p[2-end],p[3-end],p[2-end]-p[end],p[3-end]-p[end+1]};
+            int dx=SHEET_RELEASE,dy=1;
+            CHECK(sheet_release(w,h,&dx,&dy,packet) && !dx && !dy);
+        }
+        touch(&contacts,0,1,p[2],p[3],0,0);
+        input=touch(&contacts,2,1,p[2],p[3],0,0);
+        CHECK(input.action==2 && input.x==32768+p[2] && input.y==32768+p[3]);
+        int packet[]={p[2],p[3],0,0};
+        int dx=SHEET_RELEASE,dy=0;
+        CHECK(sheet_release(w,h,&dx,&dy,packet) && dx==input.x && dy==input.y);
+    }
+    sheet_contacts(&contacts,0,1,-1,40*256,0,0,w,h);
+    input=touch(&contacts,2,1,0,40,0,0);
+    CHECK(input.action==2 && !input.x && !input.y);
     touch(&contacts,0,1,20,40,0,0);
     touch(&contacts,4,2,20,40,80,40);
     input=touch(&contacts,1,2,20,40,120,40);
