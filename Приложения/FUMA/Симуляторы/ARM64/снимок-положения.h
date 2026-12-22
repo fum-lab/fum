@@ -16,7 +16,7 @@ static inline uint32_t view_sum(const unsigned char *p) {
     uint32_t v=2166136261u;
     for (unsigned i=0;i<40;i++) v=(v^p[i])*16777619u;
     if (p[7]=='2') for (unsigned i=44;i<56;i++) v=(v^p[i])*16777619u;
-    if (p[7]=='3') for (unsigned i=44;i<VIEW_BYTES;i++) v=(v^p[i])*16777619u;
+    if (p[7]>='3') for (unsigned i=44;i<VIEW_BYTES;i++) v=(v^p[i])*16777619u;
     return v;
 }
 static inline int view_valid(const SheetView *v) {
@@ -40,9 +40,9 @@ static inline int view_encode(unsigned char *p,const SheetView *v) {
         view_put(p+44+4*i,v->point[i]);
     }
     for (unsigned i=0;i<3;i++) if (v->text[i].edited) {
-        p[7]='3';
+        p[7]='4';
         unsigned char *slot=p+56+i*1028;
-        view_put(slot,v->text[i].length+1);
+        view_put(slot,(v->text[i].length+1)|(v->text[i].editing?0x80000000u:0));
         for (unsigned j=0;j<v->text[i].length;j++) slot[4+j]=v->text[i].bytes[j];
     }
     view_put(p+40,view_sum(p));
@@ -50,13 +50,18 @@ static inline int view_encode(unsigned char *p,const SheetView *v) {
 }
 static inline int view_decode(SheetView *v,const unsigned char *p) {
     for (unsigned i=0;i<7;i++) if (p[i]!="FUMAVW0"[i]) return 0;
-    if (p[7]!='1' && p[7]!='2' && p[7]!='3') return 0;
+    if (p[7]<'1' || p[7]>'4') return 0;
     if (view_get(p+40)!=view_sum(p)) return 0;
-    for (unsigned i=p[7]=='3'?56+3*1028:p[7]=='2'?56:44;i<VIEW_BYTES;i++) if (p[i]) return 0;
+    for (unsigned i=p[7]>='3'?56+3*1028:p[7]=='2'?56:44;i<VIEW_BYTES;i++) if (p[i]) return 0;
     SheetView next={0};
-    if (p[7]=='3') for (unsigned i=0;i<3;i++) {
+    if (p[7]>='3') for (unsigned i=0;i<3;i++) {
         const unsigned char *slot=p+56+i*1028;
         unsigned n=view_get(slot);
+        if (p[7]=='4') {
+            next.text[i].editing=n>>31;
+            n&=0x7fffffffu;
+            if (!n && next.text[i].editing) return 0;
+        }
         if (n>sizeof next.text[i].bytes+1) return 0;
         next.text[i].edited=n!=0;
         next.text[i].length=n ? n-1 : 0;

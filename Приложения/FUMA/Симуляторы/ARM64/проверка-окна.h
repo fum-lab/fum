@@ -48,6 +48,34 @@ static int check_pointer(void) {
         if (!sheet_text(&v,buf,400,801,rect) || v.point[0]!=leap[i][2] || v.text[0].edited) return 1;
     }
     if (v.search.direction) return 1;
+    // В поле 48 пикселей помещаются три a. Четвёртая открывает обратную строку.
+    check_start_view(&v);
+    v.text[0].edited=1; v.text[0].length=3;
+    for (unsigned j=0;j<3;j++) v.text[0].bytes[j]='a';
+    v.point[0]=3; v.key=4; v.scalar='a';
+    if (!sheet_text(&v,buf,80,400,rect) || v.point[0]!=4) return 1;
+    unsigned wrapped=0;
+    for (unsigned y=6;y<36;y++) for (unsigned x=46;x<61;x++) wrapped+=buf[y*80+x]==85;
+    if (wrapped<40) return 1;
+    // Указание на первую букву прямой и обратной строки. Метка остаётся
+    // на введённом знаке в обеих фазах, удаление восстанавливает все байты.
+    for (unsigned reverse=0;reverse<2;reverse++) {
+        check_start_view(&v);
+        if (!sheet_tap(&v,32768+samples[reverse][0],32768+samples[reverse][1]) ||
+            !sheet_text(&v,buf,400,801,rect)) return 1;
+        v.key=4; v.scalar='a';
+        for (unsigned phase=0;phase<2;phase++) {
+            v.hideCaret=phase;
+            if (!sheet_text(&v,buf,400,801,rect) || v.point[0]!=samples[reverse][2]+1) return 1;
+            unsigned gray=0;
+            for (unsigned y=6;y<36;y++) for (unsigned k=0;k<10;k++)
+                gray+=buf[(40*reverse+y)*400+(reverse?315-k:16+k)]==85;
+            if (gray<40) return 1;
+        }
+        v.key=42;
+        if (!sheet_text(&v,buf,400,801,rect) || v.text[0].length!=sizeof page0) return 1;
+        for (unsigned i=0;i<sizeof page0;i++) if (v.text[0].bytes[i]!=page0[i]) return 1;
+    }
     return 0;
 }
 

@@ -51,6 +51,12 @@ static int cursor_shape(Value commands, RasterChoice *r, int origin, unsigned ch
     return 1;
 }
 
+static Value sheet_marks(unsigned count,unsigned index,unsigned editing,Value operation) {
+    Value fields[]={LABEL("графем"),NUM(count),LABEL("начало"),NUM(index),LABEL("конец"),NUM(index),
+                    LABEL("режим"),editing?LABEL("правка"):LABEL("наведение"),LABEL("операция"),operation};
+    return marks_main(cursor_input(fields,5));
+}
+
 static int sheet_cursor(RasterChoice *r, unsigned char *mask,unsigned pitch,unsigned width,unsigned height,
                         unsigned hideCaret) {
     if (!r->direction) return 1;
@@ -68,19 +74,23 @@ static int sheet_cursor(RasterChoice *r, unsigned char *mask,unsigned pitch,unsi
         Value start=path(selection,LABEL("начало"),0);
         if (failed || start.kind!=INT || start.data<0 || start.data>r->length) return 0;
         r->point=r->first+start.data+1;
+        r->editing=0;
     }
     unsigned index=r->point-1;
-    Value fields[]={LABEL("графем"),NUM(r->total),LABEL("начало"),NUM(index),LABEL("конец"),NUM(index),
-                    LABEL("режим"),LABEL("наведение")};
-    Value marks=marks_main(cursor_input(fields,4));
+    Value marks=sheet_marks(r->total,index,r->editing,(Value){0,0,NIL});
     Value at=path(marks,LABEL("вставка"),0), cut=path(marks,LABEL("удалить"),0);
     if (failed || at.kind!=INT || at.data<r->first || at.data>r->first+r->length) return 0;
     unsigned local=at.data-r->first;
     int origin=r->origin+r->direction*(int)r->positions[local];
     unsigned advance=local<r->length ? r->positions[local+1]-r->positions[local] : 0;
-    if (cut.kind==ARRAY && cut.count==2 && cells[cut.data].data==at.data) {
-        for (int y=r->top+6;y<r->top+36;y++) for (unsigned k=0;k<advance;k++) {
-            int x=origin+r->direction*(int)k-(r->direction<0);
+    if (cut.kind==ARRAY && cut.count==2) {
+        int previous=cells[cut.data].data+1==at.data;
+        int top=previous?r->previousY:r->top;
+        int left=previous?r->previousX:origin;
+        int direction=previous?r->previousDirection:r->direction;
+        unsigned span=previous?r->previousWidth:advance;
+        for (int y=top+6;y<top+36;y++) for (unsigned k=0;k<span;k++) {
+            int x=left+direction*(int)k-(direction<0);
             if ((unsigned)x>=width || (unsigned)y>=height) continue;
             unsigned char *ink=mask+y*pitch+x;
             if (*ink<85) *ink=85;
@@ -165,7 +175,10 @@ static int sheet_leap(SheetView *view,unsigned page,Value memory,Value command,u
     } else s->direction=0;
     if (mark.kind==OBJECT) {
         Value start=path(mark,LABEL("начало"),1);
-        if (start.kind==INT) view->point[page]=start.data+1;
+        if (start.kind==INT) {
+            view->point[page]=start.data+1;
+            view->text[page].editing=0;
+        }
     }
     return failed?-1:1;
 }
@@ -198,20 +211,32 @@ static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,un
     }
     cursor=failed=0;
     unsigned i=view->point[page] ? view->point[page]-1 : 0;
+    SheetText *out=&view->text[page];
     Value memory[]={LABEL("номер"),NUM(0),LABEL("текст"),text(data,length),
-                    LABEL("начало"),NUM(route==3 && i ? i-1 : i),LABEL("конец"),NUM(i),LABEL("режимКурсора"),LABEL("правка")};
+                    LABEL("начало"),NUM(route==3 && i ? i-1 : i),LABEL("конец"),NUM(i),
+                    LABEL("режимКурсора"),out->editing?LABEL("правка"):LABEL("наведение")};
     Value action[]={LABEL("операция"),operation,LABEL("текст"),text(bytes,n),
                     LABEL("заменитьВыделение"),(Value){1,0,BOOL}};
     Value command[]={LABEL("номер"),NUM(1),LABEL("действие"),cursor_input(action,route==3?3:n?2:1)};
     Value input[]={LABEL("память"),cursor_input(memory,5),LABEL("назначение"),cursor_input(command,2)};
     if (control || view->search.direction)
         return sheet_leap(view,page,input[1],input[3],event)>=0;
+    Value count=ldml_grapheme_count(text(data,length));
+    if (failed || count.kind!=INT) return 0;
+    Value marks=sheet_marks(count.data,i,out->editing,operation);
+    Value mode=path(marks,LABEL("следующийРежим"),0);
+    if (failed || mode.kind!=TEXT) return 0;
+    if (hid==42) {
+        Value deletion[]={LABEL("операция"),operation,LABEL("цельУдаления"),path(marks,LABEL("удалить"),0)};
+        command[3]=cursor_input(deletion,2);
+        input[3]=cursor_input(command,2);
+    }
     Value result=edit_main(cursor_input(input,2));
     Value after=path(result,LABEL("память"),0);
     Value content=path(after,LABEL("текст"),0), pos=path(after,LABEL("начало"),0);
     if (failed || content.kind!=TEXT || pos.kind!=INT || pos.data<0 || pos.data>content.count) return 0;
-    SheetText *out=&view->text[page];
     if (content.count>sizeof out->bytes) { view->baseHID=view->baseScalar=0; return 1; }
+    out->editing=same_text(mode,LABEL("правка"));
     for (unsigned j=0;j<content.count;j++) out->bytes[j]=((const unsigned char *)(intptr_t)content.data)[j];
     out->length=content.count;
     out->edited=1;

@@ -23,6 +23,7 @@ static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, uns
     static RasterChoice choice;
     choice.tap=view->tap && view->x<a.tw && view->y<a.th;
     choice.x=view->x; choice.y=view->y;
+    choice.editing=edited->editing;
     choice.point=view->point[page] ? view->point[page] : 1;
     choice.direction=0;
     if (!raster_choice(data,sizes[page],a.tw,offset.data,mask,w,w*a.th,&choice) ||
@@ -34,6 +35,7 @@ static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, uns
             !sheet_cursor(&choice,mask,w,a.tw,a.th,view->hideCaret)) return 0;
     }
     view->tap=0;
+    edited->editing=choice.editing;
     view->point[page]=choice.point;
     view->scroll[page]=offset.data;
     view->dy=0;

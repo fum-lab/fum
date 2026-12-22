@@ -4,6 +4,8 @@
 typedef struct {
     unsigned tap, x, y, point, first, length, total;
     int origin, direction, top;
+    int previousX, previousY, previousDirection;
+    unsigned previousWidth, editing;
     unsigned positions[4097];
 } RasterChoice;
 static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
@@ -32,6 +34,7 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
     if (failed || lines.kind != ARRAY || !lines.count) return 0;
     if (!out) return lines.count;
     unsigned rows = bytes / pitch;
+    if (choice) choice->previousWidth=0;
     for (unsigned y = 0; y < rows; ++y)
         for (unsigned x = 0; x < width; ++x) out[y*pitch+x] = 0;
     for (unsigned i = scroll/40; i < lines.count; ++i) {
@@ -69,6 +72,13 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
                 }
             }
             advance += cells[steps.data+j].data;
+            // После мягкого переноса удаляемая буква и штрих находятся на разных строках.
+            if (choice && j+2==choice->point) {
+                choice->previousX=origin;
+                choice->previousY=top;
+                choice->previousDirection=direction;
+                choice->previousWidth=advance/1000-direction*(origin-16-x);
+            }
             if (capture) choice->positions[j+1-choice->first]=advance/1000;
         }
     }

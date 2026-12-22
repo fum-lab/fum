@@ -3,7 +3,7 @@
 
 // Три листа сборника. Положение принадлежит окну, а не арене графа.
 typedef struct {
-    unsigned length, edited;
+    unsigned length, edited, editing;
     unsigned char bytes[1024];
 } SheetText;
 typedef struct {
