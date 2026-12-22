@@ -201,7 +201,7 @@ set sequence {
     {keyboard 0 Cyrillic_be 8 б} {match search}
     {keyboard 0 Escape 8 {}} {keyboard 1 Command_R 0 {}}
 }
-foreach {base direction symbol} {n period ₙ n r ⁿ 2 v ₂ 2 o ² y r ʸ z r ᶻ} {
+foreach {base direction symbol} {n period ₙ n r ⁿ 2 v ₂ 2 o ² y r ʸ z r ᶻ q r 𐞥} {
     lappend sequence [list keyboard 0 Text 0 $symbol] [list save index$symbol] \
         [list keyboard 1 Text 0 $symbol] {keyboard 0 BackSpace 0 {}} [list different index$symbol] \
         [list keyboard 0 $base 0 $base] {keyboard 0 Command_L 8 {}} \

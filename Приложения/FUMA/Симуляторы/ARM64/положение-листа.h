@@ -48,16 +48,23 @@ static inline int sheet_tap(SheetView *view, int dx, int dy) {
     return 1;
 }
 
+static inline int sheet_key_code(int dx) {
+    return dx>=35000 && dx<35000+8192;
+}
+
+static inline int sheet_key_packet(SheetView *view, int dx, int dy) {
+    // 8 бит HID, 4 бита модификаторов, бит отпускания. dy — символ раскладки.
+    if (!sheet_key_code(dx)) return 0;
+    view->key=dx==35000 ? 4096 : dx-35000;
+    view->scalar=(unsigned)dy<=0x10ffff && (dy<0xd800 || dy>0xdfff) ? dy : 0;
+    return 1;
+}
+
 static inline int64_t sheet_event(SheetView *view, int phase, int dx, int dy) {
     // Вторая фаза того же кадра. Не передаём таймер в граф жестов.
     view->hideCaret=!phase && dx==34816 && dy==34816;
     if (view->hideCaret) return view->gesture.values[0];
-    // 8 бит HID, 4 бита модификаторов, бит отпускания. dy — символ раскладки.
-    if (!phase && dx>=35000 && dx<35000+8192 && dy>=0 && dy<=65535) {
-        view->key=dx==35000 ? 4096 : dx-35000;
-        view->scalar=dy;
-        return view->gesture.values[0];
-    }
+    if (!phase && sheet_key_packet(view,dx,dy)) return view->gesture.values[0];
     // Вне диапазона смещений окна в обеих координатах — абсолютное указание.
     if (phase || !sheet_tap(view,dx,dy)) {
         int64_t pending = phase == 1 && view->gesture.values[2] == 0 ? view->gesture.values[4] : 0;

@@ -80,7 +80,19 @@ static int check_pointer(void) {
     // Надстрочная и подстрочная n, четырёхбайтовая q и обе позиции цифры 2.
     const unsigned indices[][4]={{17,'n',18,0x207f},{17,'n',55,0x2099},{20,'q',21,0x107a5},
                                  {31,'2',21,0xb2},{31,'2',25,0x2082}};
+    const int invalidScalars[]={-1,0xd800,0xdfff,0x110000};
+    for (unsigned i=0;i<4;i++) {
+        check_start_view(&v);
+        v.scalar='a';
+        if (!sheet_key_packet(&v,35000+4096+255,invalidScalars[i]) || v.key!=4096+255 || v.scalar) return 1;
+    }
     for (unsigned j=0;j<5;j++) {
+        check_start_view(&v);
+        if (!sheet_key_packet(&v,35000+255,indices[j][3])) return 1;
+        if (v.key!=255 || v.scalar!=indices[j][3] || !sheet_text(&v,buf,400,801,rect)) return 1;
+        uint32_t directPos=0,directPoints[64],directCount;
+        if (v.point[0]!=2 || decode_editor_block(v.text[0].bytes,v.text[0].length,&directPos,directPoints,&directCount) ||
+            directCount<2 || directPoints[0]!=indices[j][3]) return 1;
         check_start_view(&v);
         const unsigned keys[]={indices[j][0],2048+227,2048+indices[j][2],4096,42};
         for (unsigned i=0;i<5;i++) {

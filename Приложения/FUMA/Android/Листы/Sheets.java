@@ -70,7 +70,6 @@ public final class Sheets extends Activity {
         int flags=(event.isShiftPressed()?1:0)|(event.isCtrlPressed()?2:0)|
                   (event.isAltPressed()?4:0)|(event.isMetaPressed()?8:0);
         int cp=event.getUnicodeChar(event.getMetaState() & ~(KeyEvent.META_META_MASK|KeyEvent.META_CTRL_MASK));
-        if (cp<0 || cp>0xffff) cp=0;
         screen.update(35000+hid+256*flags+(action==KeyEvent.ACTION_UP?4096:0),cp);
         return true;
     }

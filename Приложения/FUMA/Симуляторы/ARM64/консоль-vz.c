@@ -74,9 +74,10 @@ static int command(char *line,int *args) {
         if(neg) line++;
         if(*line<'0' || *line>'9') return 0;
         int n=0;
+        int limit=i==3 && !neg && sheet_key_code(args[2]) ? 0x10ffff : 65536;
         while(*line>='0' && *line<='9') {
             n=n*10+(*line++-'0');
-            if(n>65536) return 0;
+            if(n>limit) return 0;
         }
         args[i]=neg?-n:n;
         if(i==2 && args[i]==SHEET_RELEASE) count=8;
