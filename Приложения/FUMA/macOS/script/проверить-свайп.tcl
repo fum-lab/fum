@@ -20,7 +20,20 @@ proc checkSlide {frame left right offset} {
         }
     }
 }
-# Сравниваем кадр после отмены с тем же вводом без прерывания.
+proc tap {x y} {
+    event generate .screen <ButtonPress-1> -x $x -y $y
+    event generate .screen <ButtonRelease-1> -x $x -y $y
+}
+proc checkMark {pixels line} {
+    set gray 0
+    for {set y 6} {$y<36} {incr y} {
+        set offset [expr {3*(400*($y+40*$line)+($line?306:16))}]
+        for {set i $offset} {$i<$offset+30} {incr i 3} {
+            if {[string range $pixels $i [expr {$i+2}]] eq "\xaa\xaa\xaa"} {incr gray}
+        }
+    }
+    if {$gray<40} {fail "Нет заливки введённой буквы, строка $line"}
+}
 proc checkInput {pixels} {
     global sequence sample stage
     while {[llength $sequence]} {
@@ -29,8 +42,9 @@ proc checkInput {pixels} {
         lassign $action op key
         switch $op {
             save {set sample($key) $pixels}
+            mark {checkMark $pixels $key}
             match {
-                if {$pixels ne $sample($key)} {fail "Отмена изменила ввод, $key"}
+                if {$pixels ne $sample($key)} {fail "Расхождение кадра ввода, $key"}
             }
             different {
                 if {$pixels eq $sample($key)} {fail "Ввод не изменил кадр, $key"}
@@ -179,12 +193,16 @@ set sequence {
     {motionFrame 7 0} {match short} {request 7 0} {match short}
     {motionFrame 25 0} {request 25 0} {match short}
     {keyboard 0 Cyrillic_be 8 б} {match search}
-    {keyboard 0 Escape 8 {}} {keyboard 1 Command_R 0 {}} {save beforeTap}
-    {apply {{} {
-        event generate .screen <ButtonPress-1> -x 60 -y 726
-        event generate .screen <ButtonRelease-1> -x 60 -y 726
-    }}}
-    {different beforeTap}
+    {keyboard 0 Escape 8 {}} {keyboard 1 Command_R 0 {}}
+}
+foreach {line x y} {0 20 20 1 312 60} {
+    lappend sequence [list tap $x $y] [list save selection$line] \
+        {tap 78 728} [list match selection$line] \
+        {keyboard 0 a 0 a} {keyboard 1 a 0 a} [list different selection$line] [list save typed$line] \
+        {keyboard 0 BackSpace 0 {}} {keyboard 1 BackSpace 0 {}} [list save deleted$line] \
+        [list tap $x $y] [list match selection$line] \
+        {tap 66 728} [list match typed$line] [list mark $line] \
+        {tap 374 675} [list match deleted$line] [list tap $x $y] [list match selection$line]
 }
 set configureScript [bind .screen <Configure>]
 bind .screen <Configure> {}

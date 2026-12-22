@@ -19,8 +19,9 @@ trap cleanup EXIT
 if [[ $# == 2 ]]; then cp "$2" "$work/initrd"; else printf '\0' > "$work/initrd"; fi
 FUMA_CHECK_LINUX=0 timeout 25 wish "$dir/окно-linux.tcl" "$1" "$work/initrd" --проверить-свайп "$work/result"
 if [[ ! -s $work/result || $(cat "$work/result") != PASS ]]; then
-    echo "Не подтверждён сдвиг листа в Apple VM" >&2
+    echo "Не подтверждена проверка жестов и ввода в Apple VM" >&2
     if [[ -s $work/result ]]; then cat "$work/result" >&2; fi
     exit 1
 fi
 echo "PASS трекпад Apple VM, сдвиг на 25 пикселей, переход, возврат, аккорд и поиск после отмены, отмена свайпа и перетаскивания при изменении размера"
+echo "PASS Apple VM, экранная и физическая клавиатуры, заливка и удаление на прямой и обратной строках"
