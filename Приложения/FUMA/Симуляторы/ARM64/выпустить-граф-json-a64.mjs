@@ -579,6 +579,10 @@ if (guestPage) {
   test.line('#ifdef FUMA_CAPTURE_PAGE');
   test.line('uint8_t pending[' + cases.length + '][7];');
   test.line('for (unsigned i=0;i<' + cases.length * 4096 + ';i++) if (base[i]) return 2;');
+  test.line('#elif defined(FUMA_REPLAY_OUTPUT)');
+  test.line('volatile uint8_t *output = base + ' + cases.length * 4096 + ';');
+  test.line('for (unsigned i=0;i<4096;i++) if (output[i]) return 2;');
+  test.line('uint8_t computed[' + cases.length + '][5];');
   test.line('#endif');
   const addresses = new Set();
   const pair = x => Array.isArray(x) && x.length === 2 && x.every(v => Number.isInteger(v) && v >= 0 && v <= 255);
@@ -704,6 +708,9 @@ cases.forEach((row, index) => {
         test.line('for (int i=0;i<3;i++) {');
         test.line('Value v = cells[' + bytes + '.data+i];');
         test.line('if (v.kind != INT || v.data < 0 || v.data > 255) return 2;');
+        test.line('#ifdef FUMA_REPLAY_OUTPUT');
+        test.line('computed[' + index + '][2+i] = (uint8_t)v.data;');
+        test.line('#endif');
         test.line('}');
         // При создании эталон берётся из задания, при повторе — из сохранённой страницы.
         test.line('#ifdef FUMA_REPLAY_PAGE');
@@ -751,6 +758,9 @@ cases.forEach((row, index) => {
         test.line('const volatile uint8_t *reference = (const volatile uint8_t *)0x45100000 + ' + index * 4096 + ';');
         test.line('#endif');
         test.line('for (unsigned i=0;i<4096;i++) if (page[i] != reference[i]) return 3;');
+        test.line('#ifdef FUMA_REPLAY_OUTPUT');
+        test.line('computed[' + index + '][0] = payload[2]; computed[' + index + '][1] = payload[3];');
+        test.line('#endif');
         test.line('#endif');
       }
 
@@ -765,13 +775,25 @@ if (guestPage) {
   test.line('for (unsigned i=0;i<7;i++) page[4+i] = pending[n][i];');
   test.line("page[0]='F'; page[1]='U'; page[2]='M'; page[3]='1';");
   test.line('}');
+  test.line('#elif defined(FUMA_REPLAY_OUTPUT)');
+  test.line('for (unsigned n=0;n<' + cases.length + ';n++)');
+  test.line('    for (unsigned i=0;i<5;i++) output[5+5*n+i] = computed[n][i];');
+  test.line('output[4] = ' + cases.length + ';');
+  test.line("output[0]='F'; output[1]='U'; output[2]='R'; output[3]='1';");
   test.line('#endif');
+  source.push('#ifdef FUMA_REPLAY_OUTPUT\n' +
+    '#if !defined(FUMA_VZ_STREAM) || !defined(FUMA_REPLAY_PAGE) || FUMA_VZ_STREAM_PAGES != ' + (cases.length + 1) + ' || FUMA_VZ_STREAM_PAGES > 15\n' +
+    '#error Invalid replay output profile\n#endif\n#define fuma_check_graph fuma_replay_output\n#endif');
 }
 // Режим записи выбирает граф. Загрузчик с правом записи требует отдельную точку входа.
 if (saveStream || guestPage) {
   source.push('#if defined(FUMA_VZ_STREAM)' + (guestPage ? ' && defined(FUMA_CAPTURE_PAGE)' : '') +
     '\n#define fuma_check_graph fuma_check_graph_write\n#endif');
 }
-source.push('#ifdef FUMA_VZ_STREAM\nint fuma_check_graph(volatile int64_t *saved, uint32_t capacity) {\n    if (capacity != ' + (guestPage ? cases.length : 1) * 4096 + ') return 2;\n#else\nint fuma_check_graph(void) {\n#endif\n' + test.lines.join('\n') + '\n    return 0;\n}');
+const capacity = guestPage ? cases.length * 4096 : 4096;
+source.push('#ifdef FUMA_VZ_STREAM\nint fuma_check_graph(volatile int64_t *saved, uint32_t capacity) {\n' +
+  (guestPage ? '#ifdef FUMA_REPLAY_OUTPUT\n    if (capacity != ' + (capacity + 4096) + ') return 2;\n#else\n' : '') +
+  '    if (capacity != ' + capacity + ') return 2;\n' + (guestPage ? '#endif\n' : '') +
+  '#else\nint fuma_check_graph(void) {\n#endif\n' + test.lines.join('\n') + '\n    return 0;\n}');
 if (process.argv[4] !== '--растр-окна' || process.argv[5] !== '--символы-листа')
   process.stdout.write(source.join('\n\n') + '\n');

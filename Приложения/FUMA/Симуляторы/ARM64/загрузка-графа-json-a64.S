@@ -229,6 +229,11 @@ _start:
 #endif
 #ifdef FUMA_VZ_INBOX
     bl fuma_check_graph_message
+#elif defined(FUMA_REPLAY_OUTPUT)
+#if !defined(FUMA_VZ_WRITE) || !defined(FUMA_VZ_WRITE_PAGE) || FUMA_VZ_WRITE_PAGE != FUMA_VZ_STREAM_PAGES - 1 || defined(FUMA_VZ_SELECT_PAGE) || defined(FUMA_VZ_INPUT_PAGE) || defined(FUMA_VZ_REPORT_REJECTION)
+#error "Replay output requires the last page"
+#endif
+    bl fuma_replay_output
 #elif defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)
     bl fuma_check_graph_write
 #else

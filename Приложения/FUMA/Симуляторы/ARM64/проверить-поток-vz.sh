@@ -765,6 +765,46 @@ truncate -s 12288 extra.raw
 check_readonly extra capacity
 check_readonly short capacity
 
+# Две исходные страницы и отдельная свободная страница результата.
+profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=3 -DFUMA_REPLAY_PAGE -DFUMA_REPLAY_OUTPUT)
+compile_graph
+build output -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=2
+cp pages.raw output.raw
+truncate -s 12288 output.raw
+run output output --запись
+node -e 'const b=Buffer.alloc(4096); b.write("FUR1"); b.set([2,0,7,0,1,1,0,9,1,1,1],4); process.stdout.write(b)' > result.raw
+cat reference.raw result.raw | cmp - output.raw
+reject_output() {
+    cp "$1.raw" rejected.raw
+    truncate -s 12288 rejected.raw
+    cp rejected.raw unchanged.raw
+    build refused -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=2 -DFUMA_GRAPH_REJECTION="$2"
+    run refused rejected --запись
+    cmp unchanged.raw rejected.raw
+}
+reject_output output 2
+cp pages.raw occupied.raw
+printf '\001' | dd of=occupied.raw bs=1 seek=12287 conv=notrunc 2>/dev/null
+reject_output occupied 2
+reject_output absent 2
+reject_output altered 1
+reject_output forged 3
+if build overwrite -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 2>overwrite.log; then exit 1; fi
+grep -q 'Replay output requires the last page' overwrite.log
+echo 'Отдельная страница повтора PASS'
+(
+    for n in 1 14; do
+        jq --argjson n "$n" '.[0] as $base | [range($n) as $i | $base | ."адрес"=[0,$i] | ."эталон"[0][0]=[0,$i]]' "$here/снимок-повтора.json" > sample.json
+        profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=$((n+1)) -DFUMA_REPLAY_PAGE -DFUMA_REPLAY_OUTPUT)
+        graph sample --страница-повтора "$root/fuma/packages/внимание/сверить-повтор.fuma"
+        build result -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=$n
+        node -e 'const fs=require("fs"),n=+process.argv[1],b=Buffer.alloc(4096*(n+1));for(let i=0;i<n;i++){b.write("FUM1",i*4096);b.set([3,3,0,i,0,1,1],i*4096+4)}fs.writeFileSync("test.raw",b);b.write("FUR1",n*4096);b[n*4096+4]=n;for(let i=0;i<n;i++)b.set([0,i,0,1,1],4096*n+5+5*i);fs.writeFileSync("expected.raw",b)' "$n"
+        run result test --запись
+        cmp expected.raw test.raw
+        echo "Граница страниц повтора PASS $n"
+    done
+)
+
 # Два вклада и один бит памяти. Единственное событие — такт без данных.
 profile=(-DFUMA_VZ_STREAM)
 echo '{"длина":2,"поток":[[0]]}' > merge_bits.json
