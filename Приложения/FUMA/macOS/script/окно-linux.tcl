@@ -85,7 +85,12 @@ proc request {dx dy args} {
     if {[llength $::queue] && abs([lindex $::queue end 2]-50000)<=2048} {
         set ::queue [lrange $::queue 0 end-1]
     }
-    if {$dx>=35000 || [llength $::queue]<32 || $dx!=0} {lappend ::queue [list $w $h $dx $dy {*}$args]}
+    # Нулевой dx бывает и у завершённого вертикального жеста.
+    # Объединяем только соседние одинаковые запросы перерисовки.
+    set command [list $w $h $dx $dy {*}$args]
+    if {$dx!=0 || $dy!=0 || [lindex $::queue end] ne $command} {
+        lappend ::queue $command
+    }
     sendNext
 }
 proc receive {} {

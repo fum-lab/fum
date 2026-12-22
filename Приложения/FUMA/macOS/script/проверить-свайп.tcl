@@ -41,10 +41,34 @@ proc checkInput {pixels} {
     set stage done
     stop
 }
+proc checkBacklog {} {
+    global busy queue
+    if {$busy || [llength $queue]} {fail "Очередь уже занята"}
+    # Удерживаем передачу, пока поступает серия событий.
+    set busy 1
+    for {set i 0} {$i<32} {incr i} {request 35000 0}
+    set prefix $queue
+    for {set i 0} {$i<50} {incr i} {pad 0 -1}
+    if {[llength $queue]!=33 || [lindex $queue end] ne {400 801 50000 -50}} {
+        fail "Не объединены промежуточные кадры"
+    }
+    finishPad
+    if {$queue ne [linsert $prefix end {400 801 0 -50}]} {
+        fail "Потеря вертикального сдвига при занятом канале"
+    }
+    request 0 0
+    request 0 0
+    if {$queue ne [linsert $prefix end {400 801 0 -50} {400 801 0 0}]} {
+        fail "Потеря перерисовки при занятом канале"
+    }
+    set queue {}
+    set busy 0
+}
 proc checkSwipe {pixels preview} {
     global stage first second partial
     switch $stage {
         start {
+            checkBacklog
             set first $pixels
             set stage next
             swipe -25
