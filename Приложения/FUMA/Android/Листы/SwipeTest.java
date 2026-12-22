@@ -1,0 +1,101 @@
+package org.fum.fuma;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+import android.view.View;
+
+// Доставляем настоящие MotionEvent через окно отдельной копии приложения.
+public final class SwipeTest extends Instrumentation {
+    private Activity activity;
+    private View window;
+    private long start;
+    private final MotionEvent.PointerProperties[] props=new MotionEvent.PointerProperties[2];
+    private final MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[2];
+    @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
+    private void send(int action,int count,float dx) {
+        send(action,count,dx,dx);
+    }
+    private void send(int action,int count,float first,float second) {
+        long now=SystemClock.uptimeMillis();
+        if (action==MotionEvent.ACTION_DOWN) start=now;
+        for (int i=0;i<count;i++) {
+            props[i]=new MotionEvent.PointerProperties();
+            props[i].id=i;
+            props[i].toolType=MotionEvent.TOOL_TYPE_FINGER;
+            coords[i]=new MotionEvent.PointerCoords();
+            coords[i].x=window.getWidth()*(0.5f+i*0.06f+(i==0?first:second));
+            coords[i].y=window.getHeight()*(0.32f+i*0.08f);
+            coords[i].pressure=1;
+            coords[i].size=0.1f;
+        }
+        MotionEvent e=MotionEvent.obtain(start,now,action,count,props,coords,0,0,1,1,0,0,
+                                        InputDevice.SOURCE_TOUCHSCREEN,0);
+        try {
+            if (!activity.dispatchTouchEvent(e)) throw new AssertionError("event "+action);
+        } finally { e.recycle(); }
+    }
+    private Bitmap photo() {
+        int w=window.getWidth(),h=window.getHeight();
+        Bitmap b=Bitmap.createBitmap(w,h/10,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(b);
+        canvas.translate(0,-h*3/5);
+        window.draw(canvas);
+        return b;
+    }
+    private void pair(float dx) {
+        send(MotionEvent.ACTION_DOWN,1,0);
+        send(MotionEvent.ACTION_POINTER_DOWN | (1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),2,0);
+        send(MotionEvent.ACTION_MOVE,2,dx);
+    }
+    private void release(float dx,int first) {
+        send(MotionEvent.ACTION_POINTER_UP | (first<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),2,dx);
+        props[0]=props[1-first];
+        coords[0]=coords[1-first];
+        MotionEvent e=MotionEvent.obtain(start,SystemClock.uptimeMillis(),MotionEvent.ACTION_UP,1,
+                props,coords,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
+        try { activity.dispatchTouchEvent(e); } finally { e.recycle(); }
+    }
+    private void check() {
+        window=activity.getWindow().getDecorView();
+        Bitmap a=photo();
+        pair(0);
+        send(MotionEvent.ACTION_MOVE,2,0,-0.4f);
+        Bitmap one=photo();
+        if (one.sameAs(a)) throw new AssertionError("second pointer ignored");
+        send(MotionEvent.ACTION_MOVE,2,-0.2f,-0.2f);
+        if (!one.sameAs(photo())) throw new AssertionError("centroid");
+        send(MotionEvent.ACTION_CANCEL,2,-0.2f);
+        pair(-0.3f);
+        Bitmap moving=photo();
+        if (a.sameAs(moving)) throw new AssertionError("no preview");
+        send(MotionEvent.ACTION_CANCEL,2,-0.3f);
+        if (!a.sameAs(photo())) throw new AssertionError("cancel");
+        pair(-0.3f);
+        release(-0.3f,1);
+        Bitmap b=photo();
+        if (b.sameAs(a) || b.sameAs(moving)) throw new AssertionError("no turn");
+        pair(0.3f);
+        release(0.3f,0);
+        if (!a.sameAs(photo())) throw new AssertionError("return");
+    }
+    @Override public void onStart() {
+        Bundle result=new Bundle();
+        try {
+            activity=startActivitySync(new Intent().setClassName(getTargetContext(),"org.fum.fuma.Sheets")
+                                      .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            waitForIdleSync();
+            runOnMainSync(()->{
+                try { check(); result.putString("swipe","PASS"); }
+                catch (Throwable t) { result.putString("failure",t.toString()); }
+            });
+        } catch (Throwable t) { result.putString("failure",t.toString()); }
+        finish(result.containsKey("swipe")?Activity.RESULT_OK:Activity.RESULT_CANCELED,result);
+    }
+}
