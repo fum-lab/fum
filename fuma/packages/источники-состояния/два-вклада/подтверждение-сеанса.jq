@@ -75,6 +75,9 @@ def replayChoice($graph):
     requireTrue(eq(field("Б";8);v("выбранныйАдрес"))),1]);
 ($lookup or ($ARGS.named.adjacent // false)) as $adjacent |
 ($ARGS.named | has("replay")) as $replay |
+($ARGS.named.advance == true) as $advance |
+if $advance and ($bound and $replay and $adjacent | not)
+then error("Продолжение требует повтора с отпечатком и проверкой соседства") else . end |
 ($ARGS.named.replay[0] // {}) as $op |
 if $replay and ($adjacent != true or ($ARGS.named.replay|length) != 1 or
   $op."идентификатор" != "возобновить-решение" or $op."версия" != 2 or
@@ -84,7 +87,7 @@ then error("Для повтора нужен один граф возобнов�
 {
   "схема":"fum.определение-оператора.2",
   "идентификатор":(if $lookup then "адрес-графа-сеанса" else "подтверждение-сеанса" end),"версия":(
-    if $lookup then 1 elif $bound then (if $replay then 8 else 7 end)
+    if $advance then 9 elif $lookup then 1 elif $bound then (if $replay then 8 else 7 end)
     elif $tagged then (if $replay then 6 else 5 end)
     elif $replay then 4 elif $adjacent then 3 elif $ordered then 2 else 1 end),
   "правила":[],"определения":[],
@@ -94,14 +97,15 @@ then error("Для повтора нужен один граф возобнов�
       bind("номер";check(at(2;0);1;65535)),
       (if $ordered then
       bind("режим";if $adjacent then check(at(2;1);1;9) else check(at(2;1);2;2) end),
-      receipt("А";0),receipt("Б";$size),
+      (if $advance then receipt("А";$size),bind("Б";row(1;0)),validate("Б")
+       else receipt("А";0),receipt("Б";$size) end),
       bind("цель";requireTrue(eq(field("А";7);field("Б";7)))),
       precedes("А";"Б"),
       (if $adjacent then
       bind("рангА";rank("А")),bind("рангБ";rank("Б")),
       bind("направление";check(v("порядокА");1;1)),
       bind("соседство";requireTrue(eq(["сложить",v("рангА"),1];v("рангБ")))),
-      bind("граница";requireTrue(eq(v("рангБ");v("режим")))),
+      bind("граница";requireTrue(eq(v(if $advance then "рангА" else "рангБ" end);v("режим")))),
       (if $replay then replayChoice($op."шаги"[0]."аргументы"."граф") else empty end),
       bind("запись";v("Б"))
       else
@@ -119,8 +123,11 @@ then error("Для повтора нужен один граф возобнов�
       (if $lookup then empty else
       bind("первая";matches(0)),bind("вторая";matches(64)),
       bind("совпадения";["сложить",v("первая"),v("вторая")]),
-      bind("допуск";["если",issuing,check(v("совпадения");2;2),check(v("совпадения");1;2)]) end)],
+      bind("допуск";if $advance then check(v("совпадения");2;2)
+        else ["если",issuing,check(v("совпадения");2;2),check(v("совпадения");1;2)] end) end)],
     "результат":(if $lookup then ["массив",1,["массив"]+[range(11;19) as $i | word($i)]]
+      elif $advance then ["массив",0,["соединить-массивы",v("А"),v("А"),["массив",0,0],
+        v("Б"),v("Б"),["массив",0,0]]]
       else ["если",issuing,
       ["массив",0,["соединить-массивы",v("запись"),v("запись"),["массив"]+[range(2*$width;$size)|0]]],
       ["массив",1,["соединить-массивы",v("запись"),["массив"]+[range($width;64)|0],v("запись")]]] end)

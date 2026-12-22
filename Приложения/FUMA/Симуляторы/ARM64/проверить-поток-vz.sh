@@ -70,8 +70,9 @@ bind_choice() {
         receipt)
             jq -cn --argjson revision "$(jq -e '."шаги"[0]."аргументы"."граф"."переменные"[] | select(."имя"=="версияВыбора")."значение"' choice.json)" \
                 --argjson digest "$digest" -f "$contributions/подтверждение-сеанса.jq" ;;
-        replay)
-            jq -cn --argjson adjacent true --slurpfile replay choice.json --argjson digest "$digest" -f "$contributions/подтверждение-сеанса.jq" ;;
+        replay|advance)
+            jq -cn --argjson adjacent true --argjson advance "$([[ $2 == advance ]] && echo true || echo false)" \
+                --slurpfile replay choice.json --argjson digest "$digest" -f "$contributions/подтверждение-сеанса.jq" ;;
         *) return 2 ;;
     esac
 }
@@ -98,6 +99,12 @@ restore_choice() {
     actual=$(shasum -a 256 < restored.fuma) || return 1
     [[ ${actual%% *} == "$address" ]] || { echo 'Изменено определение графа' >&2; return 1; }
 }
+apply_session() {
+    printf '{"длина":80,"длинаСобытия":83,"команда":[%s,%s]}\n' "$1" "$2" > durable.json
+    graph durable --согласовать-страницы durable.fuma
+    build durable -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP
+    run durable durable --запись
+}
 if [[ $# -gt 0 ]]; then
     umask 077
     [[ ${2:-} =~ ^[1-9][0-9]{0,4}$ && $2 -le 65535 && ${3:-} =~ ^[1-9]$ ]] || exit 2
@@ -122,8 +129,13 @@ if [[ $# -gt 0 ]]; then
             cp "$4" confirmed.raw
             session=$(shasum -a 256 < confirmed.raw)
             session=${session%% *} ;;
-        --повторить-сеанс)
-            [[ $# == 4 && $4 =~ ^[0-9a-f]{64}$ ]] || exit 2
+        --повторить-сеанс|--продолжить-сеанс)
+            if [[ $1 == --продолжить-сеанс ]]; then
+                [[ $# == 6 && $5 =~ ^[1-9][0-9]{0,4}$ && $5 -le 65535 && $6 =~ ^([1-9]|10)$ ]] || exit 2
+            else
+                [[ $# == 4 ]] || exit 2
+            fi
+            [[ $4 =~ ^[0-9a-f]{64}$ ]] || exit 2
             [[ -f $sessions/$4 && ! -L $sessions/$4 ]] || exit 1
             cp "$sessions/$4" confirmed.raw
             session=$(shasum -a 256 < confirmed.raw)
@@ -143,14 +155,19 @@ if [[ $# -gt 0 ]]; then
         restore_choice
         bind_choice restored.fuma replay > durable.fuma
     fi
-    printf '{"длина":80,"длинаСобытия":83,"команда":[%s,%s]}\n' "$2" "$3" > durable.json
-    graph durable --согласовать-страницы durable.fuma
-    build durable -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP
     cp confirmed.raw durable.raw
-    run durable durable --запись > replay.log
+    apply_session "$2" "$3" > replay.log
     if [[ $1 == --сохранить-сеанс ]]; then
         publish_snapshot choice.json "$archive" "$address"
         publish_snapshot confirmed.raw "$sessions" "$session"
+    elif [[ $1 == --продолжить-сеанс ]]; then
+        bind_choice restored.fuma page > durable.fuma
+        apply_session "$5" "$6" > event.log
+        bind_choice restored.fuma advance > durable.fuma
+        apply_session "$2" "$3" > advance.log
+        session=$(shasum -a 256 < durable.raw)
+        session=${session%% *}
+        publish_snapshot durable.raw "$sessions" "$session"
     fi
     echo "Сеанс $session граф $address"
     exit 0
@@ -1194,6 +1211,32 @@ cp invalid_lookup.raw "$memory/FUMOS/sessions/$session_key"
 reject_restart 'Изменён снимок сеанса' --повторить-сеанс 8 2 "$session_key"
 mv original-session "$memory/FUMOS/sessions/$session_key"
 echo 'Холодный повтор PASS'
+# Ответ на сохранённый запрос и следующая отправка после перезапуска.
+bind_choice restored.fuma page > durable.fuma
+cp confirmed.raw durable.raw
+session_step 7 3
+session_step 8 5
+answered="0,2,2,2,0,0,4,8,$revision,$words"
+next_request="0,2,2,2,0,0,1,8,$revision,$words"
+resume_transition() {
+    local rank=$1 parent=$2 command=$3 left=$4 right=$5 expected
+    session_step 8 "$command" "$history" 16 "$right"
+    reference_page "[$left,$left,0,0,16,16,$right,16,16,$right,0,0]" > continuous.raw
+    dd if=durable.raw bs=4096 skip=1 count=1 2>/dev/null >> continuous.raw
+    expected=$(shasum -a 256 < continuous.raw)
+    expected=${expected%% *}
+    restart --продолжить-сеанс 8 "$rank" "$parent" 8 "$command" > continued.log
+    grep -qx "Сеанс $expected граф $address" continued.log
+    cmp continuous.raw "$memory/FUMOS/sessions/$expected"
+    child=$expected
+}
+resume_transition 2 "$session_key" 3 "$b" "$answered"
+answer_key=$child
+resume_transition 3 "$answer_key" 1 "16,16,$answered" "$next_request"
+restart --повторить-сеанс 8 4 "$child" > replayed.log
+cmp continued.log replayed.log
+cmp confirmed.raw "$memory/FUMOS/sessions/$session_key"
+echo 'Продолжение выбора PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
