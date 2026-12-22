@@ -709,6 +709,55 @@ pending_step 2,0,0,65535,0 "$(prefix_state 0 0),65535"
 reference_page "[$(prefix_state 0 4),65536]" > state.raw
 pending_step 2,0,0,65536,0
 echo 'Граница сеанса PASS'
+jq -c -f "$contributions/страница-сеанса.jq" pending.fuma > durable.fuma
+session_step() {
+    local epoch=$1 code=$2 flags=(-DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP)
+    printf '{"длина":24,"длинаСобытия":2,"команда":[%s,%s]}\n' "$epoch" "$code" > durable.json
+    graph durable --согласовать-страницы durable.fuma
+    if [[ $# == 2 ]]; then
+        flags+=(-DFUMA_GRAPH_REJECTION=1)
+        cp durable.raw expected.raw
+    else
+        reference_page "[$3]" > expected.raw
+        reference_page "[$4,$4]" >> expected.raw
+    fi
+    build durable "${flags[@]}"
+    run durable durable --запись
+    cmp expected.raw durable.raw
+}
+empty_session="$(prefix_state 0 4)"
+waiting_session="$(prefix_state 0 0)"
+reference_page "[$waiting_session,7]" > durable.raw
+reference_page '[14,14]' >> durable.raw
+session_step 9 0
+session_step 8 0 "$waiting_session,7" 17
+session_step 8 12
+session_step 7 3
+session_step 8 3
+session_step 8 11 "$empty_session,8" 17
+session_step 8 1
+session_step 8 12 "$empty_session,8" 16
+session_step 8 1 "$waiting_session,8" 16
+session_step 7 3
+session_step 8 11
+session_step 8 3 "$(prefix_state 1 4),8" 16
+reference_page "[$waiting_session,7]" > rollback.raw
+dd if=rollback.raw of=durable.raw bs=4096 count=1 conv=notrunc 2>/dev/null
+session_step 7 3
+session_step 8 3
+session_step 8 11
+session_step 9 0 "$waiting_session,7" 19
+session_step 9 11 "$empty_session,9" 19
+session_step 9 12 "$empty_session,9" 18
+reference_page "[$waiting_session,7]" > durable.raw
+reference_page '[14,16]' >> durable.raw
+session_step 7 3
+session_step 8 0
+reference_page "[$waiting_session,65535]" > durable.raw
+reference_page '[131070,131070]' >> durable.raw
+session_step 65536 0
+session_step 1 0
+echo 'Страница сеанса PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
