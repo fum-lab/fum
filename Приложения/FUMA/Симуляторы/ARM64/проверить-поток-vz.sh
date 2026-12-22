@@ -604,6 +604,59 @@ printf '\000' | dd of=memory.raw bs=1 seek=24 conv=notrunc 2>/dev/null
 history=0,0,0,0
 check_resume resume 0 "$history" 0 2,2,2,2,0,4,0
 echo 'Запоздалый ответ PASS'
+# Адрес хранит граф FUMA. Хост меняет только страницу события.
+profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
+jq -f "$contributions/ожидать-ответ.jq" resume.fuma > pending.fuma
+echo '{"длина":23,"длинаСобытия":3}' > pending.json
+graph pending --применить-событие pending.fuma
+build pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
+build reject_pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
+pending_step() {
+    local event=$1
+    reference_page "[$event]" > message.raw
+    cat state.raw message.raw > pending.raw
+    if [[ $# == 1 ]]; then
+        run reject_pending pending --запись
+        cat state.raw message.raw | cmp - pending.raw
+    else
+        run pending pending --запись
+        reference_page "[$2]" > expected_state.raw
+        cat expected_state.raw message.raw | cmp - pending.raw
+        dd if=pending.raw of=state.raw bs=4096 count=1 2>/dev/null
+    fi
+}
+reference_page '[0,2,0,2,1,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4]' > state.raw
+cp state.raw initial.raw
+pending_step 3,3,0
+pending_step 0,1,0
+pending_step 2,0,0 '0,2,0,2,1,5,0,0,0,2,1,5,2,2,2,2,0,3,2,0,5,1,3'
+cp state.raw sent.raw
+pending_step 1,0,0 '0,2,0,2,0,5,0,2,0,2,0,5,2,2,2,2,0,1,2,0,5,0,3'
+pending_step 2,0,0
+pending_step 3,1,0
+pending_step 3,3,2
+answered='0,2,0,0,0,5,0,2,0,0,0,5,2,2,2,2,0,1,2,0,5,0,4'
+pending_step 3,3,0 "$answered"
+pending_step 3,3,0
+cp state.raw late_answer.raw
+cp sent.raw state.raw
+pending_step 3,3,0 '0,2,0,0,1,5,0,0,0,0,1,5,2,2,2,2,0,4,0,0,5,1,4'
+pending_step 1,0,0 "$answered"
+cmp late_answer.raw state.raw
+pending_step 2,0,0 "${answered%,4},1"
+pending_step 3,3,0
+pending_step 3,1,1 '0,1,0,0,0,5,0,1,0,0,0,5,2,2,2,2,0,4,1,0,5,0,4'
+pending_step 2,0,0
+cp initial.raw state.raw
+projection='0,2,0,2,0,5,0,2,0,2,0,5,2,2,2,2,0,1,2,0,5,0'
+pending_step 1,0,0 "$projection,4"
+pending_step 3,1,0
+pending_step 2,0,0 "$projection,1"
+pending_step 0,0,0 "$projection,1"
+pending_step 3,3,0
+reference_page '[0,2,0,2,1,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]' > state.raw
+pending_step 3,0,1
+echo 'Адрес ответа PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
