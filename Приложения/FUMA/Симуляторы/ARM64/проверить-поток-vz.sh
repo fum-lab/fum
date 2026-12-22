@@ -157,11 +157,14 @@ separate_roots() {
 boundary_record() {
     printf 'FUMA2 %s %s %s %s %s %s\n' "$1" "$2" "$3" "$4" "$5" "$6"
 }
-load_boundary() {
-    local marker epoch rank start extra witness
+resolve_witness() {
     witness=$(external_root "${FUM_WITNESS_ROOT:-}")
     separate_roots "$witness" "$memory"
     separate_roots "$memory" "$witness"
+}
+load_boundary() {
+    local marker epoch rank start extra witness
+    resolve_witness
     boundary="$witness/$4"
     if [[ ! -e $boundary && ! -L $boundary ]]; then
         [[ $1 == --закрепить-цепочку ]] || { echo 'Нет границы истории' >&2; exit 1; }
@@ -243,8 +246,15 @@ apply_support_page() {
 }
 support_record() {
     local sum
-    sum=$(printf 'FUMA3 %s %s %s\n' "$1" "$2" "$3" | shasum -a 256)
-    printf 'FUMA3 %s %s %s %s\n' "$1" "$2" "$3" "${sum%% *}"
+    sum=$(printf '%s %s %s %s\n' "$support_format" "$1" "$2" "$3" | shasum -a 256)
+    printf '%s %s %s %s %s\n' "$support_format" "$1" "$2" "$3" "${sum%% *}"
+}
+replace_selection() {
+    local stage
+    cmp -s previous.record "$1" || exit 2
+    stage=$(mktemp "${1%/*}/.selected.XXXXXXXX")
+    cat selected.record > "$stage"
+    mv "$stage" "$1"
 }
 if [[ ${1:-} == --сохранить-основания || ${1:-} == --продолжить-основания ||
       ${1:-} == --начать-основания || ${1:-} == --актуальные-основания || ${1:-} == --принять-основания ]]; then
@@ -259,9 +269,18 @@ if [[ ${1:-} == --сохранить-основания || ${1:-} == --прод�
     done
     mode=$1
     selection="$archive/session-$2"
+    support_format=FUMA3
+    if [[ ${FUM_WITNESS_ROOT+x} && $mode != --сохранить-основания && $mode != --продолжить-основания ]]; then
+        resolve_witness
+        witness_file="$witness/support-$2"
+        support_format=FUMA4
+    fi
     case $mode in
         --начать-основания)
             [[ $# == 3 && ! -e $selection && ! -L $selection ]] || exit 2
+            if [[ $support_format == FUMA4 ]]; then
+                [[ ! -e $witness_file && ! -L $witness_file ]] || exit 2
+            fi
             revision=0 ;;
         --актуальные-основания|--принять-основания)
             [[ -f $selection && ! -L $selection ]] || exit 2
@@ -269,6 +288,10 @@ if [[ ${1:-} == --сохранить-основания || ${1:-} == --прод�
             read -r mark epoch revision current checksum < previous.record || exit 2
             [[ $epoch == "$2" && $revision =~ ^(0|[1-9][0-9]{0,8})$ && $current =~ ^[0-9a-f]{64}$ ]] || exit 2
             support_record "$2" "$revision" "$current" | cmp -s - previous.record || exit 2
+            if [[ $support_format == FUMA4 ]]; then
+                [[ -f $witness_file && ! -L $witness_file ]] || exit 2
+                cmp -s previous.record "$witness_file" || exit 2
+            fi
             if [[ $mode == --актуальные-основания ]]; then
                 [[ $# == 2 ]] || exit 2
                 set -- "$mode" "$2" "$current"
@@ -315,15 +338,17 @@ if [[ ${1:-} == --сохранить-основания || ${1:-} == --прод�
     case $mode in
         --начать-основания)
             support_record "$2" "$revision" "$key" > selected.record
+            if [[ $support_format == FUMA4 ]]; then
+                publish_snapshot selected.record "$witness" "support-$2"
+            fi
             publish_snapshot selected.record "$archive" "session-$2" ;;
         --принять-основания)
             [[ $key == "$candidate" && -f $archive/$key && ! -L $archive/$key ]] || exit 2
             cmp -s bundle "$archive/$key" || exit 2
             revision=$((revision + 1))
-            stage=$(mktemp "$archive/.selected.XXXXXXXX")
-            support_record "$2" "$revision" "$key" > "$stage"
-            cmp -s previous.record "$selection" || exit 2
-            mv "$stage" "$selection" ;;
+            support_record "$2" "$revision" "$key" > selected.record
+            if [[ $support_format == FUMA4 ]]; then replace_selection "$witness_file"; fi
+            replace_selection "$selection" ;;
         --актуальные-основания) ;;
         *)
             publish_snapshot bundle "$archive" "$key"
@@ -1511,6 +1536,7 @@ pending_step 3,3,0,7,7 "$only_bc,$answered,7"
     export FUM_MEMORY_ROOT
     FUM_MEMORY_ROOT=$(mktemp -d /tmp/fuma-support.XXXXXXXX)
     trap 'rm -rf -- "$FUM_MEMORY_ROOT"' EXIT
+    unset FUM_WITNESS_ROOT
     snapshot() { bash "$here/проверить-поток-vz.sh" "$@"; }
     parent=$(snapshot --сохранить-основания 7 "$d/saved-support.raw")
     expected=$(snapshot --сохранить-основания 7 "$d/state.raw")
@@ -1538,6 +1564,33 @@ pending_step 3,3,0,7,7 "$only_bc,$answered,7"
         [[ $rc == 2 && ! -s selection.out ]]
     }
     no_selection current_support
+    (
+        export FUM_WITNESS_ROOT
+        FUM_WITNESS_ROOT=$(mktemp -d /tmp/fuma-witness.XXXXXXXX)
+        trap 'rm -rf -- "$FUM_WITNESS_ROOT"' EXIT
+        original=$FUM_MEMORY_ROOT
+        FUM_MEMORY_ROOT=$(mktemp -d /tmp/fuma-guarded.XXXXXXXX)
+        trap 'rm -rf -- "$FUM_WITNESS_ROOT" "$FUM_MEMORY_ROOT"' EXIT
+        cp -R "$original/FUMOS" "$FUM_MEMORY_ROOT/"
+        (export FUM_WITNESS_ROOT="$FUM_MEMORY_ROOT/FUMOS"; no_selection snapshot --начать-основания 7 "$parent")
+        [[ $(snapshot --начать-основания 7 "$parent") == "0 $parent" ]]
+        cp -R "$FUM_MEMORY_ROOT/FUMOS" "$FUM_MEMORY_ROOT/old"
+        [[ $(snapshot --принять-основания 7 0 "$parent" "$expected" 3 3 0 7) == "1 $expected" ]]
+        [[ $(current_support) == "1 $expected" ]]
+        mv "$FUM_MEMORY_ROOT/FUMOS" "$FUM_MEMORY_ROOT/new"
+        mv "$FUM_MEMORY_ROOT/old" "$FUM_MEMORY_ROOT/FUMOS"
+        no_selection current_support
+        no_selection snapshot --принять-основания 7 0 "$parent" "$alternative" 3 3 1 7
+        mv "$FUM_MEMORY_ROOT/FUMOS" "$FUM_MEMORY_ROOT/old"
+        mv "$FUM_MEMORY_ROOT/new" "$FUM_MEMORY_ROOT/FUMOS"
+        [[ $(current_support) == "1 $expected" ]]
+        (unset FUM_WITNESS_ROOT; no_selection current_support)
+        mv "$FUM_WITNESS_ROOT/support-7" "$FUM_WITNESS_ROOT/saved"
+        no_selection current_support
+        ln -s saved "$FUM_WITNESS_ROOT/support-7"
+        no_selection current_support
+        echo 'Граница оснований PASS'
+    )
     initial=$(snapshot --начать-основания 7 "$parent")
     [[ $initial == "0 $parent" && $(current_support) == "$initial" ]]
     no_selection snapshot --начать-основания 7 "$alternative"
