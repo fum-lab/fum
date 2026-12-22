@@ -17,6 +17,12 @@ else
   exit 64
 fi
 session_name=fum-$guest
+cache="$HOME/Library/Application Support/FUMA/Builds/Linux"
+if [[ $guest == linux && -s "$cache/session.sha256" && ${FUMA_CHECK_LINUX:-0} != 1 ]]; then
+  cache=$(cd "$cache" && pwd -P)
+  (cd "$cache" && shasum -a 256 -c session.sha256 >/dev/null)
+  session_name+="-$(cut -d' ' -f1 "$cache/session.sha256")"
+fi
 if [[ $guest == fumos ]]; then
   # Путь пакета после обновления тот же, загруженный образ у прежнего окна другой.
   digest=$(shasum -a 256 "$kernel" | cut -d' ' -f1)
@@ -60,6 +66,10 @@ prepare_linux() {
     FUMA_LINUX_BOOTSTRAP="$seed" bash "$arm/собрать-linux-virtio.sh" --kvm >&2
   fi
   check_image "$dir/Image"
+  if [[ $session_name == fum-linux-* ]]; then
+    cp "$cache/сеанс.cpio.gz" "$out/"
+    return
+  fi
   linker=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"}
   [[ -x $linker ]] || { echo "Не найден компоновщик lld" >&2; exit 1; }
   export FUMA_LINUX_INITRAMFS="$out"

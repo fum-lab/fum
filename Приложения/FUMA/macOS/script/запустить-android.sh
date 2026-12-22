@@ -6,6 +6,12 @@ avd=${FUMA_AVD:-$("$sdk/emulator/emulator" -list-avds | grep '^fuma_android_' ||
 port=5584
 adb=("$sdk/platform-tools/adb" -s "emulator-$port")
 apk="$HOME/Library/Application Support/FUMA/Android/FUMA.apk"
+package=org.fum.fumos
+candidate="$HOME/Library/Application Support/FUMA/Builds/Android/FUMA.apk"
+if [[ -s "$candidate" ]]; then
+  apk="$candidate"
+  package+=.sheets
+fi
 emulator_pid() {
   pgrep -u "$(id -u)" -f "qemu-system-[^ ]+ -avd $avd -port $port( |$)" | head -1
 }
@@ -32,7 +38,8 @@ osascript -l JavaScript -e 'ObjC.import("AppKit");function run(a){
 timeout 90 "${adb[@]}" wait-for-device
 [[ $("${adb[@]}" emu avd name | tr -d '\r' | sed -n '1p') == "$avd" ]]
 timeout 120 "${adb[@]}" shell 'until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 1; done'
-if ! "${adb[@]}" shell pm path org.fum.fumos | grep -q '^package:'; then
-  "${adb[@]}" install "$apk"
+installed=$("${adb[@]}" shell pm path "$package" | tr -d '\r' | sed -n '1s/^package://p')
+if [[ -z $installed ]] || [[ $package == *.sheets && $("${adb[@]}" shell sha256sum "$installed" | cut -d' ' -f1) != "$(shasum -a 256 "$apk" | cut -d' ' -f1)" ]]; then
+  "${adb[@]}" install -r "$apk"
 fi
-"${adb[@]}" shell am start -W --activity-single-top -n org.fum.fumos/org.fum.fuma.Sheets
+"${adb[@]}" shell am start -W --activity-single-top -n "$package/org.fum.fuma.Sheets"

@@ -1,0 +1,97 @@
+#!/bin/bash
+# Сначала выбранная платформа. Каждый ярлык получает только завершённую сборку.
+set -euo pipefail
+cd "$(dirname "$0")"
+root=$(pwd -P)
+active=${1:-macOS}
+case "$active" in macOS|Linux|iOS|visionOS|Android) ;; *) exit 64 ;; esac
+[[ $# -le 1 ]] || exit 64
+base="$HOME/Library/Application Support/FUMA/Builds"
+mkdir -p "$base"
+[[ ! -L $base && -O $base ]]
+run=$(mktemp -d "$base/build.XXXXXXXX")
+echo "$run"
+arm="$root/Симуляторы/ARM64"
+lld=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"}
+export FUMA_SHEETS="$run/common"
+mkdir "$FUMA_SHEETS"
+bash "$arm/собрать-листы.sh" "$FUMA_SHEETS"
+# Сгенерированный граф включает общие заголовки при компиляции.
+inputs() {
+    (cd "$arm" && shasum -a 256 ./*.h ./кадр-процесса.c ./картины.sh.inc)
+}
+inputs > "$run/includes.sha256"
+build() {
+    local platform=$1 dest="$run/$1" sdk profile app
+    mkdir "$dest"
+    case "$platform" in
+        macOS)
+            FUMA_VZ_OUT="$dest" bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-live "$lld"
+            bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-gpu "$lld"
+            bash macOS/script/значки-ярлыков.sh --macos
+            for app in "${FUMA_LAUNCHERS_DIR:-$HOME/Applications/FUMA/Launchers}"/AppleVM/FUMA.macOS{,.test}.app; do
+                codesign --verify --deep --strict "$app"
+                cmp "$dest/FUMOS.Image" "$app/Contents/Resources/FUMOS.Image"
+            done ;;
+        Linux)
+            FUMA_LINUX_INITRAMFS="$dest" FUMA_LINUX_FRAMES="$dest" \
+                bash "$arm/проверить-кадр-бустрофедона.sh" --linux-process "$lld"
+            (cd "$dest" && shasum -a 256 сеанс.cpio.gz > session.sha256) ;;
+        iOS|visionOS)
+            sdk=iphonesimulator
+            if [[ $platform == visionOS ]]; then sdk=xrsimulator; fi
+            for profile in release test; do
+                app="$dest/$profile.app"
+                bash iOS/собрать.sh "$app" "$profile" "$sdk"
+                # Сохраняем старый редактор и его открытые данные в прежнем контейнере.
+                local bid
+                bid=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+                plutil -replace CFBundleIdentifier -string "$bid.sheets" "$app/Info.plist"
+                codesign -f -s - "$app"
+                codesign --verify --strict "$app"
+                cmp "$FUMA_SHEETS/комплект.sha256" "$app/комплект.sha256"
+            done ;;
+        Android)
+            bash Android/Листы/собрать.sh "$dest/FUMA.apk"
+            unzip -p "$dest/FUMA.apk" 'assets/*.sha256' | cmp - "$FUMA_SHEETS/комплект.sha256" ;;
+    esac
+    inputs | cmp - "$run/includes.sha256"
+    cp "$FUMA_SHEETS/комплект.sha256" "$dest/"
+    if [[ $platform == iOS ]]; then
+        local id
+        id=$(xcrun simctl list devices booted -j | jq -er '[.devices|to_entries[]|
+            select(.key|contains(".iOS-"))|.value[]|select(.name=="FUMA iOS")|.udid] |
+            if length>1 then error("Несколько FUMA iOS") else .[0] // "" end')
+        if [[ -n $id ]]; then
+            bash iOS/обновить-пакет.sh "$id" "$dest/test.app" fum.app.sheet.simulator.test.sheets
+            bash iOS/обновить-пакет.sh "$id" "$dest/release.app" fum.app.sheet.simulator.sheets
+        else
+            echo 'FUMA iOS выключен. Проверка установки при запуске ярлыка.'
+        fi
+    fi
+    [[ ! -e "$base/$platform" || -L "$base/$platform" ]]
+    ln -s "$dest" "$run/link-$platform"
+    mv -fh "$run/link-$platform" "$base/$platform"
+}
+targets=("$active")
+for name in macOS Linux iOS visionOS Android; do
+    if [[ $name != "$active" ]]; then targets+=("$name"); fi
+done
+failed=0
+step=0
+for target in "${targets[@]}"; do
+    step=$((step+1))
+    echo "[$step/5] $target"
+    set +e
+    (set -e; build "$target") > "$run/$target.log" 2>&1
+    rc=$?
+    set -e
+    if ((rc)); then
+        echo "FAIL $target ($rc)" >&2
+        tail -12 "$run/$target.log" >&2
+        failed=1
+    else
+        echo "PASS $target"
+    fi
+done
+exit "$failed"
