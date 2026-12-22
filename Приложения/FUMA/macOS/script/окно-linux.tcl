@@ -121,7 +121,10 @@ proc receive {} {
         } else {request 0 0}
     }
     if {!$busy || [string length $buffer]<$size} return
-    if {[string first $header $buffer]!=0} {fail "Ошибка заголовка кадра $::guest"}
+    # Сравниваем только префикс, сохраняя RGB в байтовом представлении.
+    if {[string range $buffer 0 [expr {[string length $header]-1}]] ne $header} {
+        fail "Ошибка заголовка кадра $::guest"
+    }
     set data [string range $buffer 0 [expr {$size-1}]]
     set buffer [string range $buffer $size end]
     if {$::alternateFrame} {
@@ -155,10 +158,13 @@ if {$check} {
     set ref [open [file join [file dirname $ramdisk] листы.ppm] rb]
     after 20000 {fail "Истекло время проверки $::guest"}
 }
-# vfkit требует терминал. Отключаем эхо и преобразование переводов строк в RGB.
-set cmd [list /usr/bin/script -q /dev/null /bin/bash -c {stty raw -echo; exec "$@"} bash vfkit --log-level error -m 256 -k $kernel -i $ramdisk -C $boot -d virtio-serial,stdio]
+# vfkit требует терминал на входе. Сохраняем канал Tk в дескрипторе 3 до
+# открытия терминала и возвращаем его на stdout гостя для прямой передачи RGB.
+set cmd [list /bin/bash -c {exec 3>&1; exec "$@"} bash \
+    /usr/bin/script -q /dev/null /bin/bash -c {stty raw -echo; exec "$@" >&3 3>&-} bash \
+    vfkit --log-level error -m 256 -k $kernel -i $ramdisk -C $boot -d virtio-serial,stdio]
 set vm [open [linsert $cmd 0 |] r+]
-fconfigure $vm -translation binary -buffering none -blocking 0
+fconfigure $vm -translation binary -buffersize 65536 -buffering none -blocking 0
 fileevent $vm readable receive
 after 12000 {if {!$ready} {fail "$::guest не подтвердил готовность"}}
 wm protocol . WM_DELETE_WINDOW stop
