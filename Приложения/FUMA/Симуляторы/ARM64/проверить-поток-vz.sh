@@ -787,16 +787,51 @@ function cost(fs,g) {
     }
     return best;
 }
-let pos=0, queries=0;
+function checkFirst(fs,g,q,n) {
+    const branches = [0,1].map(v=>fs.filter(t=>bit(t,q)===v));
+    assert.ok(branches.every(xs=>xs.length));
+    assert.equal(1+Math.max(...branches.map(xs=>cost(xs,g))),n);
+}
+// Сопоставляем решения при одинаковых наблюдениях, включая неизвестные биты.
+const histories = new Map();
+let pos=0, queries=0, first=2304;
 for (const family of [tables,tables.filter(f=>bit(f,1)===bit(f,2))])
     for (const f of family) for (const mask of tables) for (let g=0;g<=5;g++) {
-        const n = cost(family.filter(t=>((t^f)&mask)===0),g);
+        const possible = family.filter(t=>((t^f)&mask)===0);
+        const n = cost(possible,g);
+        if (bit(f,1)===bit(f,2)) {
+            const q = result[first++];
+            if (!n) assert.equal(q,4);
+            else {
+                assert.ok(q<4 && !(mask & (1<<q)));
+                checkFirst(possible,g,q,n);
+            }
+            const key = [mask,f&mask,g].join('/');
+            if (!histories.has(key)) histories.set(key, new Map());
+            const pair = histories.get(key);
+            if (pair.has(family.length)) assert.deepEqual(pair.get(family.length),[q,n]);
+            pair.set(family.length,[q,n]);
+        }
         assert.equal(result[pos++],16*n+answer(f,g),JSON.stringify({size:family.length,f,mask,g}));
         queries+=n;
     }
 assert.equal(pos,2304);
 assert.equal(queries,2016);
-assert.deepEqual(result.subarray(pos),Buffer.alloc(4096-pos));
+assert.equal(first,3840);
+assert.deepEqual(result.subarray(first),Buffer.alloc(4096-first));
+const counts = [0,0,0,0];
+for (const [key,pair] of histories) {
+    const [before,a] = pair.get(8), [after,b] = pair.get(16);
+    assert.ok(b>=a);
+    if (before!==after && before!==4) {
+        const [mask,values,g] = key.split('/').map(Number);
+        const possible = tables.filter(t=>(t&mask)===values);
+        checkFirst(possible,g,before,b);
+    }
+    counts[before===after ? (a===b ? 0 : 1) : before===4 ? 2 : 3]++;
+}
+assert.deepEqual(counts,[252,36,72,18]);
+console.log('Пересмотр вопроса PASS',...counts);
 JS
 echo 'Цена ответа PASS 2304 2016'
 for action in resume revoke; do

@@ -4,7 +4,7 @@ static int64_t snapshot[512];
 int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {
     if (capacity != 4096) return 1;
     volatile unsigned char *out = (volatile unsigned char *)saved;
-    unsigned pos = 0;
+    unsigned pos = 0, first = 2304;
     for (unsigned symmetry = 0; symmetry <= 1; ++symmetry)
     for (unsigned table = 0; table < 16; ++table) {
         if (symmetry && ((table >> 1) & 1) != ((table >> 2) & 1)) continue;
@@ -19,6 +19,11 @@ int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {
                 if (decide_once(snapshot, sizeof snapshot) || snapshot[10] == 3) return 2;
                 const int64_t *decision = snapshot + 12;
                 int64_t q = decision[5];
+                // Для обеих постановок сохраняем первый выбор на общих таблицах.
+                if (!requests && ((table >> 1) & 1) == ((table >> 2) & 1)) {
+                    if (first >= capacity || (uint64_t)q > 4) return 8;
+                    out[first++] = (unsigned char)q;
+                }
                 if (q == 4) {
                     int64_t answer = decision[6];
                     if (!goal) {
@@ -43,5 +48,5 @@ int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {
             }
         }
     }
-    return pos != 2304;
+    return pos != 2304 || first != 3840;
 }
