@@ -296,7 +296,14 @@ bind .screen <B1-Motion> {
         motionFrame [expr {%x-$startX}] [expr {%y-$startY}]
     }
 }
-bind .screen <ButtonPress-1> {finishPad; set startX %x; set startY %y; set peak 0}
+bind .screen <ButtonPress-1> {
+    finishPad
+    if {[info exists startX]} {
+        dropPendingMotion
+        request 0 0
+    }
+    set startX %x; set startY %y; set peak 0
+}
 bind .screen <ButtonRelease-1> {
     if {[info exists startX]} {
         set dx [expr {%x-$startX}]

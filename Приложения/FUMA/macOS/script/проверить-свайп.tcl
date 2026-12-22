@@ -108,6 +108,14 @@ proc checkBacklog {} {
         fail "Перетаскивание мышью вытеснило движение трекпада"
     }
     set queue {}
+    event generate .screen <ButtonPress-1> -x 120 -y 120
+    event generate .screen <B1-Motion> -x 192 -y 120
+    event generate .screen <ButtonPress-1> -x 80 -y 120
+    event generate .screen <ButtonRelease-1> -x 80 -y 120
+    if {$queue ne {{400 801 0 0} {400 801 53000 0 80 120 0 0}}} {
+        fail "Новое нажатие сохранило прерванный сдвиг: $queue"
+    }
+    set queue {}
     # Tk Aqua. Нажата двойка с Shift, отпущена после Shift.
     foreach {phase raw symbol state char} {
         KeyPress 322961472 at 1 @
