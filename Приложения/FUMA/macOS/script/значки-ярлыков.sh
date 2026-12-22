@@ -1,0 +1,147 @@
+#!/bin/bash
+# Запуск без аргументов создаёт только образцы. Установка сохраняет исходные ярлыки.
+set -euo pipefail
+base="$HOME/Applications/FUMA"
+dir=${FUMA_LAUNCHERS_DIR:-"$base/Launchers"}
+src=${FUMA_VM_APP:-"$base/FUMA.app"}
+sim=$(cd "$(dirname "$0")/../../iOS" && pwd -P)/запустить-симулятор.sh
+apps=("$dir"/FUMA.{macOS,iOS}{,.test}.app "$dir/FUMA.Linux.app")
+dock_update() {
+  [[ $dir == "$base/Launchers" && -z ${FUMA_LAUNCHERS_DIR:-} ]] || return 0
+  local dock changed=0 app url name bid
+  dock=$(defaults read com.apple.dock persistent-apps)
+  for app in "${apps[@]}"; do
+    codesign --verify --strict "$app"
+    name=$(basename "$app" .app)
+    bid="org.fum-lab.launch.${name/iOS/ios}"
+    [[ $(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist") == "$bid" ]]
+    url=$(osascript -l JavaScript -e 'ObjC.import("Foundation");function run(a){return ObjC.unwrap($.NSURL.fileURLWithPathIsDirectory(a[0],true).absoluteString)}' "$app")
+    if [[ "$dock" == *"$url"* || "$dock" == *"\"$bid\""* ]]; then continue; fi
+    defaults write com.apple.dock persistent-apps -array-add "<dict><key>tile-type</key><string>file-tile</string><key>tile-data</key><dict><key>file-label</key><string>$name</string><key>bundle-identifier</key><string>$bid</string><key>file-type</key><integer>41</integer><key>file-data</key><dict><key>_CFURLString</key><string>$url</string><key>_CFURLStringType</key><integer>15</integer></dict></dict></dict>"
+    defaults read com.apple.dock persistent-apps | grep -F "$url" >/dev/null
+    changed=1
+  done
+  if [[ $changed == 1 ]]; then killall -u "$(id -un)" Dock; fi
+}
+case ${1:-} in
+  --dock) dock_update; exit 0 ;;
+  --установить) ;;
+  '') ;;
+  *) exit 64 ;;
+esac
+out=$(mktemp -d "${TMPDIR:-/tmp}/fum-icons.XXXXXXXX")
+echo "$out"
+for platform in macOS iOS Linux; do
+  for variant in '' .test; do
+    if [[ $platform == Linux && -n $variant ]]; then continue; fi
+    name="FUMA.$platform$variant"
+    if [[ $platform == macOS ]]; then
+      shift_y=0; light='#38C9FE'; dark='#1435B5'; device='
+        <rect x="150" y="215" width="724" height="486" rx="63" fill="white"/>
+        <rect x="190" y="255" width="644" height="406" rx="30" fill="#102044"/>
+        <path d="M451 694 H573 L589 758 H658 V799 H366 V758 H435 Z" fill="white"/>'
+    elif [[ $platform == Linux ]]; then
+      shift_y=0; light='#C296FF'; dark='#5421AC'; device='
+        <rect x="125" y="185" width="774" height="654" rx="90" fill="white"/>
+        <rect x="165" y="225" width="694" height="574" rx="60" fill="#14132D"/>
+        <path d="M225 615 L295 675 L225 735 M330 735 H475" fill="none" stroke="#C296FF" stroke-width="42"/>'
+    else
+      shift_y=50; light='#49E7B3'; dark='#006767'; device='
+        <rect x="285" y="118" width="454" height="788" rx="107" fill="white"/>
+        <rect x="325" y="158" width="374" height="708" rx="73" fill="#102044"/>
+        <rect x="440" y="188" width="144" height="36" rx="18" fill="white"/>
+        <rect x="437" y="814" width="150" height="15" rx="7" fill="white"/>'
+    fi
+    badge=''
+    if [[ -n $variant ]]; then
+      light='#FFBD43'; dark='#DC3B15'
+      badge='<circle cx="789" cy="767" r="180" fill="white"/>
+        <circle cx="789" cy="767" r="153" fill="#391733"/>
+        <path fill="#FFBD43" d="M692 676 H886 V733 H820 V861 H758 V733 H692 Z"/>'
+    fi
+    {
+      echo '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">'
+      echo "$device"
+      echo "<path transform=\"translate(0,$shift_y)\" fill=\"$light\" d=\"M395 321 H645 L620 391 H474 V440 H599 L575 507 H474 V602 H395 Z\"/>"
+      echo "$badge</svg>"
+    } > "$out/$name.svg"
+    magick -size 1025x1024 "gradient:$light-$dark" \
+      \( -size 1024x1024 xc:none -fill white -draw 'roundrectangle 54,54 970,970 213,213' \) \
+      -alpha off -compose CopyOpacity -composite \
+      \( -background none "$out/$name.svg" \) -compose Over -composite \
+      -depth 8 "PNG32:$out/$name.png"
+  done
+done
+magick montage "$out"/*.png -tile 4x1 -geometry 112x112+6+6 -background '#e7e8ee' "$out/preview.png"
+[[ -n ${1:-} ]] || exit 0
+[[ $dir == /* && ! -L "$dir" && -f "$sim" && -f "$src/Contents/Resources/FUMOS.Image" ]]
+codesign --verify --strict "$src"
+[[ $(plutil -extract CFBundleIdentifier raw "$src/Contents/Info.plist") == org.fum-lab.fuma.vz.video ]]
+id=$(xcrun simctl list devices available -j | jq -er '[.devices|to_entries[]|select(.key|contains(".iOS-"))|.value[]|select(.name=="FUMA iOS")|.udid]|select(length==1)|.[0]')
+[[ $id =~ ^[0-9A-Fa-f-]{36}$ ]]
+mkdir -p "$dir"
+backup=$(mktemp -d "$dir/../До-значков.XXXXXXXX")
+echo "$backup"
+stage=$(mktemp -d "$dir/../Подготовка.XXXXXXXX")
+for app in "${apps[@]}"; do
+  name=$(basename "$app" .app)
+  bid="org.fum-lab.launch.${name/iOS/ios}"
+  [[ ! -L "$app" ]]
+  if [[ -e "$app" ]]; then
+    [[ $(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist") == "$bid" ]]
+    codesign --verify --strict "$app"
+    codesign -dv "$app" 2>&1 | grep -x "Signature=adhoc" >/dev/null
+  fi
+  setdir="$out/$name.iconset"
+  mkdir "$setdir"
+  for size in 16 32 128 256 512; do
+    for scale in 1 2; do
+      suffix=''
+      if [[ $scale == 2 ]]; then suffix=@2x; fi
+      magick "$out/$name.png" -resize "$((size*scale))x" "$setdir/icon_${size}x${size}$suffix.png"
+    done
+  done
+  copy="$stage/$name.app"
+  plist="$copy/Contents/Info.plist"
+  if [[ $name == FUMA.macOS* ]]; then
+    ditto "$src" "$copy"
+    if [[ $name == *.test ]]; then
+      plutil -insert LSEnvironment -json '{}' "$plist"
+      plutil -insert LSEnvironment.CFFIXED_USER_HOME -string "$base/Test" "$plist"
+    fi
+  else
+    if [[ $name == FUMA.Linux ]]; then
+      linux=$(cd "$(dirname "$0")" && pwd -P)/запустить-linux.sh
+      test -f "$linux"
+      osacompile -o "$copy" -e 'try' \
+        -e "do shell script \"/bin/bash \" & quoted form of \"$linux\"" \
+        -e 'on error details' \
+        -e 'display alert "FUMA.Linux" message details as warning buttons {"OK"}' -e 'end try'
+    else
+      variant=release
+      if [[ $name == *.test ]]; then variant=test; fi
+      osacompile -o "$copy" -e "do shell script \"/bin/bash \" & quoted form of \"$sim\" & \" $variant $id\""
+    fi
+    plutil -remove CFBundleIconName "$plist"
+    rm -f "$copy/Contents/Resources/Assets.car" "$copy/Contents/Resources/applet.icns"
+  fi
+  for key in CFBundleIdentifier CFBundleName CFBundleIconFile; do
+    plutil -remove "$key" "$plist" 2>/dev/null || true
+  done
+  plutil -insert CFBundleIdentifier -string "$bid" "$plist"
+  plutil -insert CFBundleName -string "$name" "$plist"
+  plutil -insert CFBundleIconFile -string FUMA.icns "$plist"
+  iconutil -c icns "$setdir" -o "$copy/Contents/Resources/FUMA.icns"
+  codesign --force --sign - --identifier "$bid" --preserve-metadata=entitlements,flags,runtime "$copy"
+  codesign --verify --strict "$copy"
+done
+for app in "${apps[@]}"; do
+  name=$(basename "$app")
+  if [[ -e "$app" ]]; then mv "$app" "$backup/$name"; fi
+  if ! mv "$stage/$name" "$app"; then if [[ -e "$backup/$name" ]]; then mv "$backup/$name" "$app"; fi; exit 1; fi
+  touch "$app"
+  codesign --verify --strict "$app"
+  osascript -l JavaScript -e 'ObjC.import("AppKit");function run(a){$.NSWorkspace.sharedWorkspace.noteFileSystemChanged(a[0])}' "$app"
+done
+rmdir "$stage"
+dock_update

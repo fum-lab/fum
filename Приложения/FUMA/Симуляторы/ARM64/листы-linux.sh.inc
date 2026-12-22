@@ -105,3 +105,6 @@ test "$(wc -c < linux-kvm.ppm)" -eq "$((3*(800*570*2+400*801+640*480)+4*15))"
 cmp <(head -c 1368015 linux-kvm.ppm) <(tail -c 1368015 linux-kvm.ppm)
 shasum -a 256 linux-kvm.ppm
 echo 'PASS Linux ARM64, 4 кадра на актуальном ядре'
+if [[ -n ${FUMA_LINUX_FRAMES:-} ]]; then
+    (set -C; cat linux-kvm.ppm > "$FUMA_LINUX_FRAMES/листы.ppm")
+fi

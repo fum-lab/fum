@@ -1081,5 +1081,8 @@ if [[ ${FUMA_CHECK_SNAPSHOTS:-0} == 1 ]]; then
         echo "Доля FLUSH по FUMA из $count, от 50% $half, от 90% $high"
     fi
 fi
+if [[ ${FUMA_INSTALL_LAUNCHERS:-auto} == 1 || ( ${FUMA_INSTALL_LAUNCHERS:-auto} == auto && ${FUMA_BUILD_ONLY:-0} != 1 ) ]]; then
+    FUMA_VM_APP="$app" bash "$repo/Приложения/FUMA/macOS/script/значки-ярлыков.sh" --установить >&2
+fi
 echo "$app"
 if [[ ${FUMA_BUILD_ONLY:-0} != 1 ]]; then open "$app"; fi
