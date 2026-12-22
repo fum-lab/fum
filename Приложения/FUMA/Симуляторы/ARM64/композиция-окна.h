@@ -1,6 +1,15 @@
 #include "положение-листа.h"
 #include "курсор-листа.h"
 #include "клавиатура-листа.h"
+int sheet_contact_route(int phase,int count,int previous,int moved,int distance) {
+    cursor=failed=0;
+    Value input=reserve(ARRAY,5);
+    if (failed) return -1;
+    const int args[]={phase,count,previous,moved,distance};
+    for (unsigned i=0;i<5;i++) cells[input.data+i]=(Value){args[i],0,INT};
+    Value route=contact_main(input);
+    return failed || route.kind!=INT || route.data<0 || route.data>7 ? -1 : (int)route.data;
+}
 static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, unsigned h, unsigned *rect) {
     if (!view || view->gesture.values[0]<0 || view->gesture.values[0]>=3) return 0;
     unsigned page=view->gesture.values[0];

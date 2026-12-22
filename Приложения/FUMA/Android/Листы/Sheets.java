@@ -13,6 +13,8 @@ import java.nio.ByteBuffer;
 public final class Sheets extends Activity {
     static { System.loadLibrary("sheets"); }
     private static native int size();
+    private static native int contact(ByteBuffer state,int phase,int count,float x,float y,
+                                      float x2,float y2,int w,int h,int[] output);
     private static native boolean frame(ByteBuffer state, int w, int h, int dx, int dy,
                                         ByteBuffer buffer, int[] pixels);
     @Override public void onCreate(Bundle saved) {
@@ -34,11 +36,12 @@ public final class Sheets extends Activity {
         ByteBuffer rgb;
         int[] pixels;
         Bitmap visible, hidden;
-        boolean alternate, tracking, pair;
-        float sx, sy, startX, startY;
+        final int[] input=new int[2];
+        boolean alternate;
+        float sx, sy;
         Screen() { super(Sheets.this); }
         @Override protected void onSizeChanged(int w,int h,int oldW,int oldH) {
-            tracking=false;
+            contact(state,3,0,0,0,0,0,0,0,input);
             if (w<2 || h<2) return;
             float scale = Math.max(getResources().getDisplayMetrics().density, Math.max(w,h)/2048f);
             int x = Math.max(2,Math.round(w/scale)), y = Math.max(2,Math.round(h/scale));
@@ -73,12 +76,8 @@ public final class Sheets extends Activity {
         }
         @Override public void onWindowFocusChanged(boolean focus) {
             super.onWindowFocusChanged(focus);
-            if (!focus && tracking) cancelGesture();
+            if (!focus && visible!=null && contact(state,3,0,0,0,0,0,0,0,input)==2) update(0,0);
             else restart();
-        }
-        void cancelGesture() {
-            tracking=false;
-            update(0,0);
         }
         @Override protected void onDetachedFromWindow() {
             removeCallbacks(this);
@@ -89,48 +88,28 @@ public final class Sheets extends Activity {
         }
         @Override public boolean onTouchEvent(MotionEvent event) {
             if (visible==null) return true;
-            float x=event.getX()*sx, y=event.getY()*sy;
-            if (event.getPointerCount()==2) {
-                x=(x+event.getX(1)*sx)/2;
-                y=(y+event.getY(1)*sy)/2;
-            }
+            int phase;
             switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    startX=x; startY=y; tracking=true; pair=false; break;
-                case MotionEvent.ACTION_POINTER_DOWN:
-                    if (tracking && event.getPointerCount()==2) {
-                        startX=x; startY=y; pair=true;
-                        update(0,0);
-                        break;
-                    }
-                    // При третьем касании возвращаем исходный кадр.
-                case MotionEvent.ACTION_CANCEL:
-                    cancelGesture(); break;
-                case MotionEvent.ACTION_MOVE:
-                    if (tracking) {
-                        removeCallbacks(this);
-                        alternate=false;
-                        drawFrame(visible,50000+Math.max(-2048,Math.min(2048,(int)(x-startX))),
-                                  Math.max(-2048,Math.min(2048,(int)(y-startY))));
-                        invalidate();
-                    }
-                    break;
+                case MotionEvent.ACTION_DOWN: phase=0; break;
+                case MotionEvent.ACTION_MOVE: phase=1; break;
                 case MotionEvent.ACTION_POINTER_UP:
                 case MotionEvent.ACTION_UP:
-                    if (!tracking) break;
-                    tracking=false;
-                    // Android может отменить один контакт, оставив второй на экране.
-                    if ((event.getFlags() & MotionEvent.FLAG_CANCELED)!=0) {
-                        update(0,0);
-                        break;
-                    }
-                    if (Math.abs(x-startX)<3 && Math.abs(y-startY)<3) {
-                        if (!pair && x>=0 && y>=0 && x<visible.getWidth() && y<visible.getHeight())
-                            update(32768+(int)x,32768+(int)y);
-                        else update(0,0);
-                    } else update((int)(x-startX),(int)(y-startY));
-                    break;
+                    phase=(event.getFlags() & MotionEvent.FLAG_CANCELED)==0?2:3; break;
+                case MotionEvent.ACTION_CANCEL: phase=3; break;
+                case MotionEvent.ACTION_POINTER_DOWN: phase=4; break;
+                default: return true;
             }
+            int count=event.getPointerCount();
+            int action=contact(state,phase,count,event.getX()*sx,event.getY()*sy,
+                               count>1?event.getX(1)*sx:0,count>1?event.getY(1)*sy:0,
+                               visible.getWidth(),visible.getHeight(),input);
+            if (action==1) {
+                removeCallbacks(this);
+                alternate=false;
+                drawFrame(visible,input[0],input[1]);
+                invalidate();
+            } else if (action==2) update(input[0],input[1]);
+            else if (action!=0) throw new IllegalStateException("FUMOS contact");
             return true;
         }
     }

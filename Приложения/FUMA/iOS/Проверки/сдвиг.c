@@ -6,7 +6,25 @@
 enum { w=160, h=241, row=3*w, size=row*h };
 static unsigned char first[size], next[size], preview[size], result[size];
 #define CHECK(test) do { if (!(test)) { fprintf(stderr,"FAIL %s\n",#test); return 1; } } while (0)
+#define touch(s,p,n,x,y,u,v) sheet_contacts(s,p,n,(x)*256,(y)*256,(u)*256,(v)*256,w,h)
 int main(void) {
+    SheetContacts contacts={0};
+    SheetInput input=touch(&contacts,0,1,20,40,0,0);
+    CHECK(input.action==0);
+    input=touch(&contacts,1,1,60,40,0,0);
+    CHECK(input.action==1 && input.x==50040 && !input.y);
+    input=touch(&contacts,2,1,20,40,0,0);
+    CHECK(input.action==2 && !input.x && !input.y);
+    touch(&contacts,0,1,20,40,0,0);
+    input=touch(&contacts,2,1,22,41,0,0);
+    CHECK(input.action==2 && input.x==32790 && input.y==32809);
+    touch(&contacts,0,1,20,40,0,0);
+    touch(&contacts,4,2,20,40,80,40);
+    input=touch(&contacts,1,2,20,40,120,40);
+    CHECK(input.action==1 && input.x==50020 && !input.y);
+    input=touch(&contacts,2,2,80,40,20,40);
+    CHECK(input.action==2 && !input.x && !input.y);
+    CHECK(!touch(&contacts,2,1,20,40,0,0).action);
     SheetView view={.gesture=fum_sheet_start(0,3)};
     CHECK(fum_frame(&view,w,h,0,0,first));
     SheetView before;

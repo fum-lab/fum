@@ -374,6 +374,7 @@ if (['--растр-utf8', '--растр-окна'].includes(process.argv[4])) em
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/разделение-окна.fuma', import.meta.url)), 'window_main');
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/прокрутка-листа.fuma', import.meta.url)), 'scroll_main');
 if (process.argv[4] === '--растр-окна') {
+  emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/маршрут-касания.fuma', import.meta.url)), 'contact_main');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/переход.json', import.meta.url)), 'edit_main');
   const keyboard = file => read(new URL('../../../../fuma/packages/раскладка-клавиатуры/' + file, import.meta.url));
   emitProgram(keyboard('keyboard-macos.fuma'), 'key_rect_main');
