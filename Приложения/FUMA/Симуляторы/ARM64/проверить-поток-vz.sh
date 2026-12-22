@@ -122,6 +122,33 @@ read_acceptance() {
     fi
     [[ $epoch == "$1" && $rank == "$2" ]] || { echo 'Не совпадает сеанс или ранг' >&2; return 1; }
 }
+advance_session() {
+    bind_choice restored.fuma page > durable.fuma
+    apply_session "$event_epoch" "$event_code" > event.log
+    bind_choice restored.fuma advance > durable.fuma
+    apply_session "$1" "$2" > advance.log
+    session=$(shasum -a 256 < durable.raw)
+    session=${session%% *}
+}
+verify_child() {
+    [[ $session == "$expected" ]] || { echo 'Получен другой снимок' >&2; exit 1; }
+    [[ -f $sessions/$session && ! -L $sessions/$session ]] &&
+        cmp -s durable.raw "$sessions/$session" ||
+        { echo 'Нет точной копии продолжения' >&2; exit 1; }
+}
+verify_chain() {
+    local epoch=$1 rank=$2 limit=$3 target=$4 decision
+    while (( rank < limit )); do
+        decision="$accepted/$session"
+        read_acceptance "$epoch" "$rank" "$session"
+        advance_session "$epoch" "$rank"
+        verify_child
+        rank=$((rank+1))
+    done
+    [[ $session == "$target" ]] || { echo 'Конечный снимок не совпадает' >&2; exit 1; }
+    [[ ! -e $accepted/$session && ! -L $accepted/$session ]] ||
+        { echo 'Есть запись за ожидаемой границей' >&2; exit 1; }
+}
 if [[ $# -gt 0 ]]; then
     umask 077
     [[ ${2:-} =~ ^[1-9][0-9]{0,4}$ && $2 -le 65535 && ${3:-} =~ ^[1-9]$ ]] || exit 2
@@ -146,11 +173,14 @@ if [[ $# -gt 0 ]]; then
             cp "$4" confirmed.raw
             session=$(shasum -a 256 < confirmed.raw)
             session=${session%% *} ;;
-        --повторить-сеанс|--продолжить-сеанс|--принять-продолжение|--повторить-принятое)
+        --повторить-сеанс|--продолжить-сеанс|--принять-продолжение|--повторить-принятое|--проверить-цепочку)
             [[ ${4:-} =~ ^[0-9a-f]{64}$ ]] || exit 2
             accepted="$memory/FUMOS/accepted"
             decision="$accepted/$4"
-            if [[ $1 == --продолжить-сеанс || $1 == --принять-продолжение ]]; then
+            if [[ $1 == --проверить-цепочку ]]; then
+                [[ $# == 6 && $5 =~ ^[1-9]$ && $5 -gt $3 && $6 =~ ^[0-9a-f]{64}$ ]] || exit 2
+                [[ ! -L $accepted && ! -e $accepted/.git ]] || exit 2
+            elif [[ $1 == --продолжить-сеанс || $1 == --принять-продолжение ]]; then
                 if [[ $1 == --принять-продолжение ]]; then
                     [[ $# == 7 && $7 =~ ^[0-9a-f]{64}$ ]] || exit 2
                     expected=$7
@@ -199,20 +229,14 @@ if [[ $# -gt 0 ]]; then
     if [[ $1 == --сохранить-сеанс ]]; then
         publish_snapshot choice.json "$archive" "$address"
         publish_snapshot confirmed.raw "$sessions" "$session"
+    elif [[ $1 == --проверить-цепочку ]]; then
+        verify_chain "$2" "$3" "$5" "$6"
     elif [[ $1 != --повторить-сеанс ]]; then
-        bind_choice restored.fuma page > durable.fuma
-        apply_session "$event_epoch" "$event_code" > event.log
-        bind_choice restored.fuma advance > durable.fuma
-        apply_session "$2" "$3" > advance.log
-        session=$(shasum -a 256 < durable.raw)
-        session=${session%% *}
+        advance_session "$2" "$3"
         if [[ $1 == --продолжить-сеанс ]]; then
             publish_snapshot durable.raw "$sessions" "$session"
         else
-            [[ $session == "$expected" ]] || { echo 'Получен другой снимок' >&2; exit 1; }
-            [[ -f $sessions/$session && ! -L $sessions/$session ]] &&
-                cmp -s durable.raw "$sessions/$session" ||
-                { echo 'Нет точной копии продолжения' >&2; exit 1; }
+            verify_child
             if [[ $1 == --принять-продолжение ]]; then
                 if [[ ! -e $accepted ]]; then mkdir "$accepted"; fi
                 publish_snapshot proposed.record "$accepted" "$4"
@@ -1316,6 +1340,29 @@ printf '\n' >> "$decision"
 reject_restart 'Повреждена запись принятия' --повторить-принятое 8 2 "$session_key"
 cmp confirmed.raw "$memory/FUMOS/sessions/$session_key"
 echo 'Принятое продолжение PASS'
+# Независимая граница истории отличает потерю хвоста от завершения.
+cp accepted.before "$decision"
+restart --принять-продолжение 8 3 "$alternative" 8 1 "$other_next" > second.log
+cmp other-next.log second.log
+restart --проверить-цепочку 8 2 "$session_key" 4 "$other_next" > chain.log
+cmp other-next.log chain.log
+reject_restart 'Конечный снимок не совпадает' --проверить-цепочку 8 2 "$session_key" 4 "$child"
+reject_restart 'Есть запись за ожидаемой границей' --проверить-цепочку 8 2 "$session_key" 3 "$alternative"
+mv "$memory/FUMOS/sessions/$alternative" intermediate.raw
+reject_restart 'Нет точной копии продолжения' --проверить-цепочку 8 2 "$session_key" 4 "$other_next"
+mv intermediate.raw "$memory/FUMOS/sessions/$alternative"
+last="$memory/FUMOS/accepted/$alternative"
+mv "$last" tail.record
+reject_restart 'Нет принятого продолжения' --проверить-цепочку 8 2 "$session_key" 4 "$other_next"
+cp accepted.before "$last"
+reject_restart 'Повреждена запись принятия' --проверить-цепочку 8 2 "$session_key" 4 "$other_next"
+mv tail.record "$last"
+mv "$decision" head.record
+reject_restart 'Нет принятого продолжения' --проверить-цепочку 8 2 "$session_key" 4 "$other_next"
+mv head.record "$decision"
+cmp accepted.before "$decision"
+cmp confirmed.raw "$memory/FUMOS/sessions/$session_key"
+echo 'Цепочка принятий PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
