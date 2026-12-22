@@ -398,6 +398,20 @@ build feedback -DFUMA_VZ_WRITE
 echo '{"длина":4,"поток":[[0]]}' > transform.json
 graph transform --продолжить-снимок "$contributions/преобразовать.fuma"
 build transform -DFUMA_VZ_WRITE
+echo '{"длина":8,"поток":[[0]]}' > decide.json
+graph decide --продолжить-снимок "$contributions/решить.fuma"
+build decide -DFUMA_VZ_WRITE
+check_decision() {
+    local expected_page=$1
+    run decide table --запись
+    reference_page "[$expected_page,0,0]" | cmp - table.raw
+    model_size=$(od -An -tu1 -j96 -N1 table.raw | tr -d '[:space:]')
+    echo "Размер правила $model_size"
+}
+# Ответ на 11 ещё не получен. Проверяем запрос до поступления обратной связи.
+reference_page '[0,1,1,2]' > table.raw
+run transform table --запись
+check_decision '0,1,1,2,0,1,1,2,2,2,2,2,0,3'
 while read -r rule first second third expected; do
     reference_page "[$first,$second,$third]" > examples.raw
     run predict examples --запись
@@ -435,8 +449,15 @@ while read -r rule first second third expected; do
         values="$first,$second,$third,$observed"
         coefficients="$first,$linear,$verdict"
         reference_page "[$values,$coefficients]" | cmp - table.raw
-        if [[ $verdict != 2 ]]; then
-            dd if=table.raw of=model.raw bs=8 skip=4 count=4 2>/dev/null
+        case "$rule" in
+            missing_00|empty) decision=2,2,2,2,0,0 ;;
+            missing_01) decision=2,2,2,2,0,1 ;;
+            missing_10) decision=2,2,2,2,0,2 ;;
+            *) decision="$coefficients,$((3+verdict)),4" ;;
+        esac
+        check_decision "$values,$coefficients,$decision"
+        if [[ $model_size != 0 ]]; then
+            dd if=table.raw of=model.raw bs=8 skip=8 count="$model_size" 2>/dev/null
             truncate -s 4096 model.raw
             run transform model --запись
             reference_page "[$coefficients,$values]" | cmp - model.raw
@@ -457,3 +478,27 @@ missing_01 0 2 1 2
 missing_10 0 1 2 2
 empty 2 2 2 2
 RULES
+
+# Два мира совпадают до последнего ответа. Запрашиваемую пару выбирает граф.
+for world in 0000 0001; do
+    reference_page '[2,2,2,2]' > history.raw
+    for step in 0 1 2 3 4; do
+        cp history.raw table.raw
+        run transform table --запись
+        run decide table --запись
+        request=$(od -An -tu1 -j104 -N1 table.raw | tr -d '[:space:]')
+        size=$(od -An -tu1 -j96 -N1 table.raw | tr -d '[:space:]')
+        [[ $request == "$step" ]]
+        if [[ $request == 4 ]]; then
+            case "$world" in
+                0000) [[ $size == 3 ]] ;;
+                0001) [[ $size == 4 ]] ;;
+            esac
+            echo "Запросы $world $size"
+            break
+        fi
+        [[ $size == 0 ]]
+        answer=${world:request:1}
+        printf '%b' "\\0$answer" | dd of=history.raw bs=1 seek=$((8*request)) conv=notrunc 2>/dev/null
+    done
+done
