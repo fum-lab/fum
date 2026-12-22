@@ -816,6 +816,44 @@ session_step 8 11 "$waiting_session,7" 17 '2,2,2,2,0,0,4,8'
 session_step 8 12 "$waiting_session,7" 16 '2,2,2,2,0,0,4,8'
 unset session_words
 echo 'Разрыв записи PASS'
+# В отдельном образе первая страница отведена подтверждению.
+session_words=74
+cp durable.fuma observations.fuma
+jq -cn -f "$contributions/подтверждение-сеанса.jq" > durable.fuma
+receipt="14,14,$after_reply,14,14,$after_reply"
+reference_page '[]' > durable.raw
+dd if=saved_reply.raw bs=4096 skip=1 count=1 2>/dev/null >> durable.raw
+session_step 7 0 "$receipt" 14 "$after_reply"
+cp durable.raw confirmed.raw
+session_step 7 0
+dd if=confirmed.raw of=receipt.raw bs=4096 count=1 2>/dev/null
+for sector in 8 9; do
+    cp confirmed.raw durable.raw
+    dd if=unsaved.raw of=durable.raw bs=512 skip="$sector" seek="$sector" count=1 conv=notrunc 2>/dev/null
+    session_step 7 0
+    session_step 8 1
+    session_step 7 1 "$receipt" 14 "$after_reply"
+    cmp confirmed.raw durable.raw
+done
+cp durable.raw repaired.raw
+cp receipt.raw durable.raw
+mirrored_page "14,14,$before_reply" '14,14,1,2,2,2,0,0,4,7' >> durable.raw
+session_step 7 1
+cp receipt.raw durable.raw
+mirrored_page "14,14,$before_reply" >> durable.raw
+session_step 7 1
+cp confirmed.raw durable.raw
+dd if=unsaved.raw of=durable.raw bs=512 skip=8 seek=8 count=1 conv=notrunc 2>/dev/null
+printf '\001' | dd of=durable.raw bs=1 seek=16 conv=notrunc 2>/dev/null
+session_step 7 1
+# Возвращаем восстановленные копии к старому снимку ожидания.
+cp observations.fuma durable.fuma
+cp unsaved.raw durable.raw
+dd if=repaired.raw of=durable.raw bs=4096 skip=1 seek=1 count=1 conv=notrunc 2>/dev/null
+session_step 7 3
+session_step 7 13 "$(prefix_state 1 4),7" 14 "$after_reply"
+unset session_words
+echo 'Подтверждение сеанса PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
