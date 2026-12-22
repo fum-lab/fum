@@ -7,6 +7,11 @@ typedef struct {
     unsigned char bytes[1024];
 } SheetText;
 typedef struct {
+    int direction;
+    unsigned origin, match, length;
+    unsigned char pattern[1024];
+} SheetSearch;
+typedef struct {
     FumSheetState gesture;
     unsigned scroll[3];
     int64_t dy;
@@ -15,6 +20,7 @@ typedef struct {
     unsigned key, scalar;
     unsigned baseHID, baseScalar, transforming, lastScalar;
     unsigned char lastDirection[3];
+    SheetSearch search;
     SheetText text[3];
 } SheetView;
 
@@ -29,6 +35,7 @@ static inline int64_t sheet_event(SheetView *view, int phase, int dx, int dy) {
     view->hideCaret=!phase && dx==34816 && dy==34816;
     if (view->hideCaret) return view->gesture.values[0];
     if (dx<35000 || dx>=35000+8192) {
+        view->search.direction=0;
         view->baseHID=view->baseScalar=view->transforming=0;
         view->lastDirection[0]=0;
     }

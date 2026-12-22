@@ -132,6 +132,44 @@ static int sheet_route(SheetView *v,unsigned event,unsigned cp,unsigned *replace
     return 3;
 }
 
+// Результат поиска принадлежит листу. Ссылки на ячейки графа живут один вызов.
+static int sheet_leap(SheetView *view,unsigned page,Value memory,Value command,unsigned event) {
+    SheetSearch *s=&view->search;
+    Value nil={0,0,NIL};
+    Value fields[]={LABEL("направление"),NUM(s->direction),LABEL("начало"),NUM(s->origin),
+                    LABEL("конец"),NUM(s->origin),LABEL("шаблон"),text(s->pattern,s->length),
+                    LABEL("совпадение"),s->match?NUM(s->match-1):nil};
+    Value search=s->direction?cursor_input(fields,5):nil;
+    unsigned hid=event&255;
+    Value key[]={LABEL("номер"),NUM(1),LABEL("клавиша"),NUM(hid),LABEL("модификаторы"),NUM((event>>8)&15),
+                 LABEL("фаза"),!hid?LABEL("потеря-фокуса"):(event&4096)?LABEL("вверх"):LABEL("вниз")};
+    Value args[]={LABEL("событие"),cursor_input(key,4),LABEL("команды"),sheet_commands(),LABEL("поиск"),search};
+    Value op=path(key_main(cursor_input(args,3)),LABEL("команда"),0);
+    if (failed) return -1;
+    if (op.kind==NIL && (!s->direction || (event&4096))) return s->direction!=0;
+    Value input[]={LABEL("память"),memory,LABEL("назначение"),command,LABEL("команда"),op,LABEL("поиск"),search};
+    Value result=leap_main(cursor_input(input,4));
+    Value after=path(result,LABEL("поиск"),0);
+    Value mark=path(path(result,LABEL("назначение"),0),LABEL("действие"),0);
+    if (failed) return -1;
+    if (after.kind==OBJECT) {
+        Value pattern=path(after,LABEL("шаблон"),0), match=path(after,LABEL("совпадение"),0);
+        Value origin=path(after,LABEL("начало"),0), direction=path(after,LABEL("направление"),0);
+        if (failed || pattern.kind!=TEXT || origin.kind!=INT || direction.kind!=INT) return -1;
+        if (pattern.count>sizeof s->pattern) return 1;
+        s->direction=direction.data;
+        s->origin=origin.data;
+        s->match=match.kind==INT?match.data+1:0;
+        s->length=pattern.count;
+        for (unsigned j=0;j<s->length;j++) s->pattern[j]=((const unsigned char *)(intptr_t)pattern.data)[j];
+    } else s->direction=0;
+    if (mark.kind==OBJECT) {
+        Value start=path(mark,LABEL("начало"),1);
+        if (start.kind==INT) view->point[page]=start.data+1;
+    }
+    return failed?-1:1;
+}
+
 static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,unsigned length) {
     unsigned event=view->key, hid=event&255, cp=view->scalar;
     view->key=view->scalar=0;
@@ -139,12 +177,15 @@ static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,un
     unsigned replacement=0;
     int route=sheet_route(view,event,cp,&replacement);
     if (route<0) return 0;
-    if (route==1 || (!route && (event&0x1a00))) return 1;
+    if (route==1) return 1;
+    int control=!hid || hid==227 || hid==231 || hid==41;
+    if (!route && !control && ((event&4096) || (event&512) || ((event&2048) && !view->search.direction))) return 1;
     if (route>=2) { cp=replacement; hid=255; }
     unsigned char bytes[2];
     unsigned n=0;
     Value operation=LABEL("вставить");
-    if (hid==42) operation=LABEL("удалить-назад");
+    if (control) operation=LABEL("");
+    else if (hid==42) operation=LABEL("удалить-назад");
     else if (hid==80) operation=LABEL("влево");
     else if (hid==79) operation=LABEL("вправо");
     else {
@@ -163,6 +204,8 @@ static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,un
                     LABEL("заменитьВыделение"),(Value){1,0,BOOL}};
     Value command[]={LABEL("номер"),NUM(1),LABEL("действие"),cursor_input(action,route==3?3:n?2:1)};
     Value input[]={LABEL("память"),cursor_input(memory,5),LABEL("назначение"),cursor_input(command,2)};
+    if (control || view->search.direction)
+        return sheet_leap(view,page,input[1],input[3],event)>=0;
     Value result=edit_main(cursor_input(input,2));
     Value after=path(result,LABEL("память"),0);
     Value content=path(after,LABEL("текст"),0), pos=path(after,LABEL("начало"),0);

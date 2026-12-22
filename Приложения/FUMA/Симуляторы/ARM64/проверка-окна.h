@@ -36,6 +36,18 @@ static int check_pointer(void) {
             v.text[0].bytes[0]!=chord[i][3] || (i>=3 && v.text[0].bytes[1]!='A') ||
             (i>=4 && (v.baseHID || v.transforming))) return 1;
     }
+    check_start_view(&v);
+    // Вода качнула облака. Уточнение, удаление, отмена, фиксация и поиск назад.
+    const unsigned leap[][3]={{2048+231,0,1},{2048+255,0x43e,2},{2048+255,0x431,14},
+                              {2048+42,0,2},{2048+41,0,1},{4096+231,0,1},
+                              {2048+231,0,1},{2048+255,0x43e,2},{2048+255,0x431,14},
+                              {4096+231,0,14},{2048+227,0,14},{2048+255,0x43e,2},
+                              {4096,0,14}};
+    for (unsigned i=0;i<sizeof leap/sizeof leap[0];i++) {
+        v.key=leap[i][0]; v.scalar=leap[i][1];
+        if (!sheet_text(&v,buf,400,801,rect) || v.point[0]!=leap[i][2] || v.text[0].edited) return 1;
+    }
+    if (v.search.direction) return 1;
     return 0;
 }
 
