@@ -712,7 +712,7 @@ echo 'Граница сеанса PASS'
 jq -c -f "$contributions/страница-сеанса.jq" pending.fuma > durable.fuma
 session_step() {
     local epoch=$1 code=$2 flags=(-DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP)
-    printf '{"длина":24,"длинаСобытия":%s,"команда":[%s,%s]}\n' "${session_words:-2}" "$epoch" "$code" > durable.json
+    printf '{"длина":%s,"длинаСобытия":%s,"команда":[%s,%s]}\n' "${snapshot_words:-24}" "${session_words:-2}" "$epoch" "$code" > durable.json
     graph durable --согласовать-страницы durable.fuma
     if [[ $# == 2 ]]; then
         flags+=(-DFUMA_GRAPH_REJECTION=1)
@@ -854,6 +854,39 @@ session_step 7 3
 session_step 7 13 "$(prefix_state 1 4),7" 14 "$after_reply"
 unset session_words
 echo 'Подтверждение сеанса PASS'
+# Два подтверждения одного сеанса в обоих порядках.
+session_words=74
+jq -cn -f "$contributions/подтверждение-сеанса.jq" > durable.fuma
+old_receipt="14,14,$before_reply,14,14,$before_reply"
+reference_page '[]' > durable.raw
+mirrored_page "14,14,$before_reply" >> durable.raw
+session_step 7 0 "$old_receipt" 14 "$before_reply"
+dd if=durable.raw of=older.raw bs=192 count=1 2>/dev/null
+dd if=receipt.raw of=newer.raw bs=192 count=1 2>/dev/null
+snapshot_words=48
+jq -cn --argjson ordered true -f "$contributions/подтверждение-сеанса.jq" > durable.fuma
+for sequence in 'older newer' 'newer older'; do
+    read -r first second <<< "$sequence"
+    cat "$first.raw" "$second.raw" > durable.raw
+    truncate -s 4096 durable.raw
+    mirrored_page "14,14,$before_reply" "14,14,$after_reply" >> durable.raw
+    pair="$old_receipt,0,0,0,0,$receipt"
+    if [[ $first == newer ]]; then pair="$receipt,0,0,0,0,$old_receipt"; fi
+    session_step 7 2 "$pair" 14 "$after_reply"
+done
+reference_page "[$pair]" > durable.raw
+mirrored_page "14,14,$before_reply" >> durable.raw
+session_step 7 2
+other='14,14,1,2,2,2,0,0,4,7'
+reference_page "[$receipt,0,0,0,0,$other,$other]" > durable.raw
+mirrored_page "14,14,$after_reply" "$other" >> durable.raw
+session_step 7 2
+reference_page "[$pair]" > durable.raw
+mirrored_page "14,14,$after_reply" >> durable.raw
+printf '\001' | dd of=durable.raw bs=1 seek=208 conv=notrunc 2>/dev/null
+session_step 7 2
+unset session_words snapshot_words
+echo 'Порядок подтверждений PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json

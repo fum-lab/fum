@@ -15,23 +15,51 @@ def allBits:
   end;
 def matches($start):
   [range(10) as $i | ["если",eq(word($i);at(1;$start+$i)),1,0]] | allBits;
+def field($name;$i): ["путь",v($name),$i];
+def validate($name):
+  def get($i): field($name;$i);
+  bind("метки"+$name;["массив",requireTrue(eq(get(0);["умножить",2,v("номер")])),
+    requireTrue(eq(get(1);get(0))),requireTrue(eq(get(9);v("номер")))]),
+  bind("поля"+$name;["массив"]+[range(2;9) as $i | check(get($i);0;[2,2,2,2,1,5,4][$i-2])]),
+  bind("ожидание"+$name;["если",eq(get(8);4),2,
+    check(get(["сложить",2,get(8)]);2;2)]);
+def receipt($name;$offset):
+  bind($name;row(0;$offset)),validate($name),
+  bind("дубль"+$name;["массив"]+[range(10;24) as $i |
+    requireTrue(eq(at(0;$offset+$i);if $i<20 then field($name;$i-10) else 0 end))]);
+# Порядок следствий при накоплении наблюдений и необратимом отзыве.
+def precedes($a;$b):
+  def old($i): field($a;$i);
+  def new($i): field($b;$i);
+  bind("наблюдения"+$a;[range(2;6) as $i |
+    ["если",eq(old($i);2),1,["если",eq(old($i);new($i)),1,0]]] | allBits),
+  bind("запрос"+$a;["если",eq(old(8);4),1,["если",eq(old(8);new(8)),1,
+    ["если",eq(new(["сложить",2,old(8)]);2),0,1]]]),
+  bind("порядок"+$a;["если",["меньше",old(6),new(6)],0,
+    ["побитовое-и",v("наблюдения"+$a),v("запрос"+$a)]]);
+($ARGS.named.ordered // false) as $ordered |
 {
   "схема":"fum.определение-оператора.2",
-  "идентификатор":"подтверждение-сеанса","версия":1,
+  "идентификатор":"подтверждение-сеанса","версия":(if $ordered then 2 else 1 end),
   "правила":[],"определения":[],
   "шаги":[{"идентификатор":"сверить","оператор":"вычислить-JSON","аргументы":{"граф":{
     "схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
     "переменные":[
       bind("номер";check(at(2;0);1;65535)),
+      (if $ordered then
+      bind("режим";check(at(2;1);2;2)),
+      receipt("А";0),receipt("Б";24),
+      bind("цель";requireTrue(eq(field("А";7);field("Б";7)))),
+      precedes("А";"Б"),precedes("Б";"А"),
+      bind("сравнимы";check(["сложить",v("порядокА"),v("порядокБ")];1;2)),
+      bind("запись";["если",eq(v("порядокА");1),v("Б"),v("А")])
+      else
       bind("режим";check(at(2;1);0;1)),
       bind("запись";["если",issuing,row(1;0),row(0;0)]),
       bind("подтверждение";["массив"]+[range(24) as $i |
         requireTrue(eq(at(0;$i);if $i<20 then ["если",issuing,0,word($i%10)] else 0 end))]),
-      bind("метки";["массив",requireTrue(eq(word(0);["умножить",2,v("номер")])),
-        requireTrue(eq(word(1);word(0))),requireTrue(eq(word(9);v("номер")))]),
-      bind("поля";["массив"]+[range(2;9) as $i | check(word($i);0;[2,2,2,2,1,5,4][$i-2])]),
-      bind("ожидание";["если",eq(word(8);4),2,
-        check(["путь",v("запись"),["сложить",2,word(8)]];2;2)]),
+      validate("запись")
+      end),
       bind("первая";matches(0)),bind("вторая";matches(64)),
       bind("совпадения";["сложить",v("первая"),v("вторая")]),
       bind("допуск";["если",issuing,check(v("совпадения");2;2),check(v("совпадения");1;2)])],
