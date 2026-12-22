@@ -98,6 +98,8 @@ set sequence {
     {keyboard 1 a 0 a} {keyboard 0 BackSpace 0 {}}
     {keyboard 0 a 0 a} {different upper}
     {motionFrame -25 0} {request 0 0}
+    {motionFrame -7 0} {request -7 0}
+    {motionFrame -25 0} {request -25 0}
     {keyboard 0 Command_R 8 {}} {keyboard 0 e 8 e} {match upper}
     {keyboard 1 Command_R 0 {}} {keyboard 1 a 0 a} {keyboard 0 BackSpace 0 {}}
     {keyboard 0 Command_R 8 {}} {keyboard 0 Cyrillic_o 8 о} {save short}
@@ -105,6 +107,8 @@ set sequence {
     {keyboard 0 Escape 8 {}} {keyboard 1 Command_R 0 {}}
     {keyboard 0 Command_R 8 {}} {keyboard 0 Cyrillic_o 8 о} {match short}
     {motionFrame -25 0} {request 0 0}
+    {motionFrame 7 0} {match short} {request 7 0} {match short}
+    {motionFrame 25 0} {request 25 0} {match short}
     {keyboard 0 Cyrillic_be 8 б} {match search}
 }
 set configureScript [bind .screen <Configure>]

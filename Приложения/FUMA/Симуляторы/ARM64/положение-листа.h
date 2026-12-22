@@ -35,11 +35,6 @@ static inline int64_t sheet_event(SheetView *view, int phase, int dx, int dy) {
     // Вторая фаза того же кадра. Не передаём таймер в граф жестов.
     view->hideCaret=!phase && dx==34816 && dy==34816;
     if (view->hideCaret) return view->gesture.values[0];
-    if (dx<35000 || dx>=35000+8192) {
-        view->search.direction=0;
-        view->baseHID=view->baseScalar=view->transforming=0;
-        view->lastDirection[0]=0;
-    }
     // 8 бит HID, 4 бита модификаторов, бит отпускания. dy — символ раскладки.
     if (!phase && dx>=35000 && dx<35000+8192 && dy>=0 && dy<=65535) {
         view->key=dx==35000 ? 4096 : dx-35000;
@@ -47,13 +42,18 @@ static inline int64_t sheet_event(SheetView *view, int phase, int dx, int dy) {
         return view->gesture.values[0];
     }
     // Вне диапазона смещений окна в обеих координатах — абсолютное указание.
-    if (!phase && sheet_tap(view,dx,dy)) {
-        return view->gesture.values[0];
+    if (phase || !sheet_tap(view,dx,dy)) {
+        int64_t pending = phase == 1 && view->gesture.values[2] == 0 ? view->gesture.values[4] : 0;
+        int64_t page = fum_sheet_event(&view->gesture,phase,dx,dy);
+        if (page < 0) return page;
+        view->dy = pending + dy;
+        // Пока граф лишь накапливает движение, аккорд и поиск остаются активны.
+        if (phase>=2 || view->gesture.values[2]<=1) return page;
     }
-    int64_t pending = phase == 1 && view->gesture.values[2] == 0 ? view->gesture.values[4] : 0;
-    int64_t page = fum_sheet_event(&view->gesture,phase,dx,dy);
-    if (page >= 0) view->dy = pending + dy;
-    return page;
+    view->search.direction=0;
+    view->baseHID=view->baseScalar=view->transforming=0;
+    view->lastDirection[0]=0;
+    return view->gesture.values[0];
 }
 
 int compose_sheet(SheetView *, unsigned, unsigned, const unsigned char *, unsigned, unsigned, unsigned char *, unsigned);
