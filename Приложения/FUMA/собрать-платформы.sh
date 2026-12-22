@@ -53,8 +53,16 @@ build() {
                 cmp "$FUMA_SHEETS/комплект.sha256" "$app/комплект.sha256"
             done ;;
         Android)
-            bash Android/Листы/собрать.sh "$dest/FUMA.apk"
-            unzip -p "$dest/FUMA.apk" 'assets/*.sha256' | cmp - "$FUMA_SHEETS/комплект.sha256" ;;
+            source Android/Листы/эмулятор.sh.inc
+            ANDROID_SDK_ROOT="$sdk" bash Android/Листы/собрать.sh "$dest/FUMA.apk"
+            unzip -p "$dest/FUMA.apk" 'assets/*.sha256' | cmp - "$FUMA_SHEETS/комплект.sha256"
+            if [[ -n $avd ]]; then check_avd; fi
+            if [[ -n $avd ]] && emulator_pid >/dev/null; then
+                ready_avd
+                verify_swipe "$dest/FUMA.apk" "$root/Android/Листы"
+            else
+                echo 'Android Emulator FUMA выключен. Проверка свайпа при запуске ярлыка.'
+            fi ;;
     esac
     inputs | cmp - "$run/includes.sha256"
     cp "$FUMA_SHEETS/комплект.sha256" "$dest/"
