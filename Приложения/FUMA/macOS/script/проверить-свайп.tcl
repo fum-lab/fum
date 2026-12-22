@@ -5,8 +5,8 @@ proc probeResult {message} {
     puts $file $message
     close $file
 }
-proc swipe {dx} {
-    event generate .screen <TouchpadScroll> -delta [expr {$dx<<16}]
+proc swipe {dx {dy 0}} {
+    event generate .screen <TouchpadScroll> -delta [expr {($dx<<16)|($dy&65535)}]
 }
 proc checkSlide {frame left right offset} {
     set stride [expr {3*$::probeWidth}]
@@ -83,6 +83,21 @@ proc checkBacklog {} {
     cancelMotion
     finishPad
     if {$queue ne $saved} {fail "Отменённое движение осталось в очереди"}
+    # При возврате с края сохраняется вся пройденная дистанция по обеим осям.
+    set queue {}
+    for {set i 0} {$i<24} {incr i} {swipe -100 100}
+    if {$queue ne {{400 801 47952 2048}}} {fail "Выход за границы пакета сдвига"}
+    for {set i 0} {$i<24} {incr i} {swipe 100 -100}
+    finishPad
+    if {$queue ne {{400 801 50000 0} {400 801 0 0}}} {
+        fail "Возврат трекпада к началу оставил ложное смещение"
+    }
+    set queue {}
+    swipe 3000 -3000
+    finishPad
+    if {$queue ne {{400 801 52048 -2048} {400 801 2048 -2048}}} {
+        fail "Разные пределы предпросмотра и завершения"
+    }
     set queue {}
     set busy 0
 }
@@ -188,6 +203,21 @@ proc checkSwipe {pixels preview} {
         }
         seriesEnd {
             if {$preview || $first ne $pixels} {fail "После серии не восстановлен первый лист"}
+            set stage padLimit
+            swipe -3000
+            swipe 3000
+            finishPad
+        }
+        padLimit {
+            if {!$preview || $pixels ne $second} {fail "При полном сдвиге не виден соседний лист"}
+            set stage padOrigin
+        }
+        padOrigin {
+            if {!$preview || $pixels ne $first} {fail "Трекпад не вернул исходный кадр"}
+            set stage padRelease
+        }
+        padRelease {
+            if {$preview || $pixels ne $first} {fail "После возврата трекпад сменил лист"}
             if {!$::portrait} {set stage done; stop; return}
             # Весь жест успел завершиться до освобождения канала.
             set stage delayed

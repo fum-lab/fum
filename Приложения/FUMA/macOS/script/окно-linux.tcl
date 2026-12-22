@@ -244,19 +244,23 @@ bind . <Option-Left> {request 90 0}
 bind . <Option-Right> {request -90 0}
 bind . <Up> {request 0 60}
 bind . <Down> {request 0 -60}
+proc motionDelta {d} {
+    return [expr {max(-2048,min(2048,$d))}]
+}
 proc motionFrame {x y} {
-    request [expr {50000+max(-2048,min(2048,$x))}] [expr {max(-2048,min(2048,$y))}]
+    request [expr {50000+[motionDelta $x]}] [motionDelta $y]
 }
 proc finishPad {} {
     after cancel finishPad
     if {![info exists ::padX]} return
-    request $::padX $::padY
+    request [motionDelta $::padX] [motionDelta $::padY]
     unset ::padX ::padY
 }
 proc pad {x y} {
     if {![info exists ::padX]} {set ::padX 0; set ::padY 0}
-    set ::padX [expr {max(-2048,min(2048,$::padX+$x))}]
-    set ::padY [expr {max(-2048,min(2048,$::padY+$y))}]
+    # Tk передаёт приращения. Ограничиваем только координаты пакета гостя.
+    incr ::padX $x
+    incr ::padY $y
     motionFrame $::padX $::padY
     after cancel finishPad
     after 100 finishPad
@@ -280,7 +284,7 @@ bind .screen <ButtonRelease-1> {
         set x [expr {%x-max(0,([winfo width .screen]-2048)/2)}]
         set y [expr {%y-max(0,([winfo height .screen]-2048)/2)}]
         request 53000 [expr {min(2048,max($peak,abs($dx),abs($dy)))}] $x $y \
-            [expr {max(-2048,min(2048,$dx))}] [expr {max(-2048,min(2048,$dy))}]
+            [motionDelta $dx] [motionDelta $dy]
         unset startX startY peak
     }
 }
