@@ -29,7 +29,7 @@ proc tap {x y} {
 proc checkMark {pixels line} {
     set gray 0
     for {set y 6} {$y<36} {incr y} {
-        set offset [expr {3*(400*($y+40*$line)+($line?306:16))}]
+        set offset [expr {3*(400*($y+40*$line)+($line?374:16))}]
         for {set i $offset} {$i<$offset+30} {incr i 3} {
             if {[string range $pixels $i [expr {$i+2}]] eq "\xaa\xaa\xaa"} {incr gray}
         }
@@ -336,7 +336,7 @@ foreach {base direction symbol} {n period ₙ n r ⁿ 2 v ₂ 2 o ² y r ʸ z r 
         [list keyboard 1 $direction 8 {}] {keyboard 1 Command_L 0 {}} \
         [list keyboard 1 $base 0 $base] {keyboard 0 BackSpace 0 {}}
 }
-foreach {line x y} {0 20 20 1 312 60} {
+foreach {line x y} {0 20 20 1 380 60} {
     lappend sequence [list tap $x $y] [list save selection$line] \
         {tap 78 728} [list match selection$line] \
         {keyboard 0 a 0 a} {keyboard 1 a 0 a} [list different selection$line] [list save typed$line] \
