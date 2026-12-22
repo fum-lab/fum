@@ -18,7 +18,7 @@ typedef struct {
     unsigned point[3]; // Номер графемы плюс один, ноль до первого указания.
     unsigned tap, x, y, hideCaret;
     unsigned key, scalar;
-    unsigned shift;
+    unsigned shift, heldShift[2];
     unsigned baseHID, baseScalar, transforming, lastScalar;
     unsigned char lastDirection[3];
     SheetSearch search;
@@ -70,10 +70,12 @@ static inline int64_t sheet_event(SheetView *view, int phase, int dx, int dy) {
     view->hideCaret=!phase && dx==34816 && dy==34816;
     if (view->hideCaret) return view->gesture.values[0];
     if (!phase && sheet_key_packet(view,dx,dy)) {
-        int move=fum_sheet_navigation(view->key,&dx,&dy);
+        int move=fum_sheet_navigation(view->key,view->heldShift,&dx,&dy);
         if (move<0) return -1;
+        if (!(view->key&255)) view->shift=0;
         if (!move) return view->gesture.values[0];
         view->key=view->scalar=0;
+        if (move==2) return view->gesture.values[0];
     }
     // Вне диапазона смещений окна в обеих координатах — абсолютное указание.
     if (phase || !sheet_tap(view,dx,dy)) {

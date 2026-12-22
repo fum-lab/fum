@@ -37,7 +37,7 @@ proc checkMark {pixels line} {
     if {$gray<40} {fail "Нет заливки введённой буквы, строка $line"}
 }
 proc checkInput {pixels} {
-    global sequence sample stage
+    global sequence sample stage lastInput
     while {[llength $sequence]} {
         set action [lindex $sequence 0]
         set sequence [lrange $sequence 1 end]
@@ -45,13 +45,25 @@ proc checkInput {pixels} {
         switch $op {
             save {set sample($key) $pixels}
             mark {checkMark $pixels $key}
+            afterDelete {
+                # После удаления меняется метка первой буквы. Остальной кадр сохраняется.
+                for {set y 0} {$y<801} {incr y} {
+                    set row [expr {1200*$y}]
+                    set line [string range $pixels $row [expr {$row+1199}]]
+                    set expected [string range $sample($key) $row [expr {$row+1199}]]
+                    if {$y>=6 && $y<36} {
+                        set line [string replace $line 45 107 [string range $expected 45 107]]
+                    }
+                    if {$line ne $expected} {fail "После удаления изменился кадр в строке $y"}
+                }
+            }
             match {
-                if {$pixels ne $sample($key)} {fail "Расхождение кадра ввода, $key"}
+                if {$pixels ne $sample($key)} {fail "Расхождение кадра ввода, $key после $lastInput"}
             }
             different {
                 if {$pixels eq $sample($key)} {fail "Ввод не изменил кадр, $key"}
             }
-            default {{*}$action; return}
+            default {set lastInput $action; {*}$action; return}
         }
     }
     set stage done
@@ -400,6 +412,19 @@ proc checkSwipe {pixels preview} {
 set stage start
 set partial {}
 set sequence {
+    {save plainKeys}
+    {tap 36 755} {different plainKeys} {save shiftedKeys}
+    {tap 362 755} {match plainKeys}
+    {keyboard 0 Shift_R 0 {}} {match shiftedKeys}
+    {request 35000 0} {match plainKeys}
+    {keyboard 0 Shift_L 0 {}} {match shiftedKeys}
+    {keyboard 0 Shift_R 1 {}} {match shiftedKeys}
+    {keyboard 1 Shift_L 1 {}} {match shiftedKeys}
+    {tap 73 675} {save heldAt}
+    {keyboard 1 Shift_R 1 {}} {different heldAt} {save typedAt}
+    {keyboard 0 BackSpace 0 {}} {different typedAt} {afterDelete plainKeys} {save deletedAt}
+    {keyboard 0 at 1 @} {match typedAt} {keyboard 1 at 0 @}
+    {keyboard 0 BackSpace 0 {}} {match deletedAt}
     {save homePage} {request -90 0} {different homePage} {save nextPage}
     {keyboard 0 Left 16 {}} {match homePage} {keyboard 1 Left 0 {}} {match homePage}
     {keyboard 0 Right 16 {}} {match nextPage} {keyboard 1 Right 16 {}} {match nextPage}

@@ -1,15 +1,19 @@
 // Последовательный вызов из потока интерфейса. Арена общая, состояние у вызывающего.
 #include "жест-листа.h"
-int fum_sheet_navigation(unsigned key, int *dx, int *dy) {
+int fum_sheet_navigation(unsigned key, unsigned held[2], int *dx, int *dy) {
     cursor=failed=0;
-    Value input=reserve(ARRAY,3);
+    Value input=reserve(ARRAY,5);
     if (failed) return -1;
-    unsigned args[]={key&255,!!(key&1024),!!(key&4096)};
-    for (unsigned i=0;i<3;i++) cells[input.data+i]=(Value){args[i],0,INT};
+    unsigned args[]={key&255,!!(key&1024),!!(key&4096),held[0],held[1]};
+    for (unsigned i=0;i<5;i++) cells[input.data+i]=(Value){args[i],0,INT};
     Value result=navigation_main(input);
-    if (failed || result.kind!=ARRAY || result.count!=2) return -1;
+    if (failed || result.kind!=ARRAY || result.count!=5) return -1;
     Value *p=cells+result.data;
     if (p[0].kind!=INT || p[1].kind!=INT) return -1;
+    for (unsigned i=2;i<5;i++) if (p[i].kind!=INT || (uint64_t)p[i].data>1) return -1;
+    held[0]=p[2].data;
+    held[1]=p[3].data;
+    if (p[4].data) return 2;
     *dx=p[0].data;
     *dy=p[1].data;
     return *dx || *dy;

@@ -63,6 +63,7 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
     Value layout=sheet_layout(),labels=sheet_labels();
     unsigned saved=cursor;
     SheetCaption boxes[64];
+    unsigned shifted=v->shift || v->heldShift[0] || v->heldShift[1];
     unsigned count=0;
     for (unsigned i=0;i<64;i++) {
         cursor=saved;
@@ -76,7 +77,7 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
         unsigned hid=p[0].kind==INT?p[0].data:0,cp=0;
         Value caption=path(labels,hid?decimal_text(p[0]):LABEL("fn"),1);
         if (hid && (caption.kind!=TEXT || hid==44)) {
-            Value ev[]={LABEL("номер"),NUM(1), LABEL("фаза"),LABEL("вниз"),LABEL("клавиша"),p[0],LABEL("модификаторы"),NUM(v->shift)};
+            Value ev[]={LABEL("номер"),NUM(1), LABEL("фаза"),LABEL("вниз"),LABEL("клавиша"),p[0],LABEL("модификаторы"),NUM(shifted)};
             Value args[]={LABEL("событие"),cursor_input(ev,4),LABEL("раскладка"),layout};
             Value action=path(layout_main(cursor_input(args,2)),LABEL("действие"),0);
             if (action.kind==OBJECT) caption=path(action,LABEL("текст"),1);
@@ -89,7 +90,7 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
             v->tap=0;
             if (shift) v->shift^=1;
             else if (enabled) {
-                if (sheet_event(v,0,35000+hid+256*v->shift,hid==44?32:cp)<0) return 0;
+                if (sheet_event(v,0,35000+hid+256*shifted,hid==44?32:cp)<0) return 0;
                 v->shift=0;
             }
             return 1;
@@ -102,7 +103,7 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
         if (hid==226 || hid==230) caption=LABEL("opt");
         if (hid==227 || hid==231) caption=LABEL("cmd");
         if (hid>=79 && hid<=82) caption=text(&"><v^"[hid-79],1);
-        unsigned face=shift && v->shift?155:255;
+        unsigned face=shift && shifted?155:255;
         for (unsigned j=t;j<b;j++) for (unsigned k=l;k<r;k++) {
             unsigned u=k-l<r-1-k?k-l:r-1-k,z=j-t<b-1-j?j-t:b-1-j;
             if (u+z<2) continue;
