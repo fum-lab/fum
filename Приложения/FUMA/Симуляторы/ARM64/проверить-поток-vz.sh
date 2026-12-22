@@ -606,11 +606,14 @@ check_resume resume 0 "$history" 0 2,2,2,2,0,4,0
 echo 'Запоздалый ответ PASS'
 # Адрес хранит граф FUMA. Хост меняет только страницу события.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
-jq -f "$contributions/ожидать-ответ.jq" resume.fuma > pending.fuma
-echo '{"длина":23,"длинаСобытия":3}' > pending.json
-graph pending --применить-событие pending.fuma
-build pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
-build reject_pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
+prepare_pending() {
+    jq --argjson session "$1" -f "$contributions/ожидать-ответ.jq" resume.fuma > pending.fuma
+    printf '{"длина":%s,"длинаСобытия":%s}\n' "$2" "$3" > pending.json
+    graph pending --применить-событие pending.fuma
+    build pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
+    build reject_pending -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
+}
+prepare_pending false 23 3
 pending_step() {
     local event=$1
     reference_page "[$event]" > message.raw
@@ -681,6 +684,31 @@ cp first_request.raw state.raw
 pending_step 3,0,0 "$(prefix_state 1 4)"
 cmp first_result.raw state.raw
 echo 'Повтор адреса PASS'
+# Номер действующего сеанса приходит независимо от снимка и ответа.
+prepare_pending true 24 5
+reference_page "[$(prefix_state 0 4),7]" > state.raw
+pending_step 2,0,0,7,0 "$(prefix_state 0 0),7"
+cp state.raw session7.raw
+pending_step 3,0,0,7,7 "$(prefix_state 1 4),7"
+reference_page "[$(prefix_state 0 4),8]" > state.raw
+pending_step 2,0,0,8,7
+pending_step 2,0,0,8,0 "$(prefix_state 0 0),8"
+pending_step 3,0,0,8,7
+pending_step 3,0,0,8,0
+pending_step 3,1,0,8,8
+pending_step 3,0,0,8,8 "$(prefix_state 1 4),8"
+cp session7.raw state.raw
+pending_step 3,0,0,8,7
+pending_step 3,0,0,8,8
+pending_step 0,0,0,8,0
+pending_step 3,0,0,7,7 "$(prefix_state 1 4),7"
+reference_page "[$(prefix_state 0 4),0]" > state.raw
+pending_step 2,0,0,0,0
+reference_page "[$(prefix_state 0 4),65535]" > state.raw
+pending_step 2,0,0,65535,0 "$(prefix_state 0 0),65535"
+reference_page "[$(prefix_state 0 4),65536]" > state.raw
+pending_step 2,0,0,65536,0
+echo 'Граница сеанса PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
