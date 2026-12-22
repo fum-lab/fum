@@ -5,7 +5,7 @@ sdk="$root/.fum-sdk"
 bash "$here/выпустить-жест-листа.sh" > drag.c
 "$llvm/clang" --target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding -fpie -O2 -I "$here" -Dfuma_check_graph=check_drag -c drag.c -o drag.o
 cp "$here/листы-linux.c" main.c
-cp "$here/жест-листа.h" .
+cp "$here/жест-листа.h" "$here/положение-листа.h" .
 for i in 0 1 2; do
     name=$(jq -er --argjson i "$i" '.[$i]."картина"|select(test("^[А-Яа-яЁё]+$"))' "$book")
     ffmpeg -v error -i "$HOME/Library/Application Support/FUMA/$name.png" -frames:v 1 -vf 'scale=480:480:force_original_aspect_ratio=decrease' -pix_fmt rgb24 "$i.ppm"
@@ -37,19 +37,46 @@ gcc -O2 -Wall -Wextra -Werror main.c graph.o drag.o -o /tmp/fuma
 /tmp/fuma --phases < /phases > /tmp/stream.ppm
 printf '96 120 0 0\n96 120 0 0\n96 120 -60 0\n96 120 0 0\n96 120 0 0\n96 120 60 0\n' | /tmp/fuma > /tmp/steps.ppm
 cmp /tmp/stream.ppm /tmp/steps.ppm
+# 160×241, первые 120 строк текста. Свайп вверх, смена листа, возврат, оба предела.
+printf '160 241 0 0 0\n160 241 0 -4 0\n160 241 0 -13 1\n160 241 -90 0 0\n160 241 90 0 0\n160 241 0 -60000 0\n160 241 0 -40 1\n160 241 0 60000 0\n' | /tmp/fuma --phases > /tmp/scroll
+echo FUMA:SCROLL
+gzip -n -1 < /tmp/scroll | base64
+echo FUMA:SCROLLED
 echo FUMA:FRAMES
 /tmp/fuma | gzip -1 | base64
 echo FUMA:END
 END
 chmod +x program
 { cat "$sdk/linux-build/комплект.cpio.gz"
-  printf '%s\n' input phases program main.c жест-листа.h graph.o drag.o 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -1
+  printf '%s\n' input phases program main.c жест-листа.h положение-листа.h graph.o drag.o 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -1
 } > boot.cpio.gz
 for kernel in linux-7.3.7 linux-kvm; do
     "$sdk/bin/fum-linux" "$sdk/$kernel/Image" "$d/boot.cpio.gz" --собрать-ядро | tr -d '\r' > "$kernel.log"
     grep -qx FUMA:OK "$kernel.log" || { head -c 600 "$kernel.log" >&2; exit 1; }
     sed -n '/^FUMA:FRAMES$/,/^FUMA:END$/p' "$kernel.log" | sed '1d;$d' | base64 -D | gzip -dc > "$kernel.ppm"
+    sed -n '/^FUMA:SCROLL$/,/^FUMA:SCROLLED$/p' "$kernel.log" | sed '1d;$d' | base64 -D | gzip -dc > "$kernel.scroll"
 done
+cmp linux-7.3.7.scroll linux-kvm.scroll
+node <<'CHECK'
+const assert = require('node:assert/strict');
+const data = require('node:fs').readFileSync('linux-kvm.scroll');
+const header = Buffer.from('P6\n160 241\n255\n');
+const stride = 160*3, size = header.length + stride*241;
+assert.equal(data.length,8*size);
+function rows(frame, y=0, count=241) {
+    const start=frame*size+header.length;
+    return data.subarray(start+y*stride,start+(y+count)*stride);
+}
+for (let i=0;i<8;i++) assert.ok(data.subarray(i*size,i*size+header.length).equals(header));
+assert.ok(rows(0).equals(rows(1)), 'движение ниже порога');
+assert.ok(!rows(0,0,120).equals(rows(2,0,120)), 'текст остался на месте');
+assert.ok(rows(0,17,103).equals(rows(2,0,103)), 'смещение на 17 пикселей');
+assert.ok(rows(0,120,121).equals(rows(2,120,121)), 'картина сдвинулась');
+assert.ok(!rows(2).equals(rows(3)) && rows(2).equals(rows(4)), 'возврат к позиции');
+assert.ok(!rows(4).equals(rows(5)) && rows(5).equals(rows(6)), 'нижний предел');
+assert.ok(rows(0).equals(rows(7)), 'верхний предел');
+console.log('PASS прокрутка, 8 кадров на каждом ядре');
+CHECK
 cmp linux-7.3.7.ppm linux-kvm.ppm
 if [[ $1 == --apple-vm-gpu ]]; then
     test "$(wc -c < linux-kvm.ppm)" -eq "$((4*(640*480*3+15)))"

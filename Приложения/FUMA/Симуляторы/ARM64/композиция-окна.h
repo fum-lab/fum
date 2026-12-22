@@ -1,10 +1,34 @@
+#include "положение-листа.h"
+static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, unsigned h, unsigned *rect) {
+    if (!view || view->gesture.values[0]<0 || view->gesture.values[0]>=3) return 0;
+    unsigned page=view->gesture.values[0];
+    const unsigned char *data = page==0 ? page0 : page==1 ? page1 : page2;
+    const unsigned sizes[] = {sizeof page0,sizeof page1,sizeof page2};
+    WindowAreas a;
+    if (!window_areas(w,h,&a)) return 0;
+    unsigned lines=raster_utf8(data,sizes[page],a.tw,0,0,0,0);
+    if (!lines) return 0;
+    cursor=failed=0;
+    Value input=reserve(ARRAY,5);
+    if (failed) return 0;
+    const int64_t args[]={view->scroll[page],view->gesture.values[2],view->dy,lines,a.th};
+    for (unsigned i=0;i<5;i++) cells[input.data+i]=(Value){args[i],0,INT};
+    Value offset=scroll_main(input);
+    if (failed || offset.kind!=INT || offset.data<0 || offset.data>40LL*lines) return 0;
+    if (!raster_utf8(data,sizes[page],a.tw,offset.data,mask,w,w*a.th)) return 0;
+    view->scroll[page]=offset.data;
+    view->dy=0;
+    rect[0]=a.x; rect[1]=a.y; rect[2]=a.w; rect[3]=a.h;
+    return 1;
+}
+
 // RGB для потока PPM и BGRX для VirtIO GPU. Размеры источника ограничены декодером.
-int compose_sheet(unsigned page, unsigned w, unsigned h, const unsigned char *rgb,
+int compose_sheet(SheetView *view, unsigned w, unsigned h, const unsigned char *rgb,
                          unsigned sw, unsigned sh, unsigned char *dst, unsigned channels) {
     static unsigned char mask[2048*2048];
     unsigned area[4];
     if (!w || !h || w>2048 || h>2048 || !rgb || !dst || !sw || !sh || sw>480 || sh>480 ||
-        (channels!=3 && channels!=4) || !sheet_text(page,mask,w,h,area)) return 0;
+        (channels!=3 && channels!=4) || !sheet_text(view,mask,w,h,area)) return 0;
     unsigned x0=area[0], y0=area[1], cw=area[2], ch=area[3];
     if (!cw || !ch) return 0;
     unsigned wide=sw*ch>sh*cw;

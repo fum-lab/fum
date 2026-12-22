@@ -29,18 +29,10 @@ if [[ $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --linux-process ]]; then
     source "$here/граф-vz.sh.inc"
     cat >> graph.c <<'END'
 #include "растр-окна.h"
-#include "проверка-окна.h"
-unsigned sheet_text(unsigned page, unsigned char *mask, unsigned w, unsigned h, unsigned *rect) {
-    const unsigned char *data = page==0 ? page0 : page==1 ? page1 : page2;
-    const unsigned sizes[] = {sizeof page0,sizeof page1,sizeof page2};
-    WindowAreas a;
-    if (page>=3 || w>2048 || h>2048 || !window_text(data,sizes[page],0,mask,w,w*h,w,h,&a)) return 0;
-    rect[0]=a.x; rect[1]=a.y; rect[2]=a.w; rect[3]=a.h;
-    return 1;
-}
 #include "композиция-окна.h"
+#include "проверка-окна.h"
 int fuma_check_graph(void) {
-    return paint() || check_window(801,570,400,570) || check_window(400,801,400,400) ||
+    return paint() || check_scroll() || check_window(801,570,400,570) || check_window(400,801,400,400) ||
            check_window(401,401,200,401);
 }
 END

@@ -367,6 +367,7 @@ function emitUTF8() {
 }
 if (['--растр-utf8', '--растр-окна'].includes(process.argv[4])) emitUTF8();
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/разделение-окна.fuma', import.meta.url)), 'window_main');
+if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/прокрутка-листа.fuma', import.meta.url)), 'scroll_main');
 const saveStream = process.argv[4] === '--сохранить-поток';
 const loadStream = process.argv[4] === '--продолжить-поток';
 if (saveStream || loadStream) {

@@ -27,8 +27,7 @@ done
 test "$(wc -c < expected.rgb)" -eq "$((3*921600))"
 printf 'expected:\n.incbin "expected.rgb"\n' >> gpu.S
 cat > gpu.c <<'END'
-#include "жест-листа.h"
-extern int compose_sheet(unsigned, unsigned, unsigned, const unsigned char *, unsigned, unsigned, unsigned char *, unsigned);
+#include "положение-листа.h"
 __attribute__((visibility("hidden"))) extern const unsigned char photos[], expected[];
 static const struct { unsigned offset, w, h; } images[] = {
 #include "photos.inc"
@@ -40,18 +39,18 @@ static const struct { int phase, dx, dy, target; } events[] = {
     {0,-30,0,1}, {1,-30,0,2}, {0,-90,0,0}, {0,90,0,2}, {0,-90,0,0}
 };
 unsigned fuma_window_gpu(unsigned char *dst, unsigned step) {
-    static FumSheetState state;
+    static SheetView view;
     unsigned count=sizeof events/sizeof events[0];
     if (step>=count) return 0;
-    if (!step) state=fum_sheet_start(0,3);
+    if (!step) view.gesture=fum_sheet_start(0,3);
     if (step==2) {
-        FumSheetState before=state;
-        if (fum_sheet_event(&state,1,-65537,0)!=-1) return 0;
-        for (unsigned i=0;i<5;i++) if (state.values[i]!=before.values[i]) return 0;
+        FumSheetState before=view.gesture;
+        if (sheet_event(&view,1,-65537,0)!=-1) return 0;
+        for (unsigned i=0;i<5;i++) if (view.gesture.values[i]!=before.values[i]) return 0;
     }
-    int64_t page=fum_sheet_event(&state,events[step].phase,events[step].dx,events[step].dy);
+    int64_t page=sheet_event(&view,events[step].phase,events[step].dx,events[step].dy);
     if (page!=events[step].target) return 0;
-    if (!compose_sheet(page,640,480,photos+images[page].offset,images[page].w,images[page].h,dst,4)) return 0;
+    if (!compose_sheet(&view,640,480,photos+images[page].offset,images[page].w,images[page].h,dst,4)) return 0;
     for (unsigned i=0;i<640*480;i++)
         for (unsigned k=0;k<3;k++)
             if (dst[4*i+k]!=expected[page*921600+3*i+2-k]) return 0;
