@@ -429,6 +429,16 @@ if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
 emitProgram(program, 'graph_main');
+const fumaTests = process.argv[4] === '--тесты-fuma';
+if (fumaTests) {
+  require(Array.isArray(cases) && cases.length > 0 && cases.length <= 254 &&
+    cases.every(row => row && Object.hasOwn(row, 'вход') && Object.hasOwn(row, 'ожидание') &&
+      Object.keys(row).length === 2), 'Нужны от 1 до 254 пар входа и ожидания');
+  emitProgram(read(new URL('../../../../fuma/packages/сверка-результата-теста/определение.json',
+    import.meta.url)), 'fuma_assert');
+  emitProgram(read(new URL('../../../../fuma/packages/сверка-результата-теста/шаг-набора.fuma',
+    import.meta.url)), 'fuma_test_step');
+}
 if (unixStream || (Array.isArray(cases) && cases.some(row => Object.hasOwn(row, 'поток'))))
   source.push('#include "поток-целых.h"');
 if (unixStream) {
@@ -464,6 +474,7 @@ if (streaming || graphemeProperty) {
 }
 
 const test = new Emitter();
+if (fumaTests) test.line('Value first_failure = {0, 0, INT};');
 if (guestPage) {
   require(cases.length > 0 && cases.length <= 256, "Набор страниц превышает 1 МиБ");
   // Сначала проверяем весь диапазон. До успеха всех вычислений страницы не меняются.
@@ -626,6 +637,15 @@ cases.forEach((row, index) => {
       test.line('if (failed != ' + error + ' || ' + result + '.kind != INVALID) return ' + (index + 1) + ';');
     } else {
       const expected = test.data(row.ожидание);
+      if (fumaTests) {
+        const pair = test.object({ожидание: expected, наблюдение: result}, value => value);
+        const decision = test.value('fuma_assert(' + pair + ')');
+        test.line('if (failed || ' + decision + '.kind != INT || (uint64_t)' + decision + '.data > 1) return 255;');
+        const step = test.object({перваяОшибка: 'first_failure', номер: test.atom(index + 1), совпало: decision}, value => value);
+        test.line('first_failure = fuma_test_step(' + step + ');');
+        test.line('if (failed || first_failure.kind != INT || (uint64_t)first_failure.data > ' + (index + 1) + ') return 255;');
+        return;
+      }
       if (guestPage) test.line('if (failed || ' + result + '.kind != INT) return 2;');
       test.line('if (failed || !equal(' + result + ', ' + expected + ')) return ' + (guestPage ? 1 : index + 1) + ';');
       if (guestPage) {
@@ -644,6 +664,7 @@ cases.forEach((row, index) => {
     }
   });
 });
+if (fumaTests) test.line('return (int)first_failure.data;');
 if (guestPage) {
   test.line('#ifdef FUMA_CAPTURE_PAGE');
   test.line('for (unsigned n=0;n<' + cases.length + ';n++) {');

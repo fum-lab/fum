@@ -180,7 +180,7 @@ proc checkBacklog {} {
     set queue {}
     set busy 0
 }
-proc queueArrows {} {
+proc queueKeys {} {
     # Оба события повтора идут подряд через Tk. Отдельное нажатие через 1 мс.
     foreach {phase time} {
         KeyPress 100 KeyRelease 600 KeyPress 600 KeyRelease 700 KeyPress 701 KeyRelease 800
@@ -189,6 +189,14 @@ proc queueArrows {} {
     }
     foreach {phase time} {KeyPress 900 KeyRelease 910 KeyPress 920 KeyRelease 930} {
         event generate .screen <$phase-Left> -time $time -serial 34 -when tail
+    }
+    foreach {phase key state time} {
+        KeyPress Shift_L 0 940
+        KeyPress Shift_R 1 950
+        KeyRelease Shift_L 1 960
+        KeyRelease Shift_R 1 970
+    } {
+        event generate .screen <$phase-$key> -state $state -time $time -serial 35 -when tail
     }
 }
 proc checkSwipe {pixels preview} {
@@ -310,9 +318,9 @@ proc checkSwipe {pixels preview} {
             if {$preview || $pixels ne $first} {fail "После возврата трекпад сменил лист"}
             if {$::visible} {
                 set stage arrows
-                set ::arrowFrames {one one two two one one zero zero}
+                set ::arrowFrames {one one two two one one zero zero shifted shifted shifted zero}
                 set ::arrowImage(zero) $pixels
-                queueArrows
+                queueKeys
                 return
             }
             if {!$::portrait} {set stage done; stop; return}
@@ -389,17 +397,18 @@ proc checkSwipe {pixels preview} {
             set name [lindex $::arrowFrames 0]
             set ::arrowFrames [lrange $::arrowFrames 1 end]
             if {[info exists ::arrowImage($name)]} {
-                if {$pixels ne $::arrowImage($name)} {fail "Очередь стрелок Tk, позиция $name"}
+                if {$pixels ne $::arrowImage($name)} {fail "Очередь клавиш Tk, кадр $name"}
             } else {
                 foreach other [array names ::arrowImage] {
-                    if {$pixels eq $::arrowImage($other)} {fail "Курсор остался в позиции $other"}
+                    if {$pixels eq $::arrowImage($other)} {fail "Вместо кадра $name остался $other"}
                 }
                 set ::arrowImage($name) $pixels
             }
             if {![llength $::arrowFrames]} {
-                if {[llength $::queue] || $::pendingRelease ne {}} {fail "Лишние события стрелок Tk"}
+                if {[llength $::queue] || $::pendingRelease ne {}} {fail "Лишние события клавиш Tk"}
                 set report [open "[lindex $::argv 3].motion" a]
                 puts $report "arrows=8"
+                puts $report "shift=4"
                 close $report
                 set stage done
                 stop

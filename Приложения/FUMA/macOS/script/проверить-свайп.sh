@@ -49,6 +49,8 @@ echo "$guest motion $(cat "$work/result.motion")"
 if [[ $mode == visible ]]; then
     grep -Fxq 'arrows=8' "$work/result.motion" || { echo "Не подтверждена очередь стрелок Tk" >&2; exit 1; }
     echo "PASS очередь Tk, отсев автоповтора и возврат курсора за восемь кадров"
+    grep -Fxq 'shift=4' "$work/result.motion" || { echo "Не подтверждены оба Shift через окно Tk" >&2; exit 1; }
+    echo "PASS оба Shift через окно Tk, четыре кадра и возврат исходного слоя"
 fi
 if [[ $size != 400x801 ]]; then exit 0; fi
 echo "PASS события трекпада Apple VM, сдвиг на 25 пикселей, переход, возврат, аккорд и поиск после отмены, отмена свайпа и перетаскивания при изменении размера"

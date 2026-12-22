@@ -9,7 +9,8 @@ int fum_sheet_navigation(unsigned key, unsigned held[2], int *dx, int *dy) {
     Value result=navigation_main(input);
     if (failed || result.kind!=ARRAY || result.count!=5) return -1;
     Value *p=cells+result.data;
-    if (p[0].kind!=INT || p[1].kind!=INT) return -1;
+    for (unsigned i=0;i<2;i++)
+        if (p[i].kind!=INT || p[i].data<INT32_MIN || p[i].data>INT32_MAX) return -1;
     for (unsigned i=2;i<5;i++) if (p[i].kind!=INT || (uint64_t)p[i].data>1) return -1;
     held[0]=p[2].data;
     held[1]=p[3].data;
