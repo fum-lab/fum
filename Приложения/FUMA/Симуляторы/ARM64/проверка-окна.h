@@ -198,7 +198,45 @@ static int check_window(unsigned w, unsigned h, unsigned tw, unsigned th) {
     return !ink || areas.tw!=tw || areas.th!=th;
 }
 
+// Восемь переносов ставят курсор на девятую строку. Сверяем обе фазы
+// по пикселям, без чтения служебного признака видимости каретки.
+static int check_resize_cursor(void) {
+    static unsigned char on[400*400],off[400*400];
+    SheetView v;
+    unsigned rect[4];
+    check_start_view(&v);
+    for (unsigned i=0;i<8;i++) {
+        v.key=40;
+        if (!sheet_text(&v,on,400,801,rect)) return 1;
+    }
+    if (v.point[0]!=9 || v.scroll[0] || rect[1]!=400) return 1;
+    unsigned count=0;
+    for (unsigned step=0;step<2;step++) {
+        unsigned height=step?481:801,top=step?200:320;
+        v.hideCaret=0;
+        if (!sheet_text(&v,on,400,height,rect) || v.scroll[0]!=320-top) return 1;
+        v.hideCaret=1;
+        if (!sheet_text(&v,off,400,height,rect) || v.point[0]!=9) return 1;
+        unsigned ink=0;
+        for (unsigned i=0;i<400*rect[1];i++) if (on[i]!=off[i]) {
+            if (i/400<top || i/400>=top+40) return 1;
+            ink++;
+        }
+        if (!ink || (step && ink!=count)) return 1;
+        count=ink;
+    }
+    v.hideCaret=0;
+    v.gesture.values[2]=2;
+    v.dy=160;
+    if (!sheet_text(&v,on,400,481,rect) || v.scroll[0]) return 1;
+    if (!sheet_text(&v,on,400,521,rect) || v.scroll[0]) return 1;
+    v.key=4;
+    v.scalar='a';
+    return !sheet_text(&v,on,400,521,rect) || v.scroll[0]!=100 ||
+           v.point[0]!=10 || v.text[0].bytes[8]!='a';
+}
 static int check_scroll(void) {
+    if (check_resize_cursor()) return 1;
     static unsigned char first[160*241], next[160*241];
     unsigned rect[4];
     SheetView view;
