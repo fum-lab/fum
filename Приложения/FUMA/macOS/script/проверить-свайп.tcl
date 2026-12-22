@@ -145,7 +145,7 @@ proc checkSwipe {pixels preview} {
                 }]
             } else {
                 set ::initial [expr {$now-$::started}]
-                if {$::strip || $::initial<=0} {fail "Нет первого полного кадра сдвига"}
+                if {$::strip!=-8 || $::initial<=0} {fail "Нет полосы на первом шаге сдвига"}
             }
             # Не включаем контрольное чтение RGB из Tk в интервал передачи.
             set ::previous [clock clicks -microseconds]

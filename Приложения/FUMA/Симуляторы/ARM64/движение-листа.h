@@ -36,6 +36,14 @@ static inline int sheet_console_preview(int *dx) {
 static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
                         unsigned char *dst,SheetDraw draw) {
     static int previous;
+    // В окне фаза без каретки хранится отдельно от основного изображения.
+    // Запоминаем вход рисования основного кадра до изменения состояния листа.
+    static SheetView origin;
+    static unsigned originWidth,originHeight;
+    static SheetDraw originDraw;
+    int alternate=dx==34816 && dy==34816;
+    int fromOrigin=originDraw==draw && originWidth==w && originHeight==h;
+    if (!alternate) originDraw=0;
     int last=previous;
     previous=sheet_strip=0;
     if (!w || !h || w>2048 || h>2048) return 0;
@@ -51,7 +59,13 @@ static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
     else if (sheet_event(&next,0,dx,dy)<0) return 0;
     // Пока граф FUMA не выбрал ось, не показываем край соседнего листа.
     if (!preview || next.gesture.values[2]==0 || next.gesture.values[2]==2 || !dx) {
+        if (!alternate) origin=next;
         if (!draw(&next,w,h,dst)) return 0;
+        if (!alternate) {
+            originWidth=w;
+            originHeight=h;
+            originDraw=draw;
+        }
         if (!preview) *view=next;
         return 1;
     }
@@ -63,12 +77,14 @@ static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
     next=*view;
     // Как и у соседнего листа, при движении каретка видима независимо от таймера.
     next.hideCaret=0;
+    int first=fromOrigin && sheet_same_view(&origin,&next);
     int base=sheet_layer(&current,&next,w,h,draw);
     if (!base) return 0;
     unsigned n=dx<0?-dx:dx;
     if (n>w) n=w;
     previous=dx<0?-(int)n:(int)n;
-    if (neighbor==1 && base==1 && last && (last<0)==(previous<0))
+    if (first) sheet_strip=previous;
+    else if (neighbor==1 && base==1 && last && (last<0)==(previous<0))
         sheet_strip=previous-last;
     for (unsigned j=0;j<h;j++) {
         unsigned char *p=dst+3*j*w;

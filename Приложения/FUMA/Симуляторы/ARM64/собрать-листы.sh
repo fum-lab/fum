@@ -103,6 +103,16 @@ int main(void) {
     if (sheet_motion(&v,119,2,50031,0,dst,fill)) return 10;
     reject=0;
     if (!sheet_motion(&v,119,2,50031,0,dst,fill) || dst[93]!=6) return 11;
+    if (!sheet_motion(&v,120,2,0,0,dst,fill) ||
+        !sheet_motion(&v,120,2,49992,0,dst,fill) || sheet_strip!=-8) return 12;
+    if (!sheet_motion(&v,120,2,0,0,dst,fill) ||
+        !sheet_motion(&v,119,2,49992,0,dst,fill) || sheet_strip) return 13;
+    if (!sheet_motion(&v,120,2,0,0,dst,fill)) return 14;
+    v.point[0]++;
+    if (!sheet_motion(&v,120,2,50008,0,dst,fill) || sheet_strip) return 15;
+    if (!sheet_motion(&v,120,2,0,0,dst,fill) ||
+        !sheet_motion(&v,120,2,34816,34816,dst,fill) ||
+        !sheet_motion(&v,120,2,50008,0,dst,fill) || sheet_strip!=8) return 16;
     return !sheet_motion(&v,120,2,-100,0,dst,fill) || v.gesture.values[0]!=1;
 }
 END
