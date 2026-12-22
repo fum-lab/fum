@@ -22,6 +22,7 @@ const binary = new Map([
 const names = new Map();
 const inputKinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY']]);
 const fixtureErrors = new Map([
+  ['раскладка-строк', 'GRAPH_LINE_ERROR'],
   ['тип-входа', 'GRAPH_INPUT_TYPE_ERROR'],
   ['тип-выхода', 'GRAPH_OUTPUT_TYPE_ERROR'],
   ['профиль-ascii', 'GRAPH_ASCII_PROFILE_ERROR'],
@@ -163,6 +164,12 @@ class Emitter {
         this.line('cells[' + output + '.data + ' + index + '] = ' + result + ';');
       });
       return output;
+    }
+    case 'разложить-строки': {
+      require(args.length === 2 || args.length === 3, 'Арность ' + operation);
+      const values = args.map(emit);
+      if (values.length === 2) values.push('(Value){0, 0, NIL}');
+      return this.value('layout_lines(' + values.join(', ') + ')');
     }
     case 'сумма': case 'префиксные-суммы':
       arity(1);

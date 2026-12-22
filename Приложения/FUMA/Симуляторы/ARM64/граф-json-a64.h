@@ -18,7 +18,7 @@ static int failed;
 enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
        GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR, GRAPH_MISSING_KEY_ERROR,
        GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR,
-       GRAPH_EDITOR_TEXT_ERROR };
+       GRAPH_EDITOR_TEXT_ERROR, GRAPH_LINE_ERROR };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -37,7 +37,7 @@ static Value reserve(Kind kind, uint32_t count) {
     return result;
 }
 
-static int truth(Value value) {
+static inline int truth(Value value) {
     if (value.kind != BOOL)
         invalid();
     return value.kind == BOOL && value.data != 0;
@@ -183,6 +183,59 @@ static Value binary(Value left, Value right, char operation) {
         break;
     }
     return invalid();
+}
+
+
+static inline int append_line(Value *lines, uint32_t first, uint32_t end) {
+    Value range = reserve(ARRAY, 2);
+    if (failed) return 0;
+    cells[range.data] = (Value){first, 0, INT};
+    cells[range.data + 1] = (Value){end, 0, INT};
+    cells[lines->data + lines->count++] = range;
+    return 1;
+}
+
+// Полуоткрытые диапазоны графем. NIL обозначает явный перевод строки.
+static inline Value layout_lines(Value advances, Value width, Value spaces) {
+    if (advances.kind != ARRAY || width.kind != INT || width.data <= 0 ||
+        (spaces.kind != NIL && (spaces.kind != ARRAY || spaces.count != advances.count)))
+        return graph_error(GRAPH_LINE_ERROR);
+    Value lines = reserve(ARRAY, advances.count + 1);
+    if (failed) return invalid();
+    lines.count = 0;
+    uint32_t start = 0, boundary = 0;
+    int64_t used = 0, at_boundary = 0;
+    for (uint32_t i = 0; i < advances.count; ++i) {
+        Value step = cells[advances.data + i];
+        Value space = spaces.kind == NIL ? (Value){0, 0, BOOL} : cells[spaces.data + i];
+        if (space.kind != BOOL) return graph_error(GRAPH_LINE_ERROR);
+        if (step.kind == NIL) {
+            if (!append_line(&lines, start, i)) return invalid();
+            start = i + 1;
+            used = 0;
+            continue;
+        }
+        if (step.kind != INT || step.data < 0) return graph_error(GRAPH_LINE_ERROR);
+        if (!space.data && i > start && step.data > width.data - used) {
+            if (boundary > start) {
+                if (!append_line(&lines, start, boundary)) return invalid();
+                start = boundary;
+                used -= at_boundary;
+            }
+            if (i > start && step.data > width.data - used) {
+                if (!append_line(&lines, start, i)) return invalid();
+                start = i;
+                used = 0;
+            }
+        }
+        if (step.data > INT64_MAX - used) return graph_error(GRAPH_LINE_ERROR);
+        used += step.data;
+        if (space.data) {
+            boundary = i + 1;
+            at_boundary = used;
+        }
+    }
+    return append_line(&lines, start, advances.count) ? lines : invalid();
 }
 
 static inline Value scan_sum(Value input, int prefixes) {
