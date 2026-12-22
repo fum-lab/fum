@@ -116,15 +116,18 @@ proc checkSwipe {pixels preview} {
             set stage series
             set ::frames {}
             set ::intervals {}
+            set ::strips 0
             set ::totals {0 0 0 0}
             event generate .screen <ButtonPress-1> -x 200 -y 120
             event generate .screen <B1-Motion> -x 192 -y 120
         }
         series {
             # Следующий запрос только после загрузки кадра в Tk. Сверяем пиксели после замера.
-            set now [clock clicks -microseconds]
+            set now $::receivedAt
             if {!$preview} {fail "Потерян промежуточный кадр серии"}
             if {[llength $::frames]} {
+                if {![info exists ::strip] || $::strip!=-8} {fail "Нет полосы шириной 8 пикселей"}
+                incr ::strips
                 lappend ::intervals [expr {$now-$::previous}]
                 set start $::previous
                 set ::totals [lmap total $::totals end [list $::firstChunk $::beforeTk $::afterTk $now] {
@@ -134,13 +137,15 @@ proc checkSwipe {pixels preview} {
                     set sum
                 }]
             }
-            set ::previous $now
+            # Не включаем контрольное чтение RGB из Tk в интервал передачи.
+            set ::previous [clock clicks -microseconds]
             lappend ::frames $pixels
             set n [llength $::frames]
             if {$n<21} {
                 event generate .screen <B1-Motion> -x [expr {192-8*$n}] -y 120
                 return
             }
+            if {$::strips!=20} {fail "Неполная серия полос"}
             # После серии сверяем и саму фотографию Tk, включая границы листа.
             set rgb [expr {3*$::probeWidth*$::probeHeight}]
             if {[image width sheet]!=$::probeWidth || [image height sheet]!=$::probeHeight ||
@@ -161,6 +166,12 @@ proc checkSwipe {pixels preview} {
             puts $report [format "mean first=%.3fms stream=%.3fms tk=%.3fms rest=%.3fms" \
                 {*}[lmap total $::totals {expr {$total/20000.0}}]]
             close $report
+            set stage reverseStrip
+            event generate .screen <B1-Motion> -x 55 -y 120
+        }
+        reverseStrip {
+            if {!$preview || $::strip!=23} {fail "Нет обратной полосы"}
+            checkSlide $pixels $first $second 145
             set stage seriesEnd
             event generate .screen <ButtonRelease-1> -x 200 -y 120
         }

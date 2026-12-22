@@ -1,6 +1,6 @@
 #include <stdint.h>
 // VirtIO Console. Каждый запрос занимает один дескриптор до ответа устройства.
-// Вход — размеры окна и сдвиг, выход — целый кадр PPM от общего графа FUMA.
+// Выход — полный кадр либо полоса по запросу оконного адаптера.
 typedef struct {
     uint64_t address;
     uint32_t length;
@@ -92,7 +92,7 @@ static char *number(char *p,unsigned n) {
 }
 int console_main(volatile unsigned char *common,uintptr_t base,unsigned stride,unsigned length){
     if(!setup(common,base,stride,length)) return 1;
-    char data[64]="FUMA:READY\n";
+    char data[64]="FUMA:RGB01\n";
     if(transfer(1,data,11)!=11) return 1;
     static SheetView view;
     view.gesture=fum_sheet_start(0,3);
@@ -112,8 +112,10 @@ int console_main(volatile unsigned char *common,uintptr_t base,unsigned stride,u
             unsigned w=args[0],h=args[1];
             if(!w&&!h&&!args[2]&&!args[3]) return transfer(1,"FUMA:OK\n",8)!=8;
             if(w<2||h<2||w>2048||h>2048) return 1;
+            int strips=sheet_console_preview(&args[2]);
             if(!fum_frame(&view,w,h,args[2],args[3],pixels)) return 1;
             char header[24]="P6\n";
+            w=sheet_packet(pixels,w,h,strips,header);
             char *p=number(header+3,w);
             *p++=' ';
             p=number(p,h);

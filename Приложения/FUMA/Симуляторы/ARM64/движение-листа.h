@@ -24,10 +24,20 @@ static int sheet_layer(SheetLayer *layer,SheetView *v,unsigned w,unsigned h,Shee
     layer->width=w;
     layer->height=h;
     layer->renderer=draw;
+    return 2;
+}
+// Только консоль с запросом 60000 + dx принимает полосу вместо полного PPM.
+static int sheet_strip;
+static inline int sheet_console_preview(int *dx) {
+    if (*dx<57952 || *dx>62048) return 0;
+    *dx-=10000;
     return 1;
 }
 static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
                         unsigned char *dst,SheetDraw draw) {
+    static int previous;
+    int last=previous;
+    previous=sheet_strip=0;
     if (!w || !h || w>2048 || h>2048) return 0;
     int preview=dx>=47952 && dx<=52048;
     // Оба слоя принадлежат последовательному рисованию одного жеста.
@@ -48,13 +58,18 @@ static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
     // Направление соседнего листа, включая переход через край, определяет граф.
     next=*view;
     if (sheet_event(&next,0,dx<0?-2048:2048,0)<0) return 0;
-    if (!sheet_layer(&side,&next,w,h,draw)) return 0;
+    int neighbor=sheet_layer(&side,&next,w,h,draw);
+    if (!neighbor) return 0;
     next=*view;
     // Как и у соседнего листа, при движении каретка видима независимо от таймера.
     next.hideCaret=0;
-    if (!sheet_layer(&current,&next,w,h,draw)) return 0;
+    int base=sheet_layer(&current,&next,w,h,draw);
+    if (!base) return 0;
     unsigned n=dx<0?-dx:dx;
     if (n>w) n=w;
+    previous=dx<0?-(int)n:(int)n;
+    if (neighbor==1 && base==1 && last && (last<0)==(previous<0))
+        sheet_strip=previous-last;
     for (unsigned j=0;j<h;j++) {
         unsigned char *p=dst+3*j*w;
         const unsigned char *q=side.pixels+3*j*w,*r=current.pixels+3*j*w;
@@ -68,4 +83,17 @@ static int sheet_motion(SheetView *view,unsigned w,unsigned h,int dx,int dy,
         }
     }
     return 1;
+}
+// Уплотняем только открытый край. Строки идут вперёд, источник не затирается.
+static inline unsigned sheet_packet(unsigned char *dst,unsigned w,unsigned h,int enabled,char *kind) {
+    *kind='P';
+    if (!enabled || !sheet_strip) return w;
+    unsigned n=sheet_strip<0?-sheet_strip:sheet_strip;
+    if (n>=w) return w;
+    *kind=sheet_strip<0?'L':'R';
+    for (unsigned y=0;y<h;y++) {
+        unsigned start=3*(y*w+(sheet_strip<0?w-n:0));
+        for (unsigned i=0;i<3*n;i++) dst[y*3*n+i]=dst[start+i];
+    }
+    return n;
 }

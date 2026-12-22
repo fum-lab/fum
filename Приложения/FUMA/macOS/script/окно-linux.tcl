@@ -67,6 +67,8 @@ proc sendNext {} {
     lassign $command w h dx dy
     set ::alternateFrame [expr {$dx==34816 && $dy==34816}]
     set ::preview [expr {abs($dx-50000)<=2048}]
+    set ::strip 0
+    if {$::preview && $::stripsEnabled} {lset command 2 [expr {$dx+10000}]}
     set ::lastSize [list $w $h]
     set queue [lrange $queue 1 end]
     set header "P6\n$w $h\n255\n"
@@ -116,7 +118,9 @@ proc receive {} {
     }
     if {!$ready} {
         if {[string length $buffer]<11} return
-        if {[string range $buffer 0 10] ne "FUMA:READY\n"} {fail "Ошибка запуска FUMA в $::guest"}
+        set greeting [string range $buffer 0 10]
+        set ::stripsEnabled [expr {$greeting eq "FUMA:RGB01\n"}]
+        if {!$::stripsEnabled && $greeting ne "FUMA:READY\n"} {fail "Ошибка запуска FUMA в $::guest"}
         set buffer [string range $buffer 11 end]
         set ready 1
         if {$check} {
@@ -124,7 +128,20 @@ proc receive {} {
             sendNext
         } else {request 0 0}
     }
-    if {!$busy || [string length $buffer]<$size} return
+    if {!$busy} return
+    if {$::preview && !$::strip && [string length $buffer]>=3 && [string index $buffer 0] ne "P"} {
+        set prefix [string range $buffer 0 23]
+        if {![regexp {^([LR])6\n([1-9][0-9]{0,3}) } $prefix _ dir n]} {
+            if {[string length $buffer]<8} return
+            fail "Ошибка заголовка полосы"
+        }
+        lassign $::lastSize w h
+        if {$n>=$w || [image width sheet]!=$w || [image height sheet]!=$h} {fail "Размер полосы"}
+        set ::strip [expr {$dir eq "L"?-$n:$n}]
+        set header "${dir}6\n$n $h\n255\n"
+        set size [expr {[string length $header]+3*$n*$h}]
+    }
+    if {[string length $buffer]<$size} return
     # Сравниваем только префикс, сохраняя RGB в байтовом представлении.
     if {[string range $buffer 0 [expr {[string length $header]-1}]] ne $header} {
         fail "Ошибка заголовка кадра $::guest"
@@ -143,7 +160,13 @@ proc receive {} {
     }
     if {$::probe} {set ::beforeTk [clock clicks -microseconds]}
     # put заменяет пиксели на месте, но не уменьшает фотографию при смене размера.
-    if {$::preview && $::lastSize eq [list [image width sheet] [image height sheet]]} {
+    if {$::strip} {
+        lassign $::lastSize w h
+        set n [expr {abs($::strip)}]
+        set x [expr {$::strip<0?$n:0}]
+        sheet copy sheet -from $x 0 [expr {$x+$w-$n}] $h -to [expr {$n-$x}] 0
+        sheet put [string replace $data 0 0 P] -format ppm -to [expr {$x?$w-$n:0}] 0
+    } elseif {$::preview && $::lastSize eq [list [image width sheet] [image height sheet]]} {
         sheet put $data -format ppm
     } else {
         sheet configure -data $data -format ppm
@@ -157,7 +180,14 @@ proc receive {} {
         showWindow
     }
     set busy 0
-    if {$::probe} {checkSwipe [string range $data [string length $header] end] $::preview}
+    if {$::probe} {
+        set ::receivedAt [clock clicks -microseconds]
+        if {$::strip} {
+            lassign $::lastSize w h
+            set rgb [string range [sheet data -format ppm] end-[expr {3*$w*$h-1}] end]
+        } else {set rgb [string range $data [string length $header] end]}
+        checkSwipe $rgb $::preview
+    }
     if {$check} {
         if {$data ne [read $::ref $size]} {fail "Расхождение кадра $count"}
         if {$count==4} {stop; return}
