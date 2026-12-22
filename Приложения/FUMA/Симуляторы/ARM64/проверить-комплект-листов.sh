@@ -18,6 +18,55 @@ done
     grep -Fq "$1" "$tmp/ошибка" || { cat "$tmp/ошибка" >&2; exit 1; }
 }
 приём
+# Проверяем координаты готового комплекта, включая прокрутку до каждой строки.
+xcrun clang -O0 -Werror -I "$tmp/приём" -I "$here" -x c - -o "$tmp/folds" <<'FOLDS'
+#include <stdio.h>
+#include "graph.c"
+static int check_folds(unsigned width) {
+    unsigned char strip[520*40];
+    unsigned next=0, rows=0;
+    // В строфе один скаляр на графему. Для пробелов и переводов достаточно первого байта.
+    unsigned char text[sizeof page0];
+    unsigned count=0;
+    for (unsigned j=0; j<sizeof page0; ++j)
+        if ((page0[j]&0xc0)!=0x80) text[count++]=page0[j];
+    int origin=16, direction=1;
+    for (unsigned i=0; i<sizeof page0; ++i) {
+        RasterChoice r={.tap=1,.y=20};
+        unsigned n=raster_choice(page0,sizeof page0,width,40*i,strip,width,width*40,&r);
+        if (!i) rows=n;
+        if (!n || n!=rows || !r.length || r.first!=next || r.total!=count || r.first+r.length>count ||
+            r.origin!=origin || r.direction!=direction || r.top!=0) {
+            fprintf(stderr,"Сгиб при ширине %u, строка %u, ожидалось x=%d, получено x=%d\n",
+                    width,i+1,origin,r.origin);
+            return 1;
+        }
+        if (width==400 && i==4 && (r.first!=88 || r.origin!=357 || r.direction!=-1)) return 1;
+        next=r.first+r.length;
+        if (i+1==rows)
+            return next!=r.total || (width==400 && rows!=5) || (width==520 && rows!=4);
+        if (next>=count) return 1;
+        if (text[next]=='\n') {
+            next++;
+            origin=16;
+            direction=1;
+        } else {
+            // Пробел после последнего слова остаётся в диапазоне, но за сгибом.
+            unsigned end=r.length;
+            while (end && text[r.first+end-1]==' ') --end;
+            origin+=direction*(int)r.positions[end];
+            direction=-direction;
+        }
+    }
+    return 1;
+}
+int main(void) {
+    for (unsigned w=240; w<=520; w+=8) if (check_folds(w)) return 1;
+    return check_folds(401);
+}
+FOLDS
+"$tmp/folds"
+echo 'PASS сгибы и начала абзацев FUMOS'
 if [[ -n ${FUMA_CANVAS_DIR:-} ]]; then
     (
         mkdir "$tmp/фото"
