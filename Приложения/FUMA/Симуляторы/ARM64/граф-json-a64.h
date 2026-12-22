@@ -448,6 +448,10 @@ static inline uint32_t ldml_grapheme_width(const unsigned char *bytes, uint32_t 
             unsigned point=((first&15)<<12)|((bytes[1]&63)<<6)|(bytes[2]&63);
             if (point>=2048 && sheet_symbol(point)>=0) return 3;
         }
+        if (remaining>=4 && first>=240 && first<=244 && (bytes[2]&192)==128 && (bytes[3]&192)==128) {
+            unsigned point=((first&7)<<18)|((bytes[1]&63)<<12)|((bytes[2]&63)<<6)|(bytes[3]&63);
+            if (point>=65536 && point<=0x10ffff && sheet_symbol(point)>=0) return 4;
+        }
     }
 #endif
     if (remaining >= 2 &&

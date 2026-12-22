@@ -1,7 +1,7 @@
 // После генерации graph_main для бустрофедона. Один вызов за раз.
-// Атлас Canada1500, 30 пикселей на em. Базовые номера 0..190, перевод строки 255.
-enum { sheet_glyph_count=sizeof widths/sizeof *widths };
-_Static_assert(sheet_glyph_count<=255 && sizeof metrics_atlas==sheet_glyph_count*1600,"atlas");
+// Атлас Canada1500, 30 пикселей на em. Базовые номера 0..190.
+enum { sheet_glyph_count=sizeof widths/sizeof *widths, sheet_newline=65535 };
+_Static_assert(sheet_glyph_count<=sheet_newline && sizeof metrics_atlas==sheet_glyph_count*1600,"atlas");
 // Результат — полное число строк или 0 при ошибке. Без буфера только измеряем.
 typedef struct {
     unsigned tap, x, y, point, first, length, total;
@@ -10,7 +10,7 @@ typedef struct {
     unsigned previousWidth, editing;
     unsigned positions[4097];
 } RasterChoice;
-static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
+static unsigned raster_lines(const uint16_t *glyphs, unsigned count,
                              unsigned width, unsigned scroll, unsigned char *out,
                              unsigned pitch, unsigned bytes, RasterChoice *choice) {
     if ((!glyphs && count) || width <= 32 || width > 16416 ||
@@ -21,8 +21,8 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
     if (failed) return 0;
     for (unsigned i = 0; i < count; ++i) {
         unsigned code = glyphs[i];
-        if (code != 255 && code >= sheet_glyph_count) return 0;
-        cells[steps.data+i] = code == 255 ? (Value){0,0,NIL} : (Value){30*widths[code],0,INT};
+        if (code != sheet_newline && code >= sheet_glyph_count) return 0;
+        cells[steps.data+i] = code == sheet_newline ? (Value){0,0,NIL} : (Value){30*widths[code],0,INT};
         cells[spaces.data+i] = (Value){code == 0,0,BOOL};
     }
 #define KEY(s) text(s, sizeof(s)-1)
@@ -52,7 +52,7 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
         int capture = choice && (choice->tap ?
             ((int)choice->y>=top && (int)choice->y<top+40) :
             (choice->point>v[0].data && (choice->point<=v[1].data ||
-             (choice->point==v[1].data+1 && (v[1].data==count || glyphs[v[1].data]==255)))));
+             (choice->point==v[1].data+1 && (v[1].data==count || glyphs[v[1].data]==sheet_newline)))));
         if (capture) {
             choice->first=v[0].data; choice->length=v[1].data-v[0].data;
             choice->total=count; choice->top=top; choice->origin=16+x;
@@ -93,17 +93,17 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
 static unsigned raster_choice(const unsigned char *bytes, unsigned length,
                             unsigned width, unsigned scroll, unsigned char *out,
                             unsigned pitch, unsigned capacity, RasterChoice *choice) {
-    static unsigned char glyphs[4096];
+    static uint16_t glyphs[4096];
     if (!bytes && length) return 0;
     uint32_t offset = 0, used = 0;
     cursor = failed = 0;
     while (offset < length) {
         uint32_t points[64], count;
         if (decode_editor_block(bytes,length,&offset,points,&count) ||
-            count > sizeof glyphs - used) return 0;
+            count > sizeof glyphs/sizeof *glyphs - used) return 0;
         for (uint32_t i=0; i<count; ++i) {
             uint32_t point = points[i];
-            if (point == 10) glyphs[used++] = 255;
+            if (point == 10) glyphs[used++] = sheet_newline;
             else if (point >= 32 && point <= 126) glyphs[used++] = point - 32;
             else if (point >= 0x400 && point <= 0x45f) glyphs[used++] = 95 + point - 0x400;
 #ifdef FUM_SHEET_SYMBOLS

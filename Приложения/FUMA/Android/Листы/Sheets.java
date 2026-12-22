@@ -44,6 +44,8 @@ public final class Sheets extends Activity {
         int hid;
         if (code>=KeyEvent.KEYCODE_A && code<=KeyEvent.KEYCODE_Z)
             hid=4+code-KeyEvent.KEYCODE_A;
+        else if (code>=KeyEvent.KEYCODE_0 && code<=KeyEvent.KEYCODE_9)
+            hid=code==KeyEvent.KEYCODE_0?39:30+code-KeyEvent.KEYCODE_1;
         else switch (code) {
             case KeyEvent.KEYCODE_ENTER: hid=40; break;
             case KeyEvent.KEYCODE_ESCAPE: hid=41; break;

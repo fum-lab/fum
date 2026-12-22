@@ -170,6 +170,8 @@ proc keyboard {release key state chars} {
                  Command_L 227 Command_R 231 Meta_L 227 Meta_R 231}
     if {[dict exists $special $key]} {
         set hid [dict get $special $key]
+    } elseif {[regexp {^[0-9]$} $key]} {
+        set hid [expr {$key==0 ? 39 : 29+$key}]
     } elseif {[regexp {^[A-Za-z]$} $key]} {
         set hid [expr {4+[scan [string tolower $key] %c]-97}]
     } else {set hid 255}

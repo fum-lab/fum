@@ -29,6 +29,13 @@ static int check_keyboard(void) {
     return 0;
 }
 static int check_pointer(void) {
+    // Проверяем все дополнительные маски, в том числе номера 255 и выше.
+    if (sheet_glyph_count!=191+FUM_SHEET_SYMBOLS) return 1;
+    for (unsigned i=191;i<sheet_glyph_count;i++) {
+        unsigned ink=0;
+        for (unsigned j=0;j<1600;j++) ink+=metrics_atlas[i*1600+j];
+        if (!ink || !widths[i] || sheet_symbol(sheet_symbols[i-191])!=(int)i) return 1;
+    }
     static unsigned char buf[400*400];
     unsigned rect[4];
     SheetView v;
@@ -70,6 +77,29 @@ static int check_pointer(void) {
             v.text[0].bytes[0]!=(i<2?'a':'@') || (i==3 && v.text[0].bytes[1]!='@')) return 1;
     }
     check_start_view(&v);
+    // Надстрочная и подстрочная n, четырёхбайтовая q и обе позиции цифры 2.
+    const unsigned indices[][4]={{17,'n',18,0x207f},{17,'n',55,0x2099},{20,'q',21,0x107a5},
+                                 {31,'2',21,0xb2},{31,'2',25,0x2082}};
+    for (unsigned j=0;j<5;j++) {
+        check_start_view(&v);
+        const unsigned keys[]={indices[j][0],2048+227,2048+indices[j][2],4096,42};
+        for (unsigned i=0;i<5;i++) {
+            v.key=keys[i]; v.scalar=i==0?indices[j][1]:0;
+            if (!sheet_text(&v,buf,400,801,rect)) return 1;
+            if (i==2) {
+                uint32_t pos=0,points[64],count;
+                if (v.point[0]!=2 || decode_editor_block(v.text[0].bytes,v.text[0].length,&pos,points,&count) ||
+                    count<2 || points[0]!=indices[j][3] || points[1]!=0x412) return 1;
+                if (j<2) {
+                    unsigned top=0,bottom=0;
+                    for (unsigned y=0;y<40;y++) for (unsigned x=16;x<25;x++)
+                        if (buf[y*400+x]>120) { if (y<20) top++; else bottom++; }
+                    if (j==0 ? top<10 || bottom : bottom<10 || top) return 1;
+                }
+            }
+        }
+        if (v.point[0]!=1 || v.text[0].length!=sizeof page0) return 1;
+    }
     // Умножение, деление и минус занимают одну графему при разной длине UTF-8.
     const unsigned bases[]={11,28,19};
     const unsigned char expected[][3]={{0xc3,0x97},{0xc3,0xb7},{0xe2,0x88,0x92}};

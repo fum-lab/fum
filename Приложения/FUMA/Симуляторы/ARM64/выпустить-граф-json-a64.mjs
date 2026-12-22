@@ -383,8 +383,23 @@ if (process.argv[4] === '--растр-окна') {
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/поиск-leap.json', import.meta.url)), 'leap_main');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/маршрут-command-keyboard.json', import.meta.url)), 'route_main');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/композиция-keyboard.json', import.meta.url)), 'compose_main');
-  const rows = read(new URL('../../../../fuma/packages/правила-unicode/компоненты-keyboard.json', import.meta.url)).строки
-    .filter(([sign]) => /^[ -~А-Яа-яЁё]$/u.test(sign));
+  const dictionary = read(new URL('../../../../fuma/packages/правила-unicode/компоненты-keyboard.json', import.meta.url)).строки;
+  const signs = new Map(dictionary.map(([s, parts]) => [parts.join(','), s]));
+  const symbols = new Map(['×','÷','−'].map(s => [s,[s,30,30]]));
+  for (const [base, parts] of dictionary) {
+    if (!/^[a-z0-9]$/.test(base)) continue;
+    for (const [level, baseline] of [['superscript',19],['subscript',35]]) {
+      const sign = signs.get([...parts,level].join(','));
+      if (!sign) continue;
+      if ([...sign].length !== 1) throw Error('Ожидался один скаляр индекса');
+      symbols.set(sign, /[0-9]/.test(base) ? [sign,30,30] : [base,19,baseline]);
+    }
+  }
+  if (process.argv[5] === '--символы-листа') {
+    process.stdout.write([...symbols].map(([sign,spec]) =>
+      [sign.codePointAt(0),...spec].join(' ')).join('\n')+'\n');
+  }
+  const rows = dictionary.filter(([sign]) => /^[ -~А-Яа-яЁё]$/u.test(sign) || symbols.has(sign));
   for (const [name, data] of [
     ['sheet_layout', keyboard('латиница.json')],
     ['sheet_option', Object.fromEntries(Object.entries(keyboard('опция-keyboard.json'))
@@ -643,4 +658,5 @@ if (saveStream || guestPage) {
     '\n#define fuma_check_graph fuma_check_graph_write\n#endif');
 }
 source.push('#ifdef FUMA_VZ_STREAM\nint fuma_check_graph(volatile int64_t *saved, uint32_t capacity) {\n    if (capacity != ' + (guestPage ? cases.length : 1) * 4096 + ') return 2;\n#else\nint fuma_check_graph(void) {\n#endif\n' + test.lines.join('\n') + '\n    return 0;\n}');
-process.stdout.write(source.join('\n\n') + '\n');
+if (process.argv[4] !== '--растр-окна' || process.argv[5] !== '--символы-листа')
+  process.stdout.write(source.join('\n\n') + '\n');

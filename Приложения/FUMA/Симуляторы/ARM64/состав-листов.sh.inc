@@ -21,7 +21,7 @@ check_sheet_images() {
 sheet_window_graph() {
     node "$1/выпустить-граф-json-a64.mjs" \
         "$1/../../../../fuma/packages/текстовый-буфер/бустрофедон.fuma" \
-        "$1/бустрофедон.json" --растр-окна
+        "$1/бустрофедон.json" --растр-окна "${@:2}"
 }
 sheet_sources() (
     set -eo pipefail
@@ -33,6 +33,7 @@ sheet_sources() (
         ../../../../fuma/packages/текстовый-буфер/картины.json
     # Захватываем все подключённые графы FUMA через их фактический выпуск.
     sheet_window_graph "$PWD" | shasum -a 256 | sed 's/  -$/  window.c/'
+    sheet_window_graph "$PWD" --символы-листа | shasum -a 256 | sed 's/  -$/  symbols/'
     bash ./выпустить-жест-листа.sh | shasum -a 256 | sed 's/  -$/  drag.c/'
 )
 sheet_manifest() {
