@@ -100,6 +100,18 @@ public final class Sheets extends Activity {
                 default: return true;
             }
             int count=event.getPointerCount();
+            // Передаём всю траекторию в FUMOS, рисуем только последний кадр пакета.
+            if (phase==1 || phase==2) {
+                for (int i=0;i<event.getHistorySize();i++) {
+                    int step=contact(state,1,count,event.getHistoricalX(0,i)*sx,
+                                     event.getHistoricalY(0,i)*sy,
+                                     count>1?event.getHistoricalX(1,i)*sx:0,
+                                     count>1?event.getHistoricalY(1,i)*sy:0,
+                                     visible.getWidth(),visible.getHeight(),input);
+                    if (step<0) throw new IllegalStateException("FUMOS contact history");
+                    if (step==2) { update(input[0],input[1]); return true; }
+                }
+            }
             int action=contact(state,phase,count,event.getX()*sx,event.getY()*sy,
                                count>1?event.getX(1)*sx:0,count>1?event.getY(1)*sy:0,
                                visible.getWidth(),visible.getHeight(),input);

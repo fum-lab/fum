@@ -17,8 +17,8 @@ public final class SwipeTest extends Instrumentation {
     private Activity activity;
     private View window;
     private long start;
-    private final MotionEvent.PointerProperties[] props=new MotionEvent.PointerProperties[2];
-    private final MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[2];
+    private final MotionEvent.PointerProperties[] props=new MotionEvent.PointerProperties[3];
+    private final MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[3];
     @Override public void onCreate(Bundle args) { super.onCreate(args); start(); }
     private void send(int action,int count,float dx) {
         send(action,count,dx,dx);
@@ -66,6 +66,33 @@ public final class SwipeTest extends Instrumentation {
                 props,coords,0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,0);
         try { activity.dispatchTouchEvent(e); } finally { e.recycle(); }
     }
+    private Bitmap capture(View screen) {
+        Bitmap frame=Bitmap.createBitmap(screen.getWidth(),screen.getHeight(),Bitmap.Config.ARGB_8888);
+        screen.draw(new Canvas(frame));
+        return frame;
+    }
+    private void checkBatch(View screen) {
+        int[] origin=new int[2];
+        screen.getLocationInWindow(origin);
+        float x=origin[0]+screen.getWidth()*0.15f,y=origin[1]+screen.getHeight()*0.905f;
+        Bitmap before=capture(screen);
+        for (int attempt=0;attempt<2;attempt++) {
+            long t=SystemClock.uptimeMillis()-4;
+            MotionEvent down=MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,x,y,0);
+            MotionEvent move=MotionEvent.obtain(t,t+1,MotionEvent.ACTION_MOVE,x+screen.getWidth()/3,y,0);
+            MotionEvent up=MotionEvent.obtain(t,t+3,MotionEvent.ACTION_UP,x,y,0);
+            try {
+                activity.dispatchTouchEvent(down);
+                if (attempt==0) {
+                    move.addBatch(t+2,x,y,1,1,0);
+                    activity.dispatchTouchEvent(move);
+                }
+                activity.dispatchTouchEvent(up);
+            } finally { down.recycle(); move.recycle(); up.recycle(); }
+            if (before.sameAs(capture(screen))!=(attempt==0))
+                throw new AssertionError(attempt==0?"batched drag typed a key":"ordinary tap lost");
+        }
+    }
     private void check() {
         window=activity.getWindow().getDecorView();
         Bitmap a=photo();
@@ -108,6 +135,14 @@ public final class SwipeTest extends Instrumentation {
         pair(0.3f);
         release(0.3f,0);
         if (!a.sameAs(photo())) throw new AssertionError("return");
+        Bitmap before=capture(screen);
+        pair(-0.3f);
+        send(MotionEvent.ACTION_POINTER_DOWN | (2<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),3,-0.3f);
+        if (!before.sameAs(capture(screen))) throw new AssertionError("third pointer kept preview");
+        send(MotionEvent.ACTION_POINTER_UP | (2<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),3,-0.3f);
+        release(-0.3f,1);
+        if (!before.sameAs(capture(screen))) throw new AssertionError("third pointer committed gesture");
+        checkBatch(screen);
     }
     @Override public void onStart() {
         Bundle result=new Bundle();
