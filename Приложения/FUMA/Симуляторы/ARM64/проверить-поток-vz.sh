@@ -432,6 +432,35 @@ done <<'GOALS'
 3 4 0
 4 3 2
 GOALS
+# Сохраняем исходную историю отдельно от условного вывода.
+echo '{"длина":5,"поток":[[0]]}' > symmetry.json
+graph symmetry --продолжить-снимок "$contributions/симметрия.fuma"
+build symmetry -DFUMA_VZ_WRITE
+while read -r history enabled derived source goal decision; do
+    reference_page "[$history,$enabled]" > evidence.raw
+    run symmetry evidence --запись
+    reference_page "[$history,$enabled,$derived,$source]" | cmp - evidence.raw
+    status=$(od -An -tu1 -j72 -N1 evidence.raw | tr -d '[:space:]')
+    echo "Симметрия $history $enabled $status"
+    if [[ $status == 3 ]]; then continue; fi
+    dd if=evidence.raw of=inferred.raw bs=8 skip=5 count=4 2>/dev/null
+    truncate -s 4096 inferred.raw
+    run transform inferred --запись
+    printf '%b' "\\0$goal" | dd of=inferred.raw bs=1 seek=64 conv=notrunc 2>/dev/null
+    run decide inferred --запись
+    dd if=inferred.raw bs=8 skip=9 count=9 2>/dev/null |
+        cmp - <(reference_page "[$decision,0,$goal]" | dd bs=8 count=9 2>/dev/null)
+done <<'SYMMETRY'
+0,1,2,0 0 0,1,2,0 0 3 2,2,2,2,0,2,2
+0,1,2,0 1 0,1,1,0 2 3 2,2,2,2,0,4,1
+0,2,0,1 1 0,0,0,1 1 2 2,2,2,2,0,4,0
+0,1,2,0 0 0,1,2,0 0 0 2,2,2,2,0,2,0
+0,1,2,0 1 0,1,1,0 2 0 0,1,1,0,3,4,0
+0,2,2,1 1 0,2,2,1 0 2 2,2,2,2,0,1,2
+0,1,1,0 1 0,1,1,0 0 3 2,2,2,2,0,4,1
+0,1,0,0 1 0,1,0,0 3 3 -
+0,1,0,0 0 0,1,0,0 0 3 2,2,2,2,0,4,0
+SYMMETRY
 check_decision() {
     local snapshot=$1 decision_words=$2
     run decide table --запись
