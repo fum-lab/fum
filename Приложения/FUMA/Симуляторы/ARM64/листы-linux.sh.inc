@@ -36,6 +36,36 @@ set -euo pipefail
 export PATH=/usr/bin:/bin
 test "$(uname -r)" = "$(cat /release)-fuma"
 test -c /dev/null || mknod /dev/null c 1 3
+# В initramfs нет devtmpfs. Проверяем регистрацию драйвера до создания узла.
+gcc -O2 -Wall -Wextra -Werror -x c -o /tmp/check-kvm - <<'KVM'
+#include <fcntl.h>
+#include <linux/kvm.h>
+#include <stdio.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
+int main(void) {
+    int fd = open("/dev/kvm", O_RDWR | O_CLOEXEC);
+    if (fd < 0) { perror("open /dev/kvm"); return 1; }
+    if (ioctl(fd, KVM_GET_API_VERSION, 0) != KVM_API_VERSION) return 2;
+    int vm = ioctl(fd, KVM_CREATE_VM, 0);
+    if (vm < 0) { perror("KVM_CREATE_VM"); return 3; }
+    close(vm);
+    close(fd);
+    return 0;
+}
+KVM
+minor=$(awk '$2 == "kvm" {print $1} END {if (!NR) exit 1}' /proc/misc)
+if [[ -z $minor ]]; then
+    echo FUMA:KVM:UNREGISTERED
+else
+    [[ $minor =~ ^[0-9]+$ ]] || exit 1
+    test -c /dev/kvm || mknod /dev/kvm c 10 "$minor"
+    if /tmp/check-kvm; then
+        echo FUMA:KVM:CREATED
+    else
+        echo FUMA:KVM:UNAVAILABLE
+    fi
+fi
 flags=()
 if [[ -s init.S ]]; then flags=(-static -s); fi
 gcc "${flags[@]}" -O2 -Wall -Wextra -Werror main.c graph.o drag.o -o /tmp/fuma
@@ -94,6 +124,12 @@ echo "$kernel_version" > release
 } > boot.cpio.gz
 "$sdk/bin/fum-linux" "$image" "$d/boot.cpio.gz" --собрать-ядро | tr -d '\r' > "linux-kvm.log"
 grep -qx FUMA:OK "linux-kvm.log" || { head -c 600 "linux-kvm.log" >&2; exit 1; }
+case "$(grep '^FUMA:KVM:' linux-kvm.log)" in
+    FUMA:KVM:UNREGISTERED) echo 'Linux KVM не зарегистрирован, проверяется Linux-процесс' ;;
+    FUMA:KVM:UNAVAILABLE) echo 'Linux KVM зарегистрирован, создание VM не подтверждено' ;;
+    FUMA:KVM:CREATED) echo 'Linux KVM создал пустую VM без запуска гостя' ;;
+    *) echo 'Нет однозначного результата проверки KVM' >&2; exit 1 ;;
+esac
 sed -n '/^FUMA:FRAMES$/,/^FUMA:END$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D | gzip -dc > "linux-kvm.ppm"
 if [[ -n ${FUMA_LINUX_INITRAMFS:-} ]]; then
     mkdir -p minimal/dev minimal/proc

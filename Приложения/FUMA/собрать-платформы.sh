@@ -233,7 +233,7 @@ for target in "${targets[@]}"; do
     else
         echo "PASS сборка $target"
         case "$target" in
-            macOS|Linux) sed -nE '/^(FUMOS|Linux) motion /p' "$run/$target.log" ;;
+            macOS|Linux) sed -nE '/^(FUMOS|Linux) motion |^Linux KVM /p' "$run/$target.log" ;;
             iOS|visionOS) sed -nE '/^(UIKit |Сверен |Обновлён |FUMA .* выключен)/p' "$run/$target.log" ;;
             Android) sed -nE '/^(INSTRUMENTATION_RESULT: (swipe|systemKeys)=PASS|Android Emulator .* выключен)/p' "$run/$target.log" ;;
         esac
