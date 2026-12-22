@@ -19,15 +19,17 @@ if ! pid=$(emulator_pid); then
     sleep .1
   done
 fi
-[[ $pid =~ ^[0-9]+$ ]]
+# При холодном старте процесс QEMU появляется раньше регистрации окна в AppKit.
+ready_avd
+pid=$(emulator_pid)
+[[ $pid =~ ^[0-9]+$ ]] || exit 1
 osascript -l JavaScript -e 'ObjC.import("AppKit");function run(a){
   const app=$.NSRunningApplication.runningApplicationWithProcessIdentifier(Number(a[0]));
-  if (app && !app.isTerminated) {
+  if (!app.isNil() && !app.isTerminated) {
     $.NSApplication.sharedApplication.yieldActivationToApplication(app);
     app.unhide; app.activateWithOptions(3);
   }
 }' "$pid"
-ready_avd
 verify_swipe "$apk" "$src"
 expected=$(shasum -a 256 "$apk" | cut -d' ' -f1)
 matches() {
