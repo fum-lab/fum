@@ -5,8 +5,11 @@ proc probeResult {message} {
     puts $file $message
     close $file
 }
+proc probeEvent {pattern args} {
+    event generate .screen $pattern -sendevent 1 {*}$args
+}
 proc swipe {dx {dy 0}} {
-    event generate .screen <TouchpadScroll> -delta [expr {($dx<<16)|($dy&65535)}]
+    probeEvent <TouchpadScroll> -delta [expr {($dx<<16)|($dy&65535)}]
 }
 proc checkSlide {frame left right offset} {
     set stride [expr {3*$::probeWidth}]
@@ -23,8 +26,8 @@ proc checkSlide {frame left right offset} {
     }
 }
 proc tap {x y} {
-    event generate .screen <ButtonPress-1> -x $x -y $y
-    event generate .screen <ButtonRelease-1> -x $x -y $y
+    probeEvent <ButtonPress-1> -x $x -y $y
+    probeEvent <ButtonRelease-1> -x $x -y $y
 }
 proc checkMark {pixels line} {
     set gray 0
@@ -112,18 +115,18 @@ proc checkBacklog {} {
     }
     set queue {}
     swipe -72
-    event generate .screen <ButtonPress-1> -x 120 -y 120
-    event generate .screen <B1-Motion> -x 192 -y 120
-    event generate .screen <ButtonRelease-1> -x 192 -y 120
+    probeEvent <ButtonPress-1> -x 120 -y 120
+    probeEvent <B1-Motion> -x 192 -y 120
+    probeEvent <ButtonRelease-1> -x 192 -y 120
     finishPad
     if {$queue ne {{400 801 49928 0} {400 801 -72 0} {400 801 50072 0} {400 801 53000 72 192 120 72 0}}} {
         fail "Перетаскивание мышью вытеснило движение трекпада"
     }
     set queue {}
-    event generate .screen <ButtonPress-1> -x 120 -y 120
-    event generate .screen <B1-Motion> -x 192 -y 120
-    event generate .screen <ButtonPress-1> -x 80 -y 120
-    event generate .screen <ButtonRelease-1> -x 80 -y 120
+    probeEvent <ButtonPress-1> -x 120 -y 120
+    probeEvent <B1-Motion> -x 192 -y 120
+    probeEvent <ButtonPress-1> -x 80 -y 120
+    probeEvent <ButtonRelease-1> -x 80 -y 120
     if {$queue ne {{400 801 0 0} {400 801 53000 0 80 120 0 0}}} {
         fail "Новое нажатие сохранило прерванный сдвиг: $queue"
     }
@@ -185,10 +188,10 @@ proc queueKeys {} {
     foreach {phase time} {
         KeyPress 100 KeyRelease 600 KeyPress 600 KeyRelease 700 KeyPress 701 KeyRelease 800
     } {
-        event generate .screen <$phase-Right> -time $time -serial 33 -when tail
+        probeEvent <$phase-Right> -time $time -serial 33 -when tail
     }
     foreach {phase time} {KeyPress 900 KeyRelease 910 KeyPress 920 KeyRelease 930} {
-        event generate .screen <$phase-Left> -time $time -serial 34 -when tail
+        probeEvent <$phase-Left> -time $time -serial 34 -when tail
     }
     foreach {phase key state time} {
         KeyPress Shift_L 0 940
@@ -196,7 +199,7 @@ proc queueKeys {} {
         KeyRelease Shift_L 1 960
         KeyRelease Shift_R 1 970
     } {
-        event generate .screen <$phase-$key> -state $state -time $time -serial 35 -when tail
+        probeEvent <$phase-$key> -state $state -time $time -serial 35 -when tail
     }
 }
 proc checkSwipe {pixels preview} {
@@ -233,13 +236,20 @@ proc checkSwipe {pixels preview} {
         finish {
             if {$preview || $first ne $pixels} {fail "Лист не восстановился"}
             set stage series
+            # Внешний ввод в видимое окно не должен подменять кадр серии.
+            if {$::visible} {
+                event generate .screen <KeyPress-a>
+                event generate .screen <KeyRelease-a>
+                event generate .screen <ButtonPress-1> -x 120 -y 120
+                event generate .screen <ButtonRelease-1> -x 120 -y 120
+            }
             set ::frames {}
             set ::intervals {}
             set ::strips 0
             set ::totals {0 0 0 0}
-            event generate .screen <ButtonPress-1> -x 200 -y 120
+            probeEvent <ButtonPress-1> -x 200 -y 120
             set ::started [clock clicks -microseconds]
-            event generate .screen <B1-Motion> -x 192 -y 120
+            probeEvent <B1-Motion> -x 192 -y 120
         }
         series {
             # Следующий запрос только после загрузки кадра в Tk. Сверяем пиксели после замера.
@@ -265,7 +275,7 @@ proc checkSwipe {pixels preview} {
             lappend ::frames $pixels
             set n [llength $::frames]
             if {$n<21} {
-                event generate .screen <B1-Motion> -x [expr {192-8*$n}] -y 120
+                probeEvent <B1-Motion> -x [expr {192-8*$n}] -y 120
                 return
             }
             if {$::strips!=20} {fail "Неполная серия полос"}
@@ -291,13 +301,13 @@ proc checkSwipe {pixels preview} {
             puts $report [format "%s initial=%.3fms" [expr {$::visible?"visible":"hidden"}] [expr {$::initial/1000.0}]]
             close $report
             set stage reverseStrip
-            event generate .screen <B1-Motion> -x 55 -y 120
+            probeEvent <B1-Motion> -x 55 -y 120
         }
         reverseStrip {
             if {!$preview || $::strip!=23} {fail "Нет обратной полосы"}
             checkSlide $pixels $first $second 145
             set stage seriesEnd
-            event generate .screen <ButtonRelease-1> -x 200 -y 120
+            probeEvent <ButtonRelease-1> -x 200 -y 120
         }
         seriesEnd {
             if {$preview || $first ne $pixels} {fail "После серии не восстановлен первый лист"}
@@ -352,9 +362,9 @@ proc checkSwipe {pixels preview} {
             set second $pixels
             set stage delayedMouse
             set ::busy 1
-            event generate .screen <ButtonPress-1> -x 120 -y 120
-            event generate .screen <B1-Motion> -x 192 -y 120
-            event generate .screen <ButtonRelease-1> -x 192 -y 120
+            probeEvent <ButtonPress-1> -x 120 -y 120
+            probeEvent <B1-Motion> -x 192 -y 120
+            probeEvent <ButtonRelease-1> -x 192 -y 120
             set ::busy 0
             sendNext
         }
@@ -368,24 +378,24 @@ proc checkSwipe {pixels preview} {
             set stage resize
             bind .screen <Configure> $::configureScript
             swipe -72
-            event generate .screen <Configure>
+            probeEvent <Configure>
         }
         resize {
             if {$preview} {checkSlide $pixels $first $second 72; return}
             if {$first ne $pixels} {fail "Изменение размера подтвердило свайп"}
             set stage mouse
-            event generate .screen <ButtonPress-1> -x 200 -y 120
-            event generate .screen <B1-Motion> -x 128 -y 120
-            event generate .screen <Configure>
-            event generate .screen <ButtonRelease-1> -x 128 -y 120
+            probeEvent <ButtonPress-1> -x 200 -y 120
+            probeEvent <B1-Motion> -x 128 -y 120
+            probeEvent <Configure>
+            probeEvent <ButtonRelease-1> -x 128 -y 120
         }
         mouse {
             if {$preview} {checkSlide $pixels $first $second 72; return}
             if {$first ne $pixels} {fail "Изменение размера подтвердило перетаскивание"}
             set stage dragReturn
-            event generate .screen <ButtonPress-1> -x 60 -y 726
-            event generate .screen <B1-Motion> -x 132 -y 726
-            event generate .screen <ButtonRelease-1> -x 60 -y 726
+            probeEvent <ButtonPress-1> -x 60 -y 726
+            probeEvent <B1-Motion> -x 132 -y 726
+            probeEvent <ButtonRelease-1> -x 60 -y 726
         }
         dragReturn {
             if {$preview} return
@@ -508,6 +518,13 @@ set portrait [expr {$sizeName eq "400x801"}]
 lassign [split $sizeName x] probeWidth probeHeight
 place .screen -width $probeWidth -height $probeHeight
 if {$visible} {
+    # Только в тестовом окне пропускаем к обычным привязкам ввод с меткой сценария.
+    foreach widget {. .screen} {
+        bindtags $widget [linsert [bindtags $widget] 0 ProbeInput]
+    }
+    foreach pattern {KeyPress KeyRelease ButtonPress ButtonRelease B1-Motion MouseWheel TouchpadScroll} {
+        bind ProbeInput <$pattern> {if {!%E} break}
+    }
     wm title . "FUMA — проверка сдвига · $guest"
     wm geometry . $sizeName
     wm deiconify .
