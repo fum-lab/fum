@@ -22,7 +22,8 @@ static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, uns
     SheetText *edited=&view->text[page];
     if (edited->edited) { data=edited->bytes; sizes[page]=edited->length; }
     unsigned oldPoint=view->point[page]?view->point[page]:1;
-    if (view->key && !sheet_edit(view,page,data,sizes[page])) return 0;
+    unsigned changed=0;
+    if (view->key && !sheet_edit(view,page,data,sizes[page],&changed)) return 0;
     if (touch) view->baseHID=view->baseScalar=view->transforming=0;
     if (edited->edited) { data=edited->bytes; sizes[page]=edited->length; }
     static RasterChoice choice;
@@ -30,7 +31,7 @@ static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, uns
     choice.tap=0;
     choice.top=-1;
     unsigned lines=raster_choice(data,sizes[page],a.tw,0,0,0,0,
-                                 oldPoint!=choice.point ? &choice : 0);
+                                 changed || oldPoint!=choice.point ? &choice : 0);
     if (!lines) return 0;
     cursor=failed=0;
     Value input=reserve(ARRAY,6);

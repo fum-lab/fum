@@ -229,8 +229,22 @@ static int check_scroll(void) {
     view.key=4096+4;
     if (!sheet_text(&view,next,160,241,rect) || view.scroll[0]!=bottom) return 1;
     view.hideCaret=0;
+    // Удаление в режиме наведения сохраняет номер позиции.
+    SheetView cut;
+    check_start_view(&cut);
+    cut.scroll[0]=bottom;
+    cut.key=42;
+    if (!sheet_text(&cut,next,160,241,rect) || cut.point[0]!=1 ||
+        cut.text[0].length!=sizeof page0-2 || cut.scroll[0]) return 1;
     view.key=4; view.scalar='a';
     if (!sheet_text(&view,next,160,241,rect) || view.scroll[0] || view.point[0]!=2) return 1;
+    // Аккорд меняет регистр без изменения длины и номера позиции.
+    view.scroll[0]=40;
+    view.key=2048+227;
+    if (!sheet_text(&view,next,160,241,rect) || view.scroll[0]!=40) return 1;
+    view.key=2048+8;
+    if (!sheet_text(&view,next,160,241,rect) || view.point[0]!=2 ||
+        view.text[0].bytes[0]!='A' || view.scroll[0]) return 1;
     // Четвёртая строка выходит за три видимые строки на 40 пикселей.
     check_start_view(&view);
     view.text[0].edited=1;

@@ -100,6 +100,10 @@ int main(void) {
     CHECK(fum_frame(&direct,w,h,35004,'a',first));
     CHECK(fum_frame(&scrolled,w,h,0,-200,next) && scrolled.scroll[0]>=40);
     CHECK(fum_frame(&scrolled,w,h,34816,34816,result) && scrolled.scroll[0]>=40);
+    SheetView cut=scrolled,top={.gesture=fum_sheet_start(0,3)};
+    CHECK(fum_frame(&top,w,h,35042,0,preview));
+    CHECK(fum_frame(&cut,w,h,35042,0,result) && !cut.scroll[0] && cut.point[0]==1);
+    CHECK(!memcmp(preview,result,size));
     CHECK(fum_frame(&scrolled,w,h,35004,'a',result) && !scrolled.scroll[0]);
     CHECK(!memcmp(first,result,size));
     puts("PASS FUMOS frame");

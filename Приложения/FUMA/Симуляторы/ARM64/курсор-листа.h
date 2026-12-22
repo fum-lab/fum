@@ -187,7 +187,8 @@ static int sheet_leap(SheetView *view,unsigned page,Value memory,Value command,u
     return failed?-1:1;
 }
 
-static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,unsigned length) {
+static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,unsigned length,
+                      unsigned *changed) {
     unsigned event=view->key, hid=event&255, cp=view->scalar;
     view->key=view->scalar=0;
     cursor=failed=0;
@@ -247,7 +248,13 @@ static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,un
     if (failed || content.kind!=TEXT || pos.kind!=INT || pos.data<0 || pos.data>content.count) return 0;
     if (content.count>sizeof out->bytes) { view->baseHID=view->baseScalar=0; return 1; }
     out->editing=same_text(mode,LABEL("правка"));
-    for (unsigned j=0;j<content.count;j++) out->bytes[j]=((const unsigned char *)(intptr_t)content.data)[j];
+    // data может указывать в out->bytes. Сравниваем до записи каждого байта.
+    *changed=length!=content.count;
+    for (unsigned j=0;j<content.count;j++) {
+        unsigned char byte=((const unsigned char *)(intptr_t)content.data)[j];
+        if (!*changed && data[j]!=byte) *changed=1;
+        out->bytes[j]=byte;
+    }
     out->length=content.count;
     out->edited=1;
     view->point[page]=pos.data+1;
