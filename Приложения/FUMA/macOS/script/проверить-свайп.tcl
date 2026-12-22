@@ -116,6 +116,29 @@ proc checkBacklog {} {
         fail "Новое нажатие сохранило прерванный сдвиг: $queue"
     }
     set queue {}
+    # Tk Aqua вставляет искусственное отпускание с той же меткой события.
+    foreach {phase time} {
+        KeyPress 100 KeyRelease 600 KeyPress 600 KeyRelease 635 KeyPress 635
+        KeyRelease 700 KeyPress 701 KeyRelease 800
+    } {
+        set event [string map [list %K a %s 0 %A a %k 97 %t $time %# 33] [bind . <$phase>]]
+        {*}$event
+    }
+    update idletasks
+    set pair {{400 801 35004 97} {400 801 39100 97}}
+    if {$queue ne [concat $pair $pair]} {fail "Удержание и два нажатия: $queue"}
+    set queue {}
+    aquaKey 0 BackSpace 0 {} 0x33000008 100 1
+    aquaKey 1 BackSpace 0 {} 0x33000008 600 2
+    aquaKey 0 BackSpace 0 {} 0x33000008 600 2
+    aquaKey 1 BackSpace 0 {} 0x33000008 700 3
+    aquaKey 0 Right 0 {} 0x7c000000 700 3
+    aquaKey 1 Right 0 {} 0x7c000000 701 4
+    update idletasks
+    if {$queue ne {{400 801 35042 0} {400 801 39138 0} {400 801 35079 0} {400 801 39175 0}}} {
+        fail "Повтор удаления или потеря соседней клавиши: $queue"
+    }
+    set queue {}
     # Tk Aqua. Нажата двойка с Shift, отпущена после Shift.
     foreach {phase raw symbol state char} {
         KeyPress 322961472 at 1 @
@@ -124,7 +147,7 @@ proc checkBacklog {} {
         KeyRelease 0x00000444 Cyrillic_ef 0 ф
         KeyPress 0xff000444 Cyrillic_ef 0 ф
     } {
-        set event [string map [list %K $symbol %s $state %A $char %k $raw] [bind . <$phase>]]
+        set event [string map [list %K $symbol %s $state %A $char %k $raw %t 900 %# 34] [bind . <$phase>]]
         {*}$event
     }
     if {$queue ne {{400 801 35287 64} {400 801 39127 50} {400 801 35004 97} {400 801 39100 1092} {400 801 35255 1092}}} {

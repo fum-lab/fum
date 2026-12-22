@@ -256,8 +256,33 @@ proc keyboard {release key state chars {raw {}}} {
     }
     request [expr {35000+$hid+256*$flags+4096*$release}] $cp
 }
-bind . <KeyPress> {keyboard 0 %K %s %A %k}
-bind . <KeyRelease> {keyboard 1 %K %s %A %k}
+# Tk Aqua превращает один isARepeat в два соседних события с общими
+# номером, временем, кодом и модификаторами. Ждём только до опустошения очереди.
+set pendingRelease {}
+proc flushRelease {} {
+    if {$::pendingRelease eq {}} return
+    lassign $::pendingRelease stamp args
+    set ::pendingRelease {}
+    after cancel flushRelease
+    keyboard 1 {*}$args
+}
+proc aquaKey {release key state chars raw time serial} {
+    set stamp [list $serial $time $raw $state]
+    if {!$release && [lindex $::pendingRelease 0] eq $stamp} {
+        after cancel flushRelease
+        set ::pendingRelease {}
+        return
+    }
+    flushRelease
+    if {$release} {
+        set ::pendingRelease [list $stamp [list $key $state $chars $raw]]
+        after idle flushRelease
+    } else {
+        keyboard 0 $key $state $chars $raw
+    }
+}
+bind . <KeyPress> {aquaKey 0 %K %s %A %k %t %#}
+bind . <KeyRelease> {aquaKey 1 %K %s %A %k %t %#}
 proc motionDelta {d} {
     return [expr {max(-2048,min(2048,$d))}]
 }
@@ -282,10 +307,10 @@ proc pad {x y} {
     after 100 finishPad
 }
 if {[llength [info commands tk::PreciseScrollDeltas]]} {
-    bind . <TouchpadScroll> {pad {*}[tk::PreciseScrollDeltas %D]}
+    bind . <TouchpadScroll> {flushRelease; pad {*}[tk::PreciseScrollDeltas %D]}
 }
-bind . <Shift-MouseWheel> {pad [expr {%D*12}] 0}
-bind . <MouseWheel> {request 0 [expr {max(-600,min(600,%D*12))}]}
+bind . <Shift-MouseWheel> {flushRelease; pad [expr {%D*12}] 0}
+bind . <MouseWheel> {flushRelease; request 0 [expr {max(-600,min(600,%D*12))}]}
 bind .screen <B1-Motion> {
     if {[info exists startX]} {
         set peak [expr {max($peak,abs(%x-$startX),abs(%y-$startY))}]
@@ -293,6 +318,7 @@ bind .screen <B1-Motion> {
     }
 }
 bind .screen <ButtonPress-1> {
+    flushRelease
     finishPad
     if {[info exists startX]} {
         dropPendingMotion
@@ -330,7 +356,7 @@ if {$probe} {
     source [file join [file dirname [info script]] проверить-свайп.tcl]
 } elseif {!$check} {
     bind . <FocusIn> {restartBlink}
-    bind . <FocusOut> {cancelMotion; after cancel blink; .screen configure -image sheet; set ::commandHID 0; request 35000 0}
+    bind . <FocusOut> {flushRelease; cancelMotion; after cancel blink; .screen configure -image sheet; set ::commandHID 0; request 35000 0}
     set activate [open [file join [file dirname $ramdisk] activate] r+]
     fconfigure $activate -blocking 0
     fileevent $activate readable {if {[gets $activate command]>=0 && $command eq "show"} {showWindow}}
