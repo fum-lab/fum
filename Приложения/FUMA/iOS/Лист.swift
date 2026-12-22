@@ -7,7 +7,11 @@ struct СтендЛиста: App {
     }
 }
 
+private let фонКлавиши = Color(uiColor: .systemBackground).opacity(0.89)
+
 struct Лист: View {
+    private static let фоны = ["Холст", "Маяк", "Лиса"].compactMap { UIImage(named: $0) }
+    @State private var лист = 0
     @State private var текст = ""
     @State private var ввод = true
     @State private var штрихи: [[CGPoint]] = []
@@ -30,7 +34,21 @@ struct Лист: View {
                 .frame(height: CGFloat(верх.y) / масштаб)
                 .contentShape(Rectangle()).onTapGesture { ввод = true }
                 холст.overlay {
-                    клавиатура.opacity(ввод ? 1 : 0)
+                    GeometryReader { область in
+                        VStack(spacing: 0) {
+                            if !Self.фоны.isEmpty {
+                                Color.clear.contentShape(Rectangle())
+                                    .gesture(DragGesture().onEnded { жест in
+                                        let новый = fum_sheet_drag(Int64(лист), Int64(Self.фоны.count),
+                                            Int64(жест.translation.width), Int64(жест.translation.height))
+                                        if новый >= 0 { лист = Int(новый) }
+                                    })
+                            }
+                            клавиатура.frame(height: Self.фоны.isEmpty ? nil :
+                                min(область.size.height, max(196, область.size.height * 0.53)))
+                        }
+                    }
+                    .opacity(ввод ? 1 : 0)
                         .animation(безАнимации ? nil : .easeInOut(duration: 0.18), value: ввод)
                         .allowsHitTesting(ввод).accessibilityHidden(!ввод)
                 }
@@ -41,10 +59,12 @@ struct Лист: View {
 
     private var холст: some View {
         Canvas { контекст, размер in
-            for y in stride(from: 10.0, to: размер.height, by: 18) {
-                for x in stride(from: 10.0, to: размер.width, by: 18) {
-                    контекст.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 2, height: 2)),
-                                  with: .color(.secondary.opacity(0.45)))
+            if Self.фоны.isEmpty {
+                for y in stride(from: 10.0, to: размер.height, by: 18) {
+                    for x in stride(from: 10.0, to: размер.width, by: 18) {
+                        контекст.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 2, height: 2)),
+                                      with: .color(.secondary.opacity(0.45)))
+                    }
                 }
             }
             for штрих in штрихи {
@@ -53,7 +73,16 @@ struct Лист: View {
                 контекст.stroke(путь, with: .color(.indigo), lineWidth: 3)
             }
         }
-        .background(Color.secondary.opacity(0.09))
+        .background {
+            GeometryReader { область in
+                if Self.фоны.indices.contains(лист) {
+                    Image(uiImage: Self.фоны[лист]).resizable().scaledToFill()
+                        .frame(width: область.size.width, height: область.size.height).clipped()
+                } else {
+                    Color.secondary.opacity(0.09)
+                }
+            }
+        }
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0).onChanged { событие in
             if !рисуем { штрихи.append([событие.startLocation]); рисуем = true }
@@ -65,7 +94,7 @@ struct Лист: View {
         Button(action: действие) {
             ЗнакиКлавиш(текст: метка, размер: 18).lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 7))
+                .background(фонКлавиши, in: RoundedRectangle(cornerRadius: 7))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain)
     }
@@ -98,11 +127,12 @@ private struct Буква: View {
     var body: some View {
         VStack(spacing: 3) {
             Text(String(знак)).font(.title3)
-            ЗнакиКлавиш(текст: ЖестКлавиши.варианты(знак), размер: 9).font(.caption2).foregroundStyle(.secondary)
+            ЗнакиКлавиш(текст: ЖестКлавиши.варианты(знак), размер: 9).font(.caption2).foregroundStyle(.primary.opacity(0.78))
                 .lineLimit(1).minimumScaleFactor(0.6)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(нажата ? Color.indigo.opacity(0.32) : Color.primary.opacity(0.12),
+        .foregroundStyle(нажата ? Color.white : Color.primary)
+        .background(нажата ? Color.indigo.opacity(0.95) : фонКлавиши,
                     in: RoundedRectangle(cornerRadius: 7))
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
