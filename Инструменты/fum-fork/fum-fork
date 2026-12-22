@@ -1,0 +1,62 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+[[ $# == 1 || ( $# == 2 && $2 == --создать ) ]] || exit 2
+[[ $1 =~ ^[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9_][a-zA-Z0-9._-]*$ ]] || exit 2
+src=$1
+dest=fum-lab/${src#*/}
+create=false
+if [[ $# == 2 ]]; then create=true; fi
+dir=$(cd "$(dirname "$0")" && pwd -P)
+root=$(cd "$dir/../.." && pwd -P)
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+llvm=${FUMA_LLVM:-/opt/homebrew/opt/llvm/bin}
+vz=${FUMA_VZ:-"$root/.fum-sdk/голая-машина-arm64/vz"}
+link=("${FUMA_LLD:-$llvm/ld.lld}")
+if [[ ${link[0]##*/} == lld ]]; then link+=(-flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/fork.XXXXXXXX")
+trap 'find "$d" -depth -delete' EXIT
+cd "$d"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/fum-fork"
+pending="$state/$(printf '%s' "$dest" | tr '[:upper:]' '[:lower:]' | tr / _)"
+api() { gh api --hostname github.com "$@"; }
+api "repos/$src" > source.json
+read_target() {
+    missing=false
+    if api --include "repos/$dest" > response; then
+        sed '1,/^[[:space:]]*$/d' response > target.json
+    elif head -1 response | grep -Eq '^HTTP/[^ ]+ 404([[:space:]]|$)'; then
+        missing=true
+        echo null > target.json
+    else
+        echo 'Неизвестный ответ GitHub' >&2
+        exit 3
+    fi
+}
+verify() {
+    jq -ne --arg src "$src" --arg dest "$dest" --argjson create "$create" --argjson missing "$missing" \
+      --slurpfile s source.json --slurpfile t target.json '
+      def fields: {id,full_name,visibility,fork};
+      select(($s|length)==1 and ($t|length)==1 and ($s[0].id|type)=="number")
+      | [{"вход":{"имя":$src,"цель":$dest,"создать":$create,"отсутствует":$missing,
+          "источник":($s[0]|fields),"форк":($t[0]|fields + {parent:(.parent|{id,full_name})})},
+          "ожидание":true}]' > input.json
+    check_graph "$dir/допуск.fuma" input.json fork >&2
+}
+read_target
+if [[ $missing == true ]]; then
+    [[ $create == true ]] || exit 4
+    mkdir -p "$state"
+    [[ ! -e $pending ]] || { echo 'Сначала сверить прошлый запрос' >&2; exit 3; }
+    verify
+    mkdir "$pending"
+    api --method POST "repos/$src/forks" -f organization=fum-lab -F default_branch_only=false > result.json || exit 3
+    read_target
+    [[ $missing == false ]] || exit 3
+fi
+verify
+if [[ -d $pending && $create == true ]]; then rmdir "$pending"; fi
+printf 'https://github.com/%s\n' "$dest"

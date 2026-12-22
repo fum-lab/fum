@@ -1,0 +1,22 @@
+build() {
+    local name=$1
+    shift
+    "$llvm/clang" --target=aarch64-none-elf ${profile[@]+"${profile[@]}"} "$@" -c "$here/загрузка-графа-json-a64.S" -o boot.o || return 1
+    "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o graph.o -o graph.elf || return 1
+    "$llvm/llvm-objcopy" -O binary graph.elf "$name.Image"
+    truncate -s "$(od -An -tu8 -j16 -N8 "$name.Image" | tr -d '[:space:]')" "$name.Image"
+}
+compile_graph() {
+    "$llvm/clang" --target=aarch64-none-elf ${profile[@]+"${profile[@]}"} -mgeneral-regs-only -ffreestanding -fno-builtin \
+        -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -MMD -MF graph.d -I "$kernel_dir" -I "$here" -c graph.c -o graph.o || return 1
+    if [[ "$kernel_dir" != "$here" ]]; then
+        grep -Fq "$kernel_dir/граф-json-a64.h" graph.d || return 1
+    fi
+}
+check_graph() {
+    node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" > graph.c
+    compile_graph
+    build "$3"
+    timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$3.Image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+    echo "PASS $3"
+}
