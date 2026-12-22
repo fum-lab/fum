@@ -2,7 +2,12 @@
 # wish на macOS может вернуть ноль даже после ошибки. Требуем ответ после FUMA:OK.
 set -euo pipefail
 size=400x801
-if [[ ${1:-} == --wide ]]; then size=1728x1084; shift; fi
+mode=hidden
+case ${1:-} in
+    --visible) mode=visible; size=800x570; shift ;;
+    --wide) size=1728x1084; shift ;;
+esac
+[[ ${1:-} != --* ]] || exit 2
 [[ $# == 1 || $# == 2 ]] || exit 2
 dir=$(cd "$(dirname "$0")" && pwd -P)
 work=$(mktemp -d)
@@ -20,7 +25,7 @@ cleanup() {
 }
 trap cleanup EXIT
 if [[ $# == 2 ]]; then cp "$2" "$work/initrd"; else printf '\0' > "$work/initrd"; fi
-FUMA_CHECK_LINUX=0 timeout 25 wish "$dir/окно-linux.tcl" "$1" "$work/initrd" --проверить-свайп "$work/result" "$size"
+FUMA_CHECK_LINUX=0 timeout 25 wish "$dir/окно-linux.tcl" "$1" "$work/initrd" --проверить-свайп "$work/result" "$size" "$mode"
 if [[ ! -s $work/result || $(cat "$work/result") != PASS ]]; then
     echo "Не подтверждена проверка жестов и ввода в Apple VM" >&2
     if [[ -s $work/result ]]; then cat "$work/result" >&2; fi
@@ -31,12 +36,16 @@ if ! grep -Eq "^${size}"' n=20 median=[0-9]+\.[0-9]{3}ms p95=[0-9]+\.[0-9]{3}ms 
     exit 1
 fi
 guest=FUMOS
+if ! grep -Eq "^$mode "'initial=[0-9]+\.[0-9]{3}ms$' "$work/result.motion"; then
+    echo "Нет замера первого кадра сдвига Apple VM" >&2
+    exit 1
+fi
 if ! grep -Eq '^mean first=[0-9]+\.[0-9]{3}ms stream=[0-9]+\.[0-9]{3}ms tk=[0-9]+\.[0-9]{3}ms rest=[0-9]+\.[0-9]{3}ms$' "$work/result.motion"; then
     echo "Нет разбивки времени сдвига Apple VM" >&2
     exit 1
 fi
 if [[ $# == 2 ]]; then guest=Linux; fi
 echo "$guest motion $(cat "$work/result.motion")"
-if [[ $size == 1728x1084 ]]; then exit 0; fi
+if [[ $size != 400x801 ]]; then exit 0; fi
 echo "PASS события трекпада Apple VM, сдвиг на 25 пикселей, переход, возврат, аккорд и поиск после отмены, отмена свайпа и перетаскивания при изменении размера"
 echo "PASS Apple VM, экранная и физическая клавиатуры, заливка и удаление на прямой и обратной строках"

@@ -87,10 +87,16 @@ proc checkBacklog {} {
     set busy 0
 }
 proc checkSwipe {pixels preview} {
+    if {$::visible} {
+        if {![winfo viewable .screen] || [.screen cget -image] ne "sheet" ||
+            [winfo width .]<$::probeWidth || [winfo height .]<$::probeHeight} {
+            fail "Лист не помещается в видимом окне"
+        }
+    }
     global stage first second partial
     switch $stage {
         start {
-            if {!$::wide} {checkBacklog}
+            if {$::portrait} {checkBacklog}
             set first $pixels
             set stage next
             swipe -25
@@ -119,6 +125,7 @@ proc checkSwipe {pixels preview} {
             set ::strips 0
             set ::totals {0 0 0 0}
             event generate .screen <ButtonPress-1> -x 200 -y 120
+            set ::started [clock clicks -microseconds]
             event generate .screen <B1-Motion> -x 192 -y 120
         }
         series {
@@ -136,6 +143,9 @@ proc checkSwipe {pixels preview} {
                     set start $end
                     set sum
                 }]
+            } else {
+                set ::initial [expr {$now-$::started}]
+                if {$::strip || $::initial<=0} {fail "Нет первого полного кадра сдвига"}
             }
             # Не включаем контрольное чтение RGB из Tk в интервал передачи.
             set ::previous [clock clicks -microseconds]
@@ -165,6 +175,7 @@ proc checkSwipe {pixels preview} {
                 $median [expr {[lindex $times 18]/1000.0}] [expr {[lindex $times end]/1000.0}]]
             puts $report [format "mean first=%.3fms stream=%.3fms tk=%.3fms rest=%.3fms" \
                 {*}[lmap total $::totals {expr {$total/20000.0}}]]
+            puts $report [format "%s initial=%.3fms" [expr {$::visible?"visible":"hidden"}] [expr {$::initial/1000.0}]]
             close $report
             set stage reverseStrip
             event generate .screen <B1-Motion> -x 55 -y 120
@@ -177,7 +188,7 @@ proc checkSwipe {pixels preview} {
         }
         seriesEnd {
             if {$preview || $first ne $pixels} {fail "После серии не восстановлен первый лист"}
-            if {$::wide} {set stage done; stop; return}
+            if {!$::portrait} {set stage done; stop; return}
             # Весь жест успел завершиться до освобождения канала.
             set stage delayed
             set ::busy 1
@@ -289,9 +300,18 @@ set configureScript [bind .screen <Configure>]
 bind .screen <Configure> {}
 wm withdraw .
 pack forget .screen
-set wide [expr {[lindex $argv 4] eq "1728x1084"}]
-lassign [expr {$wide ? {1728 1084} : {400 801}}] probeWidth probeHeight
+set visible [expr {[lindex $argv 5] eq "visible"}]
+set sizeName [lindex $argv 4]
+if {$sizeName ni {400x801 800x570 1728x1084}} {fail "Неизвестный размер окна"}
+set portrait [expr {$sizeName eq "400x801"}]
+lassign [split $sizeName x] probeWidth probeHeight
 place .screen -width $probeWidth -height $probeHeight
+if {$visible} {
+    wm title . "FUMA — проверка сдвига · $guest"
+    wm geometry . $sizeName
+    wm deiconify .
+    raise .
+}
 update idletasks
 winfo id .screen
 if {[bind . <TouchpadScroll>] eq ""} {fail "Нет обработчика трекпада"}
