@@ -398,7 +398,7 @@ build feedback -DFUMA_VZ_WRITE
 echo '{"длина":4,"поток":[[0]]}' > transform.json
 graph transform --продолжить-снимок "$contributions/преобразовать.fuma"
 build transform -DFUMA_VZ_WRITE
-echo '{"длина":9,"поток":[[0]]}' > decide.json
+echo '{"длина":10,"поток":[[0]]}' > decide.json
 graph decide --продолжить-снимок "$contributions/решить.fuma"
 build decide -DFUMA_VZ_WRITE
 # Один снимок и один образ. Меняется только девятое слово с целью.
@@ -408,22 +408,22 @@ while read -r goal request answer; do
     cp shared.raw targeted.raw
     printf '%b' "\\0$goal" | dd of=targeted.raw bs=1 seek=64 conv=notrunc 2>/dev/null
     run decide targeted --запись
-    reference_page "[2,1,0,2,2,2,2,2,$goal,2,2,2,2,0,$request,$answer,0,$goal]" | cmp - targeted.raw
+    reference_page "[2,1,0,2,2,2,2,2,$goal,0,2,2,2,2,0,$request,$answer,0,$goal,0]" | cmp - targeted.raw
     echo "Цель $goal $request $answer"
     if [[ $answer == 2 ]]; then
-        index=$(od -An -tu1 -j112 -N1 targeted.raw | tr -d '[:space:]')
+        index=$(od -An -tu1 -j120 -N1 targeted.raw | tr -d '[:space:]')
         dd if=targeted.raw of=filled.raw bs=8 count=4 2>/dev/null
         truncate -s 4096 filled.raw
         printf '\001' | dd of=filled.raw bs=1 seek=$((8*index)) conv=notrunc 2>/dev/null
         run transform filled --запись
-        dd if=targeted.raw of=filled.raw bs=8 skip=17 seek=8 count=1 conv=notrunc 2>/dev/null
+        dd if=targeted.raw of=filled.raw bs=8 skip=18 seek=8 count=1 conv=notrunc 2>/dev/null
         run decide filled --запись
         case "$goal" in
             1) state=1,1,0,2,1,0,1,2 ;;
             4) state=2,1,0,1,2,2,2,2 ;;
             *) exit 1 ;;
         esac
-        reference_page "[$state,$goal,2,2,2,2,0,4,1,0,$goal]" | cmp - filled.raw
+        reference_page "[$state,$goal,0,2,2,2,2,0,4,1,0,$goal,0]" | cmp - filled.raw
     fi
 done <<'GOALS'
 0 0 0
@@ -447,9 +447,10 @@ while read -r history enabled derived source goal decision; do
     truncate -s 4096 inferred.raw
     run transform inferred --запись
     printf '%b' "\\0$goal" | dd of=inferred.raw bs=1 seek=64 conv=notrunc 2>/dev/null
+    dd if=evidence.raw of=inferred.raw bs=8 skip=4 seek=9 count=1 conv=notrunc 2>/dev/null
     run decide inferred --запись
-    dd if=inferred.raw bs=8 skip=9 count=9 2>/dev/null |
-        cmp - <(reference_page "[$decision,0,$goal]" | dd bs=8 count=9 2>/dev/null)
+    dd if=inferred.raw bs=8 skip=10 count=10 2>/dev/null |
+        cmp - <(reference_page "[$decision,0,$goal,$enabled]" | dd bs=8 count=10 2>/dev/null)
 done <<'SYMMETRY'
 0,1,2,0 0 0,1,2,0 0 3 2,2,2,2,0,2,2
 0,1,2,0 1 0,1,1,0 2 3 2,2,2,2,0,4,1
@@ -460,12 +461,19 @@ done <<'SYMMETRY'
 0,1,1,0 1 0,1,1,0 0 3 2,2,2,2,0,4,1
 0,1,0,0 1 0,1,0,0 3 3 -
 0,1,0,0 0 0,1,0,0 0 3 2,2,2,2,0,4,0
+0,2,2,1 1 0,2,2,1 0 0 2,2,2,2,0,1,0
+0,2,2,1 1 0,2,2,1 0 5 2,2,2,2,0,4,1
+0,2,2,1 0 0,2,2,1 0 5 2,2,2,2,0,1,2
+1,2,2,1 1 1,2,2,1 0 5 2,2,2,2,0,4,0
+1,2,2,2 1 1,2,2,2 0 5 2,2,2,2,0,3,2
+2,2,2,1 1 2,2,2,1 0 5 2,2,2,2,0,0,2
+1,1,1,0 0 1,1,1,0 0 5 2,2,2,2,0,4,1
 SYMMETRY
 check_decision() {
     local snapshot=$1 decision_words=$2
     run decide table --запись
-    reference_page "[$snapshot,0,$decision_words,0,0,0]" | cmp - table.raw
-    model_size=$(od -An -tu1 -j104 -N1 table.raw | tr -d '[:space:]')
+    reference_page "[$snapshot,0,0,$decision_words,0,0,0,0]" | cmp - table.raw
+    model_size=$(od -An -tu1 -j112 -N1 table.raw | tr -d '[:space:]')
     echo "Размер правила $model_size"
 }
 # Ответ на 11 ещё не получен. Проверяем запрос до поступления обратной связи.
@@ -517,7 +525,7 @@ while read -r rule first second third expected; do
         esac
         check_decision "$values,$coefficients" "$decision"
         if [[ $model_size != 0 ]]; then
-            dd if=table.raw of=model.raw bs=8 skip=9 count="$model_size" 2>/dev/null
+            dd if=table.raw of=model.raw bs=8 skip=10 count="$model_size" 2>/dev/null
             truncate -s 4096 model.raw
             run transform model --запись
             reference_page "[$coefficients,$values]" | cmp - model.raw
@@ -546,8 +554,8 @@ for world in 0000 0001; do
         cp history.raw table.raw
         run transform table --запись
         run decide table --запись
-        request=$(od -An -tu1 -j112 -N1 table.raw | tr -d '[:space:]')
-        size=$(od -An -tu1 -j104 -N1 table.raw | tr -d '[:space:]')
+        request=$(od -An -tu1 -j120 -N1 table.raw | tr -d '[:space:]')
+        size=$(od -An -tu1 -j112 -N1 table.raw | tr -d '[:space:]')
         [[ $request == "$step" ]]
         if [[ $request == 4 ]]; then
             case "$world" in
