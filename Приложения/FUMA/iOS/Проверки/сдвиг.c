@@ -89,6 +89,15 @@ int main(void) {
     input=touch(&contacts,1,2,115,60,75,40);
     CHECK(input.action==1 && fum_frame(&view,w,h,input.x,input.y,result));
     CHECK(!memcmp(preview,result,size) && !view.gesture.values[0]);
+    // Новое начало без завершения прежнего жеста убирает его предпросмотр.
+    for (int n=1;n<=2;n++) {
+        input=touch(&contacts,0,n,100,40,140,60);
+        CHECK(input.action==2 && !input.x && !input.y && contacts.count==n);
+        CHECK(fum_frame(&view,w,h,input.x,input.y,result) && !memcmp(result,first,size));
+        input=touch(&contacts,1,n,75,40,115,60);
+        CHECK(input.action==1 && fum_frame(&view,w,h,input.x,input.y,result));
+        CHECK(!memcmp(preview,result,size));
+    }
     input=touch(&contacts,2,2,10,40,50,60);
     CHECK(input.action==2 && fum_frame(&view,w,h,input.x,input.y,result));
     CHECK(!memcmp(next,result,size) && view.gesture.values[0]==1);
