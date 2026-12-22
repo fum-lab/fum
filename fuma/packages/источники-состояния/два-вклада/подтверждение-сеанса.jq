@@ -1,11 +1,21 @@
 # Первый вход — отдельная страница подтверждения, второй — две копии.
+($ARGS.named.replay[0]."шаги"[0]."аргументы"."граф"."переменные" // [] |
+  map(select(."имя" == "версияВыбора") | ."значение")) as $tags |
+if ($tags|length)>1 or (($ARGS.named|has("revision")) and
+    ($ARGS.named|has("replay") or .ordered or .adjacent))
+then error("При повторе версия берётся только из графа выбора") else . end |
+(if ($tags|length)==1 then $tags[0] else $ARGS.named.revision end) as $revision |
+(($tags|length)==1 or ($ARGS.named|has("revision"))) as $tagged |
+if $tagged and (($revision|type)!="number" or $revision!=($revision|floor) or
+   $revision<1 or $revision>65535) then error("Недопустимая версия выбора") else . end |
+(if $tagged then 11 else 10 end) as $width |
 def v($n): ["переменная",$n];
 def at($p;$i): ["путь",v("вход"),$p,$i];
 def bind($n;$x): {"имя":$n,"значение":$x};
 def check($x;$a;$b): ["потребовать-диапазон",$x,$a,$b];
 def eq($a;$b): ["равно",$a,$b];
 def requireTrue($x): check(["если",$x,1,0];1;1);
-def row($p;$start): ["массив"]+[range(10) as $i | at($p;$start+$i)];
+def row($p;$start): ["массив"]+[range($width) as $i | at($p;$start+$i)];
 def word($i): ["путь",v("запись"),$i];
 def issuing: eq(v("режим");0);
 def allBits:
@@ -14,19 +24,20 @@ def allBits:
     ["побитовое-и",(.[0:$mid]|allBits),(.[$mid:]|allBits)]
   end;
 def matches($start):
-  [range(10) as $i | ["если",eq(word($i);at(1;$start+$i)),1,0]] | allBits;
+  [range($width) as $i | ["если",eq(word($i);at(1;$start+$i)),1,0]] | allBits;
 def field($name;$i): ["путь",v($name),$i];
 def validate($name):
   def get($i): field($name;$i);
   bind("метки"+$name;["массив",requireTrue(eq(get(0);["умножить",2,v("номер")])),
-    requireTrue(eq(get(1);get(0))),requireTrue(eq(get(9);v("номер")))]),
+    requireTrue(eq(get(1);get(0))),requireTrue(eq(get(9);v("номер"))),
+    (if $tagged then requireTrue(eq(get(10);$revision)) else empty end)]),
   bind("поля"+$name;["массив"]+[range(2;9) as $i | check(get($i);0;[2,2,2,2,1,5,4][$i-2])]),
   bind("ожидание"+$name;["если",eq(get(8);4),2,
     check(get(["сложить",2,get(8)]);2;2)]);
 def receipt($name;$offset):
   bind($name;row(0;$offset)),validate($name),
-  bind("дубль"+$name;["массив"]+[range(10;24) as $i |
-    requireTrue(eq(at(0;$offset+$i);if $i<20 then field($name;$i-10) else 0 end))]);
+  bind("дубль"+$name;["массив"]+[range($width;24) as $i |
+    requireTrue(eq(at(0;$offset+$i);if $i<2*$width then field($name;$i-$width) else 0 end))]);
 # Порядок следствий при накоплении наблюдений и необратимом отзыве.
 def precedes($a;$b):
   def old($i): field($a;$i);
@@ -60,7 +71,7 @@ then error("Для повтора нужен один граф возобнов�
 (($ARGS.named.ordered // false) or $adjacent) as $ordered |
 {
   "схема":"fum.определение-оператора.2",
-  "идентификатор":"подтверждение-сеанса","версия":(if $replay then 4 elif $adjacent then 3 elif $ordered then 2 else 1 end),
+  "идентификатор":"подтверждение-сеанса","версия":(if $tagged then (if $replay then 6 else 5 end) elif $replay then 4 elif $adjacent then 3 elif $ordered then 2 else 1 end),
   "правила":[],"определения":[],
   "шаги":[{"идентификатор":"сверить","оператор":"вычислить-JSON","аргументы":{"граф":{
     "схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
@@ -87,14 +98,14 @@ then error("Для повтора нужен один граф возобнов�
       bind("режим";check(at(2;1);0;1)),
       bind("запись";["если",issuing,row(1;0),row(0;0)]),
       bind("подтверждение";["массив"]+[range(24) as $i |
-        requireTrue(eq(at(0;$i);if $i<20 then ["если",issuing,0,word($i%10)] else 0 end))]),
+        requireTrue(eq(at(0;$i);if $i<2*$width then ["если",issuing,0,word($i%$width)] else 0 end))]),
       validate("запись")
       end),
       bind("первая";matches(0)),bind("вторая";matches(64)),
       bind("совпадения";["сложить",v("первая"),v("вторая")]),
       bind("допуск";["если",issuing,check(v("совпадения");2;2),check(v("совпадения");1;2)])],
     "результат":["если",issuing,
-      ["массив",0,["соединить-массивы",v("запись"),v("запись"),["массив",0,0,0,0]]],
-      ["массив",1,["соединить-массивы",v("запись"),["массив"]+[range(54)|0],v("запись")]]]
+      ["массив",0,["соединить-массивы",v("запись"),v("запись"),["массив"]+[range(2*$width;24)|0]]],
+      ["массив",1,["соединить-массивы",v("запись"),["массив"]+[range($width;64)|0],v("запись")]]]
   }}}]
 }

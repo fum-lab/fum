@@ -719,7 +719,7 @@ session_step() {
         cp durable.raw expected.raw
     else
         reference_page "[$3]" > expected.raw
-        if [[ ${session_words:-2} == 74 ]]; then
+        if [[ ${session_words:-2} == 74 || ${session_words:-2} == 75 ]]; then
             mirrored_page "$4,$4,$5" >> expected.raw
         else
             reference_page "[$4,$4${5:+,$5}]" >> expected.raw
@@ -790,7 +790,10 @@ unset session_words
 echo 'Откат внутри сеанса PASS'
 # Две записи по 80 байт в разных секторах страницы.
 mirrored_page() {
-    reference_page "[$1$(printf ',0%.0s' {1..54}),${2:-$1}]"
+    local pad
+    pad=$(printf ',0%.0s' {1..53})
+    if [[ $session_words == 74 ]]; then pad+=,0; fi
+    reference_page "[$1$pad,${2:-$1}]"
 }
 session_words=74
 jq -c --argjson history true --argjson mirror true -f "$contributions/страница-сеанса.jq" pending.fuma > durable.fuma
@@ -942,6 +945,43 @@ choice_step 0,2,2,2,0,1,4,7 0,2,2,2,0,1,1,7 4 reject
 choice_step 2,0,1,2,1,0,4,7 2,0,1,2,1,0,0,7 5 reject
 unset session_words snapshot_words
 echo 'Повтор выбора PASS'
+# Одинаковый выбор при разных версиях правила.
+snapshot_words=24
+session_words=75
+rule="$contributions/решить.fuma"
+revision=$(jq -r '."версия"' "$rule")
+jq '."версия" += 1' "$rule" > next.fuma
+for source in "$rule" next.fuma; do
+    jq -sc --argjson tagged true -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать}.fuma "$source" > "rule-$(basename "$source")"
+done
+jq -c --argjson session true -f "$contributions/ожидать-ответ.jq" rule-решить.fuma > tagged.fuma
+jq -c --argjson history true --argjson mirror true -f "$contributions/страница-сеанса.jq" tagged.fuma > durable.fuma
+first="2,2,2,2,0,0,4,8,$revision"
+sent="2,2,2,2,0,0,0,8,$revision"
+reference_page '[0]' > durable.raw
+mirrored_page "17,17,2,2,2,2,0,0,4,7,0" >> durable.raw
+session_step 8 11 0 17 "$first"
+session_step 8 12 0 16 "$first"
+session_step 8 1 0 16 "$sent"
+cp durable.raw tagged.raw
+reference_page '[0]' > durable.raw
+mirrored_page "16,16,$sent" "16,16,2,2,2,2,0,0,0,8,0" >> durable.raw
+session_step 8 3
+cp tagged.raw durable.raw
+jq -cn --argjson revision "$revision" -f "$contributions/подтверждение-сеанса.jq" > durable.fuma
+a="16,16,$first"
+b="16,16,$sent"
+session_step 8 0 "$b,$b,0,0" 16 "$sent"
+snapshot_words=48
+history="$a,$a,0,0,$b,$b,0,0"
+reference_page "[$history]" > durable.raw
+mirrored_page "$a" "$b" >> durable.raw
+for source in rule-next.fuma rule-решить.fuma; do
+    jq -cn --argjson adjacent true --slurpfile replay "$source" -f "$contributions/подтверждение-сеанса.jq" > durable.fuma
+    if [[ $source == rule-next.fuma ]]; then session_step 8 2
+    else session_step 8 2 "$history" 16 "$sent"; fi
+done
+echo 'Версия выбора PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
