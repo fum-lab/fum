@@ -11,6 +11,10 @@ int main(void) {
     CHECK(fum_frame(&view,w,h,0,0,first));
     SheetView before;
     memcpy(&before,&view,sizeof view);
+    CHECK(fum_frame(&view,w,h,50000-7,-7,preview));
+    CHECK(!memcmp(first,preview,size));
+    CHECK(fum_frame(&view,w,h,50000-14,-10,preview));
+    CHECK(!memcmp(first+row*10,preview,row*110));
     CHECK(fum_frame(&view,w,h,50000,-17,preview));
     CHECK(!memcmp(&before,&view,sizeof view));
     CHECK(memcmp(first,preview,row*103));
@@ -19,7 +23,7 @@ int main(void) {
     CHECK(view.scroll[0]==17 && !memcmp(preview,result,size));
     CHECK(fum_frame(&view,w,h,0,17,result));
     CHECK(!memcmp(first,result,size));
-    CHECK(fum_frame(&view,w,h,50000-25,0,preview));
+    CHECK(fum_frame(&view,w,h,50000-25,-17,preview));
     CHECK(fum_frame(&view,w,h,0,0,result));
     CHECK(!memcmp(first,result,size));
     CHECK(fum_frame(&view,w,h,-90,0,next));

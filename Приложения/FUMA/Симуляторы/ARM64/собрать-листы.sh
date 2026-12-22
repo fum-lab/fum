@@ -54,11 +54,12 @@ int main(void) {
     SheetView v={.gesture=fum_sheet_start(0,3)};
     unsigned char before[sizeof v],dst[120*3*2];
     memcpy(before,&v,sizeof v);
-    for (int x=-100;x<=100;x+=10) {
+    for (int x=-100;x<=100;x++) {
+        int shift=(x>-8 && x<8)?0:x;
         if (!sheet_motion(&v,120,2,50000+x,0,dst,fill) || memcmp(before,&v,sizeof v)) return 1;
         for (int k=0;k<720;k++) {
             int col=(k/3)%120;
-            if (dst[k]!=(col<x?3:col>=120+x?2:1)) return 2;
+            if (dst[k]!=(col<shift?3:col>=120+shift?2:1)) return 2;
         }
     }
     return !sheet_motion(&v,120,2,-100,0,dst,fill) || v.gesture.values[0]!=1;
