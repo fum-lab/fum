@@ -23,6 +23,8 @@ typedef struct {
     unsigned char lastDirection[3];
     SheetSearch search;
     SheetText text[3];
+    // Размер области, в которой строка курсора была видна. Не входит в снимок.
+    unsigned caretWidth[3], caretHeight[3];
 } SheetView;
 
 // Промежуточные кадры могут быть пропущены. Сохраняем размах всего жеста.

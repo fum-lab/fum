@@ -128,7 +128,7 @@ public final class SwipeTest extends Instrumentation {
         Bitmap other=capture(screen);
         ((Runnable)screen).run();
         Rect bounds=new Rect();
-        int w=frame.getWidth(),h=frame.getHeight()/6;
+        int w=frame.getWidth(),h=frame.getHeight()/2;
         int[] a=new int[w*h],b=new int[w*h];
         frame.getPixels(a,0,w,0,0,w,h);
         other.getPixels(b,0,w,0,0,w,h);
@@ -144,7 +144,7 @@ public final class SwipeTest extends Instrumentation {
             }
             if (gray<40) throw new AssertionError("deletion mark "+insertedLine+" pixels="+gray);
         }
-        if (bounds.isEmpty()) throw new AssertionError("no blinking caret");
+        if (bounds.isEmpty()) throw new AssertionError("no blinking caret, height="+frame.getHeight());
         return bounds;
     }
     private void key(int action,int code,int modifiers) {
@@ -266,6 +266,33 @@ public final class SwipeTest extends Instrumentation {
                 stroke(KeyEvent.KEYCODE_DEL);
                 expectText(screen,first+rest);
             }
+            tap(screen,20,20);
+            for (int i=0;i<8;i++) stroke(KeyEvent.KEYCODE_ENTER);
+            expectText(screen,"\n".repeat(8)+first+rest);
+            Rect lower=caret(screen,capture(screen),-1);
+            if (lower.top<300*density) throw new AssertionError("cursor did not advance");
+            screen.layout(l,t,l+Math.round(400*density),t+Math.round(481*density));
+            Rect resized=caret(screen,capture(screen),-1);
+            if (resized.height()!=lower.height()) throw new AssertionError("clipped cursor after resize");
+            // Ручная прокрутка уводит каретку за нижний край. Размер сам её не возвращает.
+            long down=SystemClock.uptimeMillis();
+            for (int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP}) {
+                MotionEvent event=MotionEvent.obtain(down,SystemClock.uptimeMillis(),action,
+                    80*density,(action==MotionEvent.ACTION_DOWN?30:190)*density,0);
+                try { screen.dispatchTouchEvent(event); } finally { event.recycle(); }
+            }
+            for (int height:new int[]{481,521}) {
+                screen.layout(l,t,l+Math.round(400*density),t+Math.round(height*density));
+                Bitmap manual=capture(screen);
+                ((Runnable)screen).run();
+                if (!manual.sameAs(capture(screen))) throw new AssertionError("manual scroll lost "+height);
+                ((Runnable)screen).run();
+            }
+            stroke(KeyEvent.KEYCODE_A);
+            expectText(screen,"\n".repeat(8)+"a"+first+rest);
+            caret(screen,capture(screen),-1);
+            for (int i=0;i<9;i++) stroke(KeyEvent.KEYCODE_DEL);
+            expectText(screen,first+rest);
         } finally { screen.layout(l,t,r,b); }
     }
     private void check() throws ReflectiveOperationException {

@@ -30,8 +30,11 @@ static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, uns
     choice.point=view->point[page]?view->point[page]:1;
     choice.tap=0;
     choice.top=-1;
+    int resized=view->caretHeight[page] &&
+        (view->caretWidth[page]!=a.tw || view->caretHeight[page]!=a.th);
+    int follow=changed || oldPoint!=choice.point || (resized && !view->dy && !view->tap);
     unsigned lines=raster_choice(data,sizes[page],a.tw,0,0,0,0,
-                                 changed || oldPoint!=choice.point ? &choice : 0);
+                                 follow ? &choice : 0);
     if (!lines) return 0;
     cursor=failed=0;
     Value input=reserve(ARRAY,6);
@@ -56,6 +59,9 @@ static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, uns
     edited->editing=choice.editing;
     view->point[page]=choice.point;
     view->scroll[page]=offset.data;
+    int visible=choice.direction && choice.top>=0 && (unsigned)choice.top+40<=a.th;
+    view->caretWidth[page]=visible?a.tw:0;
+    view->caretHeight[page]=visible?a.th:0;
     view->dy=0;
     rect[0]=a.x; rect[1]=a.y; rect[2]=a.w; rect[3]=a.h;
     return 1;
