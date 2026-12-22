@@ -7,6 +7,7 @@ active=${1:-macOS}
 case "$active" in macOS|Linux|iOS|visionOS|Android) ;; *) exit 64 ;; esac
 [[ $# -le 1 ]] || exit 64
 bash Проверки/мобильный-запуск.sh
+bash Проверки/единая-раскладка.sh
 bash Проверки/сеанс-окна.sh
 base="$HOME/Library/Application Support/FUMA/Builds"
 mkdir -p "$base"
