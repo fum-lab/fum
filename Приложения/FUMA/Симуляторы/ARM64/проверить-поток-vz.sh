@@ -395,6 +395,9 @@ build predict -DFUMA_VZ_WRITE
 echo '{"длина":6,"поток":[[0]]}' > feedback.json
 graph feedback --продолжить-снимок "$contributions/сверить.fuma"
 build feedback -DFUMA_VZ_WRITE
+echo '{"длина":4,"поток":[[0]]}' > transform.json
+graph transform --продолжить-снимок "$contributions/преобразовать.fuma"
+build transform -DFUMA_VZ_WRITE
 while read -r rule first second third expected; do
     reference_page "[$first,$second,$third]" > examples.raw
     run predict examples --запись
@@ -414,6 +417,31 @@ while read -r rule first second third expected; do
         evidence="$first,$second,$third,$expected,$observed"
         reference_page "[$evidence,0,$evidence,$verdict]" | cmp - feedback.raw
         echo "Сверка $rule $observed $verdict"
+        # Из результата сверки берём только наблюдения, без прогноза и оценки.
+        dd if=feedback.raw of=table.raw bs=8 skip=6 count=3 2>/dev/null
+        dd if=feedback.raw of=table.raw bs=8 skip=10 seek=3 count=1 2>/dev/null
+        truncate -s 4096 table.raw
+        run transform table --запись
+        case "$rule" in
+            zero|one) linear=0,0 ;;
+            a|not_a) linear=0,1 ;;
+            b|not_b) linear=1,0 ;;
+            different|same) linear=1,1 ;;
+            missing_00|empty) linear=2,2 ;;
+            missing_01) linear=2,1 ;;
+            missing_10) linear=1,2 ;;
+            *) exit 1 ;;
+        esac
+        values="$first,$second,$third,$observed"
+        coefficients="$first,$linear,$verdict"
+        reference_page "[$values,$coefficients]" | cmp - table.raw
+        if [[ $verdict != 2 ]]; then
+            dd if=table.raw of=model.raw bs=8 skip=4 count=4 2>/dev/null
+            truncate -s 4096 model.raw
+            run transform model --запись
+            reference_page "[$coefficients,$values]" | cmp - model.raw
+            echo "Модель $rule $observed $coefficients"
+        fi
     done
 done <<'RULES'
 zero 0 0 0 0
