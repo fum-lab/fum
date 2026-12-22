@@ -1,5 +1,9 @@
 # Передача между загрузками FUMOS через отдельную страницу VirtIO Block.
 if [[ $1 != --fumos-live ]]; then
+# Копирование и обнуление расширенного SheetView в госте без libc.
+"$llvm/clang" --target=aarch64-none-elf -mstrict-align -mgeneral-regs-only -ffreestanding -fpie -O2 \
+    -ffunction-sections -fdata-sections -c "$here/../../../../fuma/packages/три-исполнителя/среда-гостя.c" -o guest.o
+"$llvm/llvm-objcopy" --only-section=.text.memcpy --only-section=.text.memset guest.o memory.o
 (
 mkdir resume
 cd resume
@@ -17,6 +21,9 @@ int fuma_check_graph_write(unsigned char *raw,unsigned len) {
     if (len!=VIEW_BYTES) return 1;
     for (unsigned i=0;i<len;i++) if (raw[i]) return 1;
     SheetView v={.gesture=fum_sheet_start(0,3)};
+#ifdef CHECK_EDIT
+    if (!draw(&v,0,35004,97,0)) return 1;
+#endif
     return !(draw(&v,0,0,-17,0) && draw(&v,0,-90,0,1) &&
              draw(&v,0,0,-23,1) && draw(&v,0,-90,0,2) &&
              draw(&v,0,0,-31,2) && draw(&v,0,-20,1,2) && view_encode(raw,&v));
@@ -38,13 +45,19 @@ static int visible_scroll(SheetView *v) {
 int resume_view(unsigned char *raw,unsigned len) {
     SheetView v;
     if (len!=VIEW_BYTES || !view_decode(&v,raw)) return 3;
+#ifdef CHECK_EDIT
+    if (!v.text[0].edited || !v.text[0].length || v.text[0].bytes[0]!='a' || v.point[0]!=2) return 1;
+#endif
     return !(v.gesture.values[0]==2 && v.gesture.values[3]==-20 &&
              v.scroll[0]==17 && v.scroll[1]==23 && v.scroll[2]==31 &&
              visible_scroll(&v) && draw(&v,1,-40,0,0) && draw(&v,0,-90,0,1) && draw(&v,0,-90,0,2));
 }
 END
-"$llvm/clang" --target=aarch64-none-elf -mstrict-align -mgeneral-regs-only -ffreestanding -fpie -O2     -Wall -Wextra -Werror -I "$here" -c resume.c -o resume.o
-"${link[@]}" -m aarch64elf -r ../graph.o ../drag.o resume.o -o graph.o
+edit=()
+if [[ $1 == --fumos-gpu ]]; then edit=(-DCHECK_EDIT); fi
+"$llvm/clang" --target=aarch64-none-elf -mstrict-align -mgeneral-regs-only -ffreestanding -fpie -O2 \
+    -Wall -Wextra -Werror -I "$here" ${edit[@]+"${edit[@]}"} -c resume.c -o resume.o
+"${link[@]}" -m aarch64elf -r ../graph.o ../drag.o ../memory.o resume.o -o graph.o
 page_run() {
     local name=$1
     shift
@@ -130,6 +143,7 @@ unsigned fuma_window_gpu(unsigned char *dst, unsigned step) {
     } else if (sheet_event(&view,step==1,step==1?-40:-90,0)!=pages[step]) return 0;
     unsigned page=pages[step];
     SheetView direct={.gesture=fum_sheet_start(page,3),.scroll={17,23,31}};
+    if (!page && sheet_event(&direct,0,35004,97)!=0) return 0;
     if (!compose_sheet(&direct,640,480,photos+images[page].offset,images[page].w,images[page].h,reference,3)) return 0;
     const unsigned char *rgb=reference;
     unsigned count=sizeof pages/sizeof pages[0];
@@ -171,7 +185,7 @@ fi
     -DFUMA_EXPECTED_PCI=0x1050 -DFUMA_EXPECTED=11 -DFUMA_VZ_BLOCK -DFUMA_VZ_GPU \
     -DFUMA_EXPECTED_PCI_CAPS=7 -DFUMA_GPU_CAPSETS=0 -DFUMA_GPU_DISPLAY_WIDTH=640 \
     -DFUMA_GPU_RESOURCE_FORMAT=2 -c gpu.S -o boot.o
-"${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o graph.o drag.o gpu.o -o gpu.elf
+"${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o graph.o drag.o gpu.o memory.o -o gpu.elf
 "$llvm/llvm-objcopy" -O binary gpu.elf gpu.Image
 truncate -s "$(od -An -tu8 -j16 -N8 gpu.Image | tr -d '[:space:]')" gpu.Image
 timeout -s KILL 8 "$vz" --проверить-arm64 "$d/gpu.Image" --графика | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')

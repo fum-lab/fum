@@ -1,7 +1,13 @@
+static void check_start_view(SheetView *view) {
+    volatile unsigned char *p=(volatile unsigned char *)view;
+    for (unsigned i=0;i<sizeof *view;i++) p[i]=0;
+    view->gesture=fum_sheet_start(0,3);
+}
 static int check_pointer(void) {
     static unsigned char buf[400*400];
     unsigned rect[4];
-    SheetView v={.gesture=fum_sheet_start(0,3)};
+    SheetView v;
+    check_start_view(&v);
     // «Вода…» и «и на…». Вторая строка читается справа налево.
     const unsigned samples[][3]={{20,20,1},{312,60,22},{20,20,1}};
     for (unsigned i=0;i<3;i++) {
@@ -13,6 +19,13 @@ static int check_pointer(void) {
         if (!gray ||
             !sheet_text(&v,buf,400,801,rect) || v.point[0]!=samples[i][2]) return 1;
     }
+    const unsigned events[][3]={{4,97,2},{4096+4,97,2},{2048+4,97,2},{42,0,1}};
+    for (unsigned i=0;i<4;i++) {
+        v.key=events[i][0]; v.scalar=events[i][1];
+        if (!sheet_text(&v,buf,400,801,rect) || v.point[0]!=events[i][2] || v.key ||
+            v.text[0].length!=sizeof page0+(i<3)) return 1;
+    }
+    for (unsigned i=0;i<sizeof page0;i++) if (v.text[0].bytes[i]!=page0[i]) return 1;
     return 0;
 }
 
@@ -35,7 +48,8 @@ static int check_window(unsigned w, unsigned h, unsigned tw, unsigned th) {
 static int check_scroll(void) {
     static unsigned char first[160*241], next[160*241];
     unsigned rect[4];
-    SheetView view={.gesture=fum_sheet_start(0,3)};
+    SheetView view;
+    check_start_view(&view);
     if (!sheet_text(&view,first,160,241,rect) || rect[1]!=120) return 1;
     view.gesture.values[2]=2;
     view.dy=-17;

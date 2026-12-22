@@ -74,7 +74,7 @@ proc request {dx dy} {
     set w [expr {min(2048,[winfo width .screen])}]
     set h [expr {min(2048,[winfo height .screen])}]
     if {$w<2 || $h<2} return
-    if {[llength $::queue]<32} {lappend ::queue [list $w $h $dx $dy]}
+    if {$dx>=35000 || [llength $::queue]<32} {lappend ::queue [list $w $h $dx $dy]}
     sendNext
 }
 proc receive {} {
@@ -142,8 +142,23 @@ fileevent $vm readable receive
 after 12000 {if {!$ready} {fail "$::guest не подтвердил готовность"}}
 wm protocol . WM_DELETE_WINDOW stop
 bind . <Command-w> stop
-bind . <Left> {request 90 0}
-bind . <Right> {request -90 0}
+proc keyboard {release key state chars} {
+    set special {Return 40 Escape 41 BackSpace 42 space 44 Right 79 Left 80 KP_Enter 88
+                 Command_L 227 Command_R 231 Meta_L 227 Meta_R 231}
+    if {[dict exists $special $key]} {
+        set hid [dict get $special $key]
+    } elseif {[regexp {^[A-Za-z]$} $key]} {
+        set hid [expr {4+[scan [string tolower $key] %c]-97}]
+    } else {set hid 255}
+    set cp 0
+    if {[string length $chars]==1} {scan $chars %c cp}
+    set flags [expr {($state & 1) | (($state & 4)>>1) | (($state & 16)>>2) | ($state & 8)}]
+    request [expr {35000+$hid+256*$flags+4096*$release}] $cp
+}
+bind . <KeyPress> {keyboard 0 %K %s %A}
+bind . <KeyRelease> {keyboard 1 %K %s %A}
+bind . <Option-Left> {request 90 0}
+bind . <Option-Right> {request -90 0}
 bind . <Up> {request 0 60}
 bind . <Down> {request 0 -60}
 bind . <MouseWheel> {request 0 [expr {max(-600,min(600,%D*12))}]}

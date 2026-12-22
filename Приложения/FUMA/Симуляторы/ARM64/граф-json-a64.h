@@ -495,7 +495,35 @@ static inline Value find_ldml_graphemes(Value value, Value needle, Value start, 
     return match;
 }
 
-static inline Value replace_ldml_graphemes(Value value, Value start, Value end, Value insert) {
+static inline Value editor_replacement(Value joined, uint32_t position, uint32_t selection_position,
+    int has_selection, int with_edit, uint32_t begin_byte, uint32_t end_byte, Value insert) {
+    Value result = reserve(OBJECT, 2 + has_selection + with_edit);
+    if (result.kind == INVALID) return result;
+    uint32_t field = (uint32_t)result.data;
+    cells[field++] = text("текст", sizeof("текст") - 1);
+    cells[field++] = joined;
+    cells[field++] = text("позиция", sizeof("позиция") - 1);
+    cells[field++] = (Value){position, 0, INT};
+    if (has_selection) {
+        cells[field++] = text("конецВыделения", sizeof("конецВыделения") - 1);
+        cells[field++] = (Value){selection_position, 0, INT};
+    }
+    if (with_edit) {
+        Value edit = reserve(OBJECT, 3);
+        if (edit.kind == INVALID) return edit;
+        cells[field++] = text("правка", sizeof("правка") - 1);
+        cells[field] = edit;
+        cells[edit.data] = text("началоБайт", sizeof("началоБайт") - 1);
+        cells[edit.data + 1] = (Value){begin_byte, 0, INT};
+        cells[edit.data + 2] = text("конецБайт", sizeof("конецБайт") - 1);
+        cells[edit.data + 3] = (Value){end_byte, 0, INT};
+        cells[edit.data + 4] = text("байтовВставки", sizeof("байтовВставки") - 1);
+        cells[edit.data + 5] = (Value){insert.count, 0, INT};
+    }
+    return result;
+}
+
+static inline Value ldml_replace(Value value, Value start, Value end, Value insert, Value selection, int edit) {
     if (start.kind != INT || end.kind != INT)
         return invalid();
     Value length = ldml_grapheme_count(value);
@@ -515,5 +543,12 @@ static inline Value replace_ldml_graphemes(Value value, Value start, Value end, 
     const unsigned char *insertion = (const unsigned char *)(intptr_t)insert.data;
     if (begin_byte && insert.count && bytes[begin_byte - 1] == '\r' && insertion[0] == '\n')
         --position;
-    return replace_text_range(value, begin_byte, end_byte, insert, position);
+    if (!edit) return replace_text_range(value,begin_byte,end_byte,insert,position);
+    if (selection.kind!=INT || selection.data<end.data || selection.data>length.data) return invalid();
+    Value joined=splice_text(value,begin_byte,end_byte,insert);
+    if (joined.kind==INVALID) return joined;
+    return editor_replacement(joined,position,position+selection.data-end.data,1,1,begin_byte,end_byte,insert);
+}
+static inline Value replace_ldml_graphemes(Value value, Value start, Value end, Value insert) {
+    return ldml_replace(value,start,end,insert,end,0);
 }

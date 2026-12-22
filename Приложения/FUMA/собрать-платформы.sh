@@ -26,6 +26,7 @@ build() {
     mkdir "$dest"
     case "$platform" in
         macOS)
+            bash "$arm/проверить-кадр-бустрофедона.sh" --apple-vm "$lld"
             FUMA_VZ_OUT="$dest" bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-live "$lld"
             bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-gpu "$lld"
             bash macOS/script/значки-ярлыков.sh --macos

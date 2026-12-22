@@ -15,7 +15,7 @@ const unixStream = process.argv[3] === '--поток-unix';
 const unixJournal = process.argv[3] === "--журнал-unix";
 const cases = unixJournal || unixStream || streaming || graphemeProperty || ldml || page || editorDisk ? null : read(process.argv[3]);
 const stringProfile = editor ? 'editor' :
-  (ldml || process.argv[4] === '--профиль-подписи-ldml' ? 'ldml' : 'ascii');
+  (ldml || ['--профиль-подписи-ldml','--растр-окна'].includes(process.argv[4]) ? 'ldml' : 'ascii');
 const binary = new Map([
   ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'], ['вычесть', '-'],
 ]);
@@ -197,6 +197,11 @@ class Emitter {
       arity(1);
       return this.value(stringProfile + '_grapheme_count(' + emit(args[0]) + ')');
     case 'заменить-графемы': case 'заменить-графемы-с-правкой': {
+      if (process.argv[4] === '--растр-окна' && operation === 'заменить-графемы-с-правкой') {
+        require(args.length === 4 || args.length === 5, 'Арность правки листа');
+        const [value,start,end,insert,selection=end] = args.map(emit);
+        return this.value('ldml_replace(' + [value,start,end,insert,selection,1].join(', ') + ')');
+      }
       if (!editor) {
         require(operation === 'заменить-графемы', 'Нужен профиль редактора');
         arity(4);
@@ -369,6 +374,7 @@ if (['--растр-utf8', '--растр-окна'].includes(process.argv[4])) em
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/разделение-окна.fuma', import.meta.url)), 'window_main');
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/прокрутка-листа.fuma', import.meta.url)), 'scroll_main');
 if (process.argv[4] === '--растр-окна') {
+  emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/переход.json', import.meta.url)), 'edit_main');
   for (const [file, entry] of [['выбор-указателем','pick_main'], ['метки-курсора','marks_main'], ['контур-метки-вставки','caret_main']])
     emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/' + file + '.json', import.meta.url)), entry);
 }

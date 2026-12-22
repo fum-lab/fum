@@ -3,11 +3,17 @@
 
 // Три листа сборника. Положение принадлежит окну, а не арене графа.
 typedef struct {
+    unsigned length, edited;
+    unsigned char bytes[1024];
+} SheetText;
+typedef struct {
     FumSheetState gesture;
     unsigned scroll[3];
     int64_t dy;
     unsigned point[3]; // Номер графемы плюс один, ноль до первого указания.
     unsigned tap, x, y, hideCaret;
+    unsigned key, scalar;
+    SheetText text[3];
 } SheetView;
 
 static inline int sheet_tap(SheetView *view, int dx, int dy) {
@@ -20,6 +26,12 @@ static inline int64_t sheet_event(SheetView *view, int phase, int dx, int dy) {
     // Вторая фаза того же кадра. Не передаём таймер в граф жестов.
     view->hideCaret=!phase && dx==34816 && dy==34816;
     if (view->hideCaret) return view->gesture.values[0];
+    // 8 бит HID, 4 бита модификаторов, бит отпускания. dy — символ раскладки.
+    if (!phase && dx>=35000 && dx<35000+8192 && dy>=0 && dy<=65535) {
+        view->key=dx-35000;
+        view->scalar=dy;
+        return view->gesture.values[0];
+    }
     // Вне диапазона смещений окна в обеих координатах — абсолютное указание.
     if (!phase && sheet_tap(view,dx,dy)) {
         return view->gesture.values[0];

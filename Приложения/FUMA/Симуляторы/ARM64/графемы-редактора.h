@@ -72,30 +72,7 @@ static inline Value replace_editor_graphemes(Value value, Value start, Value end
         return graph_error(GRAPH_EDITOR_TEXT_ERROR);
     const uint32_t position = positions[0], selection_position = positions[1];
 
-    Value result = reserve(OBJECT, 2 + has_selection + with_edit);
-    if (result.kind == INVALID) return result;
-    uint32_t field = (uint32_t)result.data;
-    cells[field++] = text("текст", sizeof("текст") - 1);
-    cells[field++] = joined;
-    cells[field++] = text("позиция", sizeof("позиция") - 1);
-    cells[field++] = (Value){position, 0, INT};
-    if (has_selection) {
-        cells[field++] = text("конецВыделения", sizeof("конецВыделения") - 1);
-        cells[field++] = (Value){selection_position, 0, INT};
-    }
-    if (with_edit) {
-        Value edit = reserve(OBJECT, 3);
-        if (edit.kind == INVALID) return edit;
-        cells[field++] = text("правка", sizeof("правка") - 1);
-        cells[field] = edit;
-        cells[edit.data] = text("началоБайт", sizeof("началоБайт") - 1);
-        cells[edit.data + 1] = (Value){begin_byte, 0, INT};
-        cells[edit.data + 2] = text("конецБайт", sizeof("конецБайт") - 1);
-        cells[edit.data + 3] = (Value){end_byte, 0, INT};
-        cells[edit.data + 4] = text("байтовВставки", sizeof("байтовВставки") - 1);
-        cells[edit.data + 5] = (Value){insert.count, 0, INT};
-    }
-    return result;
+    return editor_replacement(joined,position,selection_position,has_selection,with_edit,begin_byte,end_byte,insert);
 }
 
 #include "поиск-графем-редактора.h"

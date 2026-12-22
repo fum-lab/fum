@@ -91,5 +91,42 @@ static int sheet_cursor(RasterChoice *r, unsigned char *mask,unsigned pitch,unsi
                    LABEL("низЦели"),NUM(5),LABEL("нижнийПредел"),NUM(1)};
     return cursor_shape(caret_main(cursor_input(shape,5)),r,origin,mask,pitch,width,height);
 }
+static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,unsigned length) {
+    unsigned event=view->key, hid=event&255, cp=view->scalar;
+    view->key=view->scalar=0;
+    if (!event || (event&0x1a00)) return 1; // Отпускание, Control или Command.
+    unsigned char bytes[2];
+    unsigned n=0;
+    Value operation=LABEL("вставить");
+    if (hid==42) operation=LABEL("удалить-назад");
+    else if (hid==80) operation=LABEL("влево");
+    else if (hid==79) operation=LABEL("вправо");
+    else {
+        if (hid==40 || hid==88) cp=10;
+        if ((cp>=32 && cp<=126) || cp==10) bytes[n++]=cp;
+        else if ((cp>=0x410 && cp<=0x44f) || cp==0x401 || cp==0x451) {
+            bytes[n++]=0xc0|(cp>>6);
+            bytes[n++]=0x80|(cp&63);
+        } else return 1;
+    }
+    cursor=failed=0;
+    unsigned i=view->point[page] ? view->point[page]-1 : 0;
+    Value memory[]={LABEL("номер"),NUM(0),LABEL("текст"),text(data,length),
+                    LABEL("начало"),NUM(i),LABEL("конец"),NUM(i),LABEL("режимКурсора"),LABEL("правка")};
+    Value action[]={LABEL("операция"),operation,LABEL("текст"),text(bytes,n)};
+    Value command[]={LABEL("номер"),NUM(1),LABEL("действие"),cursor_input(action,n?2:1)};
+    Value input[]={LABEL("память"),cursor_input(memory,5),LABEL("назначение"),cursor_input(command,2)};
+    Value result=edit_main(cursor_input(input,2));
+    Value after=path(result,LABEL("память"),0);
+    Value content=path(after,LABEL("текст"),0), pos=path(after,LABEL("начало"),0);
+    if (failed || content.kind!=TEXT || pos.kind!=INT || pos.data<0 || pos.data>content.count) return 0;
+    SheetText *out=&view->text[page];
+    if (content.count>sizeof out->bytes) return 1;
+    for (unsigned j=0;j<content.count;j++) out->bytes[j]=((const unsigned char *)(intptr_t)content.data)[j];
+    out->length=content.count;
+    out->edited=1;
+    view->point[page]=pos.data+1;
+    return 1;
+}
 #undef NUM
 #undef LABEL
