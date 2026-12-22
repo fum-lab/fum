@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-[[ $# == 2 && ( $1 == --apple-vm || $1 == --linux-process || $1 =~ ^[A-Fa-f0-9-]{36}$ ) && $2 == /* && -x $2 ]] || exit 64
+[[ $# == 2 && ( $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --linux-process || $1 =~ ^[A-Fa-f0-9-]{36}$ ) && $2 == /* && -x $2 ]] || exit 64
 cd "$(dirname "$0")/../../../.."
 arm=Приложения/FUMA/Симуляторы/ARM64
 llvm=${LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
@@ -13,7 +13,7 @@ xcrun swiftc -parse-as-library -swift-version 6 -D FUMA_MEDIA_EDITOR "$here/По
 ./font "$font" font.bin metrics
 echo '#define fuma_check_graph check_ranges' > graph.c
 mode=--растр-utf8
-if [[ $1 == --apple-vm || $1 == --linux-process ]]; then mode=--растр-окна; fi
+if [[ $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --linux-process ]]; then mode=--растр-окна; fi
 node "$here/выпустить-граф-json-a64.mjs" "$graph" "$here/бустрофедон.json" "$mode" >> graph.c
 echo '#undef fuma_check_graph' >> graph.c
 xxd -i metrics.atlas >> graph.c
@@ -24,20 +24,21 @@ for index in 0 1 2; do
     xxd -i "page$index" >> graph.c
 done
 echo '#include "кадр-бустрофедона.h"' >> graph.c
-if [[ $1 == --apple-vm || $1 == --linux-process ]]; then
+if [[ $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --linux-process ]]; then
     kernel_dir="$here"
     source "$here/граф-vz.sh.inc"
     cat >> graph.c <<'END'
 #include "растр-окна.h"
 #include "проверка-окна.h"
 unsigned sheet_text(unsigned page, unsigned char *mask, unsigned w, unsigned h, unsigned *rect) {
-    const unsigned char *pages[] = {page0,page1,page2};
+    const unsigned char *data = page==0 ? page0 : page==1 ? page1 : page2;
     const unsigned sizes[] = {sizeof page0,sizeof page1,sizeof page2};
     WindowAreas a;
-    if (page>=3 || w>2048 || h>2048 || !window_text(pages[page],sizes[page],0,mask,w,w*h,w,h,&a)) return 0;
+    if (page>=3 || w>2048 || h>2048 || !window_text(data,sizes[page],0,mask,w,w*h,w,h,&a)) return 0;
     rect[0]=a.x; rect[1]=a.y; rect[2]=a.w; rect[3]=a.h;
     return 1;
 }
+#include "композиция-окна.h"
 int fuma_check_graph(void) {
     return paint() || check_window(801,570,400,570) || check_window(400,801,400,400) ||
            check_window(401,401,200,401);
@@ -45,8 +46,9 @@ int fuma_check_graph(void) {
 END
     profile=(-mstrict-align)
     compile_graph
-    if [[ $1 == --linux-process ]]; then
+    if [[ $1 != --apple-vm ]]; then
         source "$here/листы-linux.sh.inc"
+        if [[ $1 == --apple-vm-gpu ]]; then source "$here/листы-gpu.sh.inc"; fi
         exit 0
     fi
     build window

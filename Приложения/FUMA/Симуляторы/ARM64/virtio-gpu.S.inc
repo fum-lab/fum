@@ -102,7 +102,16 @@
     cmp w11, #1
     b.ne .Lfailure
 
-#ifdef FUMA_A64_SHEET_PIXELS
+#ifdef FUMA_WINDOW_GPU
+    mov x27, x16
+    adrp x10, .LwindowStackEnd
+    add x10, x10, :lo12:.LwindowStackEnd
+    mov sp, x10
+    adr x0, .LgpuPixels
+    bl fuma_window_gpu
+    cbz w0, .Lfailure
+    mov x16, x27
+#elif defined(FUMA_A64_SHEET_PIXELS)
     // Отрисовка графем меняет x16. Адрес уведомления GPU переживает вызов в x27.
     mov x27, x16
     bl .LdrawSheetSnapshot

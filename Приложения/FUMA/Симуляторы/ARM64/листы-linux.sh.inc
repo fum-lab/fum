@@ -15,6 +15,9 @@ cat > input <<'END'
 640 480 -90 0
 800 570 -90 0
 END
+if [[ $1 == --apple-vm-gpu ]]; then
+    printf "640 480 0 0\n640 480 -90 0\n640 480 -90 0\n640 480 -90 0\n" > input
+fi
 cat > program <<'END'
 #!/bin/bash
 set -euo pipefail
@@ -36,6 +39,10 @@ for kernel in linux-7.3.7 linux-kvm; do
     sed -n '/^FUMA:FRAMES$/,/^FUMA:END$/p' "$kernel.log" | sed '1d;$d' | base64 -D | gzip -dc > "$kernel.ppm"
 done
 cmp linux-7.3.7.ppm linux-kvm.ppm
+if [[ $1 == --apple-vm-gpu ]]; then
+    test "$(wc -c < linux-kvm.ppm)" -eq "$((4*(640*480*3+15)))"
+    return 0
+fi
 test "$(wc -c < linux-kvm.ppm)" -eq "$((3*(800*570*2+400*801+640*480)+4*15))"
 cmp <(head -c 1368015 linux-kvm.ppm) <(tail -c 1368015 linux-kvm.ppm)
 shasum -a 256 linux-kvm.ppm
