@@ -5,6 +5,7 @@ import android.app.Instrumentation;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.InputDevice;
@@ -93,7 +94,85 @@ public final class SwipeTest extends Instrumentation {
                 throw new AssertionError(attempt==0?"batched drag typed a key":"ordinary tap lost");
         }
     }
-    private void check() {
+    private void tap(View screen,int x,int y) {
+        int[] origin=new int[2];
+        screen.getLocationInWindow(origin);
+        long t=SystemClock.uptimeMillis();
+        for (int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_UP}) {
+            MotionEvent event=MotionEvent.obtain(t,SystemClock.uptimeMillis(),action,
+                origin[0]+(x+0.5f)*screen.getWidth()/400,
+                origin[1]+(y+0.5f)*screen.getHeight()/801,0);
+            try {
+                if (!activity.dispatchTouchEvent(event)) throw new AssertionError("tap "+x+","+y);
+            } finally { event.recycle(); }
+        }
+    }
+    private void expectText(View screen,String expected) throws ReflectiveOperationException {
+        // Читаем только тестовую копию SheetText. Перед байтами идут length, edited, editing.
+        java.lang.reflect.Field field=screen.getClass().getDeclaredField("state");
+        field.setAccessible(true);
+        java.nio.ByteBuffer state=((java.nio.ByteBuffer)field.get(screen)).asReadOnlyBuffer()
+                                  .order(java.nio.ByteOrder.nativeOrder());
+        byte[] text=expected.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        for (int offset=12;offset+text.length<=state.capacity();offset+=4) {
+            if (state.getInt(offset-12)!=text.length) continue;
+            int i=0;
+            while (i<text.length && state.get(offset+i)==text[i]) i++;
+            if (i==text.length) return;
+        }
+        throw new AssertionError("unexpected SheetText, expected bytes="+text.length);
+    }
+    private Rect caret(View screen,Bitmap frame,int insertedLine) {
+        ((Runnable)screen).run();
+        Bitmap other=capture(screen);
+        ((Runnable)screen).run();
+        Rect bounds=new Rect();
+        int w=frame.getWidth(),h=frame.getHeight()/6;
+        int[] a=new int[w*h],b=new int[w*h];
+        frame.getPixels(a,0,w,0,0,w,h);
+        other.getPixels(b,0,w,0,0,w,h);
+        for (int i=0;i<a.length;i++)
+            if (a[i]!=b[i]) bounds.union(i%w,i/w,i%w+1,i/w+1);
+        if (insertedLine>=0) {
+            int gray=0;
+            for (int y=6;y<36;y++) for (int x=0;x<10;x++) {
+                int px=(insertedLine==0?16+x:315-x)*w/400;
+                int py=(40*insertedLine+y)*frame.getHeight()/801;
+                int i=py*w+px;
+                if (a[i]==0xffaaaaaa && b[i]==a[i]) gray++;
+            }
+            if (gray<40) throw new AssertionError("deletion mark "+insertedLine+" pixels="+gray);
+        }
+        if (bounds.isEmpty()) throw new AssertionError("no blinking caret");
+        return bounds;
+    }
+    private void checkKeyboard(View screen) throws ReflectiveOperationException {
+        float density=screen.getResources().getDisplayMetrics().density;
+        int l=screen.getLeft(),t=screen.getTop(),r=screen.getRight(),b=screen.getBottom();
+        String first="Вода качнула облака,\n";
+        String rest="и на мгновение река\nстала глубокой вышиной.\nИ птица пролетела подо мной.";
+        try {
+            screen.layout(l,t,l+Math.round(400*density),t+Math.round(801*density));
+            for (int line=0;line<2;line++) {
+                tap(screen,line==0?20:312,20+40*line);
+                Bitmap before=capture(screen);
+                Rect position=caret(screen,before,-1);
+                tap(screen,78,728);
+                if (!before.sameAs(capture(screen))) throw new AssertionError("key gap "+line);
+                tap(screen,66,728);
+                expectText(screen,line==0?"a"+first+rest:first+"a"+rest);
+                Rect typed=caret(screen,capture(screen),line);
+                if (line==0 ? typed.left<=position.left : typed.right>=position.right)
+                    throw new AssertionError("caret direction "+line);
+                tap(screen,374,675);
+                expectText(screen,first+rest);
+                if (!position.equals(caret(screen,capture(screen),-1))) throw new AssertionError("caret after delete "+line);
+                tap(screen,line==0?20:312,20+40*line);
+                if (!before.sameAs(capture(screen))) throw new AssertionError("selection after delete "+line);
+            }
+        } finally { screen.layout(l,t,r,b); }
+    }
+    private void check() throws ReflectiveOperationException {
         window=activity.getWindow().getDecorView();
         Bitmap a=photo();
         ViewGroup content=activity.findViewById(android.R.id.content);
@@ -142,6 +221,7 @@ public final class SwipeTest extends Instrumentation {
         send(MotionEvent.ACTION_POINTER_UP | (2<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),3,-0.3f);
         release(-0.3f,1);
         if (!before.sameAs(capture(screen))) throw new AssertionError("third pointer committed gesture");
+        checkKeyboard(screen);
         checkBatch(screen);
     }
     @Override public void onStart() {
