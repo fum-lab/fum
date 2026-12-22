@@ -43,11 +43,24 @@ def rank($name):
   ["сложить",
     ["сложить",["сложить",known(2),known(3)],["сложить",known(4),known(5)]],
     ["сложить",["если",eq(field($name;8);4),0,1],["вычесть",1,field($name;6)]]];
+def replayChoice($graph):
+  bind("прошлое";["массив",["массив"]+[range(2;8) as $i | field("А";$i)],["массив",0]]),
+  ($graph."переменные"[] | walk(if . == v("вход") then v("прошлое") else . end)),
+  bind("отправка";["если",eq(field("А";8);4),["меньше",field("Б";8),4],eq(0;1)]),
+  bind("выбранныйАдрес";["если",v("конфликт"),4,$graph."результат"[18]]),
+  bind("проверкаВыбора";["если",v("отправка"),
+    requireTrue(eq(field("Б";8);v("выбранныйАдрес"))),1]);
 ($ARGS.named.adjacent // false) as $adjacent |
+($ARGS.named | has("replay")) as $replay |
+($ARGS.named.replay[0] // {}) as $op |
+if $replay and ($adjacent != true or ($ARGS.named.replay|length) != 1 or
+  $op."идентификатор" != "возобновить-решение" or $op."версия" != 2 or
+  ($op."шаги"[0]."аргументы"."граф"."результат"|length) != 23)
+then error("Для повтора нужен один граф возобновления версии 2 и проверка соседства") else . end |
 (($ARGS.named.ordered // false) or $adjacent) as $ordered |
 {
   "схема":"fum.определение-оператора.2",
-  "идентификатор":"подтверждение-сеанса","версия":(if $adjacent then 3 elif $ordered then 2 else 1 end),
+  "идентификатор":"подтверждение-сеанса","версия":(if $replay then 4 elif $adjacent then 3 elif $ordered then 2 else 1 end),
   "правила":[],"определения":[],
   "шаги":[{"идентификатор":"сверить","оператор":"вычислить-JSON","аргументы":{"граф":{
     "схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
@@ -63,6 +76,7 @@ def rank($name):
       bind("направление";check(v("порядокА");1;1)),
       bind("соседство";requireTrue(eq(["сложить",v("рангА"),1];v("рангБ")))),
       bind("граница";requireTrue(eq(v("рангБ");v("режим")))),
+      (if $replay then replayChoice($op."шаги"[0]."аргументы"."граф") else empty end),
       bind("запись";v("Б"))
       else
       precedes("Б";"А"),

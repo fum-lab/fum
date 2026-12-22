@@ -905,8 +905,43 @@ adjacent_input "$receipt" "$old_receipt"
 session_step 7 3
 adjacent_input "$receipt" "$receipt"
 session_step 7 3
-unset session_words snapshot_words
 echo 'Соседство подтверждений PASS'
+# Проверка адреса в момент отправки.
+wrong='14,14,2,2,2,2,0,0,3,7'
+adjacent_input "$start_receipt" "$wrong,$wrong"
+mirrored_page "$blank" "$wrong" > wrong.raw
+dd if=wrong.raw of=durable.raw bs=4096 seek=1 conv=notrunc 2>/dev/null
+cp durable.raw candidate.raw
+session_step 7 2 "$start_receipt,0,0,0,0,$wrong,$wrong" 14 '2,2,2,2,0,0,3,7'
+jq -cn --argjson adjacent true --slurpfile replay resume.fuma -f "$contributions/подтверждение-сеанса.jq" > durable.fuma
+cp candidate.raw durable.raw
+session_step 7 2
+adjacent_input "$start_receipt" "$old_receipt"
+session_step 7 2 "$start_receipt,0,0,0,0,$old_receipt" 14 "$before_reply"
+adjacent_input "$old_receipt" "$receipt"
+session_step 7 3 "$old_receipt,0,0,0,0,$receipt" 14 "$after_reply"
+# На цели 5 отзыв меняет рекомендацию с 11 на 01.
+choice_step() {
+    local a="14,14,$1" b="14,14,$2" history
+    history="$a,$a,0,0,0,0,$b,$b"
+    reference_page "[$history]" > durable.raw
+    mirrored_page "$a" "$b" >> durable.raw
+    if [[ $4 == accept ]]; then
+        session_step 7 "$3" "$history" 14 "$2"
+    else
+        session_step 7 "$3"
+    fi
+}
+choice_step 0,2,0,2,1,5,4,7 0,2,0,2,1,5,3,7 5 accept
+choice_step 0,2,0,2,1,5,4,7 0,2,0,2,1,5,1,7 5 reject
+choice_step 0,2,0,2,1,5,3,7 0,2,0,2,0,5,3,7 6 accept
+choice_step 0,2,0,2,0,5,3,7 0,2,0,0,0,5,4,7 7 accept
+choice_step 0,2,0,2,0,5,4,7 0,2,0,2,0,5,3,7 6 reject
+choice_step 0,2,0,2,0,5,4,7 0,2,0,2,0,5,1,7 6 accept
+choice_step 0,2,2,2,0,1,4,7 0,2,2,2,0,1,1,7 4 reject
+choice_step 2,0,1,2,1,0,4,7 2,0,1,2,1,0,0,7 5 reject
+unset session_words snapshot_words
+echo 'Повтор выбора PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
