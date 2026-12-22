@@ -1,0 +1,24 @@
+{
+  "source": "https://x.com/dravenip/status/2134307388383453326",
+  "sha256": "b86c9ade1d1e1e988c4a5a62a197e2fc0180eabd2a0ee1c56671c9c20c19f779",
+  "ranges": [
+    [
+      1,
+      19,
+      20,
+      "sha256:cdcd9af1d0f2ebfb3ba3913f660f61d894a060a62f238f874bedfaee62782caf"
+    ],
+    [
+      1,
+      24,
+      38,
+      "sha256:29e239061e3a69e375a9f424877ef16d7d36ba9e8c516d5198f4176bccdce2e6"
+    ],
+    [
+      1,
+      62,
+      197,
+      "sha256:70d179a1a5246071d2038d27cefff4d69d235cebd9408113c1a6d29900ab1ef4"
+    ]
+  ]
+}
