@@ -168,6 +168,17 @@ proc checkBacklog {} {
     set queue {}
     set busy 0
 }
+proc queueArrows {} {
+    # Оба события повтора идут подряд через Tk. Отдельное нажатие через 1 мс.
+    foreach {phase time} {
+        KeyPress 100 KeyRelease 600 KeyPress 600 KeyRelease 700 KeyPress 701 KeyRelease 800
+    } {
+        event generate .screen <$phase-Right> -time $time -serial 33 -when tail
+    }
+    foreach {phase time} {KeyPress 900 KeyRelease 910 KeyPress 920 KeyRelease 930} {
+        event generate .screen <$phase-Left> -time $time -serial 34 -when tail
+    }
+}
 proc checkSwipe {pixels preview} {
     if {$::visible} {
         if {![winfo viewable .screen] || [.screen cget -image] ne "sheet" ||
@@ -285,6 +296,13 @@ proc checkSwipe {pixels preview} {
         }
         padRelease {
             if {$preview || $pixels ne $first} {fail "После возврата трекпад сменил лист"}
+            if {$::visible} {
+                set stage arrows
+                set ::arrowFrames {one one two two one one zero zero}
+                set ::arrowImage(zero) $pixels
+                queueArrows
+                return
+            }
             if {!$::portrait} {set stage done; stop; return}
             # Весь жест успел завершиться до освобождения канала.
             set stage delayed
@@ -354,6 +372,23 @@ proc checkSwipe {pixels preview} {
             if {$first ne $pixels} {fail "Возврат мыши сработал как нажатие"}
             set stage input
             checkInput $pixels
+        }
+        arrows {
+            set name [lindex $::arrowFrames 0]
+            set ::arrowFrames [lrange $::arrowFrames 1 end]
+            if {[info exists ::arrowImage($name)]} {
+                if {$pixels ne $::arrowImage($name)} {fail "Очередь стрелок Tk, позиция $name"}
+            } else {
+                foreach other [array names ::arrowImage] {
+                    if {$pixels eq $::arrowImage($other)} {fail "Курсор остался в позиции $other"}
+                }
+                set ::arrowImage($name) $pixels
+            }
+            if {![llength $::arrowFrames]} {
+                if {[llength $::queue] || $::pendingRelease ne {}} {fail "Лишние события стрелок Tk"}
+                set stage done
+                stop
+            }
         }
         input {checkInput $pixels}
         default {fail "Лишний кадр"}

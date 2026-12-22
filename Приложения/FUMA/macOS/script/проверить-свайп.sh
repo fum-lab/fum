@@ -46,6 +46,9 @@ if ! grep -Eq '^mean first=[0-9]+\.[0-9]{3}ms stream=[0-9]+\.[0-9]{3}ms tk=[0-9]
 fi
 if [[ $# == 2 ]]; then guest=Linux; fi
 echo "$guest motion $(cat "$work/result.motion")"
+if [[ $mode == visible ]]; then
+    echo "PASS очередь Tk, отсев автоповтора и возврат курсора за восемь кадров"
+fi
 if [[ $size != 400x801 ]]; then exit 0; fi
 echo "PASS события трекпада Apple VM, сдвиг на 25 пикселей, переход, возврат, аккорд и поиск после отмены, отмена свайпа и перетаскивания при изменении размера"
 echo "PASS Apple VM, экранная и физическая клавиатуры, заливка и удаление на прямой и обратной строках"
