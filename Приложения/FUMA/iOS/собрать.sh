@@ -16,11 +16,21 @@ xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -I "$arm
 xcrun --sdk iphonesimulator swiftc -import-objc-header "$arm/жест-листа.h" "$tmp/sheet.o" "$opt" -swift-version 6 -parse-as-library -target arm64-apple-ios17.0-simulator \
     "$src/РазделениеПоверхностиFUMA.swift" Приложения/FUMA/iOS/Жест.swift Приложения/FUMA/iOS/Лист.swift "$rows" "$keys/РисункиКлавиш.swift" "$keys/ЗнакиКлавиш.swift" -o "$out/FUMA"
 pictures="${FUMA_CANVAS_DIR:-$HOME/Library/Application Support/FUMA}"
-for image in Холст Маяк Лиса; do
+catalog=fuma/packages/текстовый-буфер/картины.json
+jq -er 'if type == "array" and length > 0 and
+    (map(."картина") | unique | length) == length and
+    all(.[]; (."картина" | test("^[А-Яа-яЁё]+$")) and
+        (."текст" | type == "string" and length > 0))
+    then .[]."картина" else error("Неверная таблица картин") end' "$catalog" > "$tmp/names"
+: > "$tmp/included"
+while IFS= read -r image; do
     if [[ -f "$pictures/$image.png" ]]; then
         cp "$pictures/$image.png" "$out/$image.png"
+        printf '%s\n' "$image" >> "$tmp/included"
     fi
-done
+done < "$tmp/names"
+jq --rawfile names "$tmp/included" '($names | split("\n")) as $available |
+    map(select(."картина" as $name | $available | index($name) != null))' "$catalog" > "$out/картины.json"
 plist="$out/Info.plist"
 plutil -create xml1 "$plist"
 plutil -insert CFBundleExecutable -string FUMA "$plist"
