@@ -164,24 +164,39 @@ _start:
     cmp w0, #FUMA_A64_CLDR_REJECTION
     b.ne .Lwait
 #else
+#ifdef FUMA_VZ_SELECT_PAGE
+#if FUMA_VZ_STREAM_PAGES != 2 || !defined(FUMA_VZ_WRITE) || defined(FUMA_VZ_WRITE_PAGE) || defined(FUMA_VZ_INPUT_PAGE)
+#error "Page selection requires two pages without a fixed destination"
+#endif
+    cmp w0, #10
+    b.eq .LpageUnchanged
+    sub w0, w0, #8
+    cmp w0, #1
+    b.hi .Lwait
+#else
     cbnz w0, .Lwait
+#endif
 #if defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)
 #ifdef FUMA_VZ_WRITE_PAGE
 #if FUMA_VZ_WRITE_PAGE < 0 || FUMA_VZ_WRITE_PAGE >= FUMA_VZ_STREAM_PAGES
 #error "Invalid stream write page"
 #endif
+    mov x0, #FUMA_VZ_WRITE_PAGE
+#endif
+#if defined(FUMA_VZ_WRITE_PAGE) || defined(FUMA_VZ_SELECT_PAGE)
     adr x10, .Ldesc
     adr x11, .Lsector
-    add x11, x11, #(4096 * FUMA_VZ_WRITE_PAGE)
+    add x11, x11, x0, lsl #12
     str x11, [x10, #16]
     mov w11, #4096
     str w11, [x10, #24]
-    mov x0, #(8 * FUMA_VZ_WRITE_PAGE)
+    lsl x0, x0, #3
 #else
     mov x0, #0
 #endif
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
+.LpageUnchanged:
 #endif
 #endif
     movz x0, #8

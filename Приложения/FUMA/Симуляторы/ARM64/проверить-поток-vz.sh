@@ -733,6 +733,39 @@ cat broken.raw current.raw > versions.raw
 run reject_mirror versions --запись
 cat broken.raw current.raw | cmp - versions.raw
 echo 'Повтор восстановления PASS'
+# Один образ получает только две страницы, без указания повреждённой стороны.
+jq --arg repair auto -f "$contributions/связать-байты.jq" "$contributions/версия-условия.fuma" > choose.fuma
+jq -s -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать,решить}.fuma choose.fuma > auto.fuma
+cp restore.json auto.json
+graph auto --согласовать-страницы auto.fuma
+build auto -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE
+build unchanged_auto -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_GRAPH_REJECTION=10
+build reject_auto -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_GRAPH_REJECTION=1
+cp version.raw final.raw
+check_auto() {
+    cat "$1.raw" "$2.raw" > versions.raw
+    run auto versions --запись
+    cat "$3.raw" "$4.raw" | cmp - versions.raw
+    run unchanged_auto versions --запись
+    cat "$3.raw" "$4.raw" | cmp - versions.raw
+}
+check_auto broken current final current
+check_auto final mixed final current
+check_auto final old_marker final current
+version_page active 256
+check_auto version current final current
+dd if=current.raw of=version.raw bs=8 seek=22 count=3 conv=notrunc 2>/dev/null
+check_auto version current final current
+cat version.raw old_marker.raw > versions.raw
+run auto versions --запись
+cat version.raw current.raw | cmp - versions.raw
+run auto versions --запись
+cat final.raw current.raw | cmp - versions.raw
+run unchanged_auto versions --запись
+cat broken.raw mixed.raw > versions.raw
+run reject_auto versions --запись
+cat broken.raw mixed.raw | cmp - versions.raw
+echo 'Выбор страницы PASS'
 profile=(-DFUMA_VZ_STREAM)
 check_decision() {
     local snapshot=$1 decision_words=$2

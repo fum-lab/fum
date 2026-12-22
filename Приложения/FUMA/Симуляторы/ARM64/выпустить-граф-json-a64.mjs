@@ -430,7 +430,8 @@ if (replayMemory) {
 }
 emitProgram(program, 'graph_main');
 const secondPage = process.argv[4] === '--обновить-вторую-страницу';
-const diskEvent = secondPage || process.argv[4] === '--применить-событие';
+const selectPage = process.argv[4] === '--согласовать-страницы';
+const diskEvent = selectPage || secondPage || process.argv[4] === '--применить-событие';
 const updateSnapshot = diskEvent || process.argv[4] === '--обновить-снимок';
 if (updateSnapshot || process.argv[4] === '--продолжить-снимок') {
   const n = cases?.длина, events = cases?.поток;
@@ -454,17 +455,36 @@ if (updateSnapshot || process.argv[4] === '--продолжить-снимок')
     const event = body.value('reserve(ARRAY, ' + size + ')');
     body.line('if (failed) return 1;');
     body.line('for (unsigned j=0; j<' + size + '; ++j) cells[' + event + '.data+j] = (Value){saved[' + other + '+j],0,INT};');
-    body.line('if (stream_step(' + state + ', ' + event + ')) return 1;');
+    if (selectPage) {
+      body.line('Value pair = reserve(ARRAY, 2); if (failed) return 1;');
+      body.line('cells[pair.data] = ' + state + '; cells[pair.data+1] = ' + event + ';');
+      body.line('Value result = graph_main(pair);');
+      body.line('if (failed || result.kind != ARRAY || result.count != 2) return 1;');
+      body.line('Value page = cells[result.data], data = cells[result.data+1];');
+      body.line('if (page.kind != INT || (uint64_t)page.data > 1 || data.kind != ARRAY ||');
+      body.line('    data.count != (page.data ? ' + size + ' : ' + n + ')) return 1;');
+      body.line('volatile int64_t *to = saved + 512 * page.data; int changed = 0;');
+      body.line('for (unsigned j=0; j<data.count; ++j) {');
+      body.line('    Value v = cells[data.data+j]; if (v.kind != INT) return 1;');
+      body.line('    changed |= to[j] != v.data;');
+      body.line('}');
+      body.line('if (!changed) return 10;');
+      body.line('for (unsigned j=0; j<data.count; ++j) to[j] = cells[data.data+j].data;');
+      body.line('return 8 + (int)page.data;');
+    } else body.line('if (stream_step(' + state + ', ' + event + ')) return 1;');
   } else {
     const stream = body.data(events);
     body.line('if (failed) return 1;');
     body.line('for (unsigned i=0; i<' + events.length + '; ++i) if (stream_step(' + state +
       ', cells[' + stream + '.data+i])) return 1;');
   }
-  const offset = updateSnapshot ? base : n;
-  body.line('for (unsigned j=0; j<' + n + '; ++j) saved[' + offset + '+j] = cells[' + state + '.data+j].data;');
-  body.line('return 0;');
-  source.push('#include "поток-целых.h"', 'int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {\n' +
+  if (!selectPage) {
+    const offset = updateSnapshot ? base : n;
+    body.line('for (unsigned j=0; j<' + n + '; ++j) saved[' + offset + '+j] = cells[' + state + '.data+j].data;');
+    body.line('return 0;');
+    source.push('#include "поток-целых.h"');
+  }
+  source.push('int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {\n' +
     body.lines.join('\n') + '\n}');
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);
