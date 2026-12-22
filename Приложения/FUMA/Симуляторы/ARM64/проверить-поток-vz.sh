@@ -337,3 +337,53 @@ cp pages.raw extra.raw
 truncate -s 12288 extra.raw
 check_readonly extra capacity
 check_readonly short capacity
+
+# Два вклада и один бит памяти. Единственное событие — такт без данных.
+profile=(-DFUMA_VZ_STREAM)
+contributions="$root/fuma/packages/источники-состояния/два-вклада"
+echo '{"длина":2,"поток":[[0]]}' > merge_bits.json
+echo '{"длина":1,"поток":[[0]]}' > choose_bit.json
+graph merge_bits --продолжить-снимок "$contributions/объединить.fuma"
+build merge_bits -DFUMA_VZ_WRITE
+graph choose_bit --продолжить-снимок "$contributions/выбрать.fuma"
+build choose_bit -DFUMA_VZ_WRITE
+# Порядок пар не кодирует правильный ответ. Исполнители заново загружаются на каждом такте.
+for mode in full no_a no_b erase invert; do
+    hits=0
+    while read -r a b expected merged; do
+        case $mode in
+            no_a) a=0; merged=$b ;;
+            no_b) b=0; merged=$a ;;
+        esac
+        reference_page "[$a,$b]" > pair.raw
+        run merge_bits pair --запись
+        bit=$(od -An -tu1 -j16 -N1 pair.raw | tr -d '[:space:]')
+        [[ $bit == "$merged" ]]
+        reference_page "[$a,$b,$bit,0]" | cmp - pair.raw
+        # Во второй диск переносим только третье слово. Все остальные байты нулевые.
+        cp empty.raw choice.raw
+        dd if=pair.raw of=choice.raw bs=8 skip=2 count=1 conv=notrunc 2>/dev/null
+        case $mode in
+            erase) bit=0; cp empty.raw choice.raw ;;
+            invert) bit=$((1-bit)); reference_page "[$bit]" > choice.raw ;;
+        esac
+        reference_page "[$bit]" | cmp - choice.raw
+        run choose_bit choice --запись
+        command_id=$(od -An -tu1 -j8 -N1 choice.raw | tr -d '[:space:]')
+        [[ $command_id == $((7+2*bit)) ]]
+        reference_page "[$bit,$command_id]" | cmp - choice.raw
+        if [[ $command_id == "$expected" ]]; then hits=$((hits+1)); fi
+    done <<'PAIRS'
+0 1 9 1
+1 0 9 1
+0 0 7 0
+1 1 7 0
+PAIRS
+    case $mode in
+        full) target=4 ;;
+        invert) target=0 ;;
+        *) target=2 ;;
+    esac
+    echo "Два вклада $mode $hits/4"
+    [[ $hits == "$target" ]]
+done
