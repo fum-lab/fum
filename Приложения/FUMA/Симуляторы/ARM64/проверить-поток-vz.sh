@@ -572,6 +572,38 @@ done <<'REVOKE'
 0,2,2,1 0,2,2,1 0 5 2,2,2,2,0,4,1 2,2,2,2,0,1,2
 0,1,0,0 0,1,0,0 3 3 - 2,2,2,2,0,4,0
 REVOKE
+# Скрытая таблица 0100. Сначала гость спрашивает 11, после отзыва — 01.
+goal=5
+history=0,2,0,2
+reference_page "[$history,1,$goal]" > memory.raw
+check_resume resume 1 0,0,0,2 1 2,2,2,2,0,3,2
+cp memory.raw pending.raw
+printf '\000' | dd of=memory.raw bs=1 seek=24 conv=notrunc 2>/dev/null
+history=0,2,0,0
+check_resume resume 1 0,0,0,0 1 2,2,2,2,0,4,0
+check_resume revoke 0 "$history" 0 2,2,2,2,0,1,2
+cp memory.raw early.raw
+# Тот же ответ поступает уже после отзыва.
+cp pending.raw memory.raw
+history=0,2,0,2
+check_resume revoke 0 "$history" 0 2,2,2,2,0,1,2
+cp memory.raw waiting.raw
+printf '\000' | dd of=memory.raw bs=1 seek=24 conv=notrunc 2>/dev/null
+history=0,2,0,0
+check_resume resume 0 "$history" 0 2,2,2,2,0,1,2
+cmp early.raw memory.raw
+printf '\001' | dd of=memory.raw bs=1 seek=8 conv=notrunc 2>/dev/null
+history=0,1,0,0
+check_resume resume 0 "$history" 0 2,2,2,2,0,4,1
+# Отрицательный контроль. Ошибочно записываем ответ на 11 по новому адресу 01.
+cp waiting.raw memory.raw
+printf '\000' | dd of=memory.raw bs=1 seek=8 conv=notrunc 2>/dev/null
+history=0,0,0,2
+check_resume resume 0 "$history" 0 2,2,2,2,0,3,2
+printf '\000' | dd of=memory.raw bs=1 seek=24 conv=notrunc 2>/dev/null
+history=0,0,0,0
+check_resume resume 0 "$history" 0 2,2,2,2,0,4,0
+echo 'Запоздалый ответ PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
