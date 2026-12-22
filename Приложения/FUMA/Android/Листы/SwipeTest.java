@@ -207,6 +207,17 @@ public final class SwipeTest extends Instrumentation {
                 expectText(screen,first+rest);
             }
             tap(screen,20,20);
+            for (int base:new int[]{KeyEvent.KEYCODE_A,KeyEvent.KEYCODE_PERIOD}) {
+                key(KeyEvent.ACTION_DOWN,base,0);
+                key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_META_LEFT,KeyEvent.META_META_ON);
+                key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_COMMA,KeyEvent.META_META_ON);
+                expectText(screen,(base==KeyEvent.KEYCODE_A?"@":"3")+first+rest);
+                key(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_COMMA,KeyEvent.META_META_ON);
+                key(KeyEvent.ACTION_UP,KeyEvent.KEYCODE_META_LEFT,0);
+                key(KeyEvent.ACTION_UP,base,0);
+                stroke(KeyEvent.KEYCODE_DEL);
+                expectText(screen,first+rest);
+            }
             key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_A,0);
             key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_META_RIGHT,KeyEvent.META_META_ON);
             key(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_E,KeyEvent.META_META_ON);

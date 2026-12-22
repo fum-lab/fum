@@ -131,8 +131,9 @@ static int sheet_route(SheetView *v,unsigned event,unsigned cp,unsigned *replace
     Value held=path(sheet_components(),decimal_text(NUM(v->baseScalar)),1);
     if (held.kind!=ARRAY) return 1;
     Value args[]={LABEL("основа"),reserve(ARRAY,0),LABEL("удерживается"),held,
-                  LABEL("направление"),direction,LABEL("знаки"),sheet_signs()};
-    Value sign=path(compose_main(cursor_input(args,4)),LABEL("знак"),0);
+                  LABEL("направление"),direction,LABEL("знаки"),sheet_signs(),
+                  LABEL("опция"),path(sheet_option(),decimal_text(NUM(v->baseHID)),1)};
+    Value sign=path(compose_main(cursor_input(args,5)),LABEL("знак"),0);
     if (failed) return -1;
     if (sign.kind!=TEXT || !sign.count || sign.count>2) return 1;
     const unsigned char *bytes=(const unsigned char *)(intptr_t)sign.data;

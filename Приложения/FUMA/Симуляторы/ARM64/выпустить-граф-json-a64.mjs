@@ -387,6 +387,8 @@ if (process.argv[4] === '--растр-окна') {
     .filter(([sign]) => /^[ -~А-Яа-яЁё]$/u.test(sign));
   for (const [name, data] of [
     ['sheet_layout', keyboard('латиница.json')],
+    ['sheet_option', Object.fromEntries(Object.entries(keyboard('опция-keyboard.json'))
+      .map(([hid, action]) => [hid, action.текст]))],
     ['sheet_labels', keyboard('keyboard-macos.json').подписи],
     ['sheet_commands', read(new URL('../../../../fuma/packages/раскладка-клавиатуры/команды-leap.json', import.meta.url))],
     ['sheet_signs', Object.fromEntries(rows.map(([s, parts]) => [parts.join(','), s]))],

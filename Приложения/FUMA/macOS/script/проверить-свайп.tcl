@@ -177,6 +177,12 @@ proc checkSwipe {pixels preview} {
 set stage start
 set partial {}
 set sequence {
+    {keyboard 0 at 1 @} {save optionA} {keyboard 1 at 0 @} {keyboard 0 BackSpace 0 {}}
+    {keyboard 0 a 0 a} {keyboard 0 Command_L 8 {}} {keyboard 0 comma 8 ,} {match optionA}
+    {keyboard 1 comma 8 ,} {keyboard 1 Command_L 0 {}} {keyboard 1 a 0 a} {keyboard 0 BackSpace 0 {}}
+    {keyboard 0 3 0 3} {save optionDot} {keyboard 1 3 0 3} {keyboard 0 BackSpace 0 {}}
+    {keyboard 0 period 0 .} {keyboard 0 Command_L 8 {}} {keyboard 0 c 8 c} {match optionDot}
+    {keyboard 1 c 8 c} {keyboard 1 Command_L 0 {}} {keyboard 1 period 0 .} {keyboard 0 BackSpace 0 {}}
     {keyboard 0 a 1 A} {save upper}
     {keyboard 1 a 0 a} {keyboard 0 BackSpace 0 {}}
     {keyboard 0 a 0 a} {different upper}

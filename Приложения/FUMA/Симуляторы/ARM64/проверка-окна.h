@@ -62,6 +62,14 @@ static int check_pointer(void) {
             (i>=4 && (v.baseHID || v.transforming))) return 1;
     }
     check_start_view(&v);
+    // Удерживаем A, выбираем нижний вариант через C, повторяем запятой.
+    const unsigned down[][2]={{4,'a'},{2048+227,0},{2048+6,'c'},{2048+54,','}};
+    for (unsigned i=0;i<4;i++) {
+        v.key=down[i][0]; v.scalar=down[i][1];
+        if (!sheet_text(&v,buf,400,801,rect) || v.point[0]!=2+(i==3) ||
+            v.text[0].bytes[0]!=(i<2?'a':'@') || (i==3 && v.text[0].bytes[1]!='@')) return 1;
+    }
+    check_start_view(&v);
     // Вода качнула облака. Уточнение, удаление, отмена, фиксация и поиск назад.
     const unsigned leap[][3]={{2048+231,0,1},{2048+255,0x43e,2},{2048+255,0x431,14},
                               {2048+42,0,2},{2048+41,0,1},{4096+231,0,1},

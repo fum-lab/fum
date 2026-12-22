@@ -49,6 +49,8 @@ public final class Sheets extends Activity {
             case KeyEvent.KEYCODE_ESCAPE: hid=41; break;
             case KeyEvent.KEYCODE_DEL: hid=42; break;
             case KeyEvent.KEYCODE_SPACE: hid=44; break;
+            case KeyEvent.KEYCODE_COMMA: hid=54; break;
+            case KeyEvent.KEYCODE_PERIOD: hid=55; break;
             case KeyEvent.KEYCODE_DPAD_RIGHT: hid=79; break;
             case KeyEvent.KEYCODE_DPAD_LEFT: hid=80; break;
             case KeyEvent.KEYCODE_NUMPAD_ENTER: hid=88; break;

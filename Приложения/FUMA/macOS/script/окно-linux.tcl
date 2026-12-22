@@ -166,6 +166,7 @@ bind . <Command-w> stop
 set commandHID 0
 proc keyboard {release key state chars} {
     set special {Return 40 Escape 41 BackSpace 42 space 44 Right 79 Left 80 KP_Enter 88
+                 comma 54 less 54 period 55 greater 55
                  Command_L 227 Command_R 231 Meta_L 227 Meta_R 231}
     if {[dict exists $special $key]} {
         set hid [dict get $special $key]
