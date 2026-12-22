@@ -481,7 +481,28 @@ for action in resume revoke; do
     echo "{\"длина\":22,\"поток\":[[$event]]}" > "$action.json"
     graph "$action" --обновить-снимок resume.fuma
     build "$action" -DFUMA_VZ_WRITE
+    build "reject_$action" -DFUMA_VZ_WRITE -DFUMA_GRAPH_REJECTION=1
+    reference_page '[0,1,2,0,9,3]' > invalid.raw
+    cp invalid.raw invalid_before.raw
+    run "reject_$action" invalid --запись
+    cmp invalid_before.raw invalid.raw
 done
+check_interrupted() {
+    # cmp нумерует байты с единицы. Между отличиями результат копирования неизменен.
+    local cut expected count=0 first=$1 second=$2
+    cmp -l "$first.raw" "$second.raw" > changes.txt || [[ $? == 1 ]]
+    while read -r cut _; do
+        cp "$first.raw" interrupted.raw
+        dd if="$second.raw" of=interrupted.raw bs=1 count="$cut" conv=notrunc 2>/dev/null
+        expected=$first
+        if (( cut >= 33 )); then expected=$second; fi
+        run resume interrupted --запись
+        cmp "$expected.raw" interrupted.raw
+        count=$((count+1))
+    done < changes.txt
+    (( count > 0 ))
+    echo "Префиксы $history $first $count"
+}
 check_resume() {
     local action=$1 enabled=$2 derived=$3 source=$4 expected=$5
     run "$action" memory --запись
@@ -493,8 +514,12 @@ while read -r history derived source goal accepted withdrawn; do
     reference_page "[$history,1,$goal]" > memory.raw
     check_resume resume 1 "$derived" "$source" "$accepted"
     check_resume resume 1 "$derived" "$source" "$accepted"
+    cp memory.raw previous.raw
     check_resume revoke 0 "$history" 0 "$withdrawn"
+    cp memory.raw updated.raw
     check_resume resume 0 "$history" 0 "$withdrawn"
+    check_interrupted previous updated
+    check_interrupted updated previous
     echo "Отзыв $history $goal"
 done <<'REVOKE'
 0,1,2,0 0,1,1,0 2 3 2,2,2,2,0,4,1 2,2,2,2,0,2,2
