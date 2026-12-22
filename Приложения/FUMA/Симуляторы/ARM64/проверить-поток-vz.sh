@@ -39,6 +39,122 @@ check_readonly() {
 reference_page() {
     node -e 'const b=Buffer.alloc(4096); JSON.parse(process.argv[1]).forEach((v,i)=>b.writeBigInt64LE(BigInt(v),8*i)); process.stdout.write(b)' "$1"
 }
+contributions="$root/fuma/packages/источники-состояния/два-вклада"
+archive=archive
+publish_snapshot() {
+    local target="$2/$3" stage
+    if [[ ! -e $target && ! -L $target ]]; then
+        stage=$(mktemp "$2/.pending.XXXXXXXX")
+        cat "$1" > "$stage"
+        ln "$stage" "$target"
+        unlink "$stage"
+    fi
+    [[ -f $target && ! -L $target ]]
+    cmp "$1" "$target"
+}
+bind_choice() {
+    local digest key
+    jq -cSe -s 'if length==1 then .[0] else error("Нужен один граф") end' "$1" > choice.json
+    key=$(shasum -a 256 < choice.json)
+    key=${key%% *}
+    digest=$(printf %s "$key" | node -e '
+      const b=Buffer.from(require("fs").readFileSync(0,"utf8").split(" ")[0],"hex")
+      if(b.length!==32) process.exit(1)
+      console.log(JSON.stringify(Array.from({length:8},(_,i)=>b.readUInt32BE(i*4))))')
+    case $2 in
+        page)
+            # Публикуем целый неизменяемый снимок до подготовки сеанса.
+            publish_snapshot choice.json "$archive" "$key"
+            jq -c --argjson session true -f "$contributions/ожидать-ответ.jq" choice.json |
+                jq -c --argjson history true --argjson mirror true --argjson digest "$digest" -f "$contributions/страница-сеанса.jq" ;;
+        receipt)
+            jq -cn --argjson revision "$(jq -e '."шаги"[0]."аргументы"."граф"."переменные"[] | select(."имя"=="версияВыбора")."значение"' choice.json)" \
+                --argjson digest "$digest" -f "$contributions/подтверждение-сеанса.jq" ;;
+        replay)
+            jq -cn --argjson adjacent true --slurpfile replay choice.json --argjson digest "$digest" -f "$contributions/подтверждение-сеанса.jq" ;;
+        *) return 2 ;;
+    esac
+}
+build_lookup() {
+    jq -cn --argjson lookup true -f "$contributions/подтверждение-сеанса.jq" > lookup.fuma
+    printf '{"длина":80,"длинаСобытия":8,"команда":[%s,%s]}\n' "$1" "$2" > lookup.json
+    graph lookup --согласовать-страницы lookup.fuma
+    build lookup -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP
+}
+lookup_address() {
+    dd if=confirmed.raw of=lookup.raw bs=4096 count=1 2>/dev/null
+    reference_page '[0]' >> lookup.raw
+    run lookup lookup --запись
+    address=$(node -e '
+      const b=require("fs").readFileSync("lookup.raw")
+      const h=Buffer.alloc(32)
+      for(let i=0;i<8;i++) h.writeUInt32BE(Number(b.readBigUInt64LE(4096+8*i)),4*i)
+      console.log(h.toString("hex"))')
+}
+restore_choice() {
+    local file="$archive/$address" actual
+    [[ -f $file && ! -L $file ]] || { echo 'Нет определения графа' >&2; return 1; }
+    cp "$file" restored.fuma || return 1
+    actual=$(shasum -a 256 < restored.fuma) || return 1
+    [[ ${actual%% *} == "$address" ]] || { echo 'Изменено определение графа' >&2; return 1; }
+}
+if [[ $# -gt 0 ]]; then
+    umask 077
+    [[ ${2:-} =~ ^[1-9][0-9]{0,4}$ && $2 -le 65535 && ${3:-} =~ ^[1-9]$ ]] || exit 2
+    [[ ${FUM_MEMORY_ROOT:-} == /* && -d $FUM_MEMORY_ROOT ]] || exit 2
+    memory=$(cd "$FUM_MEMORY_ROOT" && pwd -P)
+    parent=$memory
+    while [[ $parent != / ]]; do
+        [[ ! -e "$parent/.git" && ! -L "$parent/.git" ]] || exit 2
+        parent=$(dirname "$parent")
+    done
+    [[ $memory != / ]] || exit 2
+    archive="$memory/FUMOS/graphs"
+    sessions="$memory/FUMOS/sessions"
+    for dir in "$memory/FUMOS" "$archive" "$sessions"; do
+        [[ ! -L $dir ]] || exit 2
+        if [[ $1 == --сохранить-сеанс && ! -e $dir ]]; then mkdir "$dir"; fi
+        [[ -d $dir && ! -e $dir/.git ]] || exit 2
+    done
+    case $1 in
+        --сохранить-сеанс)
+            [[ $# == 5 && $4 == /* && $5 == /* && -f $4 && -f $5 ]] || exit 2
+            cp "$4" confirmed.raw
+            session=$(shasum -a 256 < confirmed.raw)
+            session=${session%% *} ;;
+        --повторить-сеанс)
+            [[ $# == 4 && $4 =~ ^[0-9a-f]{64}$ ]] || exit 2
+            [[ -f $sessions/$4 && ! -L $sessions/$4 ]] || exit 1
+            cp "$sessions/$4" confirmed.raw
+            session=$(shasum -a 256 < confirmed.raw)
+            session=${session%% *}
+            [[ $session == "$4" ]] || { echo 'Изменён снимок сеанса' >&2; exit 1; } ;;
+        *) exit 2 ;;
+    esac
+    [[ $(wc -c < confirmed.raw) -eq 8192 ]] || exit 1
+    profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
+    build_lookup "$2" "$3"
+    lookup_address > lookup.log
+    if [[ $1 == --сохранить-сеанс ]]; then
+        bind_choice "$5" replay > durable.fuma
+        actual=$(shasum -a 256 < choice.json)
+        [[ ${actual%% *} == "$address" ]] || { echo 'Граф не соответствует сеансу' >&2; exit 1; }
+    else
+        restore_choice
+        bind_choice restored.fuma replay > durable.fuma
+    fi
+    printf '{"длина":80,"длинаСобытия":83,"команда":[%s,%s]}\n' "$2" "$3" > durable.json
+    graph durable --согласовать-страницы durable.fuma
+    build durable -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP
+    cp confirmed.raw durable.raw
+    run durable durable --запись > replay.log
+    if [[ $1 == --сохранить-сеанс ]]; then
+        publish_snapshot choice.json "$archive" "$address"
+        publish_snapshot confirmed.raw "$sessions" "$session"
+    fi
+    echo "Сеанс $session граф $address"
+    exit 0
+fi
 gesture="$root/fuma/packages/текстовый-буфер/перелистнуть.fuma"
 truncate -s 4096 state.raw
 reference_page '[1,3,1,20,1]' > expected.raw
@@ -340,7 +456,6 @@ check_readonly short capacity
 
 # Два вклада и один бит памяти. Единственное событие — такт без данных.
 profile=(-DFUMA_VZ_STREAM)
-contributions="$root/fuma/packages/источники-состояния/два-вклада"
 echo '{"длина":2,"поток":[[0]]}' > merge_bits.json
 echo '{"длина":1,"поток":[[0]]}' > choose_bit.json
 graph merge_bits --продолжить-снимок "$contributions/объединить.fuma"
@@ -985,34 +1100,6 @@ echo 'Версия выбора PASS'
 jq '."шаги"[0]."аргументы"."граф"."результат"[3][6][2] = 4' "$rule" > altered.fuma
 jq -sc --argjson tagged true -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать}.fuma altered.fuma > altered-resume.fuma
 mkdir archive
-bind_choice() {
-    local digest key
-    jq -cSe -s 'if length==1 then .[0] else error("Нужен один граф") end' "$1" > choice.json
-    key=$(shasum -a 256 < choice.json)
-    key=${key%% *}
-    digest=$(printf %s "$key" | node -e '
-      const b=Buffer.from(require("fs").readFileSync(0,"utf8").split(" ")[0],"hex")
-      if(b.length!==32) process.exit(1)
-      console.log(JSON.stringify(Array.from({length:8},(_,i)=>b.readUInt32BE(i*4))))')
-    case $2 in
-        page)
-            # Публикуем целый неизменяемый снимок до подготовки сеанса.
-            if [[ ! -e archive/$key ]]; then
-                cp choice.json archive.pending
-                ln archive.pending "archive/$key"
-                unlink archive.pending
-            fi
-            cmp choice.json "archive/$key"
-            jq -c --argjson session true -f "$contributions/ожидать-ответ.jq" choice.json |
-                jq -c --argjson history true --argjson mirror true --argjson digest "$digest" -f "$contributions/страница-сеанса.jq" ;;
-        receipt)
-            jq -cn --argjson revision "$(jq -e '."шаги"[0]."аргументы"."граф"."переменные"[] | select(."имя"=="версияВыбора")."значение"' choice.json)" \
-                --argjson digest "$digest" -f "$contributions/подтверждение-сеанса.jq" ;;
-        replay)
-            jq -cn --argjson adjacent true --slurpfile replay choice.json --argjson digest "$digest" -f "$contributions/подтверждение-сеанса.jq" ;;
-        *) return 2 ;;
-    esac
-}
 words=$(jq -cS . rule-решить.fuma | node -e '
   const hash=require("crypto").createHash("sha256").update(require("fs").readFileSync(0)).digest("hex")
   console.log(hash.match(/.{8}/g).map(x=>parseInt(x,16)).join(","))')
@@ -1045,38 +1132,23 @@ done
 echo 'Содержимое выбора PASS'
 # Поиск выполняется на копии. Источник решения выбирает граф FUMA.
 cp durable.raw confirmed.raw
-jq -cn --argjson lookup true -f "$contributions/подтверждение-сеанса.jq" > lookup.fuma
-printf '%s\n' '{"длина":80,"длинаСобытия":8,"команда":[8,2]}' > lookup.json
-graph lookup --согласовать-страницы lookup.fuma
-build lookup -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP
+build_lookup 8 2
 build reject_lookup -DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP -DFUMA_GRAPH_REJECTION=1
 reference_page "[$a,$a,0,0,$b,$b,0,1]" > invalid_lookup.raw
 reference_page '[0]' >> invalid_lookup.raw
 cp invalid_lookup.raw unchanged.raw
 run reject_lookup invalid_lookup --запись
 cmp unchanged.raw invalid_lookup.raw
-dd if=confirmed.raw of=lookup.raw bs=4096 count=1 2>/dev/null
-reference_page '[0]' >> lookup.raw
-run lookup lookup --запись
+lookup_address
 reference_page "[$history]" > expected.raw
 reference_page "[$words]" >> expected.raw
 cmp expected.raw lookup.raw
-address=$(node -e '
-  const b=require("fs").readFileSync("lookup.raw")
-  const h=Buffer.alloc(32)
-  for(let i=0;i<8;i++) h.writeUInt32BE(Number(b.readBigUInt64LE(4096+8*i)),4*i)
-  console.log(h.toString("hex"))')
-restore_choice() {
-    local file="archive/$address" actual
-    [[ -f $file && ! -L $file ]] || return 1
-    cp "$file" restored.fuma || return 1
-    actual=$(shasum -a 256 < restored.fuma) || return 1
-    [[ ${actual%% *} == "$address" ]]
-}
 mv "archive/$address" original.fuma
-if restore_choice; then exit 1; fi
+if restore_choice 2>missing.log; then exit 1; fi
+grep -qx 'Нет определения графа' missing.log
 cp altered-resume.fuma "archive/$address"
-if restore_choice; then exit 1; fi
+if restore_choice 2>changed.log; then exit 1; fi
+grep -qx 'Изменено определение графа' changed.log
 mv original.fuma "archive/$address"
 restore_choice
 bind_choice restored.fuma replay > durable.fuma
@@ -1089,6 +1161,39 @@ cp confirmed.raw durable.raw
 session_step 8 2 "$history" 16 "$sent,$words"
 cmp confirmed.raw durable.raw
 echo 'Адрес графа PASS'
+# Две независимые сборки и холодный повтор из внешней памяти.
+memory=$(mktemp -d /tmp/fuma-restart.XXXXXXXX)
+trap 'rm -rf -- "$d" "$memory"' EXIT
+restart() {
+    FUM_MEMORY_ROOT="$memory" bash "$here/проверить-поток-vz.sh" "$@"
+}
+reject_restart() {
+    local reason=$1
+    shift
+    if restart "$@" 2>restart.err; then exit 1; fi
+    grep -qx "$reason" restart.err
+}
+session_key=$(shasum -a 256 < confirmed.raw)
+session_key=${session_key%% *}
+reject_restart 'Граф не соответствует сеансу' --сохранить-сеанс 8 2 "$d/confirmed.raw" "$d/altered-resume.fuma"
+[[ ! -e $memory/FUMOS/sessions/$session_key ]]
+restart --сохранить-сеанс 8 2 "$d/confirmed.raw" "$d/restored.fuma" > saved.log
+grep -qx "Сеанс $session_key граф $address" saved.log
+cmp confirmed.raw "$memory/FUMOS/sessions/$session_key"
+cmp restored.fuma "$memory/FUMOS/graphs/$address"
+restart --повторить-сеанс 8 2 "$session_key" > replayed.log
+cmp saved.log replayed.log
+mv "$memory/FUMOS/graphs/$address" original-graph
+reject_restart 'Нет определения графа' --повторить-сеанс 8 2 "$session_key"
+cp altered-resume.fuma "$memory/FUMOS/graphs/$address"
+reject_restart 'Изменено определение графа' --повторить-сеанс 8 2 "$session_key"
+mv original-graph "$memory/FUMOS/graphs/$address"
+cmp confirmed.raw "$memory/FUMOS/sessions/$session_key"
+mv "$memory/FUMOS/sessions/$session_key" original-session
+cp invalid_lookup.raw "$memory/FUMOS/sessions/$session_key"
+reject_restart 'Изменён снимок сеанса' --повторить-сеанс 8 2 "$session_key"
+mv original-session "$memory/FUMOS/sessions/$session_key"
+echo 'Холодный повтор PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
