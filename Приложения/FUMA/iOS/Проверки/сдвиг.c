@@ -53,6 +53,18 @@ int main(void) {
     }
     CHECK(fum_frame(&view,w,h,90,0,result));
     CHECK(!memcmp(first,result,size));
+    // Оба контакта пришли одним событием. Перестановка пальцев не меняет центр.
+    input=touch(&contacts,0,2,100,40,140,60);
+    CHECK(input.action==0 && contacts.count==2);
+    input=touch(&contacts,1,2,115,60,75,40);
+    CHECK(input.action==1 && fum_frame(&view,w,h,input.x,input.y,result));
+    CHECK(!memcmp(preview,result,size) && !view.gesture.values[0]);
+    input=touch(&contacts,2,2,10,40,50,60);
+    CHECK(input.action==2 && fum_frame(&view,w,h,input.x,input.y,result));
+    CHECK(!memcmp(next,result,size) && view.gesture.values[0]==1);
+    CHECK(!touch(&contacts,2,1,10,40,0,0).action);
+    CHECK(touch(&contacts,0,3,10,40,50,60).action==2 && !contacts.count);
+    CHECK(touch(&contacts,0,0,0,0,0,0).action==2 && !contacts.count);
     puts("PASS FUMOS frame");
     return 0;
 }
