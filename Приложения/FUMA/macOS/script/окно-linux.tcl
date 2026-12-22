@@ -142,6 +142,7 @@ fileevent $vm readable receive
 after 12000 {if {!$ready} {fail "$::guest не подтвердил готовность"}}
 wm protocol . WM_DELETE_WINDOW stop
 bind . <Command-w> stop
+set commandHID 0
 proc keyboard {release key state chars} {
     set special {Return 40 Escape 41 BackSpace 42 space 44 Right 79 Left 80 KP_Enter 88
                  Command_L 227 Command_R 231 Meta_L 227 Meta_R 231}
@@ -153,6 +154,17 @@ proc keyboard {release key state chars} {
     set cp 0
     if {[string length $chars]==1} {scan $chars %c cp}
     set flags [expr {($state & 1) | (($state & 4)>>1) | (($state & 16)>>2) | ($state & 8)}]
+    # Tk может передать модификатор только маской следующего события.
+    if {$hid==227 || $hid==231} {
+        set ::commandHID [expr {$release ? 0 : $hid}]
+        set flags [expr {$release ? ($flags & ~8) : ($flags | 8)}]
+    } elseif {($flags & 8) && !$::commandHID} {
+        set ::commandHID 227
+        request [expr {35000+227+256*$flags}] 0
+    } elseif {!($flags & 8) && $::commandHID} {
+        request [expr {35000+$::commandHID+256*$flags+4096}] 0
+        set ::commandHID 0
+    }
     request [expr {35000+$hid+256*$flags+4096*$release}] $cp
 }
 bind . <KeyPress> {keyboard 0 %K %s %A}
@@ -185,7 +197,7 @@ proc showWindow {} {
 }
 if {!$check} {
     bind . <FocusIn> {restartBlink}
-    bind . <FocusOut> {after cancel blink; .screen configure -image sheet}
+    bind . <FocusOut> {after cancel blink; .screen configure -image sheet; set ::commandHID 0; request 35000 0}
     set activate [open [file join [file dirname $ramdisk] activate] r+]
     fconfigure $activate -blocking 0
     fileevent $activate readable {if {[gets $activate command]>=0 && $command eq "show"} {showWindow}}

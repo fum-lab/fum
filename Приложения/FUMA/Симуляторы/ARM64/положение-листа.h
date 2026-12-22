@@ -13,6 +13,8 @@ typedef struct {
     unsigned point[3]; // Номер графемы плюс один, ноль до первого указания.
     unsigned tap, x, y, hideCaret;
     unsigned key, scalar;
+    unsigned baseHID, baseScalar, transforming, lastScalar;
+    unsigned char lastDirection[3];
     SheetText text[3];
 } SheetView;
 
@@ -26,9 +28,13 @@ static inline int64_t sheet_event(SheetView *view, int phase, int dx, int dy) {
     // Вторая фаза того же кадра. Не передаём таймер в граф жестов.
     view->hideCaret=!phase && dx==34816 && dy==34816;
     if (view->hideCaret) return view->gesture.values[0];
+    if (dx<35000 || dx>=35000+8192) {
+        view->baseHID=view->baseScalar=view->transforming=0;
+        view->lastDirection[0]=0;
+    }
     // 8 бит HID, 4 бита модификаторов, бит отпускания. dy — символ раскладки.
     if (!phase && dx>=35000 && dx<35000+8192 && dy>=0 && dy<=65535) {
-        view->key=dx-35000;
+        view->key=dx==35000 ? 4096 : dx-35000;
         view->scalar=dy;
         return view->gesture.values[0];
     }

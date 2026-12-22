@@ -26,6 +26,16 @@ static int check_pointer(void) {
             v.text[0].length!=sizeof page0+(i<3)) return 1;
     }
     for (unsigned i=0;i<sizeof page0;i++) if (v.text[0].bytes[i]!=page0[i]) return 1;
+    // a, правый Command, E (↑), I (повтор ↑), потеря фокуса, Command перед E.
+    const unsigned chord[][4]={{4,'a',2,'a'},{2048+231,0,2,'a'},{2048+8,'e',2,'A'},
+                               {2048+12,'i',3,'A'},{4096,0,3,'A'},{2048+227,0,3,'A'},{2048+8,'e',3,'A'}};
+    for (unsigned i=0;i<sizeof chord/sizeof chord[0];i++) {
+        v.key=chord[i][0]; v.scalar=chord[i][1];
+        if (!sheet_text(&v,buf,400,801,rect) || v.point[0]!=chord[i][2] ||
+            v.text[0].length!=sizeof page0+chord[i][2]-1 ||
+            v.text[0].bytes[0]!=chord[i][3] || (i>=3 && v.text[0].bytes[1]!='A') ||
+            (i>=4 && (v.baseHID || v.transforming))) return 1;
+    }
     return 0;
 }
 

@@ -375,6 +375,18 @@ if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../..
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/прокрутка-листа.fuma', import.meta.url)), 'scroll_main');
 if (process.argv[4] === '--растр-окна') {
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/переход.json', import.meta.url)), 'edit_main');
+  emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/маршрут-command-keyboard.json', import.meta.url)), 'route_main');
+  emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/композиция-keyboard.json', import.meta.url)), 'compose_main');
+  const rows = read(new URL('../../../../fuma/packages/правила-unicode/компоненты-keyboard.json', import.meta.url)).строки
+    .filter(([sign]) => /^[ -~А-Яа-яЁё]$/u.test(sign));
+  for (const [name, data] of [
+    ['sheet_signs', Object.fromEntries(rows.map(([s, parts]) => [parts.join(','), s]))],
+    ['sheet_components', Object.fromEntries(rows.map(([s, parts]) => [String(s.codePointAt(0)), parts]))]
+  ]) {
+    const table = new Emitter();
+    table.line('return ' + table.data(data) + ';');
+    source.push('static Value ' + name + '(void) {\n' + table.lines.join('\n') + '\n}');
+  }
   for (const [file, entry] of [['выбор-указателем','pick_main'], ['метки-курсора','marks_main'], ['контур-метки-вставки','caret_main']])
     emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/' + file + '.json', import.meta.url)), entry);
 }

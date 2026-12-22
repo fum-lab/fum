@@ -91,10 +91,56 @@ static int sheet_cursor(RasterChoice *r, unsigned char *mask,unsigned pitch,unsi
                    LABEL("низЦели"),NUM(5),LABEL("нижнийПредел"),NUM(1)};
     return cursor_shape(caret_main(cursor_input(shape,5)),r,origin,mask,pitch,width,height);
 }
+// Состояние аккорда живёт до отпускания клавиш, без ссылок в арену графа.
+static int sheet_route(SheetView *v,unsigned event,unsigned cp,unsigned *replacement) {
+    unsigned hid=event&255, flags=(event>>8)&15;
+    int typed=!(event&4096) && !(flags&10) && cp>=32 && hid!=255;
+    Value nil={0,0,NIL};
+    Value state[]={LABEL("основа"),v->baseHID?NUM(v->baseHID):nil,
+                   LABEL("преобразование"),(Value){v->transforming,0,BOOL}};
+    Value key[]={LABEL("клавиша"),NUM(hid),LABEL("фаза"),!hid?LABEL("потеря-фокуса"):
+                 (event&4096)?LABEL("вверх"):LABEL("вниз"),LABEL("модификаторы"),NUM(flags)};
+    Value input[]={LABEL("событие"),cursor_input(key,3),LABEL("состояние"),cursor_input(state,2),
+                   LABEL("введённая-основа"),typed?NUM(hid):nil,
+                   LABEL("последнее-направление"),v->lastDirection[0]?text(v->lastDirection,3):nil};
+    Value result=route_main(cursor_input(input,4)), next=path(result,LABEL("состояние"),0);
+    Value base=path(next,LABEL("основа"),0), active=path(next,LABEL("преобразование"),0);
+    Value route=path(result,LABEL("маршрут"),0), direction=path(result,LABEL("направление"),0);
+    if (failed || active.kind!=BOOL || route.kind!=TEXT) return -1;
+    v->baseHID=base.kind==INT?base.data:0;
+    v->transforming=active.data;
+    if (!v->baseHID) v->baseScalar=v->lastDirection[0]=0;
+    else if (typed && v->baseHID==hid) { v->baseScalar=cp; v->lastDirection[0]=0; }
+    if (!same_text(route,LABEL("Keyboard"))) return 0;
+    if (direction.kind!=TEXT || !v->baseScalar) return 1;
+    if (same_text(direction,LABEL("повтор"))) {
+        *replacement=v->lastScalar;
+        return *replacement?2:1;
+    }
+    if (direction.count!=3) return -1;
+    Value held=path(sheet_components(),decimal_text(NUM(v->baseScalar)),1);
+    if (held.kind!=ARRAY) return 1;
+    Value args[]={LABEL("основа"),reserve(ARRAY,0),LABEL("удерживается"),held,
+                  LABEL("направление"),direction,LABEL("знаки"),sheet_signs()};
+    Value sign=path(compose_main(cursor_input(args,4)),LABEL("знак"),0);
+    if (failed) return -1;
+    if (sign.kind!=TEXT || !sign.count || sign.count>2) return 1;
+    const unsigned char *bytes=(const unsigned char *)(intptr_t)sign.data;
+    *replacement=sign.count==1?bytes[0]:((bytes[0]&31)<<6)|(bytes[1]&63);
+    v->lastScalar=*replacement;
+    for (unsigned j=0;j<3;j++) v->lastDirection[j]=((const unsigned char *)(intptr_t)direction.data)[j];
+    return 3;
+}
+
 static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,unsigned length) {
     unsigned event=view->key, hid=event&255, cp=view->scalar;
     view->key=view->scalar=0;
-    if (!event || (event&0x1a00)) return 1; // Отпускание, Control или Command.
+    cursor=failed=0;
+    unsigned replacement=0;
+    int route=sheet_route(view,event,cp,&replacement);
+    if (route<0) return 0;
+    if (route==1 || (!route && (event&0x1a00))) return 1;
+    if (route>=2) { cp=replacement; hid=255; }
     unsigned char bytes[2];
     unsigned n=0;
     Value operation=LABEL("вставить");
@@ -107,21 +153,22 @@ static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,un
         else if ((cp>=0x410 && cp<=0x44f) || cp==0x401 || cp==0x451) {
             bytes[n++]=0xc0|(cp>>6);
             bytes[n++]=0x80|(cp&63);
-        } else return 1;
+        } else { view->baseHID=view->baseScalar=0; return 1; }
     }
     cursor=failed=0;
     unsigned i=view->point[page] ? view->point[page]-1 : 0;
     Value memory[]={LABEL("номер"),NUM(0),LABEL("текст"),text(data,length),
-                    LABEL("начало"),NUM(i),LABEL("конец"),NUM(i),LABEL("режимКурсора"),LABEL("правка")};
-    Value action[]={LABEL("операция"),operation,LABEL("текст"),text(bytes,n)};
-    Value command[]={LABEL("номер"),NUM(1),LABEL("действие"),cursor_input(action,n?2:1)};
+                    LABEL("начало"),NUM(route==3 && i ? i-1 : i),LABEL("конец"),NUM(i),LABEL("режимКурсора"),LABEL("правка")};
+    Value action[]={LABEL("операция"),operation,LABEL("текст"),text(bytes,n),
+                    LABEL("заменитьВыделение"),(Value){1,0,BOOL}};
+    Value command[]={LABEL("номер"),NUM(1),LABEL("действие"),cursor_input(action,route==3?3:n?2:1)};
     Value input[]={LABEL("память"),cursor_input(memory,5),LABEL("назначение"),cursor_input(command,2)};
     Value result=edit_main(cursor_input(input,2));
     Value after=path(result,LABEL("память"),0);
     Value content=path(after,LABEL("текст"),0), pos=path(after,LABEL("начало"),0);
     if (failed || content.kind!=TEXT || pos.kind!=INT || pos.data<0 || pos.data>content.count) return 0;
     SheetText *out=&view->text[page];
-    if (content.count>sizeof out->bytes) return 1;
+    if (content.count>sizeof out->bytes) { view->baseHID=view->baseScalar=0; return 1; }
     for (unsigned j=0;j<content.count;j++) out->bytes[j]=((const unsigned char *)(intptr_t)content.data)[j];
     out->length=content.count;
     out->edited=1;
