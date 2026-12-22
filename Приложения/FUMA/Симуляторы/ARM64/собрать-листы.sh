@@ -9,12 +9,13 @@ if [[ $d == "$root" || $d == "$root/"* || -n $(find "$d" -mindepth 1 -maxdepth 1
     echo "Для сборки нужен пустой каталог вне дерева FUM" >&2
     exit 64
 fi
-here="$PWD/$arm"; graph="$PWD/fuma/packages/текстовый-буфер/бустрофедон.fuma"; book="$PWD/fuma/packages/текстовый-буфер/картины.json"; font="$PWD/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"; cd "$d"
+here="$PWD/$arm"; book="$PWD/fuma/packages/текстовый-буфер/картины.json"; font="$PWD/Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf"; cd "$d"
+source "$here/состав-листов.sh.inc"
+sheet_sources "$here" > inputs.sha256
 xcrun swiftc -parse-as-library -swift-version 6 -D FUMA_MEDIA_EDITOR "$here/ПодготовкаШрифта.swift" -o font
 ./font "$font" font.bin metrics
 echo '#define fuma_check_graph check_ranges' > graph.c
-mode=--растр-окна
-node "$here/выпустить-граф-json-a64.mjs" "$graph" "$here/бустрофедон.json" "$mode" >> graph.c
+sheet_window_graph "$here" >> graph.c
 echo '#undef fuma_check_graph' >> graph.c
 xxd -i metrics.atlas >> graph.c
 jq -er '"static const unsigned widths[] = {" + (map(tostring)|join(",")) + "};"' metrics.widths >> graph.c
@@ -71,4 +72,5 @@ for i in 0 1 2; do
         -vf "scale='min(iw,2048)':'min(ih,2048)':force_original_aspect_ratio=decrease:flags=lanczos" \
         -pix_fmt rgb24 "$i.ppm"
 done
-shasum -a 256 graph.c drag.c 0.ppm 1.ppm 2.ppm > комплект.sha256
+check_sheet_sources "$here" inputs.sha256
+sheet_manifest > комплект.sha256

@@ -16,11 +16,8 @@ lld=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"}
 export FUMA_SHEETS="$run/common"
 mkdir "$FUMA_SHEETS"
 bash "$arm/собрать-листы.sh" "$FUMA_SHEETS"
-# Сгенерированный граф включает общие заголовки при компиляции.
-inputs() {
-    (cd "$arm" && shasum -a 256 ./*.h ./кадр-процесса.c ./картины.sh.inc)
-}
-inputs > "$run/includes.sha256"
+source "$arm/состав-листов.sh.inc"
+cp "$FUMA_SHEETS/комплект.sha256" "$run/комплект.sha256"
 build() {
     local platform=$1 dest="$run/$1" sdk profile app
     mkdir "$dest"
@@ -64,8 +61,9 @@ build() {
                 echo 'Android Emulator FUMA выключен. Проверка свайпа при запуске ярлыка.'
             fi ;;
     esac
-    inputs | cmp - "$run/includes.sha256"
-    cp "$FUMA_SHEETS/комплект.sha256" "$dest/"
+    check_sheet_sources "$arm" "$FUMA_SHEETS/inputs.sha256"
+    (cd "$FUMA_SHEETS" && sheet_manifest) | cmp - "$run/комплект.sha256"
+    cp "$run/комплект.sha256" "$dest/"
     if [[ $platform == iOS ]]; then
         local id
         id=$(xcrun simctl list devices booted -j | jq -er '[.devices|to_entries[]|
