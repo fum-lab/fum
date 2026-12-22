@@ -36,6 +36,10 @@ if test -f /usb-gpu; then
   scripts/config -e USB_SUPPORT -e USB -e USB_XHCI_HCD -e USB_XHCI_PCI -e HID -e USB_HID \
     -e INPUT -e INPUT_EVDEV -e DRM -e DRM_VIRTIO_GPU
 fi
+if test -f /kvm; then
+  test "${ARCH:-arm64}" = arm64
+  scripts/config -e VIRTUALIZATION -e KVM
+fi
 make olddefconfig
 if test -f /virtio-block; then
   for option in BLOCK VIRTIO_BLK VIRTIO_PCI VIRTIO_MMIO; do

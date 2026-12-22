@@ -1,11 +1,12 @@
 #!/bin/bash
-# Контрольные профили Linux для VirtIO Block и USB/GPU. Запуск из корня FUM.
+# Контрольные профили Linux для VirtIO Block, USB/GPU и KVM. Запуск из корня FUM.
 set -euo pipefail
 sim=Приложения/FUMA/Симуляторы
 tools=.fum-sdk/linux-build
 case "${1:-}" in
   '') profile=virtio-block; options=(BLOCK VIRTIO_BLK VIRTIO_PCI VIRTIO_MMIO) ;;
   --устройства) profile=usb-gpu; options=(USB_XHCI_PCI USB_HID DRM_VIRTIO_GPU) ;;
+  --kvm) profile=kvm; options=(VIRTUALIZATION KVM KVM_COMMON) ;;
   *) exit 2 ;;
 esac
 [[ $# -le 1 ]]
