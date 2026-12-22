@@ -1381,6 +1381,27 @@ reference_page "[$(prefix_state 0 4),65535]" > state.raw
 pending_step 2,0,0,65535,0 "$(prefix_state 0 0),65535"
 reference_page "[$(prefix_state 0 4),65536]" > state.raw
 pending_step 2,0,0,65536,0
+# A и B обозначают ответы 01 и 10. C — внешний свидетель равенства.
+jq -sc -f "$contributions/сеанс-оснований.jq" support.fuma pending.fuma > combined.fuma
+jq -e '(."шаги"[0]."аргументы"."граф"."переменные"|length)<=64 and ([paths|length]|max)<=16' combined.fuma >/dev/null
+prepare_snapshot combined.fuma 41 5
+triangle=$(support_state 7,7,7,7 4 4 4 3 3 3)
+via_c=$(support_state 6,6,7,0 5 4 4 3 3 3)
+only_bc=$(support_state 2,2,2,1 5 4 5 3 3 3)
+waiting='0,2,0,2,1,5,0,0,0,2,1,5,2,2,2,2,0,3,2,0,5,1,3,7'
+cp state.raw prior-session.raw
+reference_page "[$triangle,0,2,0,2,0,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,7]" > state.raw
+pending_step 2,0,0,7,0 "$triangle,$waiting"
+pending_step 1,0,5,7,2147483643 "$via_c,$waiting"
+pending_step 1,2,5,8,2147483643
+pending_step 1,2,5,7,2147483643 "$only_bc,$projection,3,7"
+pending_step 1,2,4,7,2147483644 "$only_bc,$projection,3,7"
+pending_step 3,1,0,7,7
+pending_step 3,3,0,7,8
+pending_step 3,3,0,7,7 "$only_bc,$answered,7"
+pending_step 1,2,6,7,2147483642 "$(support_state 6,6,7,0 5 4 6 3 3 3),0,2,0,0,1,5,0,0,0,0,1,5,2,2,2,2,0,4,0,0,5,1,4,7"
+cp prior-session.raw state.raw
+echo 'Связь оснований с выбором PASS'
 echo 'Граница сеанса PASS'
 jq -c -f "$contributions/страница-сеанса.jq" pending.fuma > durable.fuma
 session_step() {
