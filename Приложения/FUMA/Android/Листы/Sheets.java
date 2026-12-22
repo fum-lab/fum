@@ -38,6 +38,7 @@ public final class Sheets extends Activity {
         float sx, sy, startX, startY;
         Screen() { super(Sheets.this); }
         @Override protected void onSizeChanged(int w,int h,int oldW,int oldH) {
+            tracking=false;
             if (w<2 || h<2) return;
             float scale = Math.max(getResources().getDisplayMetrics().density, Math.max(w,h)/2048f);
             int x = Math.max(2,Math.round(w/scale)), y = Math.max(2,Math.round(h/scale));
@@ -72,7 +73,12 @@ public final class Sheets extends Activity {
         }
         @Override public void onWindowFocusChanged(boolean focus) {
             super.onWindowFocusChanged(focus);
-            restart();
+            if (!focus && tracking) cancelGesture();
+            else restart();
+        }
+        void cancelGesture() {
+            tracking=false;
+            update(0,0);
         }
         @Override protected void onDetachedFromWindow() {
             removeCallbacks(this);
@@ -99,7 +105,7 @@ public final class Sheets extends Activity {
                     }
                     // При третьем касании возвращаем исходный кадр.
                 case MotionEvent.ACTION_CANCEL:
-                    tracking=false; update(0,0); break;
+                    cancelGesture(); break;
                 case MotionEvent.ACTION_MOVE:
                     if (tracking) {
                         removeCallbacks(this);

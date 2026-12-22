@@ -10,6 +10,7 @@ import android.os.SystemClock;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 
 // Доставляем настоящие MotionEvent через окно отдельной копии приложения.
 public final class SwipeTest extends Instrumentation {
@@ -68,6 +69,20 @@ public final class SwipeTest extends Instrumentation {
     private void check() {
         window=activity.getWindow().getDecorView();
         Bitmap a=photo();
+        ViewGroup content=activity.findViewById(android.R.id.content);
+        View screen=((ViewGroup)content.getChildAt(0)).getChildAt(0);
+        pair(-0.3f);
+        int right=screen.getRight();
+        screen.layout(screen.getLeft(),screen.getTop(),right-32,screen.getBottom());
+        screen.layout(screen.getLeft(),screen.getTop(),right,screen.getBottom());
+        release(-0.3f,1);
+        if (!a.sameAs(photo())) throw new AssertionError("resize committed a stale swipe");
+        pair(-0.3f);
+        screen.dispatchWindowFocusChanged(false);
+        screen.dispatchWindowFocusChanged(true);
+        if (!a.sameAs(photo())) throw new AssertionError("preview survived focus loss");
+        release(-0.3f,0);
+        if (!a.sameAs(photo())) throw new AssertionError("focus loss committed a stale swipe");
         pair(0);
         send(MotionEvent.ACTION_MOVE,2,0,-0.4f);
         Bitmap one=photo();
