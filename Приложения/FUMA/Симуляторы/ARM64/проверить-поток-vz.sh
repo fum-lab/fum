@@ -136,14 +136,85 @@ verify_child() {
         cmp -s durable.raw "$sessions/$session" ||
         { echo 'Нет точной копии продолжения' >&2; exit 1; }
 }
+external_root() {
+    local path
+    [[ $1 == /* && -d $1 ]] || return 2
+    path=$(cd "$1" && pwd -P) || return 2
+    [[ $path != / ]] || return 2
+    while [[ $path != / ]]; do
+        [[ ! -e "$path/.git" && ! -L "$path/.git" ]] || return 2
+        path=$(dirname "$path")
+    done
+    (cd "$1" && pwd -P)
+}
+separate_roots() {
+    local path=$1
+    while [[ $path != / ]]; do
+        [[ ! $path -ef $2 ]] || { echo 'Каталоги памяти и границы пересекаются' >&2; return 2; }
+        path=$(dirname "$path")
+    done
+}
+boundary_record() {
+    printf 'FUMA2 %s %s %s %s %s %s\n' "$1" "$2" "$3" "$4" "$5" "$6"
+}
+load_boundary() {
+    local marker epoch rank start extra witness
+    witness=$(external_root "${FUM_WITNESS_ROOT:-}")
+    separate_roots "$witness" "$memory"
+    separate_roots "$memory" "$witness"
+    boundary="$witness/$4"
+    if [[ ! -e $boundary && ! -L $boundary ]]; then
+        [[ $1 == --закрепить-цепочку ]] || { echo 'Нет границы истории' >&2; exit 1; }
+        return 0
+    fi
+    [[ -f $boundary && ! -L $boundary ]] || exit 2
+    cp "$boundary" boundary.record
+    if ! read -r marker epoch rank start pinned end_key chain_key extra < boundary.record ||
+       [[ $marker != FUMA2 || $epoch != "$2" || $rank != "$3" || $start != "$4" ||
+          ! $pinned =~ ^[1-9]$ || $pinned -le $rank || ! $end_key =~ ^[0-9a-f]{64}$ ||
+          ! $chain_key =~ ^[0-9a-f]{64}$ ]] ||
+       ! boundary_record "$epoch" "$rank" "$start" "$pinned" "$end_key" "$chain_key" | cmp -s - boundary.record; then
+        echo 'Повреждена граница истории' >&2
+        exit 1
+    fi
+    if [[ $1 == --проверить-границу ]]; then
+        limit=$pinned
+        target=$end_key
+    elif (( limit < pinned )); then
+        echo 'Нельзя отступить за принятую границу' >&2
+        exit 1
+    fi
+}
+save_boundary() {
+    local stage
+    stage=$(mktemp "${boundary%/*}/.boundary.XXXXXXXX")
+    boundary_record "$1" "$2" "$3" "$limit" "$session" "$digest_chain" > "$stage"
+    if (( pinned == 0 )); then
+        ln "$stage" "$boundary"
+        unlink "$stage"
+    else
+        cmp boundary.record "$boundary"
+        mv "$stage" "$boundary"
+    fi
+}
 verify_chain() {
     local epoch=$1 rank=$2 limit=$3 target=$4 decision
+    : > chain.record
     while (( rank < limit )); do
         decision="$accepted/$session"
         read_acceptance "$epoch" "$rank" "$session"
         advance_session "$epoch" "$rank"
         verify_child
         rank=$((rank+1))
+        cat accepted.record >> chain.record
+        if (( rank == pinned || rank == limit )); then
+            digest_chain=$(shasum -a 256 < chain.record)
+            digest_chain=${digest_chain%% *}
+            if (( rank == pinned )) && [[ $session != "$end_key" || $digest_chain != "$chain_key" ]]; then
+                echo 'Изменена закреплённая история' >&2
+                exit 1
+            fi
+        fi
     done
     [[ $session == "$target" ]] || { echo 'Конечный снимок не совпадает' >&2; exit 1; }
     [[ ! -e $accepted/$session && ! -L $accepted/$session ]] ||
@@ -152,14 +223,8 @@ verify_chain() {
 if [[ $# -gt 0 ]]; then
     umask 077
     [[ ${2:-} =~ ^[1-9][0-9]{0,4}$ && $2 -le 65535 && ${3:-} =~ ^[1-9]$ ]] || exit 2
-    [[ ${FUM_MEMORY_ROOT:-} == /* && -d $FUM_MEMORY_ROOT ]] || exit 2
-    memory=$(cd "$FUM_MEMORY_ROOT" && pwd -P)
-    parent=$memory
-    while [[ $parent != / ]]; do
-        [[ ! -e "$parent/.git" && ! -L "$parent/.git" ]] || exit 2
-        parent=$(dirname "$parent")
-    done
-    [[ $memory != / ]] || exit 2
+    memory=$(external_root "${FUM_MEMORY_ROOT:-}")
+    pinned=0
     archive="$memory/FUMOS/graphs"
     sessions="$memory/FUMOS/sessions"
     for dir in "$memory/FUMOS" "$archive" "$sessions"; do
@@ -173,13 +238,20 @@ if [[ $# -gt 0 ]]; then
             cp "$4" confirmed.raw
             session=$(shasum -a 256 < confirmed.raw)
             session=${session%% *} ;;
-        --повторить-сеанс|--продолжить-сеанс|--принять-продолжение|--повторить-принятое|--проверить-цепочку)
+        --повторить-сеанс|--продолжить-сеанс|--принять-продолжение|--повторить-принятое|--проверить-цепочку|--закрепить-цепочку|--проверить-границу)
             [[ ${4:-} =~ ^[0-9a-f]{64}$ ]] || exit 2
             accepted="$memory/FUMOS/accepted"
             decision="$accepted/$4"
-            if [[ $1 == --проверить-цепочку ]]; then
-                [[ $# == 6 && $5 =~ ^[1-9]$ && $5 -gt $3 && $6 =~ ^[0-9a-f]{64}$ ]] || exit 2
+            if [[ $1 == --проверить-цепочку || $1 == --закрепить-цепочку || $1 == --проверить-границу ]]; then
+                if [[ $1 == --проверить-границу ]]; then
+                    [[ $# == 4 ]] || exit 2
+                else
+                    [[ $# == 6 && $5 =~ ^[1-9]$ && $5 -gt $3 && $6 =~ ^[0-9a-f]{64}$ ]] || exit 2
+                    limit=$5
+                    target=$6
+                fi
                 [[ ! -L $accepted && ! -e $accepted/.git ]] || exit 2
+                if [[ $1 != --проверить-цепочку ]]; then load_boundary "$@"; fi
             elif [[ $1 == --продолжить-сеанс || $1 == --принять-продолжение ]]; then
                 if [[ $1 == --принять-продолжение ]]; then
                     [[ $# == 7 && $7 =~ ^[0-9a-f]{64}$ ]] || exit 2
@@ -229,8 +301,9 @@ if [[ $# -gt 0 ]]; then
     if [[ $1 == --сохранить-сеанс ]]; then
         publish_snapshot choice.json "$archive" "$address"
         publish_snapshot confirmed.raw "$sessions" "$session"
-    elif [[ $1 == --проверить-цепочку ]]; then
-        verify_chain "$2" "$3" "$5" "$6"
+    elif [[ $1 == --проверить-цепочку || $1 == --закрепить-цепочку || $1 == --проверить-границу ]]; then
+        verify_chain "$2" "$3" "$limit" "$target"
+        if [[ $1 == --закрепить-цепочку ]]; then save_boundary "$2" "$3" "$4"; fi
     elif [[ $1 != --повторить-сеанс ]]; then
         advance_session "$2" "$3"
         if [[ $1 == --продолжить-сеанс ]]; then
@@ -1342,6 +1415,13 @@ cmp confirmed.raw "$memory/FUMOS/sessions/$session_key"
 echo 'Принятое продолжение PASS'
 # Независимая граница истории отличает потерю хвоста от завершения.
 cp accepted.before "$decision"
+export FUM_WITNESS_ROOT
+FUM_WITNESS_ROOT=$(mktemp -d /tmp/fuma-boundary.XXXXXXXX)
+trap 'rm -rf -- "$d" "$memory" "$FUM_WITNESS_ROOT"' EXIT
+cp -R "$memory/FUMOS" prior-archive
+reject_restart 'Нет границы истории' --проверить-границу 8 2 "$session_key"
+restart --закрепить-цепочку 8 2 "$session_key" 3 "$alternative" > previous.log
+cmp alternative.log previous.log
 restart --принять-продолжение 8 3 "$alternative" 8 1 "$other_next" > second.log
 cmp other-next.log second.log
 restart --проверить-цепочку 8 2 "$session_key" 4 "$other_next" > chain.log
@@ -1363,6 +1443,27 @@ mv head.record "$decision"
 cmp accepted.before "$decision"
 cmp confirmed.raw "$memory/FUMOS/sessions/$session_key"
 echo 'Цепочка принятий PASS'
+# Для проверки отката сохраняем внешнюю границу независимо от архива.
+boundary="$FUM_WITNESS_ROOT/$session_key"
+restart --закрепить-цепочку 8 2 "$session_key" 4 "$other_next" > pinned.log
+cmp chain.log pinned.log
+cp "$boundary" bound.before
+restart --проверить-границу 8 2 "$session_key" > current.log
+cmp chain.log current.log
+mv "$memory/FUMOS" complete-archive
+cp -R prior-archive "$memory/FUMOS"
+restart --проверить-цепочку 8 2 "$session_key" 3 "$alternative" > previous.log
+cmp alternative.log previous.log
+reject_restart 'Нет принятого продолжения' --проверить-границу 8 2 "$session_key"
+reject_restart 'Нельзя отступить за принятую границу' --закрепить-цепочку 8 2 "$session_key" 3 "$alternative"
+cmp bound.before "$boundary"
+mv "$memory/FUMOS" rolled-back
+mv complete-archive "$memory/FUMOS"
+restart --проверить-границу 8 2 "$session_key" > current.log
+cmp chain.log current.log
+printf '\n' >> "$boundary"
+reject_restart 'Повреждена граница истории' --проверить-границу 8 2 "$session_key"
+echo 'Внешняя граница PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
