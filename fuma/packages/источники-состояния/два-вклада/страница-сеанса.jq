@@ -11,6 +11,12 @@ def half($x): ["разделить-неотрицательные-вниз",$x,2
 ($ARGS.named.mirror // false) as $mirror |
 (."шаги"[0]."аргументы"."граф"."переменные" | any(.[]; ."имя" == "версияВыбора")) as $tagged |
 if $tagged and ($mirror != true) then error("Версия выбора требует двух копий") else . end |
+($ARGS.named | has("digest")) as $bound |
+(if $bound then $ARGS.named.digest else [] end) as $digest |
+if $bound and (($tagged|not) or ($digest|type)!="array" or ($digest|length)!=8 or
+   any($digest[]; type!="number" or .!=floor or .<0 or .>4294967295))
+then error("Нужны версия и восемь слов SHA-256") else . end |
+(if $tagged then 11+($digest|length) else 10 end) as $width |
 if $mirror and ($history != true or $mirror != true) then error("Для копий требуется история") else . end |
 def page($words): ["массив",1,["массив"]+$words];
 def source($i): if $history then at(1;(if $i<6 then $i+2 else $i-14 end)) else at(0;$i) end;
@@ -22,11 +28,11 @@ def current:
   else ["путь",v("вход"),0] end;
 if ."идентификатор" != "ожидать-ответ" or ."версия" != 2
 then error("Требуется ожидание с проверкой сеанса") else . end |
-."идентификатор" = "страница-сеанса" | ."версия" = (if $tagged then 4 elif $mirror then 3 elif $history then 2 else 1 end) |
+."идентификатор" = "страница-сеанса" | ."версия" = (if $bound then 5 elif $tagged then 4 elif $mirror then 3 elif $history then 2 else 1 end) |
 ."шаги"[0]."аргументы"."граф" |= (
   walk(if . == v("вход") then v("пакет") else . end) |
   ."переменные" = ([
-    (if $mirror then bind("сверка";["массив"]+[range(if $tagged then 11 else 10 end) as $i |
+    (if $mirror then bind("сверка";["массив"]+[range($width) as $i |
       requireTrue(eq(at(1;$i);at(1;64+$i)))]) else empty end),
     bind("меткаДиска";check(at(1;0);2;131071)),
     bind("копия";requireTrue(eq(at(1;1);v("меткаДиска")))),
@@ -58,10 +64,12 @@ then error("Требуется ожидание с проверкой сеанс
       bind("запись";update(compact([indices as $i | ["путь",v("расчёт"),$i]]))),
       (if $tagged then
         bind("версияСеанса";["если",code(11),1,requireTrue(eq(at(1;10);v("версияВыбора")))]),
-        bind("слова";["соединить-массивы",["путь",v("запись"),1],["массив",v("версияВыбора")]])
+        (if $bound then bind("содержимоеСеанса";["массив"]+[range(8) as $i |
+          ["если",code(11),1,requireTrue(eq(at(1;11+$i);$digest[$i]))]]) else empty end),
+        bind("слова";["соединить-массивы",["путь",v("запись"),1],["массив",v("версияВыбора")]+$digest])
        else bind("слова";["путь",v("запись"),1]) end)] |
     ."результат" = ["если",code(13),["массив",0,v("расчёт")],
-      ["массив",1,["соединить-массивы",v("слова"),["массив"]+[range(if $tagged then 53 else 54 end)|0],v("слова")]]]
+      ["массив",1,["соединить-массивы",v("слова"),["массив"]+[range($width;64)|0],v("слова")]]]
   else
     ."результат" = update(if $history then ["если",code(13),$publish,
       compact([indices as $i | $result[$i+1]])] else $publish end)

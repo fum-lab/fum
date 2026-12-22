@@ -719,7 +719,7 @@ session_step() {
         cp durable.raw expected.raw
     else
         reference_page "[$3]" > expected.raw
-        if [[ ${session_words:-2} == 74 || ${session_words:-2} == 75 ]]; then
+        if [[ ${session_words:-2} -ge 74 ]]; then
             mirrored_page "$4,$4,$5" >> expected.raw
         else
             reference_page "[$4,$4${5:+,$5}]" >> expected.raw
@@ -791,8 +791,7 @@ echo 'Откат внутри сеанса PASS'
 # Две записи по 80 байт в разных секторах страницы.
 mirrored_page() {
     local pad
-    pad=$(printf ',0%.0s' {1..53})
-    if [[ $session_words == 74 ]]; then pad+=,0; fi
+    pad=$(printf ',0%.0s' $(seq 1 "$((128-session_words))"))
     reference_page "[$1$pad,${2:-$1}]"
 }
 session_words=74
@@ -982,6 +981,58 @@ for source in rule-next.fuma rule-решить.fuma; do
     else session_step 8 2 "$history" 16 "$sent"; fi
 done
 echo 'Версия выбора PASS'
+# Изменение адреса для цели 5 сохраняет выбор таблицы на цели 0.
+jq '."шаги"[0]."аргументы"."граф"."результат"[3][6][2] = 4' "$rule" > altered.fuma
+jq -sc --argjson tagged true -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать}.fuma altered.fuma > altered-resume.fuma
+bind_choice() {
+    local digest
+    jq -cSe -s 'if length==1 then .[0] else error("Нужен один граф") end' "$1" > choice.json
+    digest=$(shasum -a 256 < choice.json | node -e '
+      const b=Buffer.from(require("fs").readFileSync(0,"utf8").split(" ")[0],"hex")
+      if(b.length!==32) process.exit(1)
+      console.log(JSON.stringify(Array.from({length:8},(_,i)=>b.readUInt32BE(i*4))))')
+    case $2 in
+        page)
+            jq -c --argjson session true -f "$contributions/ожидать-ответ.jq" choice.json |
+                jq -c --argjson history true --argjson mirror true --argjson digest "$digest" -f "$contributions/страница-сеанса.jq" ;;
+        receipt)
+            jq -cn --argjson revision "$(jq -e '."шаги"[0]."аргументы"."граф"."переменные"[] | select(."имя"=="версияВыбора")."значение"' choice.json)" \
+                --argjson digest "$digest" -f "$contributions/подтверждение-сеанса.jq" ;;
+        replay)
+            jq -cn --argjson adjacent true --slurpfile replay choice.json --argjson digest "$digest" -f "$contributions/подтверждение-сеанса.jq" ;;
+        *) return 2 ;;
+    esac
+}
+words=$(jq -cS . rule-решить.fuma | node -e '
+  const hash=require("crypto").createHash("sha256").update(require("fs").readFileSync(0)).digest("hex")
+  console.log(hash.match(/.{8}/g).map(x=>parseInt(x,16)).join(","))')
+snapshot_words=40
+session_words=83
+reference_page '[0]' > durable.raw
+mirrored_page "17,17,2,2,2,2,0,0,4,7,0,0,0,0,0,0,0,0,0" >> durable.raw
+bind_choice rule-решить.fuma page > durable.fuma
+session_step 8 11 0 17 "$first,$words"
+session_step 8 12 0 16 "$first,$words"
+bind_choice altered-resume.fuma page > durable.fuma
+session_step 8 1
+bind_choice rule-решить.fuma page > durable.fuma
+session_step 8 1 0 16 "$sent,$words"
+bind_choice altered-resume.fuma receipt > durable.fuma
+session_step 8 0
+bind_choice rule-решить.fuma receipt > durable.fuma
+a="$a,$words"
+b="$b,$words"
+session_step 8 0 "$b,$b,0,0" 16 "$sent,$words"
+snapshot_words=80
+history="$a,$a,0,0,$b,$b,0,0"
+reference_page "[$history]" > durable.raw
+mirrored_page "$a" "$b" >> durable.raw
+for source in altered-resume.fuma rule-решить.fuma; do
+    bind_choice "$source" replay > durable.fuma
+    if [[ $source == altered-resume.fuma ]]; then session_step 8 2
+    else session_step 8 2 "$history" 16 "$sent,$words"; fi
+done
+echo 'Содержимое выбора PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
