@@ -4,6 +4,24 @@ set -euo pipefail
 cd "$(dirname "$0")/../../../.."
 font=Приложения/FUMA/Операторы/Шрифт/Ресурсы/Canada1500-Regular.ttf
 catalog=fuma/packages/текстовый-буфер/картины.json
+if [[ ${1:-} == --строфы ]]; then
+    jq -er '.[]."текст"' "$catalog" |
+    hb-shape --font-size=20480 --no-glyph-names -O json "$font" |
+    jq -es --slurpfile book "$catalog" '
+        if length != 12 or any(.[]; any(.[]; .g == 0) or map(.cl) != [range(length)])
+        then error("Неполные метрики строф") else . end |
+        . as $rows |
+        [
+          [[0,20,0,198,1],[21,40,198,7,-1],[41,64,7,242,1],[65,88,242,18,-1],[88,93,18,69,1]],
+          [[0,27,0,261,1],[28,45,261,91,-1],[46,68,91,315,1],[69,89,315,110,-1]],
+          [[0,22,0,228,1],[23,44,228,13,-1],[45,65,13,212,1],[66,79,212,90,-1],[79,88,90,183,1]]
+        ] | to_entries | map(.key as $i |
+          {"вход":{"ширина":340,"масштаб":1024,
+            "продвижения":[range(4) as $j | (if $j>0 then null else empty end), $rows[4*$i+$j][].ax],
+            "пробелы":($book[0][$i]."текст"|explode|map(.==32))},
+           "ожидание":.value})'
+    exit
+fi
 jq -er '.[0,2]."текст"|split("\n")[-1]' "$catalog" |
 hb-shape --font-size=20480 --no-glyph-names -O json "$font" |
 jq -es --slurpfile book "$catalog" '

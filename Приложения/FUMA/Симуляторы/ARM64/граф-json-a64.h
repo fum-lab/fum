@@ -186,56 +186,98 @@ static Value binary(Value left, Value right, char operation) {
 }
 
 
-static inline int append_line(Value *lines, uint32_t first, uint32_t end) {
-    Value range = reserve(ARRAY, 2);
-    if (failed) return 0;
-    cells[range.data] = (Value){first, 0, INT};
-    cells[range.data + 1] = (Value){end, 0, INT};
-    cells[lines->data + lines->count++] = range;
-    return 1;
+// Первая непоместившаяся графема остаётся для следующей строки.
+// Ширина без завершающих пробелов задаёт координату поворота.
+typedef struct { uint32_t end; int64_t ink; } LineSpan;
+
+static inline LineSpan first_line(Value advances, Value spaces, uint32_t start, int64_t width) {
+    LineSpan last = {start, 0}, span = last;
+    int64_t used = 0;
+    for (uint32_t i = start; i < advances.count; ++i) {
+        Value step = cells[advances.data + i];
+        Value space = spaces.kind == NIL ? (Value){0, 0, BOOL} : cells[spaces.data + i];
+        if (space.kind != BOOL || (step.kind != NIL && (step.kind != INT || step.data < 0))) {
+            graph_error(GRAPH_LINE_ERROR);
+            break;
+        }
+        if (step.kind == NIL) break;
+        if (!space.data && i > start && step.data > width - used)
+            return last.end > start ? last : span;
+        if (step.data > INT64_MAX - used) {
+            graph_error(GRAPH_LINE_ERROR);
+            break;
+        }
+        used += step.data;
+        span.end = i + 1;
+        if (space.data) last = span;
+        else span.ink = used;
+    }
+    return span;
 }
 
-// Полуоткрытые диапазоны графем. NIL обозначает явный перевод строки.
-static inline Value layout_lines(Value advances, Value width, Value spaces) {
+typedef Value (*LineTurn)(Value);
+#define LINE_KEY(s) text(s, sizeof(s)-1)
+static inline Value layout_rows(Value advances, Value width, Value spaces, Value scale, LineTurn turn) {
     if (advances.kind != ARRAY || width.kind != INT || width.data <= 0 ||
+        scale.kind != INT || scale.data < 1 || scale.data > 65535 ||
+        (turn && width.data > 16384) ||
         (spaces.kind != NIL && (spaces.kind != ARRAY || spaces.count != advances.count)))
         return graph_error(GRAPH_LINE_ERROR);
     Value lines = reserve(ARRAY, advances.count + 1);
     if (failed) return invalid();
     lines.count = 0;
-    uint32_t start = 0, boundary = 0;
-    int64_t used = 0, at_boundary = 0;
-    for (uint32_t i = 0; i < advances.count; ++i) {
-        Value step = cells[advances.data + i];
-        Value space = spaces.kind == NIL ? (Value){0, 0, BOOL} : cells[spaces.data + i];
-        if (space.kind != BOOL) return graph_error(GRAPH_LINE_ERROR);
-        if (step.kind == NIL) {
-            if (!append_line(&lines, start, i)) return invalid();
-            start = i + 1;
-            used = 0;
-            continue;
+    uint32_t start = 0;
+    Value x = {0,0,INT}, rtl = {0,0,BOOL}, hard = {1,0,BOOL}, empty = hard;
+    for (;;) {
+        Value row = reserve(ARRAY, turn ? 5 : 2);
+        if (failed) return invalid();
+        cells[lines.data + lines.count++] = row;
+        uint32_t mark = cursor;
+        int64_t room = width.data;
+        Value request = {0,0,NIL};
+        if (turn) {
+            Value fields[] = {
+                LINE_KEY("левоеПоле"), {0,0,INT}, LINE_KEY("правоеПоле"), width,
+                LINE_KEY("конецСлова"), x, LINE_KEY("предыдущаяСправаНалево"), rtl,
+                LINE_KEY("новыйАбзац"), hard, LINE_KEY("пустаяСтрока"), empty,
+                LINE_KEY("ширинаСтроки"), {0,0,NIL}
+            };
+            request = reserve(OBJECT, sizeof(fields)/sizeof(Value)/2);
+            if (failed) return invalid();
+            for (uint32_t i=0; i<request.count*2; ++i) cells[request.data+i] = fields[i];
+            Value pos = turn(request);
+            Value available = path(pos, LINE_KEY("доступнаяШирина"), 0);
+            if (failed || available.kind != INT || available.data < 0 || available.data > width.data)
+                return invalid();
+            room = available.data * scale.data;
         }
-        if (step.kind != INT || step.data < 0) return graph_error(GRAPH_LINE_ERROR);
-        if (!space.data && i > start && step.data > width.data - used) {
-            if (boundary > start) {
-                if (!append_line(&lines, start, boundary)) return invalid();
-                start = boundary;
-                used -= at_boundary;
-            }
-            if (i > start && step.data > width.data - used) {
-                if (!append_line(&lines, start, i)) return invalid();
-                start = i;
-                used = 0;
-            }
+        LineSpan span = first_line(advances, spaces, start, room);
+        if (failed) return invalid();
+        cells[row.data] = (Value){start,0,INT};
+        cells[row.data+1] = (Value){span.end,0,INT};
+        if (turn) {
+            cells[request.data+2*request.count-1] = (Value){span.ink / scale.data,0,INT};
+            Value pos = turn(request);
+            Value origin = path(pos, LINE_KEY("начало"), 0);
+            Value direction = path(pos, LINE_KEY("направление"), 0);
+            x = path(pos, LINE_KEY("конецСлова"), 0);
+            if (failed || origin.kind != INT || direction.kind != INT || x.kind != INT) return invalid();
+            cells[row.data+2] = origin;
+            cells[row.data+3] = x;
+            cells[row.data+4] = direction;
+            rtl.data = direction.data < 0;
+            empty.data = span.end == start;
+            cursor = mark;
         }
-        if (step.data > INT64_MAX - used) return graph_error(GRAPH_LINE_ERROR);
-        used += step.data;
-        if (space.data) {
-            boundary = i + 1;
-            at_boundary = used;
-        }
+        if (span.end == advances.count) return lines;
+        hard.data = cells[advances.data+span.end].kind == NIL;
+        start = span.end + hard.data;
     }
-    return append_line(&lines, start, advances.count) ? lines : invalid();
+}
+#undef LINE_KEY
+
+static inline Value layout_lines(Value advances, Value width, Value spaces) {
+    return layout_rows(advances, width, spaces, (Value){1,0,INT}, 0);
 }
 
 static inline Value scan_sum(Value input, int prefixes) {

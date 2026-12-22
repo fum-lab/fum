@@ -165,6 +165,16 @@ class Emitter {
       });
       return output;
     }
+    case 'разложить-бустрофедон': {
+      arity(4);
+      if (!emittedLineTurn) {
+        const turn = read(new URL('../../../../fuma/packages/текстовый-буфер/поворот-строки.json', import.meta.url));
+        require(turn.версия === 4, 'Нужна версия 4 графа поворота');
+        emittedLineTurn = true; source.push('static Value line_turn(Value input) {\n'
+          + new Emitter().graph(turn.шаги[0].аргументы.граф) + '\n}');
+      }
+      return this.value('layout_rows(' + args.map(emit).join(', ') + ', line_turn)');
+    }
     case 'разложить-строки': {
       require(args.length === 2 || args.length === 3, 'Арность ' + operation);
       const values = args.map(emit);
@@ -244,6 +254,7 @@ class Emitter {
 }
 
 const source = [];
+let emittedLineTurn = false;
 if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
 source.push('#include "граф-json-a64.h"');
 function emitProgram(program, entry, nestedOnly = false) {
