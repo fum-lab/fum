@@ -40,14 +40,14 @@ static int check_pointer(void) {
     unsigned rect[4];
     SheetView v;
     check_start_view(&v);
-    // «Вода…» и «и на…». Вторая строка читается справа налево.
-    const unsigned samples[][3]={{20,20,1},{380,60,22},{20,20,1}};
-    for (unsigned i=0;i<3;i++) {
+    // «Вода…» и «мной.». После сгиба пятая строка читается справа налево.
+    const unsigned samples[][3]={{20,20,1},{353,180,89},{20,60,22},{20,20,1}};
+    for (unsigned i=0;i<sizeof samples/sizeof samples[0];i++) {
         unsigned x=samples[i][0],y=samples[i][1];
         if (!sheet_tap(&v,32768+x,32768+y) ||
             !sheet_text(&v,buf,400,801,rect) || v.point[0]!=samples[i][2] || v.tap) return 1;
         unsigned gray=0;
-        for (unsigned k=0;k<12;k++) gray+=buf[y*400+(i==1?383-k:16+k)]==85;
+        for (unsigned k=0;k<12;k++) gray+=buf[y*400+(i==1?356-k:16+k)]==85;
         if (!gray ||
             !sheet_text(&v,buf,400,801,rect) || v.point[0]!=samples[i][2]) return 1;
     }
@@ -169,10 +169,10 @@ static int check_pointer(void) {
             v.hideCaret=phase;
             if (!sheet_text(&v,buf,400,801,rect) || v.point[0]!=samples[reverse][2]+1) return 1;
             if (v.baseHID || v.text[0].length!=sizeof page0+1 ||
-                v.text[0].bytes[reverse?sizeof("Вода качнула облака,\n")-1:0]!='a') return 1;
+                v.text[0].bytes[reverse?sizeof page0-sizeof("мной.")+1:0]!='a') return 1;
             unsigned gray=0;
             for (unsigned y=6;y<36;y++) for (unsigned k=0;k<10;k++)
-                gray+=buf[(40*reverse+y)*400+(reverse?383-k:16+k)]==85;
+                gray+=buf[(160*reverse+y)*400+(reverse?356-k:16+k)]==85;
             if (gray<40) return 1;
         }
         if (!sheet_tap(&v,32768+374,32768+675) || !sheet_text(&v,buf,400,801,rect) ||

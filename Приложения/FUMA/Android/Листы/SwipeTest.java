@@ -137,7 +137,7 @@ public final class SwipeTest extends Instrumentation {
         if (insertedLine>=0) {
             int gray=0;
             for (int y=6;y<36;y++) for (int x=0;x<10;x++) {
-                int px=(insertedLine==0?16+x:383-x)*w/400;
+                int px=(insertedLine==0?16+x:356-x)*w/400;
                 int py=(40*insertedLine+y)*frame.getHeight()/801;
                 int i=py*w+px;
                 if (a[i]==0xffaaaaaa && b[i]==a[i]) gray++;
@@ -184,14 +184,14 @@ public final class SwipeTest extends Instrumentation {
         int l=screen.getLeft(),t=screen.getTop(),r=screen.getRight(),b=screen.getBottom();
         try {
             screen.layout(l,t,l+Math.round(400*density),t+Math.round(801*density));
-            for (int line=0;line<2;line++) {
-                tap(screen,line==0?20:380,20+40*line);
+            for (int line:new int[]{0,4}) {
+                tap(screen,line==0?20:353,20+40*line);
                 Bitmap before=capture(screen);
                 Rect position=caret(screen,before,-1);
                 tap(screen,78,728);
                 if (!before.sameAs(capture(screen))) throw new AssertionError("key gap "+line);
                 tap(screen,66,728);
-                expectText(screen,line==0?"a"+first+rest:first+"a"+rest);
+                expectText(screen,line==0?"a"+first+rest:first+rest.replace("мной.","aмной."));
                 Bitmap inserted=capture(screen);
                 Rect typed=caret(screen,inserted,line);
                 if (line==0 ? typed.left<=position.left : typed.right>=position.right)
@@ -199,7 +199,7 @@ public final class SwipeTest extends Instrumentation {
                 tap(screen,374,675);
                 expectText(screen,first+rest);
                 if (!position.equals(caret(screen,capture(screen),-1))) throw new AssertionError("caret after delete "+line);
-                tap(screen,line==0?20:380,20+40*line);
+                tap(screen,line==0?20:353,20+40*line);
                 if (!before.sameAs(capture(screen))) throw new AssertionError("selection after delete "+line);
                 stroke(KeyEvent.KEYCODE_A);
                 if (!inserted.sameAs(capture(screen))) throw new AssertionError("hardware key "+line);

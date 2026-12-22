@@ -169,7 +169,7 @@ class Emitter {
       arity(4);
       if (!emittedLineTurn) {
         const turn = read(new URL('../../../../fuma/packages/текстовый-буфер/поворот-строки.json', import.meta.url));
-        require(turn.версия === 5, 'Нужна версия 5 графа поворота');
+        require(turn.версия === 6, 'Нужна версия 6 графа поворота');
         emittedLineTurn = true; source.push('static Value line_turn(Value input) {\n'
           + new Emitter().graph(turn.шаги[0].аргументы.граф) + '\n}');
       }
