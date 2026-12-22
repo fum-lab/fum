@@ -221,5 +221,27 @@ static int check_scroll(void) {
     view.dy=-40;
     if (!sheet_text(&view,next,160,241,rect) || view.scroll[0]!=bottom) return 1;
     view.dy=60000;
+    if (!sheet_text(&view,next,160,241,rect) || view.scroll[0]) return 1;
+    view.dy=-60000;
+    if (!sheet_text(&view,next,160,241,rect) || view.scroll[0]!=bottom) return 1;
+    // Мигание и отпускание не возвращают страницу к месту ввода.
+    view.hideCaret=1;
+    view.key=4096+4;
+    if (!sheet_text(&view,next,160,241,rect) || view.scroll[0]!=bottom) return 1;
+    view.hideCaret=0;
+    view.key=4; view.scalar='a';
+    if (!sheet_text(&view,next,160,241,rect) || view.scroll[0] || view.point[0]!=2) return 1;
+    // Четвёртая строка выходит за три видимые строки на 40 пикселей.
+    check_start_view(&view);
+    view.text[0].edited=1;
+    view.text[0].length=5;
+    for (unsigned i=0;i<5;i++) view.text[0].bytes[i]=i%2?10:'a';
+    view.point[0]=6;
+    view.key=40;
+    if (!sheet_text(&view,next,160,241,rect) || view.scroll[0]!=40 || view.point[0]!=7) return 1;
+    view.key=80;
+    if (!sheet_text(&view,next,160,241,rect) || view.scroll[0]!=40) return 1;
+    view.gesture.values[2]=2;
+    view.dy=60000;
     return !sheet_text(&view,next,160,241,rect) || view.scroll[0]!=0;
 }

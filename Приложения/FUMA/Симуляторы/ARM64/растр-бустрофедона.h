@@ -34,8 +34,8 @@ static unsigned raster_lines(const uint16_t *glyphs, unsigned count,
     for (unsigned i = 0; i < 8; ++i) cells[input.data+i] = fields[i];
     Value lines = graph_main(input);
     if (failed || lines.kind != ARRAY || !lines.count) return 0;
-    if (!out) return lines.count;
-    unsigned rows = bytes / pitch;
+    if (!out && !choice) return lines.count;
+    unsigned rows = out ? bytes / pitch : 0;
     if (choice) choice->previousWidth=0;
     for (unsigned y = 0; y < rows; ++y)
         for (unsigned x = 0; x < width; ++x) out[y*pitch+x] = 0;
@@ -47,12 +47,17 @@ static unsigned raster_lines(const uint16_t *glyphs, unsigned count,
         if (v[0].data < 0 || v[1].data > count || v[0].data > v[1].data ||
             x < 0 || (unsigned)x > field || (direction != 1 && direction != -1)) return 0;
         int top = (int)(40*i) - (int)scroll;
-        if (top >= 0 && (unsigned)top >= rows) break;
+        if (out && top >= 0 && (unsigned)top >= rows) break;
         int64_t advance = 0;
         int capture = choice && (choice->tap ?
             ((int)choice->y>=top && (int)choice->y<top+40) :
             (choice->point>v[0].data && (choice->point<=v[1].data ||
              (choice->point==v[1].data+1 && (v[1].data==count || glyphs[v[1].data]==sheet_newline)))));
+        if (!out) {
+            if (!capture) continue;
+            choice->top=top;
+            return lines.count;
+        }
         if (capture) {
             choice->first=v[0].data; choice->length=v[1].data-v[0].data;
             choice->total=count; choice->top=top; choice->origin=16+x;

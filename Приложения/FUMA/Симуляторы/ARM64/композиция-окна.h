@@ -21,23 +21,27 @@ static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, uns
     unsigned sizes[] = {sizeof page0,sizeof page1,sizeof page2};
     SheetText *edited=&view->text[page];
     if (edited->edited) { data=edited->bytes; sizes[page]=edited->length; }
+    unsigned oldPoint=view->point[page]?view->point[page]:1;
     if (view->key && !sheet_edit(view,page,data,sizes[page])) return 0;
     if (touch) view->baseHID=view->baseScalar=view->transforming=0;
     if (edited->edited) { data=edited->bytes; sizes[page]=edited->length; }
-    unsigned lines=raster_utf8(data,sizes[page],a.tw,0,0,0,0);
+    static RasterChoice choice;
+    choice.point=view->point[page]?view->point[page]:1;
+    choice.tap=0;
+    choice.top=-1;
+    unsigned lines=raster_choice(data,sizes[page],a.tw,0,0,0,0,
+                                 oldPoint!=choice.point ? &choice : 0);
     if (!lines) return 0;
     cursor=failed=0;
-    Value input=reserve(ARRAY,5);
+    Value input=reserve(ARRAY,6);
     if (failed) return 0;
-    const int64_t args[]={view->scroll[page],view->gesture.values[2],view->dy,lines,a.th};
-    for (unsigned i=0;i<5;i++) cells[input.data+i]=(Value){args[i],0,INT};
+    const int64_t args[]={view->scroll[page],view->gesture.values[2],view->dy,lines,a.th,choice.top};
+    for (unsigned i=0;i<6;i++) cells[input.data+i]=(Value){args[i],0,INT};
     Value offset=scroll_main(input);
     if (failed || offset.kind!=INT || offset.data<0 || offset.data>40LL*lines) return 0;
-    static RasterChoice choice;
     choice.tap=view->tap && view->x<a.tw && view->y<a.th;
     choice.x=view->x; choice.y=view->y;
     choice.editing=edited->editing;
-    choice.point=view->point[page] ? view->point[page] : 1;
     choice.direction=0;
     if (!raster_choice(data,sizes[page],a.tw,offset.data,mask,w,w*a.th,&choice) ||
         !sheet_cursor(&choice,mask,w,a.tw,a.th,view->hideCaret)) return 0;

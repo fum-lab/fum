@@ -95,6 +95,13 @@ int main(void) {
     CHECK(!touch(&contacts,2,1,10,40,0,0).action);
     CHECK(touch(&contacts,0,3,10,40,50,60).action==2 && !contacts.count);
     CHECK(touch(&contacts,0,0,0,0,0,0).action==2 && !contacts.count);
+    // Ввод после ручной прокрутки должен дать тот же кадр, что и ввод наверху.
+    SheetView direct={.gesture=fum_sheet_start(0,3)},scrolled=direct;
+    CHECK(fum_frame(&direct,w,h,35004,'a',first));
+    CHECK(fum_frame(&scrolled,w,h,0,-200,next) && scrolled.scroll[0]>=40);
+    CHECK(fum_frame(&scrolled,w,h,34816,34816,result) && scrolled.scroll[0]>=40);
+    CHECK(fum_frame(&scrolled,w,h,35004,'a',result) && !scrolled.scroll[0]);
+    CHECK(!memcmp(first,result,size));
     puts("PASS FUMOS frame");
     return 0;
 }
