@@ -386,6 +386,22 @@ foreach {line x y} {0 20 20 1 20 60 4 353 180} {
         {tap 66 728} [list match typed$line] [list mark $line] \
         {tap 374 675} [list match deleted$line] [list tap $x $y] [list match selection$line]
 }
+# Центры четырёх стрелок на листе 400×801. Эталон движения задаём отдельно от HID.
+lappend sequence {tap 20 20} {save startArrow} \
+    {keyboard 0 Right 0 {}} {different startArrow} {save rightArrow} \
+    {keyboard 1 Right 0 {}} {match rightArrow} \
+    {tap 327 788} {match startArrow} {tap 380 788} {match rightArrow}
+# Делаем текст заведомо выше видимой области и возвращаемся к его началу.
+for {set line 0} {$line<12} {incr line} {
+    lappend sequence {keyboard 0 Return 0 {}} {keyboard 1 Return 0 {}}
+}
+lappend sequence {request 0 1000} {save topArrow} \
+    {request 0 -60} {different topArrow} {save scrolledArrow} \
+    {tap 354 775} {match topArrow} {tap 354 788} {match scrolledArrow} \
+    {keyboard 0 Up 0 {}} {match topArrow} {keyboard 1 Up 0 {}} {match topArrow} \
+    {keyboard 0 Down 0 {}} {match scrolledArrow} {keyboard 1 Down 0 {}} {match scrolledArrow} \
+    {request 0 -60} {different scrolledArrow} \
+    {keyboard 0 Up 0 {}} {match scrolledArrow} {keyboard 1 Up 0 {}} {match scrolledArrow}
 set configureScript [bind .screen <Configure>]
 bind .screen <Configure> {}
 wm withdraw .
