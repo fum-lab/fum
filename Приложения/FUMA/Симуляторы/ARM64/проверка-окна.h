@@ -3,6 +3,31 @@ static void check_start_view(SheetView *view) {
     for (unsigned i=0;i<sizeof *view;i++) p[i]=0;
     view->gesture=fum_sheet_start(0,3);
 }
+// Контрольный образец строчной a на чёрной подложке, без обращения к раскладке.
+// Биты слева направо. Проверяем штрихи и просветы, оставляя сглаживание свободным.
+static int check_keyboard(void) {
+    static unsigned char frame[400*801*4];
+    static const unsigned char black[3]={0,0,0};
+    // Семь столбцов, точка отсчёта (57,726). Старший бит строки — левый.
+    const unsigned char dark[]={0x1e,0x01,0x01,0x1f,0x61,0x61,0x63};
+    const unsigned char light[]={0x00,0x5c,0x7c,0x40,0x1e,0x1c,0x00};
+    SheetView v;
+    check_start_view(&v);
+    for (unsigned channels=3;channels<=4;channels++) {
+        if (!compose_sheet(&v,400,801,black,1,1,frame,channels)) return 1;
+        for (unsigned y=0;y<7;y++) {
+            unsigned row=(726+y)*400;
+            for (unsigned c=0;c<3;c++) {
+                if (frame[(row+71)*channels+c]<190 || frame[(row+78)*channels+c]) return 1;
+                for (unsigned x=0;x<7;x++) {
+                    unsigned pixel=frame[(row+57+x)*channels+c],bit=64u>>x;
+                    if (((dark[y]&bit) && pixel>100) || ((light[y]&bit) && pixel<145)) return 1;
+                }
+            }
+        }
+    }
+    return 0;
+}
 static int check_pointer(void) {
     static unsigned char buf[400*400];
     unsigned rect[4];
@@ -48,11 +73,7 @@ static int check_pointer(void) {
         if (!sheet_text(&v,buf,400,801,rect) || v.point[0]!=leap[i][2] || v.text[0].edited) return 1;
     }
     if (v.search.direction) return 1;
-    check_start_view(&v);
-    if (!sheet_tap(&v,32768+66,32768+728) || !sheet_text(&v,buf,400,801,rect) ||
-        v.point[0]!=2 || v.text[0].bytes[0]!='a' || v.baseHID) return 1;
-    if (!sheet_tap(&v,32768+374,32768+675) || !sheet_text(&v,buf,400,801,rect) ||
-        v.point[0]!=1 || v.text[0].length!=sizeof page0) return 1;
+    if (check_keyboard()) return 1;
     // В поле 48 пикселей помещаются три a. Четвёртая открывает обратную строку.
     check_start_view(&v);
     v.text[0].edited=1; v.text[0].length=3;
@@ -68,17 +89,21 @@ static int check_pointer(void) {
         check_start_view(&v);
         if (!sheet_tap(&v,32768+samples[reverse][0],32768+samples[reverse][1]) ||
             !sheet_text(&v,buf,400,801,rect)) return 1;
-        v.key=4; v.scalar='a';
+        if (!sheet_tap(&v,32768+78,32768+728) || !sheet_text(&v,buf,400,801,rect) ||
+            v.point[0]!=samples[reverse][2] || v.text[0].edited || v.tap) return 1;
+        if (!sheet_tap(&v,32768+66,32768+728)) return 1;
         for (unsigned phase=0;phase<2;phase++) {
             v.hideCaret=phase;
             if (!sheet_text(&v,buf,400,801,rect) || v.point[0]!=samples[reverse][2]+1) return 1;
+            if (v.baseHID || v.text[0].length!=sizeof page0+1 ||
+                v.text[0].bytes[reverse?sizeof("Вода качнула облака,\n")-1:0]!='a') return 1;
             unsigned gray=0;
             for (unsigned y=6;y<36;y++) for (unsigned k=0;k<10;k++)
                 gray+=buf[(40*reverse+y)*400+(reverse?315-k:16+k)]==85;
             if (gray<40) return 1;
         }
-        v.key=42;
-        if (!sheet_text(&v,buf,400,801,rect) || v.text[0].length!=sizeof page0) return 1;
+        if (!sheet_tap(&v,32768+374,32768+675) || !sheet_text(&v,buf,400,801,rect) ||
+            v.text[0].length!=sizeof page0 || v.point[0]!=samples[reverse][2]) return 1;
         for (unsigned i=0;i<sizeof page0;i++) if (v.text[0].bytes[i]!=page0[i]) return 1;
     }
     return 0;

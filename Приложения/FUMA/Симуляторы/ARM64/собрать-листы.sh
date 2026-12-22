@@ -33,6 +33,12 @@ int fuma_check_graph(void) {
            check_window(401,401,200,401);
 }
 END
+# До раздачи комплекта проверяем сам кадр, даже если ни один гость не запущен.
+xcrun clang -O0 -Werror -I "$here" -I . -x c - -o check-window <<'END'
+#include "graph.c"
+int main(void) { return fuma_check_graph(); }
+END
+./check-window || { echo "Не прошла проверка общего кадра FUMOS" >&2; exit 1; }
 bash "$here/выпустить-жест-листа.sh" > drag.c
 # Два соседних листа разных цветов. Проверяем каждый пиксель и сохранность
 # положения до отпускания, включая возврат через ноль и переход через край.
