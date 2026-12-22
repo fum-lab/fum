@@ -712,14 +712,14 @@ echo 'Граница сеанса PASS'
 jq -c -f "$contributions/страница-сеанса.jq" pending.fuma > durable.fuma
 session_step() {
     local epoch=$1 code=$2 flags=(-DFUMA_VZ_WRITE -DFUMA_VZ_SELECT_PAGE -DFUMA_VZ_SINGLE_STEP)
-    printf '{"длина":24,"длинаСобытия":2,"команда":[%s,%s]}\n' "$epoch" "$code" > durable.json
+    printf '{"длина":24,"длинаСобытия":%s,"команда":[%s,%s]}\n' "${session_words:-2}" "$epoch" "$code" > durable.json
     graph durable --согласовать-страницы durable.fuma
     if [[ $# == 2 ]]; then
         flags+=(-DFUMA_GRAPH_REJECTION=1)
         cp durable.raw expected.raw
     else
         reference_page "[$3]" > expected.raw
-        reference_page "[$4,$4]" >> expected.raw
+        reference_page "[$4,$4${5:+,$5}]" >> expected.raw
     fi
     build durable "${flags[@]}"
     run durable durable --запись
@@ -758,6 +758,32 @@ reference_page '[131070,131070]' >> durable.raw
 session_step 65536 0
 session_step 1 0
 echo 'Страница сеанса PASS'
+# Повтор ответа после отката внутри сеанса.
+session_words=10
+jq -c --argjson history true -f "$contributions/страница-сеанса.jq" pending.fuma > durable.fuma
+before_reply='2,2,2,2,0,0,0,7'
+after_reply='0,2,2,2,0,0,4,7'
+reference_page "[$waiting_session,7]" > durable.raw
+reference_page "[14,14,$before_reply]" >> durable.raw
+session_step 7 3 "$waiting_session,7" 14 "$after_reply"
+session_step 7 3
+session_step 7 4
+session_step 7 13 "$(prefix_state 1 4),7" 14 "$after_reply"
+cp durable.raw published.raw
+dd if=rollback.raw of=durable.raw bs=4096 count=1 conv=notrunc 2>/dev/null
+session_step 7 3
+session_step 7 13 "$(prefix_state 1 4),7" 14 "$after_reply"
+cmp published.raw durable.raw
+session_step 7 1 "$(prefix_state 1 4),7" 14 '0,2,2,2,0,0,1,7'
+session_step 7 13 "$(prefix_state 1 1),7" 14 '0,2,2,2,0,0,1,7'
+session_step 8 0 "$(prefix_state 1 1),7" 17 '0,2,2,2,0,0,1,7'
+session_step 8 12
+session_step 8 11 "$(prefix_state 1 1),7" 17 '2,2,2,2,0,0,4,8'
+session_step 8 12 "$(prefix_state 1 1),7" 16 '2,2,2,2,0,0,4,8'
+session_step 7 13
+session_step 8 13 "$empty_session,8" 16 '2,2,2,2,0,0,4,8'
+unset session_words
+echo 'Откат внутри сеанса PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
