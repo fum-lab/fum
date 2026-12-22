@@ -15,7 +15,24 @@ sheet_sources "$here" > inputs.sha256
 sheet_images "$here" > картины.sha256
 xcrun swiftc -parse-as-library -swift-version 6 -D FUMA_MEDIA_EDITOR "$here/ПодготовкаШрифта.swift" -o font
 ./font "$font" font.bin metrics
-echo '#define fuma_check_graph check_ranges' > graph.c
+# Расширение только для листов. Старые профили CoreText сохраняют свои номера.
+symbols=(× ÷ −)
+printf '#define FUM_SHEET_SYMBOLS %s\n' "${#symbols[@]}" > graph.c
+echo 'static const unsigned sheet_symbols[] = {' >> graph.c
+for symbol in "${symbols[@]}"; do
+    node -e 'console.log(process.argv[1].codePointAt(0)+",")' "$symbol" >> graph.c
+    advance=$(hb-shape "$font" "$symbol" --font-size=1000 --output-format=json |
+        jq -er 'select(length==1) | .[0] | select(.g!=".notdef" and .ax>0) | .ax')
+    hb-view "$font" "$symbol" --font-size=30 --font-extents=30,10,0 --margin=0,15,0,4 \
+        --background=000000 --foreground=ffffff -O png |
+        ffmpeg -v error -i pipe:0 -pix_fmt gray -f rawvideo - > symbol.mask
+    [[ $(wc -c < symbol.mask) == 1600 ]]
+    cat symbol.mask >> metrics.atlas
+    jq --argjson advance "$advance" '.+[$advance]' metrics.widths > extended.widths
+    mv extended.widths metrics.widths
+done
+echo '};' >> graph.c
+echo '#define fuma_check_graph check_ranges' >> graph.c
 sheet_window_graph "$here" >> graph.c
 echo '#undef fuma_check_graph' >> graph.c
 xxd -i metrics.atlas >> graph.c

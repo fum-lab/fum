@@ -428,6 +428,12 @@ static inline Value replace_ascii_graphemes(Value value, Value start, Value end,
     return replace_text_range(value, (uint32_t)start.data, (uint32_t)end.data, insert, start.data + insert.count);
 }
 
+#ifdef FUM_SHEET_SYMBOLS
+static inline int sheet_symbol(unsigned point) {
+    for (unsigned i=0;i<FUM_SHEET_SYMBOLS;i++) if (sheet_symbols[i]==point) return 191+i;
+    return -1;
+}
+#endif
 // Алфавит числовой подписи и XML-тегов CLDR, включая транспорт U+E000…U+E0FF.
 static inline uint32_t ldml_grapheme_width(const unsigned char *bytes, uint32_t remaining) {
     unsigned char first = bytes[0];
@@ -435,6 +441,15 @@ static inline uint32_t ldml_grapheme_width(const unsigned char *bytes, uint32_t 
         return remaining >= 2 && bytes[1] == '\n' ? 2 : 1;
     if ((first >= 0x20 && first <= 0x7e) || first == '\n' || first == '\t')
         return 1;
+#ifdef FUM_SHEET_SYMBOLS
+    if (remaining>=2 && (bytes[1]&192)==128) {
+        if (first>=194 && first<224 && sheet_symbol(((first&31)<<6)|(bytes[1]&63))>=0) return 2;
+        if (remaining>=3 && first>=224 && first<240 && (bytes[2]&192)==128) {
+            unsigned point=((first&15)<<12)|((bytes[1]&63)<<6)|(bytes[2]&63);
+            if (point>=2048 && sheet_symbol(point)>=0) return 3;
+        }
+    }
+#endif
     if (remaining >= 2 &&
         ((first == 0xc2 && (bytes[1] == 0xa0 || bytes[1] == 0xa3 || bytes[1] == 0xa5)) ||
          (first == 0xd0 && (bytes[1] == 0x81 || (bytes[1] >= 0x90 && bytes[1] <= 0xbf))) ||

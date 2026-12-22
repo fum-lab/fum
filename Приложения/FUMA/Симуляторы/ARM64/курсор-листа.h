@@ -135,9 +135,11 @@ static int sheet_route(SheetView *v,unsigned event,unsigned cp,unsigned *replace
                   LABEL("опция"),path(sheet_option(),decimal_text(NUM(v->baseHID)),1)};
     Value sign=path(compose_main(cursor_input(args,5)),LABEL("знак"),0);
     if (failed) return -1;
-    if (sign.kind!=TEXT || !sign.count || sign.count>2) return 1;
+    if (sign.kind!=TEXT || !sign.count || sign.count>3) return 1;
     const unsigned char *bytes=(const unsigned char *)(intptr_t)sign.data;
-    *replacement=sign.count==1?bytes[0]:((bytes[0]&31)<<6)|(bytes[1]&63);
+    if (ldml_grapheme_width(bytes,sign.count)!=sign.count) return 1;
+    *replacement=sign.count==1?bytes[0]:sign.count==2?((bytes[0]&31)<<6)|(bytes[1]&63):
+        ((bytes[0]&15)<<12)|((bytes[1]&63)<<6)|(bytes[2]&63);
     v->lastScalar=*replacement;
     for (unsigned j=0;j<3;j++) v->lastDirection[j]=((const unsigned char *)(intptr_t)direction.data)[j];
     return 3;
@@ -195,7 +197,7 @@ static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,un
     int control=!hid || hid==227 || hid==231 || hid==41;
     if (!route && !control && ((event&4096) || (event&512) || ((event&2048) && !view->search.direction))) return 1;
     if (route>=2) { cp=replacement; hid=255; }
-    unsigned char bytes[2];
+    unsigned char bytes[3];
     unsigned n=0;
     Value operation=LABEL("вставить");
     if (control) operation=LABEL("");
@@ -205,8 +207,11 @@ static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,un
     else {
         if (hid==40 || hid==88) cp=10;
         if ((cp>=32 && cp<=126) || cp==10) bytes[n++]=cp;
-        else if ((cp>=0x410 && cp<=0x44f) || cp==0x401 || cp==0x451) {
-            bytes[n++]=0xc0|(cp>>6);
+        else if ((cp>=0x410 && cp<=0x44f) || cp==0x401 || cp==0x451 || sheet_symbol(cp)>=0) {
+            if (cp>=2048) {
+                bytes[n++]=0xe0|(cp>>12);
+                bytes[n++]=0x80|((cp>>6)&63);
+            } else bytes[n++]=0xc0|(cp>>6);
             bytes[n++]=0x80|(cp&63);
         } else { view->baseHID=view->baseScalar=0; return 1; }
     }

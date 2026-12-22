@@ -1,5 +1,7 @@
 // После генерации graph_main для бустрофедона. Один вызов за раз.
-// Атлас Canada1500, 30 пикселей на em. Номера 0..190, перевод строки 255.
+// Атлас Canada1500, 30 пикселей на em. Базовые номера 0..190, перевод строки 255.
+enum { sheet_glyph_count=sizeof widths/sizeof *widths };
+_Static_assert(sheet_glyph_count<=255 && sizeof metrics_atlas==sheet_glyph_count*1600,"atlas");
 // Результат — полное число строк или 0 при ошибке. Без буфера только измеряем.
 typedef struct {
     unsigned tap, x, y, point, first, length, total;
@@ -19,7 +21,7 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
     if (failed) return 0;
     for (unsigned i = 0; i < count; ++i) {
         unsigned code = glyphs[i];
-        if (code != 255 && code >= 191) return 0;
+        if (code != 255 && code >= sheet_glyph_count) return 0;
         cells[steps.data+i] = code == 255 ? (Value){0,0,NIL} : (Value){30*widths[code],0,INT};
         cells[spaces.data+i] = (Value){code == 0,0,BOOL};
     }
@@ -58,7 +60,7 @@ static unsigned raster_lines(const unsigned char *glyphs, unsigned count,
         }
         for (unsigned j = v[0].data; j < v[1].data; ++j) {
             unsigned code = glyphs[j];
-            if (code >= 191) return 0;
+            if (code >= sheet_glyph_count) return 0;
             const unsigned char *mask = metrics_atlas + code*1600;
             int origin = 16 + x + direction*(advance/1000);
             for (int y = 0; y < 40; ++y) {
@@ -104,6 +106,9 @@ static unsigned raster_choice(const unsigned char *bytes, unsigned length,
             if (point == 10) glyphs[used++] = 255;
             else if (point >= 32 && point <= 126) glyphs[used++] = point - 32;
             else if (point >= 0x400 && point <= 0x45f) glyphs[used++] = 95 + point - 0x400;
+#ifdef FUM_SHEET_SYMBOLS
+            else if (sheet_symbol(point)>=0) glyphs[used++]=sheet_symbol(point);
+#endif
             else return 0;
         }
     }

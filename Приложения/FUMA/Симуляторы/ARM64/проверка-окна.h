@@ -70,6 +70,29 @@ static int check_pointer(void) {
             v.text[0].bytes[0]!=(i<2?'a':'@') || (i==3 && v.text[0].bytes[1]!='@')) return 1;
     }
     check_start_view(&v);
+    // Умножение, деление и минус занимают одну графему при разной длине UTF-8.
+    const unsigned bases[]={11,28,19};
+    const unsigned char expected[][3]={{0xc3,0x97},{0xc3,0xb7},{0xe2,0x88,0x92}};
+    for (unsigned j=0;j<3;j++) {
+        check_start_view(&v);
+        unsigned n=j==2?3:2;
+        const unsigned keys[]={bases[j],2048+227,2048+54,4096,42};
+        for (unsigned i=0;i<5;i++) {
+            v.key=keys[i]; v.scalar=i==0?'a'+bases[j]-4:0;
+            if (!sheet_text(&v,buf,400,801,rect)) return 1;
+            if (i==2) {
+                if (v.point[0]!=2 || v.text[0].length!=sizeof page0+n) return 1;
+                for (unsigned k=0;k<n;k++) if (v.text[0].bytes[k]!=expected[j][k]) return 1;
+                // Центр, диагональ, перекладина, верхняя и нижняя точки.
+                if (buf[18*400+26]<120 || (buf[13*400+22]>100)!=(j==0) ||
+                    (buf[18*400+21]>100)!=(j!=0) || (buf[11*400+26]>100)!=(j==1) ||
+                    (buf[24*400+26]>100)!=(j==1)) return 1;
+            }
+        }
+        if (v.point[0]!=1 || v.text[0].length!=sizeof page0) return 1;
+        for (unsigned k=0;k<sizeof page0;k++) if (v.text[0].bytes[k]!=page0[k]) return 1;
+    }
+    check_start_view(&v);
     // Вода качнула облака. Уточнение, удаление, отмена, фиксация и поиск назад.
     const unsigned leap[][3]={{2048+231,0,1},{2048+255,0x43e,2},{2048+255,0x431,14},
                               {2048+42,0,2},{2048+41,0,1},{4096+231,0,1},

@@ -59,7 +59,7 @@ static int check_utf8(void) {
 }
 
 static int paint(void) {
-    if (check_ranges() || metrics_atlas_len != 191*1600 || sizeof widths / sizeof *widths != 191) return 1;
+    if (check_ranges() || metrics_atlas_len != sheet_glyph_count*1600 || sheet_glyph_count<191) return 1;
     return check_utf8() || check_blank() || draw_page(page0,sizeof page0,8,5) || draw_page(page1,sizeof page1,232,4) ||
            draw_page(page2,sizeof page2,456,5);
 }
