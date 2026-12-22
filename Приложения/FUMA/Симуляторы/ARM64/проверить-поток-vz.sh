@@ -868,7 +868,76 @@ assert.equal(referenceOrder.filter(Boolean).length,134);
 require('node:fs').writeFileSync('order.expected',referenceOrder);
 require('node:fs').writeFileSync('order.allowed',allowed);
 console.log('Пересмотр вопроса PASS',...counts);
+// Два равенства между адресами. Снимаем по одному в каждом из двух вариантов.
+const edges = pairs.flatMap(i=>pairs.filter(j=>i<j).map(j=>[i,j]));
+const suite = new Map();
+function permutations(xs) {
+    if (!xs.length) return [[]];
+    return xs.flatMap(x=>permutations(xs.filter(y=>y!==x)).map(rest=>[x,...rest]));
+}
+const names=permutations(pairs);
+const classes=[new Map(),new Map()];
+let scenarios=0, conflicts=0;
+function best(fs,g) {
+    const n=cost(fs,g);
+    return pairs.filter(q=>firstCost(fs,g,q)===n);
+}
+for (const [k,e] of edges.entries()) for (const h of edges.slice(k+1))
+for (const mask of tables) for (const values of tables) {
+    if ((values&mask)!==values) continue;
+    const all=tables.filter(t=>(t&mask)===values);
+    const holds=([i,j])=>t=>bit(t,i)===bit(t,j);
+    const left=all.filter(holds(e)), right=all.filter(holds(h));
+    const both=left.filter(holds(h));
+    if (!both.length) continue;
+    for (let g=0;g<=5;g++) {
+        const now=best(both,g);
+        if (!now.length) continue;
+        const a=best(left,g), b=best(right,g);
+        const common=now.filter(q=>a.includes(q)&&b.includes(q));
+        scenarios++;
+        const linked=new Set([...e,...h]);
+        const outside=pairs.find(q=>!linked.has(q));
+        assert.equal(!common.length,g===5 && linked.size===3 && mask===(1<<outside));
+        if (!common.length) conflicts++;
+        const encode=xs=>xs.reduce((v,i)=>v+(1<<i),0);
+        const input=[now,a,b].map(encode);
+        suite.set(input.join(),{вход:input,ожидание:encode(common)});
+        // Представитель определяется только входом. Проверяем и все его симметрии.
+        for (const [mode,groups] of classes.entries()) {
+            let least;
+            for (const p of names) for (let flip=0;flip<=mode;flip++) {
+                const rename=xs=>encode(xs.map(i=>p[i]));
+                const links=[[rename(e),rename(a)],[rename(h),rename(b)]].sort((x,y)=>x[0]-y[0]);
+                const observed=pairs.filter(i=>bit(mask,i));
+                const goal=g===0 || g===5 ? g : 1+p[g-1];
+                const key=[links[0][0],links[1][0],rename(observed),
+                    rename(observed.filter(i=>bit(values,i)!==flip)),goal].join('/');
+                const prediction=[rename(now),links[0][1],links[1][1],rename(common)];
+                if (!least || key<least.key) least={key,prediction};
+                else if (key===least.key) assert.deepEqual(prediction,least.prediction);
+            }
+            if (groups.has(least.key)) assert.deepEqual(least.prediction,groups.get(least.key));
+            else groups.set(least.key,least.prediction);
+        }
+    }
+}
+assert.deepEqual([scenarios,conflicts,suite.size],[819,24,151]);
+const sizes=classes.map(groups=>[groups.size,[...groups.values()].filter(row=>!row[3]).length]);
+assert.deepEqual(sizes,[[53,2],[30,1]]);
+console.log('Классы вопросов PASS',scenarios,conflicts,sizes);
+const tests=[...suite.values()];
+for (const i of [0,1,2]) for (const invalid of [0,16]) {
+    const input=[1,1,1];
+    input[i]=invalid;
+    tests.push({вход:input,отказ:'диапазон-JSON'});
+}
+require('node:fs').writeFileSync('choices.json',JSON.stringify(tests));
 JS
+(
+    profile=()
+    check_graph "$contributions/устойчивость.fuma" choices.json choices
+)
 echo 'Цена ответа PASS 2304 2016'
 for action in resume revoke; do
     event=0
