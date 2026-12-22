@@ -42,7 +42,9 @@ static int check_utf8(void) {
     input[63] = 0xd1;
     input[64] = 0x91;
     static unsigned char buf[40][80];
-    if (raster_utf8(input,65,80,40,(unsigned char *)buf,80,sizeof buf) != 2) return 1;
+    // В поле 48 пикселей входят пять пробелов, затем по четыре между сгибами.
+    // На шестнадцатой строке остаются два пробела и «ё».
+    if (raster_utf8(input,65,80,15*40,(unsigned char *)buf,80,sizeof buf) != 16) return 1;
     unsigned ink = 0;
     for (unsigned y=0;y<40;++y)
         for (unsigned x=0;x<80;++x) ink += buf[y][x];

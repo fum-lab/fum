@@ -235,9 +235,31 @@ static int check_resize_cursor(void) {
     return !sheet_text(&v,on,400,521,rect) || v.scroll[0]!=100 ||
            v.point[0]!=10 || v.text[0].bytes[8]!='a';
 }
+static int check_spaces(unsigned char *on, unsigned char *off) {
+    SheetView v;
+    unsigned rect[4];
+    check_start_view(&v);
+    v.text[0].edited=1;
+    v.text[0].length=0;
+    // Проверяем каретку и метку по обе стороны двух сгибов.
+    for (unsigned i=1;i<=38;i++) {
+        v.hideCaret=0; v.key=44; v.scalar=32;
+        if (!sheet_text(&v,on,160,241,rect) || v.point[0]!=i+1 || v.text[0].length!=i) return 1;
+        v.hideCaret=1;
+        if (!sheet_text(&v,off,160,241,rect)) return 1;
+        unsigned ink=0,gray=0;
+        for (unsigned k=0;k<160*rect[1];k++) {
+            ink+=on[k]!=off[k];
+            gray+=off[k]==85;
+        }
+        if (!ink || !gray) return 1;
+    }
+    return 0;
+}
 static int check_scroll(void) {
     if (check_resize_cursor()) return 1;
     static unsigned char first[160*241], next[160*241];
+    if (check_spaces(first,next)) return 1;
     unsigned rect[4];
     SheetView view;
     check_start_view(&view);

@@ -187,11 +187,12 @@ static Value binary(Value left, Value right, char operation) {
 
 
 // Первая непоместившаяся графема остаётся для следующей строки.
-// Ширина без завершающих пробелов задаёт координату поворота.
+// Пробел между словами не сдвигает сгиб. Строка из пробелов имеет свою ширину.
 typedef struct { uint32_t end; int64_t ink; } LineSpan;
 
-static inline LineSpan first_line(Value advances, Value spaces, uint32_t start, int64_t width) {
+static inline LineSpan first_line(Value advances, Value spaces, uint32_t start, int64_t width, int fold) {
     LineSpan last = {start, 0}, span = last;
+    int onlySpaces = fold;
     int64_t used = 0;
     for (uint32_t i = start; i < advances.count; ++i) {
         Value step = cells[advances.data + i];
@@ -201,16 +202,22 @@ static inline LineSpan first_line(Value advances, Value spaces, uint32_t start, 
             break;
         }
         if (step.kind == NIL) break;
-        if (!space.data && i > start && step.data > width - used)
-            return last.end > start ? last : span;
+        if (i > start && step.data > width - used) {
+            if (!space.data) return last.end > start ? last : span;
+            // Одиночный разделитель перед следующим словом остаётся на прежней строке.
+            if (fold && (last.end==i || i+1==advances.count ||
+                cells[advances.data+i+1].kind==NIL || cells[spaces.data+i+1].data))
+                return (LineSpan){span.end, used};
+        }
         if (step.data > INT64_MAX - used) {
             graph_error(GRAPH_LINE_ERROR);
             break;
         }
         used += step.data;
         span.end = i + 1;
+        if (!space.data) onlySpaces = 0;
+        if (!space.data || onlySpaces) span.ink = used;
         if (space.data) last = span;
-        else span.ink = used;
     }
     return span;
 }
@@ -251,7 +258,7 @@ static inline Value layout_rows(Value advances, Value width, Value spaces, Value
                 return invalid();
             room = available.data * scale.data;
         }
-        LineSpan span = first_line(advances, spaces, start, room);
+        LineSpan span = first_line(advances, spaces, start, room, turn!=0);
         if (failed) return invalid();
         cells[row.data] = (Value){start,0,INT};
         cells[row.data+1] = (Value){span.end,0,INT};
