@@ -116,6 +116,7 @@ proc checkSwipe {pixels preview} {
             set stage series
             set ::frames {}
             set ::intervals {}
+            set ::totals {0 0 0 0}
             event generate .screen <ButtonPress-1> -x 200 -y 120
             event generate .screen <B1-Motion> -x 192 -y 120
         }
@@ -125,6 +126,13 @@ proc checkSwipe {pixels preview} {
             if {!$preview} {fail "Потерян промежуточный кадр серии"}
             if {[llength $::frames]} {
                 lappend ::intervals [expr {$now-$::previous}]
+                set start $::previous
+                set ::totals [lmap total $::totals end [list $::firstChunk $::beforeTk $::afterTk $now] {
+                    if {$end<$start} {fail "Нарушен порядок замеров сдвига"}
+                    set sum [expr {$total+$end-$start}]
+                    set start $end
+                    set sum
+                }]
             }
             set ::previous $now
             lappend ::frames $pixels
@@ -132,6 +140,12 @@ proc checkSwipe {pixels preview} {
             if {$n<21} {
                 event generate .screen <B1-Motion> -x [expr {192-8*$n}] -y 120
                 return
+            }
+            # После серии сверяем и саму фотографию Tk, включая границы листа.
+            set rgb [expr {3*$::probeWidth*$::probeHeight}]
+            if {[image width sheet]!=$::probeWidth || [image height sheet]!=$::probeHeight ||
+                [string range [sheet data -format ppm] end-[expr {$rgb-1}] end] ne $pixels} {
+                fail "Показанный в Tk кадр отличается от ответа гостя"
             }
             set offset 0
             foreach frame $::frames {
@@ -144,6 +158,8 @@ proc checkSwipe {pixels preview} {
             set report [open "[lindex $::argv 3].motion" {WRONLY CREAT EXCL}]
             puts $report [format "${::probeWidth}x${::probeHeight} n=20 median=%.3fms p95=%.3fms max=%.3fms" \
                 $median [expr {[lindex $times 18]/1000.0}] [expr {[lindex $times end]/1000.0}]]
+            puts $report [format "mean first=%.3fms stream=%.3fms tk=%.3fms rest=%.3fms" \
+                {*}[lmap total $::totals {expr {$total/20000.0}}]]
             close $report
             set stage seriesEnd
             event generate .screen <ButtonRelease-1> -x 200 -y 120

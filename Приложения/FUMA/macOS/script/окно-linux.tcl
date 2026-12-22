@@ -72,6 +72,7 @@ proc sendNext {} {
     set header "P6\n$w $h\n255\n"
     set size [expr {[string length $header]+3*$w*$h}]
     set busy 1
+    if {$::probe} {unset -nocomplain ::firstChunk}
     puts $vm [join $command]
 }
 proc dropPendingMotion {} {
@@ -99,6 +100,9 @@ proc request {dx dy args} {
 proc receive {} {
     global vm buffer ready busy closing count size header check queue
     append buffer [read $vm 65536]
+    if {$::probe && ![info exists ::firstChunk] && [string length $buffer]} {
+        set ::firstChunk [clock clicks -microseconds]
+    }
     if {[eof $vm]} {
         if {!$closing || $buffer ne "FUMA:OK\n"} {fail "Обрыв сеанса $::guest"}
         if {$::probe && $::stage eq "done"} {probeResult PASS}
@@ -137,7 +141,14 @@ proc receive {} {
         sendNext
         return
     }
-    sheet configure -data $data -format ppm
+    if {$::probe} {set ::beforeTk [clock clicks -microseconds]}
+    # put заменяет пиксели на месте, но не уменьшает фотографию при смене размера.
+    if {$::preview && $::lastSize eq [list [image width sheet] [image height sheet]]} {
+        sheet put $data -format ppm
+    } else {
+        sheet configure -data $data -format ppm
+    }
+    if {$::probe} {set ::afterTk [clock clicks -microseconds]}
     set ::cached 0
     if {!$check && !$::probe && !$::preview} {restartBlink}
     incr count

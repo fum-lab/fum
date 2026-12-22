@@ -31,6 +31,10 @@ if ! grep -Eq "^${size}"' n=20 median=[0-9]+\.[0-9]{3}ms p95=[0-9]+\.[0-9]{3}ms 
     exit 1
 fi
 guest=FUMOS
+if ! grep -Eq '^mean first=[0-9]+\.[0-9]{3}ms stream=[0-9]+\.[0-9]{3}ms tk=[0-9]+\.[0-9]{3}ms rest=[0-9]+\.[0-9]{3}ms$' "$work/result.motion"; then
+    echo "Нет разбивки времени сдвига Apple VM" >&2
+    exit 1
+fi
 if [[ $# == 2 ]]; then guest=Linux; fi
 echo "$guest motion $(cat "$work/result.motion")"
 if [[ $size == 1728x1084 ]]; then exit 0; fi
