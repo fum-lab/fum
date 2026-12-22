@@ -429,6 +429,30 @@ if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
 emitProgram(program, 'graph_main');
+if (process.argv[4] === '--продолжить-снимок') {
+  const n = cases?.длина, events = cases?.поток;
+  require(Number.isInteger(n) && n > 0 && n <= 256 && Object.keys(cases).length === 2 &&
+    Array.isArray(events) && events.length > 0 && events.every(event =>
+      Array.isArray(event) && event.length > 0 && event.length === events[0].length &&
+      event.every(Number.isSafeInteger)), 'Нужны длина состояния и последовательность событий');
+  const body = new Emitter();
+  body.line('if (capacity != 4096) return 2;');
+  body.line('for (unsigned j=' + n + '; j<512; ++j) if (saved[j]) return 3;');
+  body.line('cursor = failed = 0;');
+  const state = body.value('reserve(ARRAY, ' + n + ')');
+  body.line('if (failed) return 1;');
+  body.line('for (unsigned j=0; j<' + n + '; ++j) cells[' + state + '.data+j] = (Value){saved[j],0,INT};');
+  const stream = body.data(events);
+  body.line('if (failed) return 1;');
+  body.line('for (unsigned i=0; i<' + events.length + '; ++i) if (stream_step(' + state +
+    ', cells[' + stream + '.data+i])) return 1;');
+  body.line('for (unsigned j=0; j<' + n + '; ++j) saved[' + n + '+j] = cells[' + state + '.data+j].data;');
+  body.line('return 0;');
+  source.push('#include "поток-целых.h"', 'int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {\n' +
+    body.lines.join('\n') + '\n}');
+  process.stdout.write(source.join('\n\n') + '\n');
+  process.exit(0);
+}
 const fumaTests = process.argv[4] === '--тесты-fuma';
 if (fumaTests) {
   require(Array.isArray(cases) && cases.length > 0 && cases.length <= 254 &&

@@ -49,6 +49,46 @@ cmp expected.raw state.raw
 truncate -s 4096 repeat.raw
 run save repeat --запись
 cmp state.raw repeat.raw
+# Исполнитель видит только состояние с диска и продолжение. Все снимки
+# записаны гостем и отличаются только накопленным смещением.
+for x in 18 19; do
+    jq --argjson x "$x" '.[0]."поток"[1][1]=($x-2) | .[0]."ожидание"[3]=$x' save.json > shorter.json
+    graph shorter --сохранить-поток
+    build shorter -DFUMA_VZ_WRITE
+    truncate -s 4096 "state$x.raw"
+    run shorter "state$x" --запись
+    reference_page "[1,3,1,$x,1]" | cmp - "state$x.raw"
+done
+jq '.[0] | {"длина": (."вход"|length), "поток": ."поток"}' resume.json > continuation.json
+graph continuation --продолжить-снимок
+build continuation -DFUMA_VZ_WRITE
+probe_continuation() {
+    cp "$1.raw" probe.raw
+    run continuation probe --запись
+    reference_page "[1,3,1,$2,1,$3,3,3,0,0]" | cmp - probe.raw
+}
+probe_continuation state 20 0
+probe_continuation state19 19 1
+probe_continuation state 20 0
+probe_continuation state18 18 1
+# Один и тот же лист при добавке 40, разные листы при 41.
+jq '."поток"[0][1]=41' continuation.json > shifted.json
+graph shifted --продолжить-снимок
+build continuation -DFUMA_VZ_WRITE
+probe_continuation state18 18 1
+probe_continuation state19 19 0
+build occupied_answer -DFUMA_VZ_WRITE -DFUMA_GRAPH_REJECTION=3
+cp probe.raw occupied_answer.raw
+run occupied_answer occupied_answer --запись
+cmp probe.raw occupied_answer.raw
+jq '. + {"ожидание":[0,3,3,0,0]}' continuation.json > leaked.json
+if graph leaked --продолжить-снимок 2>leaked.log; then
+    echo "Исполнитель принял встроенный ответ" >&2
+    exit 1
+fi
+grep -q 'Нужны длина состояния' leaked.log
+# Дальнейшие отрицательные проверки используют исходный граф записи.
+graph save --сохранить-поток
 build occupied -DFUMA_VZ_WRITE -DFUMA_GRAPH_REJECTION=3
 run occupied state --запись
 cmp expected.raw state.raw
