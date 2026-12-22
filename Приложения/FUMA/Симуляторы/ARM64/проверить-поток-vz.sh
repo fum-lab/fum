@@ -657,6 +657,30 @@ pending_step 3,3,0
 reference_page '[0,2,0,2,1,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]' > state.raw
 pending_step 3,0,1
 echo 'Адрес ответа PASS'
+# Для полной таблицы без симметрии очередной адрес равен длине
+# известного префикса. Ноль в ожидании обозначает пару 00.
+prefix_state() {
+    local count=$1 waiting=$2 values=(2 2 2 2) i degree=0 coefficients=2,2,2,2
+    local IFS=,
+    for ((i=0;i<count;i++)); do values[i]=0; done
+    if ((count==4)); then degree=3; coefficients=0,0,0,0; fi
+    echo "${values[*]},0,0,${values[*]},0,0,$coefficients,$degree,$count,0,0,0,0,$waiting"
+}
+reference_page "[$(prefix_state 0 4)]" > state.raw
+for address in 0 1 2 3; do
+    pending_step 2,0,0 "$(prefix_state "$address" "$address")"
+    if ((address==0)); then cp state.raw first_request.raw; fi
+    if ((address>0)); then pending_step 3,0,0; fi
+    pending_step "3,$address,0" "$(prefix_state "$((address+1))" 4)"
+    if ((address==0)); then cp state.raw first_result.raw; fi
+    pending_step "3,$address,0"
+done
+pending_step 2,0,0
+# Возврат к ожидающему снимку снова делает прежний ответ допустимым.
+cp first_request.raw state.raw
+pending_step 3,0,0 "$(prefix_state 1 4)"
+cmp first_result.raw state.raw
+echo 'Повтор адреса PASS'
 # Вторая страница хранит один необратимый для этого опыта отзыв.
 profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
 echo '{"длина":22,"длинаСобытия":1}' > recover.json
