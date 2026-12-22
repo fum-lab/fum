@@ -475,6 +475,51 @@ done <<'SYMMETRY'
 SYMMETRY
 # Один диск на всю последовательность. Хост только сверяет результат каждого запуска.
 jq -s -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать,решить}.fuma > resume.fuma
+echo '{"длина":22,"поток":[[0]]}' > price.json
+node "$here/выпустить-граф-json-a64.mjs" resume.fuma price.json --обновить-снимок > decision.c
+cat > graph.c <<'PRICE'
+#define fuma_check_graph_write decide_once
+#include "decision.c"
+#undef fuma_check_graph_write
+#include "цена-ответа.c.inc"
+PRICE
+compile_graph
+build price -DFUMA_VZ_WRITE
+truncate -s 4096 price.raw
+run price price --запись
+# Независимый эталон выбирает лучшую развилку среди всех допустимых запросов.
+node <<'JS'
+const result = require('node:fs').readFileSync('price.raw');
+const assert = require('node:assert/strict');
+const pairs = [0,1,2,3], tables = Array.from({length:16}, (_,i)=>i);
+const bit = (f,i) => (f>>i)&1;
+function answer(f,g) {
+    if (g===0) return f;
+    if (g===5) return pairs.reduce((a,i)=>a^bit(f,i),0);
+    return bit(f,g-1);
+}
+function cost(fs,g) {
+    if (fs.every(f=>answer(f,g)===answer(fs[0],g))) return 0;
+    let best = Infinity;
+    for (const i of pairs) {
+        const zero = fs.filter(f=>!bit(f,i)), one = fs.filter(f=>bit(f,i));
+        if (zero.length && one.length)
+            best = Math.min(best,1+Math.max(cost(zero,g),cost(one,g)));
+    }
+    return best;
+}
+let pos=0, queries=0;
+for (const family of [tables,tables.filter(f=>bit(f,1)===bit(f,2))])
+    for (const f of family) for (const mask of tables) for (let g=0;g<=5;g++) {
+        const n = cost(family.filter(t=>((t^f)&mask)===0),g);
+        assert.equal(result[pos++],16*n+answer(f,g),JSON.stringify({size:family.length,f,mask,g}));
+        queries+=n;
+    }
+assert.equal(pos,2304);
+assert.equal(queries,2016);
+assert.deepEqual(result.subarray(pos),Buffer.alloc(4096-pos));
+JS
+echo 'Цена ответа PASS 2304 2016'
 for action in resume revoke; do
     event=0
     if [[ $action == revoke ]]; then event=1; fi
