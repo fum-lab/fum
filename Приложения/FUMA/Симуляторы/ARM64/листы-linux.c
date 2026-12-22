@@ -1,10 +1,11 @@
-// Ввод процесса — размеры окна и завершённый жест. Вывод — поток кадров PPM.
+// Ввод — ширина, высота, dx, dy. С --phases за ними следует фаза события.
 #include <stdint.h>
 #include <stdio.h>
 #include <unistd.h>
 extern int fuma_check_graph(void);
 extern int check_drag(void);
-extern int64_t fum_sheet_drag(int64_t, int64_t, int64_t, int64_t);
+#include <string.h>
+#include "жест-листа.h"
 extern int compose_sheet(unsigned, unsigned, unsigned, const unsigned char *, unsigned, unsigned, unsigned char *, unsigned);
 static unsigned char rgb[480*480][3], frame[2048*2048*3];
 static int render(unsigned page, unsigned w, unsigned h) {
@@ -19,13 +20,15 @@ static int render(unsigned page, unsigned w, unsigned h) {
     printf("P6\n%u %u\n255\n",w,h);
     return fwrite(frame,3,w*h,stdout)!=w*h;
 }
-int main(void) {
+int main(int argc, char **argv) {
+    if (argc>2 || (argc==2 && strcmp(argv[1],"--phases"))) return 1;
     if (getpid()<=1 || fuma_check_graph() || check_drag()) return 1;
-    int64_t page=0;
+    FumSheetState state=fum_sheet_start(0,3);
     unsigned w,h;
-    int dx,dy,n;
+    int dx,dy,n,phase=0;
     while ((n=scanf("%u%u%d%d",&w,&h,&dx,&dy))==4) {
-        page=fum_sheet_drag(page,3,dx,dy);
+        if (argc==2 && scanf("%d",&phase)!=1) return 1;
+        int64_t page=fum_sheet_event(&state,phase,dx,dy);
         if (page<0 || page>=3 || render((unsigned)page,w,h)) return 1;
     }
     return n!=EOF || ferror(stdin) || fflush(stdout);

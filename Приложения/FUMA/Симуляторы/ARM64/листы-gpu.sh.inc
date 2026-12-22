@@ -33,14 +33,23 @@ __attribute__((visibility("hidden"))) extern const unsigned char photos[], expec
 static const struct { unsigned offset, w, h; } images[] = {
 #include "photos.inc"
 };
-static const struct { int dx, dy, target; } events[] = {
-    {0,0,0}, {-90,0,1}, {0,90,1}, {-90,0,2}, {-90,0,0}, {90,0,2}, {-90,0,0}
+static const struct { int phase, dx, dy, target; } events[] = {
+    {0,-20,1,0}, {1,-39,0,0}, {1,-1,0,1}, {1,-100,0,1}, {4,-90,0,1},
+    {0,0,20,1}, {1,90,1,1}, {2,0,0,1},
+    {0,-50,0,1}, {3,-80,0,1}, {1,-90,0,1},
+    {0,-30,0,1}, {1,-30,0,2}, {0,-90,0,0}, {0,90,0,2}, {0,-90,0,0}
 };
 unsigned fuma_window_gpu(unsigned char *dst, unsigned step) {
-    static int64_t page;
+    static FumSheetState state;
     unsigned count=sizeof events/sizeof events[0];
     if (step>=count) return 0;
-    page=fum_sheet_drag(page,3,events[step].dx,events[step].dy);
+    if (!step) state=fum_sheet_start(0,3);
+    if (step==2) {
+        FumSheetState before=state;
+        if (fum_sheet_event(&state,1,-65537,0)!=-1) return 0;
+        for (unsigned i=0;i<5;i++) if (state.values[i]!=before.values[i]) return 0;
+    }
+    int64_t page=fum_sheet_event(&state,events[step].phase,events[step].dx,events[step].dy);
     if (page!=events[step].target) return 0;
     if (!compose_sheet(page,640,480,photos+images[page].offset,images[page].w,images[page].h,dst,4)) return 0;
     for (unsigned i=0;i<640*480;i++)
@@ -64,4 +73,4 @@ fi
 "$llvm/llvm-objcopy" -O binary gpu.elf gpu.Image
 truncate -s "$(od -An -tu8 -j16 -N8 gpu.Image | tr -d '[:space:]')" gpu.Image
 timeout -s KILL 8 "$vz" --проверить-arm64 "$d/gpu.Image" --графика | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
-echo "PASS VirtIO GPU 640×480, один сеанс 0→1→1→2→0→2→0"
+echo "PASS VirtIO GPU 640×480, один сеанс, 16 событий с накоплением, отменой и инерцией"
