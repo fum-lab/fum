@@ -566,8 +566,66 @@ reference_page '[1,1]' > tail.raw
 cat active.raw tail.raw > damaged.raw
 run reject_tail damaged --запись
 cat active.raw tail.raw | cmp - damaged.raw
-profile=(-DFUMA_VZ_STREAM)
 echo 'Восстановление отзыва PASS'
+# Для одной гипотезы 2 и 4 — два принятия, 3 и 5 — соответствующие отзывы.
+marker="$contributions/версия-условия.fuma"
+for code in 2 3 4 5; do
+    echo "{\"длина\":1,\"поток\":[[$code]]}" > mark.json
+    graph mark --обновить-снимок "$marker"
+    build "mark_$code" -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=1 -DFUMA_VZ_INPUT_PAGE=1
+done
+jq -s -f "$contributions/возобновить.jq" "$contributions"/{симметрия,преобразовать,решить}.fuma "$marker" > versioned.fuma
+echo '{"длина":23,"длинаСобытия":1}' > restore.json
+graph restore --применить-событие versioned.fuma
+build restore -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
+build reject_version -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
+version_page() {
+    cp "$1.raw" version.raw
+    reference_page "[$2]" > marker.raw
+    dd if=marker.raw of=version.raw bs=8 seek=22 count=1 conv=notrunc 2>/dev/null
+}
+version_page active 2
+reference_page '[2]' > latest.raw
+cat version.raw latest.raw > versions.raw
+while read -r code latest state; do
+    run "mark_$code" versions --запись
+    reference_page "[$latest]" > latest.raw
+    cat version.raw latest.raw | cmp - versions.raw
+    run restore versions --запись
+    version_page "$state" "$latest"
+    cat version.raw latest.raw | cmp - versions.raw
+    echo "Версия $code $latest $state"
+done <<'VERSIONS'
+3 3 revoked
+4 4 active
+2 4 active
+3 4 active
+4 4 active
+5 5 revoked
+4 5 revoked
+5 5 revoked
+VERSIONS
+# Откат только страницы событий не должен воскресить отозванное условие.
+reference_page '[4]' > stale.raw
+cat version.raw stale.raw > versions.raw
+run restore versions --запись
+cat version.raw stale.raw | cmp - versions.raw
+cat active.raw latest.raw > versions.raw
+run reject_version versions --запись
+cat active.raw latest.raw | cmp - versions.raw
+version_page active 2147483646
+reference_page '[2147483647]' > latest.raw
+cat version.raw latest.raw > versions.raw
+run restore versions --запись
+version_page revoked 2147483647
+cat version.raw latest.raw | cmp - versions.raw
+for invalid in 1 2147483648; do
+    reference_page "[$invalid]" > bad_marker.raw
+    cat version.raw bad_marker.raw > versions.raw
+    run reject_version versions --запись
+    cat version.raw bad_marker.raw | cmp - versions.raw
+done
+profile=(-DFUMA_VZ_STREAM)
 check_decision() {
     local snapshot=$1 decision_words=$2
     run decide table --запись
