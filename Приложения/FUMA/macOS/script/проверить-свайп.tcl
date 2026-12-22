@@ -111,6 +111,43 @@ proc checkSwipe {pixels preview} {
         }
         finish {
             if {$preview || $first ne $pixels} {fail "Лист не восстановился"}
+            set stage series
+            set ::frames {}
+            set ::intervals {}
+            event generate .screen <ButtonPress-1> -x 200 -y 120
+            event generate .screen <B1-Motion> -x 192 -y 120
+        }
+        series {
+            # Следующий запрос только после загрузки кадра в Tk. Сверяем пиксели после замера.
+            set now [clock clicks -microseconds]
+            if {!$preview} {fail "Потерян промежуточный кадр серии"}
+            if {[llength $::frames]} {
+                lappend ::intervals [expr {$now-$::previous}]
+            }
+            set ::previous $now
+            lappend ::frames $pixels
+            set n [llength $::frames]
+            if {$n<21} {
+                event generate .screen <B1-Motion> -x [expr {192-8*$n}] -y 120
+                return
+            }
+            set offset 0
+            foreach frame $::frames {
+                checkSlide $frame $first $second [incr offset 8]
+            }
+            unset ::frames
+            set times [lsort -integer $::intervals]
+            if {[llength $times]!=20 || [lindex $times 0]<=0} {fail "Некорректные интервалы кадров"}
+            set median [expr {([lindex $times 9]+[lindex $times 10])/2000.0}]
+            set report [open "[lindex $::argv 3].motion" {WRONLY CREAT EXCL}]
+            puts $report [format "400x801 n=20 median=%.3fms p95=%.3fms max=%.3fms" \
+                $median [expr {[lindex $times 18]/1000.0}] [expr {[lindex $times end]/1000.0}]]
+            close $report
+            set stage seriesEnd
+            event generate .screen <ButtonRelease-1> -x 200 -y 120
+        }
+        seriesEnd {
+            if {$preview || $first ne $pixels} {fail "После серии не восстановлен первый лист"}
             # Весь жест успел завершиться до освобождения канала.
             set stage delayed
             set ::busy 1

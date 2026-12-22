@@ -23,5 +23,12 @@ if [[ ! -s $work/result || $(cat "$work/result") != PASS ]]; then
     if [[ -s $work/result ]]; then cat "$work/result" >&2; fi
     exit 1
 fi
-echo "PASS трекпад Apple VM, сдвиг на 25 пикселей, переход, возврат, аккорд и поиск после отмены, отмена свайпа и перетаскивания при изменении размера"
+if ! grep -Eq '^400x801 n=20 median=[0-9]+\.[0-9]{3}ms p95=[0-9]+\.[0-9]{3}ms max=[0-9]+\.[0-9]{3}ms$' "$work/result.motion"; then
+    echo "Нет замера серии кадров Apple VM" >&2
+    exit 1
+fi
+guest=FUMOS
+if [[ $# == 2 ]]; then guest=Linux; fi
+echo "$guest motion $(cat "$work/result.motion")"
+echo "PASS события трекпада Apple VM, сдвиг на 25 пикселей, переход, возврат, аккорд и поиск после отмены, отмена свайпа и перетаскивания при изменении размера"
 echo "PASS Apple VM, экранная и физическая клавиатуры, заливка и удаление на прямой и обратной строках"
