@@ -140,7 +140,15 @@ _start:
     b.eq .LgraphStatus
     cbnz w0, .Lfailure
     adr x0, .Lsector
+#ifdef FUMA_VZ_INPUT_PAGE
+#if !defined(FUMA_VZ_WRITE_PAGE) || FUMA_VZ_INPUT_PAGE != FUMA_VZ_WRITE_PAGE
+#error "Single page update must write its input page"
+#endif
+    add x0, x0, #(4096 * FUMA_VZ_INPUT_PAGE)
+    mov w1, #4096
+#else
     mov w1, #(4096 * FUMA_VZ_STREAM_PAGES)
+#endif
 #endif
 #if defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)
     bl fuma_check_graph_write
@@ -158,7 +166,20 @@ _start:
 #else
     cbnz w0, .Lwait
 #if defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)
+#ifdef FUMA_VZ_WRITE_PAGE
+#if FUMA_VZ_WRITE_PAGE < 0 || FUMA_VZ_WRITE_PAGE >= FUMA_VZ_STREAM_PAGES
+#error "Invalid stream write page"
+#endif
+    adr x10, .Ldesc
+    adr x11, .Lsector
+    add x11, x11, #(4096 * FUMA_VZ_WRITE_PAGE)
+    str x11, [x10, #16]
+    mov w11, #4096
+    str w11, [x10, #24]
+    mov x0, #(8 * FUMA_VZ_WRITE_PAGE)
+#else
     mov x0, #0
+#endif
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
 #endif

@@ -429,24 +429,35 @@ if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
 emitProgram(program, 'graph_main');
-const updateSnapshot = process.argv[4] === '--обновить-снимок';
+const diskEvent = process.argv[4] === '--применить-событие';
+const updateSnapshot = diskEvent || process.argv[4] === '--обновить-снимок';
 if (updateSnapshot || process.argv[4] === '--продолжить-снимок') {
   const n = cases?.длина, events = cases?.поток;
   require(Number.isInteger(n) && n > 0 && n <= 256 && Object.keys(cases).length === 2 &&
+    (diskEvent ? Number.isInteger(cases.длинаСобытия) && cases.длинаСобытия > 0 && cases.длинаСобытия <= 512 :
     Array.isArray(events) && events.length > 0 && events.every(event =>
       Array.isArray(event) && event.length > 0 && event.length === events[0].length &&
-      event.every(Number.isSafeInteger)), 'Нужны длина состояния и последовательность событий');
+      event.every(Number.isSafeInteger))), 'Нужны длина состояния и последовательность событий');
   const body = new Emitter();
-  body.line('if (capacity != 4096) return 2;');
+  body.line('if (capacity != ' + (diskEvent ? 8192 : 4096) + ') return 2;');
   body.line('for (unsigned j=' + n + '; j<512; ++j) if (saved[j]) return 3;');
   body.line('cursor = failed = 0;');
   const state = body.value('reserve(ARRAY, ' + n + ')');
   body.line('if (failed) return 1;');
   body.line('for (unsigned j=0; j<' + n + '; ++j) cells[' + state + '.data+j] = (Value){saved[j],0,INT};');
-  const stream = body.data(events);
-  body.line('if (failed) return 1;');
-  body.line('for (unsigned i=0; i<' + events.length + '; ++i) if (stream_step(' + state +
-    ', cells[' + stream + '.data+i])) return 1;');
+  if (diskEvent) {
+    const size = cases.длинаСобытия;
+    body.line('for (unsigned j=' + (512 + size) + '; j<1024; ++j) if (saved[j]) return 3;');
+    const event = body.value('reserve(ARRAY, ' + size + ')');
+    body.line('if (failed) return 1;');
+    body.line('for (unsigned j=0; j<' + size + '; ++j) cells[' + event + '.data+j] = (Value){saved[512+j],0,INT};');
+    body.line('if (stream_step(' + state + ', ' + event + ')) return 1;');
+  } else {
+    const stream = body.data(events);
+    body.line('if (failed) return 1;');
+    body.line('for (unsigned i=0; i<' + events.length + '; ++i) if (stream_step(' + state +
+      ', cells[' + stream + '.data+i])) return 1;');
+  }
   const offset = updateSnapshot ? 0 : n;
   body.line('for (unsigned j=0; j<' + n + '; ++j) saved[' + offset + '+j] = cells[' + state + '.data+j].data;');
   body.line('return 0;');

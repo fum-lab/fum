@@ -527,6 +527,47 @@ done <<'REVOKE'
 0,2,2,1 0,2,2,1 0 5 2,2,2,2,0,4,1 2,2,2,2,0,1,2
 0,1,0,0 0,1,0,0 3 3 - 2,2,2,2,0,4,0
 REVOKE
+# Вторая страница хранит один необратимый для этого опыта отзыв.
+profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=2)
+echo '{"длина":22,"длинаСобытия":1}' > recover.json
+graph recover --применить-событие resume.fuma
+build recover -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0
+build reject_event -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=1
+build reject_tail -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=0 -DFUMA_GRAPH_REJECTION=3
+for event in 0 1; do
+    echo "{\"длина\":1,\"поток\":[[$event]]}" > record.json
+    graph record --обновить-снимок "$contributions/отзыв.fuma"
+    build "record_$event" -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=1 -DFUMA_VZ_INPUT_PAGE=1
+done
+build reject_record -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=1 -DFUMA_VZ_INPUT_PAGE=1 -DFUMA_GRAPH_REJECTION=1
+reference_page '[0,1,2,0,1,3]' > initial.raw
+reference_page '[1]' > event.raw
+reference_page '[9]' > malformed.raw
+reference_page '[0,1,2,0,1,3,0,1,1,0,2,3,2,2,2,2,0,4,1,0,3,1]' > active.raw
+reference_page '[0,1,2,0,0,3,0,1,2,0,0,3,2,2,2,2,0,2,2,0,3,0]' > revoked.raw
+cat initial.raw empty.raw > journal.raw
+run recover journal --запись
+cat active.raw empty.raw | cmp - journal.raw
+run record_1 journal --запись
+cat active.raw event.raw | cmp - journal.raw
+run record_0 journal --запись
+cat active.raw event.raw | cmp - journal.raw
+# Событие уже записано, снимок ещё старый. При повторе эффект тот же.
+for attempt in 1 2; do
+    run recover journal --запись
+    cat revoked.raw event.raw | cmp - journal.raw
+done
+cat active.raw malformed.raw > damaged.raw
+for image in reject_event reject_record; do
+    run "$image" damaged --запись
+    cat active.raw malformed.raw | cmp - damaged.raw
+done
+reference_page '[1,1]' > tail.raw
+cat active.raw tail.raw > damaged.raw
+run reject_tail damaged --запись
+cat active.raw tail.raw | cmp - damaged.raw
+profile=(-DFUMA_VZ_STREAM)
+echo 'Восстановление отзыва PASS'
 check_decision() {
     local snapshot=$1 decision_words=$2
     run decide table --запись
