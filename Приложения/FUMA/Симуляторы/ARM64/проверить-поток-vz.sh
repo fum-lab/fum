@@ -820,17 +820,25 @@ assert.equal(queries,2016);
 assert.equal(first,3840);
 assert.deepEqual(result.subarray(first),Buffer.alloc(4096-first));
 const counts = [0,0,0,0];
+const referenceOrder = Buffer.alloc(4096);
 for (const [key,pair] of histories) {
     const [before,a] = pair.get(8), [after,b] = pair.get(16);
     assert.ok(b>=a);
+    const [mask,values,g] = key.split('/').map(Number);
+    if (before!==4) {
+        let index = g;
+        for (let i=3;i>=0;i--) index = index*3 + ((mask>>i)&1 ? bit(values,i) : 2);
+        referenceOrder[index]=1+before+4*after;
+    }
     if (before!==after && before!==4) {
-        const [mask,values,g] = key.split('/').map(Number);
         const possible = tables.filter(t=>(t&mask)===values);
         checkFirst(possible,g,before,b);
     }
     counts[before===after ? (a===b ? 0 : 1) : before===4 ? 2 : 3]++;
 }
 assert.deepEqual(counts,[252,36,72,18]);
+assert.equal(referenceOrder.filter(Boolean).length,134);
+require('node:fs').writeFileSync('order.expected',referenceOrder);
 console.log('Пересмотр вопроса PASS',...counts);
 JS
 echo 'Цена ответа PASS 2304 2016'
@@ -1000,6 +1008,22 @@ cmp first_result.raw state.raw
 echo 'Повтор адреса PASS'
 # Номер действующего сеанса приходит независимо от снимка и ответа.
 prepare_pending true 24 5
+(
+profile=(-DFUMA_VZ_STREAM)
+mv graph.c pending.c
+cat > graph.c <<'ORDER'
+#define fuma_check_graph_write pending_once
+#include "pending.c"
+#undef fuma_check_graph_write
+#include "порядок-ответа.c.inc"
+ORDER
+compile_graph
+build order -DFUMA_VZ_WRITE
+truncate -s 4096 order.raw
+run order order --запись
+cmp order.expected order.raw
+)
+echo 'Порядок ответа PASS'
 reference_page "[$(prefix_state 0 4),7]" > state.raw
 pending_step 2,0,0,7,0 "$(prefix_state 0 0),7"
 cp state.raw session7.raw
