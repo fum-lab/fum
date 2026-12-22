@@ -19,7 +19,8 @@ done
 }
 приём
 # Проверяем координаты готового комплекта, включая прокрутку до каждой строки.
-xcrun clang -O0 -Werror -I "$tmp/приём" -I "$here" -x c - -o "$tmp/folds" <<'FOLDS'
+xcrun clang -O0 -Werror -I "$here" -Dfuma_check_graph=check_drag -c "$tmp/приём/drag.c" -o "$tmp/drag.o"
+xcrun clang -O0 -Werror -I "$tmp/приём" -I "$here" "$tmp/drag.o" -x c - -o "$tmp/folds" <<'FOLDS'
 #include <stdio.h>
 #include "graph.c"
 static int check_folds(unsigned width) {

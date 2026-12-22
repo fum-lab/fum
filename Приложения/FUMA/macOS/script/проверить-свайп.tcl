@@ -131,6 +131,18 @@ proc checkBacklog {} {
         fail "Неверные HID и символы при смене Shift или раскладки: $queue"
     }
     set queue {}
+    foreach binding {Up Down Option-Left Option-Right} {
+        if {[bind . <$binding>] ne {}} {fail "Окно перехватило $binding"}
+    }
+    keyboard 0 Down 0 {} 0x7d000000
+    keyboard 1 Down 0 {} 0x7d000000
+    keyboard 0 Up 0 {} 0x7e000000
+    keyboard 0 Right 16 {} 0x7c000000
+    keyboard 0 Left 16 {} 0x7b000000
+    if {$queue ne {{400 801 35081 0} {400 801 39177 0} {400 801 35082 0} {400 801 36103 0} {400 801 36104 0}}} {
+        fail "Пакеты стрелок и Option расходятся с HID: $queue"
+    }
+    set queue {}
     set busy 0
 }
 proc checkSwipe {pixels preview} {
@@ -327,6 +339,10 @@ proc checkSwipe {pixels preview} {
 set stage start
 set partial {}
 set sequence {
+    {save homePage} {request -90 0} {different homePage} {save nextPage}
+    {keyboard 0 Left 16 {}} {match homePage} {keyboard 1 Left 0 {}} {match homePage}
+    {keyboard 0 Right 16 {}} {match nextPage} {keyboard 1 Right 16 {}} {match nextPage}
+    {request 90 0} {match homePage}
     {keyboard 0 at 1 @} {save optionA} {keyboard 1 at 0 @} {keyboard 0 BackSpace 0 {}}
     {keyboard 0 a 0 a} {keyboard 0 Command_L 8 {}} {keyboard 0 comma 8 ,} {match optionA}
     {keyboard 1 comma 8 ,} {keyboard 1 Command_L 0 {}} {keyboard 1 a 0 a} {keyboard 0 BackSpace 0 {}}

@@ -54,12 +54,13 @@ int fuma_check_graph(void) {
 }
 END
 # До раздачи комплекта проверяем сам кадр, даже если ни один гость не запущен.
-xcrun clang -O0 -Werror -I "$here" -I . -x c - -o check-window <<'END'
+bash "$here/выпустить-жест-листа.sh" > drag.c
+xcrun clang -O2 -Werror -I "$here" -Dfuma_check_graph=check_drag -c drag.c -o check-drag.o
+xcrun clang -O0 -Werror -I "$here" -I . check-drag.o -x c - -o check-window <<'END'
 #include "graph.c"
 int main(void) { return fuma_check_graph(); }
 END
 ./check-window || { echo "Не прошла проверка общего кадра FUMOS" >&2; exit 1; }
-bash "$here/выпустить-жест-листа.sh" > drag.c
 # Два соседних листа разных цветов. Проверяем каждый пиксель и сохранность
 # положения до отпускания, включая возврат через ноль и переход через край.
 cat > motion.c <<'END'
@@ -84,6 +85,15 @@ static int fill(SheetView *v,unsigned w,unsigned h,unsigned char *out) {
 }
 int main(void) {
     SheetView v={.gesture=fum_sheet_start(0,3)};
+    SheetView arrows=v;
+    if (sheet_event(&arrows,0,35081,0)!=0 || arrows.dy!=-60 || arrows.key) return 21;
+    arrows.dy=0;
+    if (sheet_event(&arrows,0,35081+4096,0)!=0 || arrows.dy) return 22;
+    if (sheet_event(&arrows,0,35082,0)!=0 || arrows.dy!=60 || arrows.key) return 23;
+    if (sheet_event(&arrows,0,35079+1024,0)!=1 || arrows.key || arrows.dy) return 24;
+    if (sheet_event(&arrows,0,35079+1024+4096,0)!=1) return 25;
+    if (sheet_event(&arrows,0,35080+1024,0)!=0 || arrows.key) return 26;
+    if (sheet_event(&arrows,0,35079,0)!=0 || arrows.key!=79) return 27;
     unsigned char before[sizeof v],dst[120*3*2];
     memcpy(before,&v,sizeof v);
     for (int x=-100;x<=100;x++) {
@@ -145,7 +155,7 @@ int main(void) {
     return !sheet_motion(&v,120,2,-100,0,dst,fill) || v.gesture.values[0]!=1;
 }
 END
-xcrun clang -O2 -I "$here" motion.c drag.c -o motion
+xcrun clang -O2 -I "$here" motion.c check-drag.o -o motion
 ./motion
 for i in 0 1 2; do
     png_file=$(sheet_image_path "$book" "$i")

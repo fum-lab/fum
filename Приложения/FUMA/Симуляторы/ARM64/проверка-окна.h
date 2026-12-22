@@ -264,6 +264,9 @@ static int check_scroll(void) {
     SheetView view;
     check_start_view(&view);
     if (!sheet_text(&view,first,160,241,rect) || rect[1]!=120) return 1;
+    if (sheet_event(&view,0,35081,0)!=0 || !sheet_text(&view,next,160,241,rect) || view.scroll[0]!=60 ||
+        sheet_event(&view,0,35081+4096,0)!=0 || !sheet_text(&view,next,160,241,rect) || view.scroll[0]!=60 ||
+        sheet_event(&view,0,35082,0)!=0 || !sheet_text(&view,next,160,241,rect) || view.scroll[0]) return 1;
     view.gesture.values[2]=2;
     view.dy=-17;
     if (!sheet_text(&view,next,160,241,rect) || view.scroll[0]!=17 || view.dy) return 1;

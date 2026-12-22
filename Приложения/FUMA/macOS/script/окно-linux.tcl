@@ -224,7 +224,7 @@ set ansiCodes {
     - - - - - 27 24 33 30 42 - 41 39 50 43 47 44
 }
 proc keyboard {release key state chars {raw {}}} {
-    set special {Return 40 Escape 41 BackSpace 42 space 44 Right 79 Left 80 KP_Enter 88
+    set special {Return 40 Escape 41 BackSpace 42 space 44 Right 79 Left 80 Down 81 Up 82 KP_Enter 88
                  comma 54 less 54 period 55 greater 55
                  Command_L 227 Command_R 231 Meta_L 227 Meta_R 231}
     set position -1
@@ -258,10 +258,6 @@ proc keyboard {release key state chars {raw {}}} {
 }
 bind . <KeyPress> {keyboard 0 %K %s %A %k}
 bind . <KeyRelease> {keyboard 1 %K %s %A %k}
-bind . <Option-Left> {request 90 0}
-bind . <Option-Right> {request -90 0}
-bind . <Up> {request 0 60}
-bind . <Down> {request 0 -60}
 proc motionDelta {d} {
     return [expr {max(-2048,min(2048,$d))}]
 }

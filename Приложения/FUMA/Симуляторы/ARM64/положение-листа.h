@@ -69,7 +69,12 @@ static inline int64_t sheet_event(SheetView *view, int phase, int dx, int dy) {
     // Вторая фаза того же кадра. Не передаём таймер в граф жестов.
     view->hideCaret=!phase && dx==34816 && dy==34816;
     if (view->hideCaret) return view->gesture.values[0];
-    if (!phase && sheet_key_packet(view,dx,dy)) return view->gesture.values[0];
+    if (!phase && sheet_key_packet(view,dx,dy)) {
+        int move=fum_sheet_navigation(view->key,&dx,&dy);
+        if (move<0) return -1;
+        if (!move) return view->gesture.values[0];
+        view->key=view->scalar=0;
+    }
     // Вне диапазона смещений окна в обеих координатах — абсолютное указание.
     if (phase || !sheet_tap(view,dx,dy)) {
         int64_t pending = phase == 1 && view->gesture.values[2] == 0 ? view->gesture.values[4] : 0;

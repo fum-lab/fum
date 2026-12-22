@@ -15,13 +15,15 @@ if [[ $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --fumos-gpu || $1 == --f
     source "$here/комплект-листов.sh.inc"
     profile=(-mstrict-align)
     compile_graph
+    "$llvm/clang" --target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding -fpie -O2 -I "$here" -Dfuma_check_graph=check_drag -c drag.c -o drag.o
     if [[ $1 != --apple-vm ]]; then
         root=$(cd "$here/../../../.." && pwd -P)
-        "$llvm/clang" --target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding -fpie -O2 -I "$here" -Dfuma_check_graph=check_drag -c drag.c -o drag.o
         if [[ $1 != --fumos-gpu && $1 != --fumos-live ]]; then source "$here/листы-linux.sh.inc"; fi
         if [[ $1 != --linux-process ]]; then source "$here/листы-gpu.sh.inc"; fi
         exit 0
     fi
+    "${link[@]}" -m aarch64elf -r graph.o drag.o -o window.o
+    mv window.o graph.o
     build window
     timeout -s KILL 8 "$vz" --проверить-arm64 "$d/window.Image" | cmp - <(printf "FUMA:VZ:PSCI:OFF\n")
     echo "PASS Apple VM" >&2

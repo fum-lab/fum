@@ -29,13 +29,12 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
         }
         if (failed) return 0;
         int shift=hid==225 || hid==229;
-        int enabled=shift || cp || hid==40 || hid==42 || hid==79 || hid==80 || hid==44;
+        int enabled=shift || cp || hid==40 || hid==42 || (hid>=79 && hid<=82) || hid==44;
         if (!dst) {
             v->tap=0;
             if (shift) v->shift^=1;
             else if (enabled) {
-                v->key=hid+256*v->shift;
-                v->scalar=hid==44?32:cp;
+                if (sheet_event(v,0,35000+hid+256*v->shift,hid==44?32:cp)<0) return 0;
                 v->shift=0;
             }
             return 1;
