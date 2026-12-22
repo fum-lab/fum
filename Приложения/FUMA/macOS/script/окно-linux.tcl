@@ -73,6 +73,10 @@ proc receive {} {
     set buffer [string range $buffer $size end]
     sheet configure -data $data -format ppm
     incr count
+    if {!$check && $count==1} {
+        close [open [file join [file dirname $::ramdisk] ready] w]
+        showWindow
+    }
     set busy 0
     if {$check} {
         if {$data ne [read $::ref $size]} {fail "Расхождение кадра $count"}
@@ -101,4 +105,14 @@ bind . <MouseWheel> {request 0 [expr {max(-600,min(600,%D*12))}]}
 bind .screen <ButtonPress-1> {set startX %x; set startY %y}
 bind .screen <ButtonRelease-1> {if {[info exists startX]} {request [expr {%x-$startX}] [expr {%y-$startY}]}}
 bind .screen <Configure> {after cancel {request 0 0}; after 100 {request 0 0}}
-if {!$check} {focus .screen; raise .}
+proc showWindow {} {
+    wm deiconify .
+    raise .
+    focus -force .screen
+}
+if {!$check} {
+    set activate [open [file join [file dirname $ramdisk] activate] r+]
+    fconfigure $activate -blocking 0
+    fileevent $activate readable {if {[gets $activate command]>=0 && $command eq "show"} {showWindow}}
+    showWindow
+}
