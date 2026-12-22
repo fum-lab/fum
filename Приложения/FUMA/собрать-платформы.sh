@@ -40,7 +40,7 @@ build() {
             if [[ $platform == visionOS ]]; then sdk=xrsimulator; fi
             for profile in release test; do
                 app="$dest/$profile.app"
-                bash iOS/собрать.sh "$app" "$profile" "$sdk"
+                bash iOS/собрать.sh "$app" "$profile" "$sdk" --проверить-сдвиг
                 # Сохраняем старый редактор и его открытые данные в прежнем контейнере.
                 local bid
                 bid=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")

@@ -24,6 +24,22 @@ trap 'find "$tmp" -depth -delete' EXIT
     "${cc[@]}" "$here/кадр-процесса.c" -o frame.o
     "${cc[@]}" photos.S -o photos.o
 )
+if [[ ${4:-} == --проверить-сдвиг ]]; then
+    runtime=iOS
+    if [[ $sdk == xrsimulator ]]; then runtime=xrOS; fi
+    version=$(xcrun --sdk "$sdk" --show-sdk-version)
+    device=$(xcrun simctl list devices available -j | jq -er \
+        --arg key "com.apple.CoreSimulator.SimRuntime.$runtime-${version//./-}" \
+        '.devices[$key] | sort_by(.state != "Booted") | first | [.udid,.state] | @tsv')
+    IFS=$'\t' read -r udid state <<< "$device"
+    [[ -n $udid && -n $state ]]
+    xcrun --sdk "$sdk" clang -target "$target" -I "$here" -O2 -Werror \
+        Проверки/сдвиг.c "$tmp"/{drag,graph,frame,photos}.o -o "$tmp/probe"
+    command=(xcrun simctl spawn)
+    if [[ $state != Booted ]]; then command+=(-s); fi
+    timeout 30 "${command[@]}" "$udid" "$tmp/probe" | tee "$tmp/result"
+    grep -Fxq 'PASS FUMOS frame' "$tmp/result"
+fi
 mkdir "$out"
 xcrun --sdk "$sdk" swiftc -import-objc-header "$here/кадр-процесса.h" "$tmp"/{drag,graph,frame,photos}.o \
     "$opt" -swift-version 6 -parse-as-library -target "$target" Лист.swift -o "$out/FUMA"
