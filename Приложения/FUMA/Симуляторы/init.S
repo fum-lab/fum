@@ -47,6 +47,7 @@ done:
     svc #0
     b abort
 child:
+#ifndef FUMA_LIVE_CONSOLE
     mov x0, #0
     mov x8, #__NR_close
     svc #0
@@ -57,6 +58,7 @@ child:
     mov x8, #__NR_openat
     svc #0
     cbnz x0, abort
+#endif
     adr x0, program
     add x1, x19, #8
     str x0, [x1]

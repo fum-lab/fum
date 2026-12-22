@@ -1,0 +1,104 @@
+# Хост передаёт события и показывает полученный из Linux кадр PPM.
+lassign $argv kernel ramdisk
+set check [expr {[info exists env(FUMA_CHECK_LINUX)] && $env(FUMA_CHECK_LINUX) eq "1"}]
+wm title . "FUMA — Linux ARM64 · Apple VM"
+wm geometry . 800x570
+wm minsize . 240 320
+image create photo sheet
+label .screen -image sheet -background white -borderwidth 0 -highlightthickness 0
+pack .screen -fill both -expand 1
+set ready 0
+set busy 0
+set closing 0
+set count 0
+set buffer ""
+set queue {}
+proc fail {why} {
+    puts stderr $why
+    if {!$::check} {tk_messageBox -icon error -message $why}
+    exit 1
+}
+proc bgerror {why} {fail $why}
+proc stop {} {
+    if {$::closing} return
+    set ::closing 1
+    wm withdraw .
+    puts $::vm "0 0 0 0"
+    after 4000 {fail "Linux не завершился"}
+}
+proc sendNext {} {
+    global busy ready closing queue vm header size
+    if {!$ready || $busy || $closing || ![llength $queue]} return
+    lassign [lindex $queue 0] w h dx dy
+    set queue [lrange $queue 1 end]
+    set header "P6\n$w $h\n255\n"
+    set size [expr {[string length $header]+3*$w*$h}]
+    set busy 1
+    puts $vm "$w $h $dx $dy"
+}
+proc request {dx dy} {
+    if {$::closing || !$::ready} return
+    set w [expr {min(2048,[winfo width .screen])}]
+    set h [expr {min(2048,[winfo height .screen])}]
+    if {$w<2 || $h<2} return
+    if {[llength $::queue]<32} {lappend ::queue [list $w $h $dx $dy]}
+    sendNext
+}
+proc receive {} {
+    global vm buffer ready busy closing count size header check queue
+    append buffer [read $vm 65536]
+    if {[eof $vm]} {
+        if {!$closing || $buffer ne "FUMA:OK\n"} {fail "Обрыв сеанса Linux"}
+        if {$check} {
+            if {$count!=4} {fail "Неполная проверка Linux"}
+            set result [open [file join [file dirname $::ramdisk] checked] {WRONLY CREAT EXCL}]
+            puts $result $count
+            close $result
+        }
+        exit 0
+    }
+    if {!$ready} {
+        if {[string length $buffer]<11} return
+        if {[string range $buffer 0 10] ne "FUMA:READY\n"} {fail "Ошибка запуска FUMA в Linux"}
+        set buffer [string range $buffer 11 end]
+        set ready 1
+        if {$check} {
+            set queue {{800 570 0 0} {400 801 -90 0} {640 480 -90 0} {800 570 -90 0}}
+            sendNext
+        } else {request 0 0}
+    }
+    if {!$busy || [string length $buffer]<$size} return
+    if {[string first $header $buffer]!=0} {fail "Ошибка заголовка кадра Linux"}
+    set data [string range $buffer 0 [expr {$size-1}]]
+    set buffer [string range $buffer $size end]
+    sheet configure -data $data -format ppm
+    incr count
+    set busy 0
+    if {$check} {
+        if {$data ne [read $::ref $size]} {fail "Расхождение кадра $count"}
+        if {$count==4} {stop; return}
+    }
+    sendNext
+}
+if {$check} {
+    wm withdraw .
+    set ref [open [file join [file dirname $ramdisk] листы.ppm] rb]
+    after 20000 {fail "Истекло время проверки Linux"}
+}
+# vfkit требует терминал. Отключаем эхо и преобразование переводов строк в RGB.
+set cmd [list /usr/bin/script -q /dev/null /bin/bash -c {stty raw -echo; exec "$@"} bash vfkit --log-level error -m 256 -k $kernel -i $ramdisk -C {console=hvc0 quiet panic=1 rdinit=/init} -d virtio-serial,stdio]
+set vm [open [linsert $cmd 0 |] r+]
+fconfigure $vm -translation binary -buffering none -blocking 0
+fileevent $vm readable receive
+after 12000 {if {!$ready} {fail "Linux не подтвердил готовность"}}
+wm protocol . WM_DELETE_WINDOW stop
+bind . <Command-w> stop
+bind . <Left> {request 90 0}
+bind . <Right> {request -90 0}
+bind . <Up> {request 0 60}
+bind . <Down> {request 0 -60}
+bind . <MouseWheel> {request 0 [expr {max(-600,min(600,%D*12))}]}
+bind .screen <ButtonPress-1> {set startX %x; set startY %y}
+bind .screen <ButtonRelease-1> {if {[info exists startX]} {request [expr {%x-$startX}] [expr {%y-$startY}]}}
+bind .screen <Configure> {after cancel {request 0 0}; after 100 {request 0 0}}
+if {!$check} {focus .screen; raise .}

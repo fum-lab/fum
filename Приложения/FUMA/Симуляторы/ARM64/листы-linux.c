@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <unistd.h>
+#include <termios.h>
 extern int fuma_check_graph(void);
 extern int check_drag(void);
 #include <string.h>
@@ -29,6 +30,14 @@ int main(int argc, char **argv) {
         else return 1;
     }
     if (getpid()<=1 || fuma_check_graph() || check_drag()) return 1;
+    int live = isatty(STDIN_FILENO);
+    if (live) {
+        struct termios mode;
+        if (tcgetattr(STDIN_FILENO, &mode)) return 1;
+        cfmakeraw(&mode);
+        if (tcsetattr(STDIN_FILENO, TCSANOW, &mode)) return 1;
+        if (puts("FUMA:READY") == EOF || fflush(stdout)) return 1;
+    }
     SheetView view={.gesture=fum_sheet_start(0,3)};
     unsigned char raw[VIEW_BYTES];
     if (restore) {
@@ -40,9 +49,11 @@ int main(int argc, char **argv) {
     unsigned w,h;
     int dx,dy,n,phase=0;
     while ((n=scanf("%u%u%d%d",&w,&h,&dx,&dy))==4) {
+        if (live && !w && !h && !dx && !dy) return 0;
         if (phases && scanf("%d",&phase)!=1) return 1;
         int64_t page=sheet_event(&view,phase,dx,dy);
         if (page<0 || page>=3 || render(&view,(unsigned)page,w,h)) return 1;
+        if (live && fflush(stdout)) return 1;
     }
     if (n!=EOF || ferror(stdin) || fflush(stdout)) return 1;
     if (save) {

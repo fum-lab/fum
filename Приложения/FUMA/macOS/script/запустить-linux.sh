@@ -1,5 +1,5 @@
 #!/bin/bash
-# Запуск процесса FUMA под Linux ARM64 в Apple VM. Просмотр кадров после завершения гостя.
+# Процесс FUMA в Linux ARM64 под Apple Virtualization. Нужны vfkit и wish (Tcl/Tk).
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 cd "$(dirname "$0")/../../../.."
@@ -16,11 +16,13 @@ check_image "$dir/Image"
 linker=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"}
 [[ -x $linker ]] || { echo "Не найден компоновщик lld" >&2; exit 1; }
 out=$(mktemp -d "${TMPDIR:-/tmp}/fum-linux.XXXXXXXX")
-export FUMA_LINUX_FRAMES="$out"
+trap 'rm -f "$out/листы.cpio.gz" "$out/сеанс.cpio.gz" "$out/листы.ppm" "$out/checked"; rmdir "$out"' EXIT
+command -v vfkit >/dev/null && command -v wish >/dev/null || { echo "Нужны vfkit и tcl-tk" >&2; exit 1; }
+export FUMA_LINUX_INITRAMFS="$out"
+if [[ ${FUMA_CHECK_LINUX:-0} == 1 ]]; then export FUMA_LINUX_FRAMES="$out"; fi
 bash "$arm/проверить-кадр-бустрофедона.sh" --linux-process "$linker" >&2
-magick "$out/листы.ppm[0-2]" "$out/FUMA.Linux.tiff"
+wish Приложения/FUMA/macOS/script/окно-linux.tcl "$dir/Image" "$out/сеанс.cpio.gz"
 if [[ ${FUMA_CHECK_LINUX:-0} == 1 ]]; then
-  magick identify -format "%wx%h\n" "$out/FUMA.Linux.tiff"
-  exit 0
+  grep -qx 4 "$out/checked"
+  echo "PASS Linux Apple VM, четыре кадра через двустороннюю консоль"
 fi
-open -a Preview "$out/FUMA.Linux.tiff"

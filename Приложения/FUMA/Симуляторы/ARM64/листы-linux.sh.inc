@@ -41,6 +41,9 @@ if [[ -s init.S ]]; then flags=(-static -s); fi
 gcc "${flags[@]}" -O2 -Wall -Wextra -Werror main.c graph.o drag.o -o /tmp/fuma
 if [[ -s init.S ]]; then
     gcc -static -nostdlib init.S -o /tmp/init
+    gcc -static -nostdlib -DFUMA_LIVE_CONSOLE init.S -o /tmp/live
+    echo FUMA:LIVE
+    base64 /tmp/live
     echo FUMA:INIT
     base64 /tmp/init
     echo FUMA:PROGRAM
@@ -106,6 +109,9 @@ const end = 'FUMA:OK\n';
 assert.ok(raw.endsWith(end));
 assert.ok(Buffer.from(raw.slice(0, -end.length), 'latin1').equals(fs.readFileSync('linux-kvm.ppm')));
 COMPARE
+    sed -n '/^FUMA:LIVE$/,/^FUMA:INIT$/p' linux-kvm.log | sed '1d;$d' | base64 -D > minimal/init
+    test -s minimal/init
+    (cd minimal; printf '%s\n' init program dev proc 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -n -1) > live.gz
 fi
 sed -n '/^FUMA:VIEW$/,/^FUMA:VIEWEND$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D > "linux-kvm.view"
 sed -n '/^FUMA:SCROLL$/,/^FUMA:SCROLLED$/p' "linux-kvm.log" | sed '1d;$d' | base64 -D | gzip -dc > "linux-kvm.scroll"
@@ -141,6 +147,7 @@ shasum -a 256 linux-kvm.ppm
 echo 'PASS Linux ARM64, 4 кадра на актуальном ядре'
 if [[ -n ${FUMA_LINUX_INITRAMFS:-} ]]; then
     (set -C; cat minimal.gz > "$FUMA_LINUX_INITRAMFS/листы.cpio.gz")
+    (set -C; cat live.gz > "$FUMA_LINUX_INITRAMFS/сеанс.cpio.gz")
     echo 'PASS минимальный initramfs Linux, совпали все 4 кадра'
 fi
 if [[ -n ${FUMA_LINUX_FRAMES:-} ]]; then
