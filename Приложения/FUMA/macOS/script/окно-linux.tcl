@@ -90,7 +90,12 @@ proc request {dx dy args} {
     set h [expr {min(2048,[winfo height .screen])}]
     if {$w<2 || $h<2} return
     # Объединяем соседние движения. Отпускание идёт за последним предпросмотром.
-    if {abs($dx-50000)<=2048} {dropPendingMotion}
+    if {abs($dx-50000)<=2048} {
+        dropPendingMotion
+    } elseif {($dx || $dy) && [info exists ::padX]} {
+        # Дискретный ввод не должен обгонять ожидающее завершение жеста.
+        finishPad
+    }
     # Нулевой dx бывает и у завершённого вертикального жеста.
     # Объединяем только соседние одинаковые запросы перерисовки.
     set command [list $w $h $dx $dy {*}$args]
@@ -253,8 +258,10 @@ proc motionFrame {x y} {
 proc finishPad {} {
     after cancel finishPad
     if {![info exists ::padX]} return
-    request [motionDelta $::padX] [motionDelta $::padY]
+    set x [motionDelta $::padX]
+    set y [motionDelta $::padY]
     unset ::padX ::padY
+    request $x $y
 }
 proc pad {x y} {
     if {![info exists ::padX]} {set ::padX 0; set ::padY 0}
@@ -276,7 +283,7 @@ bind .screen <B1-Motion> {
         motionFrame [expr {%x-$startX}] [expr {%y-$startY}]
     }
 }
-bind .screen <ButtonPress-1> {set startX %x; set startY %y; set peak 0}
+bind .screen <ButtonPress-1> {finishPad; set startX %x; set startY %y; set peak 0}
 bind .screen <ButtonRelease-1> {
     if {[info exists startX]} {
         set dx [expr {%x-$startX}]

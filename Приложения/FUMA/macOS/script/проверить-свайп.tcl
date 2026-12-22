@@ -99,6 +99,15 @@ proc checkBacklog {} {
         fail "Разные пределы предпросмотра и завершения"
     }
     set queue {}
+    swipe -72
+    event generate .screen <ButtonPress-1> -x 120 -y 120
+    event generate .screen <B1-Motion> -x 192 -y 120
+    event generate .screen <ButtonRelease-1> -x 192 -y 120
+    finishPad
+    if {$queue ne {{400 801 49928 0} {400 801 -72 0} {400 801 50072 0} {400 801 53000 72 192 120 72 0}}} {
+        fail "Перетаскивание мышью вытеснило движение трекпада"
+    }
+    set queue {}
     set busy 0
 }
 proc checkSwipe {pixels preview} {
@@ -224,7 +233,9 @@ proc checkSwipe {pixels preview} {
             set ::busy 1
             swipe -25
             swipe -47
-            finishPad
+            # Ввод до истечения таймера должен попасть на второй лист.
+            keyboard 0 a 0 a
+            keyboard 1 a 0 a
             set ::busy 0
             sendNext
         }
@@ -234,7 +245,15 @@ proc checkSwipe {pixels preview} {
             set stage delayedEnd
         }
         delayedEnd {
-            if {$preview || $second ne $pixels} {fail "Не подтверждён переход трекпада"}
+            if {$preview || $second ne $pixels} {fail "Клавиша опередила переход трекпада"}
+            set stage padKeyDown
+        }
+        padKeyDown {
+            set stage padKeyUp
+        }
+        padKeyUp {
+            if {$preview || $second eq $pixels} {fail "Нет ввода на втором листе"}
+            set second $pixels
             set stage delayedMouse
             set ::busy 1
             event generate .screen <ButtonPress-1> -x 120 -y 120
