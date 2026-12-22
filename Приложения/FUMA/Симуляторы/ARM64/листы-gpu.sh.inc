@@ -27,7 +27,7 @@ done
 test "$(wc -c < expected.rgb)" -eq "$((3*921600))"
 printf 'expected:\n.incbin "expected.rgb"\n' >> gpu.S
 cat > gpu.c <<'END'
-#include "положение-листа.h"
+#include "снимок-положения.h"
 __attribute__((visibility("hidden"))) extern const unsigned char photos[], expected[];
 static const struct { unsigned offset, w, h; } images[] = {
 #include "photos.inc"
@@ -44,6 +44,13 @@ unsigned fuma_window_gpu(unsigned char *dst, unsigned step) {
     if (step>=count) return 0;
     if (!step) view.gesture=fum_sheet_start(0,3);
     if (step==2) {
+        static unsigned char raw[VIEW_BYTES];
+        if (!view_encode(raw,&view)) return 0;
+        view.gesture=fum_sheet_start(0,3);
+        if (!view_decode(&view,raw)) return 0;
+        view_put(raw+8,3);
+        view_put(raw+40,view_sum(raw));
+        if (view_decode(&view,raw)) return 0;
         FumSheetState before=view.gesture;
         if (sheet_event(&view,1,-65537,0)!=-1) return 0;
         for (unsigned i=0;i<5;i++) if (view.gesture.values[i]!=before.values[i]) return 0;
@@ -73,3 +80,53 @@ fi
 truncate -s "$(od -An -tu8 -j16 -N8 gpu.Image | tr -d '[:space:]')" gpu.Image
 timeout -s KILL 8 "$vz" --проверить-arm64 "$d/gpu.Image" --графика | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
 echo "PASS VirtIO GPU 640×480, один сеанс, 16 событий с накоплением, отменой и инерцией"
+# Передача между загрузками FUMOS через отдельную страницу VirtIO Block.
+(
+mkdir resume
+cd resume
+profile=(-DFUMA_VZ_STREAM)
+source "$here/граф-vz.sh.inc"
+cat > resume.c <<'END'
+#include "снимок-положения.h"
+static unsigned char pixels[160*241*3];
+static const unsigned char rgb[3]={1,2,3};
+static int draw(SheetView *v,int phase,int dx,int dy,int page) {
+    return sheet_event(v,phase,dx,dy)==page &&
+        compose_sheet(v,160,241,rgb,1,1,pixels,3);
+}
+int fuma_check_graph_write(unsigned char *raw,unsigned len) {
+    if (len!=VIEW_BYTES) return 1;
+    for (unsigned i=0;i<len;i++) if (raw[i]) return 1;
+    SheetView v={.gesture=fum_sheet_start(0,3)};
+    return !(draw(&v,0,0,-17,0) && draw(&v,0,-90,0,1) &&
+             draw(&v,0,0,-23,1) && draw(&v,0,-90,0,2) &&
+             draw(&v,0,0,-31,2) && draw(&v,0,-20,1,2) && view_encode(raw,&v));
+}
+int resume_view(unsigned char *raw,unsigned len) {
+    SheetView v;
+    if (len!=VIEW_BYTES || !view_decode(&v,raw)) return 3;
+    return !(v.gesture.values[0]==2 && v.gesture.values[3]==-20 &&
+             v.scroll[0]==17 && v.scroll[1]==23 && v.scroll[2]==31 &&
+             draw(&v,1,-40,0,0) && draw(&v,0,-90,0,1) && draw(&v,0,-90,0,2));
+}
+END
+"$llvm/clang" --target=aarch64-none-elf -mstrict-align -mgeneral-regs-only -ffreestanding -fpie -O2     -Wall -Wextra -Werror -I "$here" -c resume.c -o resume.o
+"${link[@]}" -m aarch64elf -r ../graph.o ../drag.o resume.o -o graph.o
+page_run() {
+    local name=$1
+    shift
+    timeout -s KILL 8 "$vz" --проверить-arm64 "$PWD/$name.Image" "$PWD/view.raw" "$@" |
+        cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+}
+truncate -s 4096 view.raw
+build save -DFUMA_VZ_WRITE
+page_run save --запись
+cmp view.raw ../linux-kvm.view
+build read -Dfuma_check_graph=resume_view
+page_run read
+cmp view.raw ../linux-kvm.view
+printf 'x' | dd of=view.raw bs=1 seek=28 conv=notrunc 2>/dev/null
+build damaged -Dfuma_check_graph=resume_view -DFUMA_GRAPH_REJECTION=3
+page_run damaged
+echo "PASS FUMOS VirtIO Block, совпадение с Linux, продолжение жеста, отказ при порче"
+)

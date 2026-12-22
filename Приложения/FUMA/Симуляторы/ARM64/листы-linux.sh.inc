@@ -5,7 +5,7 @@ sdk="$root/.fum-sdk"
 bash "$here/выпустить-жест-листа.sh" > drag.c
 "$llvm/clang" --target=aarch64-none-elf -mgeneral-regs-only -mstrict-align -ffreestanding -fpie -O2 -I "$here" -Dfuma_check_graph=check_drag -c drag.c -o drag.o
 cp "$here/листы-linux.c" main.c
-cp "$here/жест-листа.h" "$here/положение-листа.h" .
+cp "$here/жест-листа.h" "$here/положение-листа.h" "$here/снимок-положения.h" .
 for i in 0 1 2; do
     name=$(jq -er --argjson i "$i" '.[$i]."картина"|select(test("^[А-Яа-яЁё]+$"))' "$book")
     ffmpeg -v error -i "$HOME/Library/Application Support/FUMA/$name.png" -frames:v 1 -vf 'scale=480:480:force_original_aspect_ratio=decrease' -pix_fmt rgb24 "$i.ppm"
@@ -39,6 +39,28 @@ printf '96 120 0 0\n96 120 0 0\n96 120 -60 0\n96 120 0 0\n96 120 0 0\n96 120 60 
 cmp /tmp/stream.ppm /tmp/steps.ppm
 # 160×241, первые 120 строк текста. Свайп вверх, смена листа, возврат, оба предела.
 printf '160 241 0 0 0\n160 241 0 -4 0\n160 241 0 -13 1\n160 241 -90 0 0\n160 241 90 0 0\n160 241 0 -60000 0\n160 241 0 -40 1\n160 241 0 60000 0\n' | /tmp/fuma --phases > /tmp/scroll
+# Две части одного жеста по разные стороны перезапуска процесса.
+printf '160 241 0 -17 0\n160 241 -90 0 0\n160 241 0 -23 0\n160 241 -90 0 0\n160 241 0 -31 0\n160 241 -20 1 0\n' > /tmp/first
+printf '160 241 -40 0 1\n160 241 -90 0 0\n160 241 -90 0 0\n' > /tmp/second
+cat /tmp/first /tmp/second | /tmp/fuma --phases > /tmp/full
+/tmp/fuma --phases --save /tmp/view.raw < /tmp/first > /tmp/split
+/tmp/fuma --phases --restore /tmp/view.raw < /tmp/second >> /tmp/split
+cmp /tmp/full /tmp/split
+if /tmp/fuma --save /tmp/view.raw < /dev/null; then exit 1; fi
+reject() {
+    if /tmp/fuma --phases --restore /tmp/bad < /tmp/second > /tmp/out; then exit 1; fi
+    test ! -s /tmp/out
+}
+printf 'x' > /tmp/bad
+reject
+cat /tmp/view.raw >> /tmp/bad
+reject
+cp /tmp/view.raw /tmp/bad
+printf 'x' | dd of=/tmp/bad bs=1 seek=28 conv=notrunc
+reject
+echo FUMA:VIEW
+base64 /tmp/view.raw
+echo FUMA:VIEWEND
 echo FUMA:SCROLL
 gzip -n -1 < /tmp/scroll | base64
 echo FUMA:SCROLLED
@@ -48,14 +70,18 @@ echo FUMA:END
 END
 chmod +x program
 { cat "$sdk/linux-build/комплект.cpio.gz"
-  printf '%s\n' input phases program main.c жест-листа.h положение-листа.h graph.o drag.o 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -1
+  printf '%s\n' input phases program main.c жест-листа.h положение-листа.h снимок-положения.h graph.o drag.o 0.ppm 1.ppm 2.ppm | cpio -o -H newc | gzip -1
 } > boot.cpio.gz
 for kernel in linux-7.3.7 linux-kvm; do
     "$sdk/bin/fum-linux" "$sdk/$kernel/Image" "$d/boot.cpio.gz" --собрать-ядро | tr -d '\r' > "$kernel.log"
     grep -qx FUMA:OK "$kernel.log" || { head -c 600 "$kernel.log" >&2; exit 1; }
     sed -n '/^FUMA:FRAMES$/,/^FUMA:END$/p' "$kernel.log" | sed '1d;$d' | base64 -D | gzip -dc > "$kernel.ppm"
+    sed -n '/^FUMA:VIEW$/,/^FUMA:VIEWEND$/p' "$kernel.log" | sed '1d;$d' | base64 -D > "$kernel.view"
     sed -n '/^FUMA:SCROLL$/,/^FUMA:SCROLLED$/p' "$kernel.log" | sed '1d;$d' | base64 -D | gzip -dc > "$kernel.scroll"
 done
+cmp linux-7.3.7.view linux-kvm.view
+test "$(wc -c < linux-kvm.view)" -eq 4096
+echo "PASS перезапуск процесса, 9 кадров на каждом ядре"
 cmp linux-7.3.7.scroll linux-kvm.scroll
 node <<'CHECK'
 const assert = require('node:assert/strict');

@@ -5,7 +5,7 @@
 extern int fuma_check_graph(void);
 extern int check_drag(void);
 #include <string.h>
-#include "положение-листа.h"
+#include "снимок-положения.h"
 static unsigned char rgb[480*480][3], frame[2048*2048*3];
 static int render(SheetView *view, unsigned page, unsigned w, unsigned h) {
     unsigned sw, sh;
@@ -20,15 +20,37 @@ static int render(SheetView *view, unsigned page, unsigned w, unsigned h) {
     return fwrite(frame,3,w*h,stdout)!=w*h;
 }
 int main(int argc, char **argv) {
-    if (argc>2 || (argc==2 && strcmp(argv[1],"--phases"))) return 1;
+    int phases=0;
+    const char *save=NULL,*restore=NULL;
+    for (int i=1;i<argc;i++) {
+        if (!strcmp(argv[i],"--phases") && !phases) phases=1;
+        else if (!strcmp(argv[i],"--save") && !save && i+1<argc) save=argv[++i];
+        else if (!strcmp(argv[i],"--restore") && !restore && i+1<argc) restore=argv[++i];
+        else return 1;
+    }
     if (getpid()<=1 || fuma_check_graph() || check_drag()) return 1;
     SheetView view={.gesture=fum_sheet_start(0,3)};
+    unsigned char raw[VIEW_BYTES];
+    if (restore) {
+        FILE *f=fopen(restore,"rb");
+        if (!f) return 1;
+        int ok=fread(raw,1,sizeof raw,f)==sizeof raw && fgetc(f)==EOF && !ferror(f);
+        if (fclose(f) || !ok || !view_decode(&view,raw)) return 1;
+    }
     unsigned w,h;
     int dx,dy,n,phase=0;
     while ((n=scanf("%u%u%d%d",&w,&h,&dx,&dy))==4) {
-        if (argc==2 && scanf("%d",&phase)!=1) return 1;
+        if (phases && scanf("%d",&phase)!=1) return 1;
         int64_t page=sheet_event(&view,phase,dx,dy);
         if (page<0 || page>=3 || render(&view,(unsigned)page,w,h)) return 1;
     }
-    return n!=EOF || ferror(stdin) || fflush(stdout);
+    if (n!=EOF || ferror(stdin) || fflush(stdout)) return 1;
+    if (save) {
+        if (!view_encode(raw,&view)) return 1;
+        FILE *f=fopen(save,"wbx");
+        if (!f) return 1;
+        int ok=fwrite(raw,1,sizeof raw,f)==sizeof raw;
+        if (fclose(f) || !ok) return 1;
+    }
+    return 0;
 }
