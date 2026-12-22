@@ -65,11 +65,7 @@ static int transfer(unsigned tx,void *buf,unsigned len) {
     return tx?(int)len:(int)got;
 }
 
-#include "положение-листа.h"
-__attribute__((visibility("hidden"))) extern const unsigned char photos[];
-static const struct { unsigned offset, w, h; } images[]={
-#include "photos.inc"
-};
+#include "кадр-процесса.c"
 static unsigned char pixels[2048*2048*3];
 static int command(char *line,int *args) {
     for(int i=0;i<4;i++) {
@@ -113,9 +109,7 @@ int console_main(volatile unsigned char *common,uintptr_t base,unsigned stride,u
             unsigned w=args[0],h=args[1];
             if(!w&&!h&&!args[2]&&!args[3]) return transfer(1,"FUMA:OK\n",8)!=8;
             if(w<2||h<2||w>2048||h>2048) return 1;
-            int64_t page=sheet_event(&view,0,args[2],args[3]);
-            if(page<0||page>=3) return 1;
-            if(!compose_sheet(&view,w,h,photos+images[page].offset,images[page].w,images[page].h,pixels,3)) return 1;
+            if(!fum_frame(&view,w,h,args[2],args[3],pixels)) return 1;
             char header[24]="P6\n";
             char *p=number(header+3,w);
             *p++=' ';

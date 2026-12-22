@@ -77,19 +77,10 @@ cat > gpu.S <<'END'
 .global photos, expected
 photos:
 END
-: > photos.inc
+assembly=gpu.S
+source "$here/картины.sh.inc"
 : > expected.rgb
-offset=0
 for i in 0 1 2; do
-    read -r sw sh < <(sed -n '2p;2q' "$i.ppm")
-    [[ "$sw" =~ ^[0-9]+$ && "$sh" =~ ^[0-9]+$ ]]
-    (( sw>0 && sw<=480 && sh>0 && sh<=480 ))
-    bytes=$((sw*sh*3))
-    tail -c "$bytes" "$i.ppm" > "$i.rgb"
-    test "$(wc -c < "$i.rgb")" -eq "$bytes"
-    printf '.incbin "%s.rgb"\n' "$i" >> gpu.S
-    printf '{%d,%d,%d},\n' "$offset" "$sw" "$sh" >> photos.inc
-    offset=$((offset+bytes))
     if [[ $1 == --apple-vm-gpu ]]; then
         dd if=linux-kvm.ppm bs=921615 skip="$i" count=1 2>/dev/null | tail -c 921600 >> expected.rgb
     fi
