@@ -83,26 +83,32 @@ check_title '["<!--<title>fake</title>"]' '[]'
 check_title '["<script>","<title>fake</title>"]' '[]'
 echo 'Контекст HTML 7/7'
 
-check_title "$(jq -cn '["<meta>"*63+"<title>edge</title>"]')" '["edge"]'
-check_title "$(jq -cn '["<meta>"*64+"<title>late</title>"]')" '["late"]'
-for pair in '<!-- -->' '<script> </script>' '<style> </style>'; do
-    check_title "$(jq -cn --arg a "${pair% *}" --arg b "${pair#* }" '["<meta>"*63+$a+"<title>fake</title>"*40+$b+"<title>real</title>"]')" '["real"]'
+examples="$(dirname "$0")/примеры-блоков.sh"
+bash "$examples" --страницы | jq -c '.[]' | while IFS= read -r row; do
+    check_title "$(jq -ce '."страница"' <<< "$row")" "$(jq -ce '."ожидание"[1]' <<< "$row")"
 done
-check_title "$(jq -cn '["<meta>"*63+"<title>first</title><title>later</title>"]')" '["first"]'
-check_title "$(jq -cn '["<meta>"*63+"<title>bad<title>later</title>"]')" '[]'
-check_title "$(jq -cn '["<meta>"*128]')" '[]'
 echo 'Граница обзора HTML 8/8'
 
 blocks() {
     "$probe" исполнить-блоки "$(dirname "$0")/заголовок.fuma" 0 4
 }
-[[ $(printf '%s\n' '[["script",""]]' '[["/script",""],["title","ok"],["/title",""]]' | blocks) == '[4,["ok"]]' ]] || exit 1
+bash "$examples" | jq -ce 'if length==14 then .[] else error("Нужно 14 примеров") end' |
+while IFS= read -r row; do
+    jq -e '."вход"[:2]==[0,4]' <<< "$row" >/dev/null
+    code=0
+    output=$(jq -c '."вход"[2][]' <<< "$row" | blocks 2>/dev/null) || code=$?
+    if jq -e 'has("отказ")' <<< "$row" >/dev/null; then
+        [[ $code != 0 && -z $output ]] || exit 1
+    else
+        [[ $code == 0 && $output == "$(jq -ce '."ожидание"' <<< "$row")" ]] || exit 1
+    fi
+done
 for bad in '[]' $'\n' $'[["a"]]\n' $'[["title","ok"],["/title",""]]\ninvalid\n'; do
     code=0
     output=$(printf '%s' "$bad" | blocks 2>/dev/null) || code=$?
     [[ $code != 0 && -z $output ]] || exit 1
 done
-echo 'Исполнение блоков 5/5'
+echo 'Исполнение блоков 14/14 и границы ввода 4/4'
 
 title_cases 8 14
 echo 'Сущности HTML 6/6'

@@ -501,6 +501,9 @@ fi
     check_graph scalars.fuma scalars.json scalars
     bash "$p/браузер/примеры-заголовка.sh" > title.json
     check_graph "$p/браузер/заголовок.fuma" title.json title
+    bash "$p/браузер/примеры-блоков.sh" > blocks.json
+    jq -e 'length==14 and (map(select(has("отказ")))|length)==3' blocks.json >/dev/null
+    check_graph "$p/браузер/заголовок.fuma" blocks.json blocks
     # У заголовка уже упорядоченные индексы. Отдельно проверяем знаки, повторы и типы.
     jq '."шаги"[0]."аргументы"."граф" |= (
         ."результат"=["обойти-множество-целых",["множество-целых",2,-1,0,-2,1,-1,["путь",["переменная","вход"],0]],

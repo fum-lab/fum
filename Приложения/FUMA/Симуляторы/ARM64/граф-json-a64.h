@@ -468,6 +468,41 @@ static inline Value splice_text(Value value, uint32_t begin_byte, uint32_t end_b
     return joined;
 }
 
+// Вход уже разобран. Состояние и условие остановки задаёт вызывающая сторона.
+static inline Value run_blocks(Value input, Value (*step)(Value)) {
+    if (failed || input.kind != ARRAY || input.count != 3) return invalid();
+    Value state = cells[input.data], stop = cells[input.data + 1], blocks = cells[input.data + 2];
+    if (state.kind != INT || stop.kind != INT || blocks.kind != ARRAY) return invalid();
+    uint32_t floor = cursor;
+    Value result = reserve(ARRAY, 2);
+    if (failed) return invalid();
+    cells[result.data] = state;
+    cells[result.data + 1] = (Value){0, 0, ARRAY};
+    for (uint32_t i = 0; i < blocks.count; ++i) {
+        Value block = cells[blocks.data + i];
+        if (block.kind != ARRAY || block.count > 65) return invalid();
+        for (uint32_t j = 0; j < block.count; ++j) {
+            Value pair = cells[block.data + j];
+            if (pair.kind != ARRAY || pair.count != 2 || cells[pair.data].kind != TEXT ||
+                cells[pair.data + 1].kind != TEXT) return invalid();
+        }
+        if (state.data == stop.data) continue;
+        // Между шагами нужен только целый режим. Последний результат живёт до сверки.
+        cursor = floor;
+        Value argument = reserve(ARRAY, 2);
+        if (failed) return invalid();
+        cells[argument.data] = state;
+        cells[argument.data + 1] = block;
+        result = step(argument);
+        if (failed || result.kind != ARRAY || result.count != 2) return invalid();
+        state = cells[result.data];
+        Value answer = cells[result.data + 1];
+        if (state.kind != INT || answer.kind != ARRAY || answer.count > 1 ||
+            (answer.count && cells[answer.data].kind != TEXT)) return invalid();
+    }
+    return result;
+}
+
 static inline Value split_markers(Value source, Value before, Value after) {
     if (source.kind != TEXT || before.kind != INT || after.kind != INT) return invalid();
     if ((uint64_t)before.data > 127 || (uint64_t)after.data > 127)
