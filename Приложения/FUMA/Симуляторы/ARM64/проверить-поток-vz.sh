@@ -1137,8 +1137,9 @@ JSON
         jq -se 'map(."переменные"|length)==[14,13,10,9,8,7]' \
             inline-step.out inline-field.out reduce-first.out reduce-next.out inline-result.out fuse.out >/dev/null
         jq --slurpfile graph fuse.out '."шаги"[0]."аргументы"."граф"=$graph[0]' "$feedback/выпустить-сумму-arm64.fuma" > fused.fuma
-        jq -e '[.[] | select(."ожидание" and ."вход"."результат"[1]==["переменная","вход"]) |
-            ."вход"."результат"[0]="вычесть" | ."ожидание"[3]=81] | select(length==5)' ../sum-bytes.json > fused.json
+        jq -e '[.[] | select(."вход"."результат"[1]==["переменная","вход"]) |
+            ."вход"."результат"[0]="вычесть" | if ."ожидание" then ."ожидание"[3]=81 else . end] |
+            select(length==6 and .[-1]."отказ"=="диапазон-JSON") | . + [.[4]]' ../sum-bytes.json > fused.json
         (cd "$d" && check_region graph-chain/fused.fuma graph-chain/fused.json fused-code)
         if [[ -n ${FUMA_SWIFTC:-} ]]; then (
             repo=$root source_dir=$here llvm_bin=$llvm output=$PWD
@@ -1151,20 +1152,26 @@ JSON
             size=$(wc -c < expected.graph | tr -d ' ')
             ((size>0 && size<=65536))
             cases="$output/chain.S"
+            count=$(jq length fused.json)
             {
                 printf '.quad .LchainProgram\n.word %d,%d,0,%d\n' "$(wc -c < chain.fuma)" "$(wc -c < add.graph)" "$size"
                 printf '.incbin "%s/add.graph"\n.incbin "%s/expected.graph"\n.balign 8\n' "$output" "$output"
-                for i in 0 1 2 3 4; do
+                for ((i=0; i<count; i++)); do
                     jq -cj ".[$i].\"вход\"" fused.json > "operand-$i"
-                    jq -cj ".[$i].\"ожидание\"" fused.json > "bytes-$i"
-                    printf '.quad .LbuiltGraph\n.word %d,%d,0,%d\n' "$size" "$(wc -c < "operand-$i")" "$(wc -c < "bytes-$i")"
+                    jq -ecjr ".[$i] | .\"отказ\" // .\"ожидание\"" fused.json > "bytes-$i"
+                    status=$(jq ".[$i] | if .\"отказ\" then 1 else 0 end" fused.json)
+                    printf '.quad .LbuiltGraph\n.word %d,%d,%d,%d\n' "$size" "$(wc -c < "operand-$i")" "$status" "$(wc -c < "bytes-$i")"
                     printf '.incbin "%s/operand-%d"\n.incbin "%s/bytes-%d"\n.balign 8\n' "$output" "$i" "$output" "$i"
                 done
                 printf '.LchainProgram:\n.incbin "%s/chain.fuma"\n' "$output"
                 printf '.section .bss.probe,"aw",%%nobits\n.balign 16\n.LbuiltGraph: .space %d\n' "$size"
             } > "$cases"
+            [[ $(grep -Fc '.quad .LbuiltGraph' "$cases") == "$count" ]] || {
+                echo 'Пропущены входы построенного графа' >&2
+                exit 1
+            }
             "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
-                "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE -DFUMA_GUEST_COUNT=6 "-DFUMA_CHAIN_SIZE=$size" \
+                "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$((count+1))" "-DFUMA_CHAIN_SIZE=$size" \
                 "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
             source "$output/link.sh"
             timeout -s KILL 15 "$output/vz" --проверить-arm64 "$image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
