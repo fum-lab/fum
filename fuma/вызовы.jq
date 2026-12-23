@@ -190,6 +190,10 @@ def integer_arity:
           "разделить-неотрицательные-вниз","побитовое-и","побитовое-или","побитовое-исключающее-или")
   then 2 else null end;
 
+def has_length_kind:
+  IN("с-длиной","строка","массив","объект") or
+  (type=="array" and .[0]=="массив") or (type=="object" and has("minimum"));
+
 def infer_kind($env;$strict):
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k): if .==null or .==$k then . else error("Неверный тип аргумента") end;
@@ -215,7 +219,7 @@ def infer_kind($env;$strict):
       else .[1][$i] end)
   elif .[0]=="длина" then
     (arity(1)|.[1]|infer_kind($env;$strict)) as $k |
-    if $k==null or $k=="строка" or $k=="массив" or $k=="объект" or ($k|type)=="array" or ($k|type)=="object" then "целое"
+    if $k==null or ($k|has_length_kind) then "целое"
     else error("Нет длины у аргумента") end
   elif .[0]=="если" then
     (arity(3)|.[1]|infer_kind($env;$strict)|needs("логическое")) as $condition |
@@ -371,7 +375,8 @@ def input_requirements:
      elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected))
      elif (.[0]|integer_arity)!=null then
        .[1:][]|constraints($env;"целое")
-     elif .[0]=="массив" or .[0]=="длина" or .[0]=="равно" then .[1:][]|constraints($env;null)
+     elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
+     elif .[0]=="массив" or .[0]=="равно" then .[1:][]|constraints($env;null)
      else empty end);
   ."шаги"[0]."аргументы"."граф" |
   (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[]};
@@ -380,6 +385,8 @@ def input_requirements:
     .env[$v."имя"]=($v."значение"|origin($env)))) as $state |
   ($state.items+[."результат"|constraints($state.env;null)]) |
   group_by(.path) | map(
+    (if any(.[];.kind!="с-длиной") and all(.[];.kind|has_length_kind)
+     then map(select(.kind!="с-длиной")) else . end) |
     if (map(.kind)|unique|length)>1 then error("Несовместимые требования к входу "+(.[0].path|tostring))
     else max_by(.minimum) end);
 
@@ -388,11 +395,13 @@ def check_input($declared):
     (reduce $r.path[] as $i ($declared;
        if type=="array" then .[1][$i] else null end)) as $actual |
     if (if $r.kind=="массив" then ($actual|type)=="array" and ($actual[1]|length)>=$r.minimum
+        elif $r.kind=="с-длиной" then ($actual|has_length_kind)
         else $actual==$r.kind end) then .
     else error("Контракт нарушает требование "+($r|tostring)) end);
 
 def data_kind:
   if type=="array" then ["массив",map(data_kind)]
+  elif type=="object" then (map(data_kind) | "объект")
   elif type=="boolean" then "логическое"
   elif type=="null" then "пусто"
   elif type=="string" or type=="number" then infer_kind({};true)
@@ -419,7 +428,7 @@ def inferred_environment:
 
 def closed_result($initial):
   compound_kind($initial) |
-  if any(..;type=="object" or .=="любое") then error("Не определена полная форма результата") else . end;
+  if any(..;type=="object" or .=="любое" or .=="с-длиной") then error("Не определена полная форма результата") else . end;
 
 def inferred_signature:
   inferred_environment as $initial |
