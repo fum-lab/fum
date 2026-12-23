@@ -1671,23 +1671,21 @@ for(const a of initial) for(const b of initial) for(const d of [0,1]) {
 }
 if(combined.size!==125) throw Error('Смешанные цепочки');
 // Восстанавливаем простой граф и перебираем его раскраски независимо от свёртки.
-function reconstruct([odd,e,b,a]) {
+function construct([odd,e,b,a]) {
     const k=2*(1+Math.floor(Math.max(e,b,a)/2));
     const links=[];
-    function clique(start) {
-        for(let i=0;i<k;i++) for(let j=0;j<i;j++) links.push([start+i,start+j]);
+    function clique(points) {
+        points.forEach((v,i)=>points.slice(0,i).forEach(w=>links.push([v,w])));
     }
-    clique(3);
-    if(!odd) {
-        clique(3+k);
-        for(let i=0;i<k-1;i++) links.push([0,3+k+i]);
-        links.splice(links.findIndex(([i])=>i===2+2*k),k-1);
-    }
+    const hub=Array.from({length:k},(_,i)=>3+i);
+    clique(hub);
+    if(!odd) clique([0,...hub.slice(1).map(i=>i+k-1)]);
     [e,b,a].forEach((degree,i)=>{
         for(let j=0;j<degree;j++) links.push([i,3+j]);
     });
-    return direct(3+k+(odd?0:k-1),links);
+    return [3+k+(odd?0:k-1),links];
 }
+const reconstruct=spec=>direct(...construct(spec));
 const constructions=[];
 for(let e=0;e<=2;e++) for(let b=0;b<=2;b++) for(let a=0;a<=2;a++) for(const odd of [0,1]) {
     const row=[e,b], base=[0,a], flip=x=>odd?[...x].reverse():x;
@@ -1704,6 +1702,15 @@ for(const t of combined.values()) {
     constructions.push({вход:t,ожидание:spec});
 }
 fs.writeFileSync('constructions.json',key(constructions));
+const adjacency=[];
+for(const {вход:table,ожидание:spec} of constructions) {
+    if(!spec) continue;
+    const [n,links]=construct(spec);
+    const matrix=Array.from({length:n},()=>Array(n).fill(0));
+    for(const [a,b] of links) matrix[a][b]=matrix[b][a]=1;
+    matrix.forEach((row,i)=>row.forEach((v,j)=>adjacency.push({вход:[table,i,j],ожидание:[n,v]})));
+}
+fs.writeFileSync('adjacency.json',key(adjacency));
 for(const a of combined.values()) for(const b of combined.values()) for(const d of [0,1]) {
     const table=series(a,b,d);
     if(!combined.has(key(table))) throw Error('Незамкнутая смешанная цепочка');
@@ -1764,8 +1771,10 @@ PROPERTIES
     check_region "$contributions/свести-цепочку.fuma" implicit.json property-implicit
     jq '[.[5] | ."вход"[3]=1 | del(."ожидание") | ."отказ"="диапазон-JSON"]' odd.json > contradictory.json
     check_region "$contributions/свести-цепочку.fuma" contradictory.json property-contradiction
-    jq '.[0:2] | map({"входJSON":(."вход"|tojson),"ожидание"})' reductions.json > reduce-first.json
-    node "$here/выпустить-граф-json-a64.mjs" "$contributions/свести-цепочку.fuma" reduce-first.json > graph.c
+    check_property_rows() (
+    jq '.[0:2] | map({"входJSON":(."вход"|tojson),"ожидание"})' "$2" > reduce-first.json
+    node "$here/выпустить-граф-json-a64.mjs" "$1" reduce-first.json > graph.c
+    echo "#define PROPERTY_COUNT $4" >> graph.c
     # Один цикл вместо развёртки всех копий проверки компилятором.
     cat >> graph.c <<'REDUCE'
 static int check_all_properties(void) {
@@ -1773,10 +1782,10 @@ static int check_all_properties(void) {
     if (status) return status;
     static const char rows[][128] = {
 REDUCE
-    jq -r '.[] | [."вход",."ожидание"] | tojson | @json + ","' reductions.json >> graph.c
+    jq -r '.[] | [."вход",."ожидание"] | tojson | @json + ","' "$2" >> graph.c
     cat >> graph.c <<'REDUCE'
     };
-    _Static_assert(sizeof(rows)/sizeof(rows[0]) == 1250 + 6962 + 2*77*77 + 2*125*125, "chain cases");
+    _Static_assert(sizeof(rows)/sizeof(rows[0]) == PROPERTY_COUNT, "property cases");
     for (unsigned i=0; i<sizeof(rows)/sizeof(rows[0]); ++i) {
         cursor = failed = 0;
         unsigned n=0;
@@ -1789,7 +1798,23 @@ REDUCE
     return 0;
 }
 REDUCE
-    run_guest_check property-reduction check_all_properties
+    run_guest_check "$3" check_all_properties
+    )
+    check_property_rows "$contributions/свести-цепочку.fuma" reductions.json property-reduction 51320
+    jq -s 'def arg($i): ["путь",["переменная","вход"],$i];
+        map({"идентификатор","версия","вход":"массив","выход":"JSON","граф":."шаги"[0]."аргументы"."граф"}) as $defs |
+        .[0] | ."идентификатор"="восстановить-связь" | ."определения"=$defs |
+        ."шаги"[0]."аргументы"."граф" |= (
+          ."переменные"=[{"имя":"граф","значение":["вызвать","описание","реализовать-свойства",1,arg(0)]}] |
+          ."результат"=["если",["не-null",["переменная","граф"]],
+            ["вызвать","связь","связь-по-свойствам",1,["массив",["переменная","граф"],arg(1),arg(2)]],["null"]])' \
+        "$contributions/реализовать-свойства.fuma" "$contributions/связь-по-свойствам.fuma" > edge.fuma
+    jq '.[0] as $x | [.[0],.[-1],.[1],.[3],
+        {"вход":[[[0,1],[1,1],[1,1],[1,1]],0,1],"ожидание":null},
+        {"вход":[$x."вход"[0],-1,0],"отказ":"диапазон-JSON"},
+        {"вход":[$x."вход"[0],0,$x."ожидание"[0]],"отказ":"диапазон-JSON"}]' adjacency.json > edge-tests.json
+    check_region edge.fuma edge-tests.json property-edge
+    check_property_rows edge.fuma adjacency.json property-adjacency 17724
     for side in left right; do
         jq -s --arg side "$side" '
             def arg($i): ["путь",["переменная","вход"],$i];
