@@ -25,3 +25,23 @@ def read_call($p;$name;$version):
     getpath($p) as $v | ($v|fuma_text) as $t |
     if ($t|fuma_read)==$v then $t else error("Потеря выражения") end
   else error("Нет вызова по этому адресу") end;
+
+# Строка индекса хранит точную версию и путь. Выражение раскрываем по запросу.
+def call_rows($file):
+  call_paths as $p | getpath($p) |
+  {target:.[2:4],file:$file,path:$p,site:.[1]};
+
+def calls_for($target;$detail):
+  . as $doc | call_rows(input_filename) |
+  select(.target==$target) |
+  if $detail then
+    .path as $p | [.file,$p,($doc|read_call($p;$target[0];$target[1]))]
+  else [.file,.path,.site] end;
+
+# Номера относятся только к сохранённому списку одного запроса, начиная с нуля.
+def select_calls($indices):
+  . as $rows |
+  if ($indices|type)!="array" or ($rows|type)!="array" then error("Нужны списки")
+  elif any($indices[]; if type!="number" then true else .!=floor or .<0 or .>=($rows|length) end)
+  then error("Номер вне списка")
+  else [$indices[] as $i | $rows[$i][2]] end;

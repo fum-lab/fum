@@ -2718,6 +2718,82 @@ JS
 )" 3< <(curl -fsS --max-time 30 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken)
 ```
 
+**Поиск вызовов без заранее известного файла.** [Конструктор](../fuma/вызовы.jq) принимает пару из идентификатора и версии. Поиск по всем отслеживаемым файлам возвращает путь, адрес и имя места вызова. При true вместо false третьим полем служит выражение. Для уточнения по номерам сохраняем в памяти конструктора строки с выражениями в том же порядке и применяем select_calls к ним. Нумерация с нуля действует только внутри одного ответа на неизменном снимке. Повторный поиск после правки требует нового списка. Отдельного сервиса хранения результатов нет.
+
+```sh
+set -eo pipefail
+git -C "$PWD" ls-files -z 'fuma/packages/*.fuma' |
+ xargs -0 jq -L fuma -cn --argjson target '["использовать-резерв-внимания",1]' '
+ include "вызовы"; inputs | calls_for($target;false)' | jq -sc 'sort'
+```
+
+В примере найдены два файла, «направить-внимание» и «публикация-разделения». На 4eaee880 в 302 файлах получена 51 уникальная цель с положительным ответом, 46 файлов с вызовами, 70 пар цели и файла и 80 выражений. Для сравнения считаем только полезные данные в компактных массивах JSON по o200k_base, включая 566 токенов на все запросы. Имя цели и версия известны, файлы находит один и тот же локальный поиск.
+
+| Обмен за 51 запрос | Токенов |
+|---|---:|
+| Полные найденные файлы в краткой записи с путями на каждый запрос | 43 428 |
+| Каждый полный файл с путём один раз при идеальном повторном использовании без стоимости ссылок | 24 836 |
+| Только имена мест и адреса с путями | 4356 |
+| Сразу все выражения с адресами и путями | 6557 |
+| Сначала места, затем все выражения по повторно переданным адресам с путями | 10 443 |
+| Сначала места, затем все выражения по номерам | 7195 |
+| Сначала места, затем только первое выражение по номеру | 6292 |
+
+Если нужны все выражения, прямой ответ экономит 638 токенов по сравнению с двумя шагами по номерам. Выбор только первого после списка экономит ещё 265 относительно прямой выдачи всех, но даёт неполную информацию при нескольких совпадениях. Для сравнения использован порядок обхода файлов Git и выражений фильтра. Внешний пример сортирует вывод для показа. Это измерение передачи, без оценки правильности выбора первым, времени работы, обвязки инструментов или кэширования у модели.
+
+До реализации отсутствовали call_rows и select_calls. Проверены отрицательная версия без результатов, номера вне диапазона, повторы, восстановление выражений и совпадение адресов с независимым обходом всего JSON. Воспроизведение в zsh с тем же закреплённым счётчиком.
+
+```sh
+jq -L fuma -ne 'include "вызовы";
+ [["a",[0],"А"],["б",[1],"Б"]]|
+ (select_calls([1,0,1])==["Б","А","Б"]) and
+ (select_calls([])==[]) and
+ (. as $rows|all(([-1],[2],[0.5],["1"],null);. as $bad|try ($rows|select_calls($bad)|false) catch true))'
+set -eo pipefail
+counter=$(git -C "$PWD" show 041f5f2f664270d0865844d8346ff287524d5bab:Документация/22-архитектура-FUM.md|sed -n '1374,1402p'|sed '1s/^.*const fs=/const fs=/')
+git -C "$PWD" diff --quiet HEAD -- 'fuma/packages/*.fuma'
+git -C "$PWD" ls-files -z 'fuma/packages/*.fuma' |
+ xargs -0 jq -L fuma -cn '
+ include "вызовы";include "запись";
+ inputs|. as $doc|input_filename as $file|
+ [call_rows($file)] as $rows |
+ [$doc|paths(arrays) as $p|getpath($p)|select(.[0]=="вызвать")|[$p,.[2:4],.[1]]]|sort as $oracle |
+ if ($rows|map([.path,.target,.site])|sort)!=$oracle then error($file) else
+ ($rows|map(.target)|unique) as $ts |
+ if ($ts|length)==0 then [$file,null,[]] else
+ [$file,($doc|fuma_text),[$ts[] as $t |
+ [$doc|calls_for($t;false)] as $sites |
+ [$doc|calls_for($t;true)] as $expr |
+ if ($sites|sort)!=([$oracle[]|select(.[1]==$t)|[$file,.[0],.[2]]]|sort) or
+ ($expr|map(.[:2]))!=($sites|map(.[:2])) or
+ ($expr|select_calls([range(length)]))!=($expr|map(.[2])) or
+ any($expr[]; . as $e|($e[2]|fuma_read)!=($doc|getpath($e[1])))
+ then error($file) else [$t,$sites,$expr] end]] end end' |
+ node -e "$counter
+$(cat <<'JS'
+const files=fs.readFileSync(0,"utf8").trim().split("\n").map(x=>JSON.parse(x))
+const groups=new Map(), cost=x=>count(JSON.stringify(x))
+let hits=0,uniqueFull=0,pairs=0
+for(const [file,text,rows] of files){
+ if(rows.length)uniqueFull+=cost([file,text])
+ for(const [target,sites,expr] of rows){
+   const key=JSON.stringify(target)
+   if(!groups.has(key))groups.set(key,[[],[],[]])
+   const [f,s,e]=groups.get(key)
+   f.push([file,text]);s.push(...sites);e.push(...expr);hits+=sites.length;pairs++
+ }
+}
+const totals=[0,0,0,0,0,0,0,0,0]
+for(const [key,[f,s,e]] of groups){
+ const row=[count(key),cost(f),cost(s),cost(e),cost(s.map(x=>x.slice(0,2))),cost(e.map(x=>x[2])),cost(e.map((_,i)=>i)),cost([0]),cost([e[0][2]])]
+ row.forEach((v,i)=>totals[i]+=v)
+}
+console.log(files.filter(f=>f[2].length).length,files.length,groups.size,pairs,hits,uniqueFull,totals)
+JS
+)" 3< <(curl -fsS --max-time 30 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken)
+git -C "$PWD" diff --quiet HEAD -- 'fuma/packages/*.fuma'
+```
+
 **Сравнение запросов до проверки правки.** [Постановка](../Журнал/dialog-access-4734/отчёт.md). В 294 файлах на c5d2b9e8a извлечён 291 объект графа из шагов. Для группировки по первому полю элемента меняем индекс на 1. Повторяем после переименования локального «ответ» в «элемент». Структурный поиск ограничен непосредственными элементами массива результата. Текстовый поиск работает по полной короткой записи каждого графа.
 
 | Запрос | Исходное имя | После переименования | Добавка за пояснение | Итого с пояснением |
@@ -3769,6 +3845,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 16:23:54 MSK -->
-<!-- content-sha256: sha256:4075fa3e754b5e1fa311d811d9a759f63549ead6d8f9896d69faadf1c81556a1 -->
+<!-- last-content-edit: 2026-12-23 16:26:23 MSK -->
+<!-- content-sha256: sha256:78aeabbe49b4f88cc2028825867d0ce39963016f0c13b5af1683f1b4632289fe -->
 <!-- FUM-MD-RECENCY:END -->
