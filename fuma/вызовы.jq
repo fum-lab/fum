@@ -235,11 +235,16 @@ def branch_environment($env;$yes):
     else $env | .[$name].lower=$limit end
   else $env end;
 
-def guarded_length:
+def guarded_shape:
   if type=="array" and length==4 and .[0]=="если" and
-     (.[3]|type)=="array" and .[3][0]=="массив" and all(.[3][1:][];type=="number") and
+     (.[3]|type)=="array" and .[3][0]=="массив" and all(.[3][1:][];type=="number" or .==["массив"]) and
      .[1]==["равно",["длина",.[2]],(.[3]|length)-1]
-  then .[3]|length-1 else null end;
+  then .[3][1:]|map(if type=="number" then "целое" else "массив" end) else null end;
+
+def matches_shape($shape):
+  . as $items | length==($shape|length) and all(range(0;length); . as $i |
+    if $shape[$i]=="массив" then ($items[$i]|type)=="array" and $items[$i][0]=="массив"
+    else $items[$i]==$shape[$i] end);
 
 def infer_kind($env;$strict):
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -316,9 +321,15 @@ def infer_kind($env;$strict):
     (.[1]|branch_environment($env;false)) as $no |
     (.[2]|infer_kind($yes;$strict)) as $a | (.[3]|infer_kind($no;$strict)) as $b |
     if $a==$b then $a
-    elif $strict and ($a|type)=="object" and ($a|has("whenLength")) and
-         (guarded_length as $n | $n!=null and ($a.whenLength|index($n))!=null)
-    then $b
+    elif $strict and guarded_shape!=null then
+      guarded_shape as $shape | ($shape|length) as $n |
+      if ($a|type)=="object" and
+         (any($a.shapes[]?; .==$shape) or (all($shape[];.=="целое") and any($a.whenLength[]?;.==$n)))
+      then ["массив",($shape|map(if .=="массив" then {minimum:0,positions:{}} else . end))]
+      elif ($a|type)=="array" and $a[0]=="массив" then
+        if ($a[1]|length)!=$n then $b
+        elif ($a[1]|matches_shape($shape)) then $a else error("Несовместимые позиции массива") end
+      else null end
     elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays
     else null end
   elif .[0]=="равно" then (arity(2)|.[1:]|map(infer_kind($env;$strict))) as $args | "логическое"
@@ -370,8 +381,9 @@ def input_requirements($infer_sums):
         if (.[1]|length)<2 then error("Пустая таблица")
         else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)} end)
      elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected)),
-       (guarded_length as $n | select($n!=null) | .[2]|origin($env)|select(.!=null) |
-         {path:.,kind:"массив",minimum:0,whenLength:[$n]})
+       (guarded_shape as $shape | select($shape!=null) | .[2]|origin($env)|select(.!=null) |
+         {path:.,kind:"массив",minimum:0} +
+         (if any($shape[];.=="массив") then {shapes:[$shape]} else {whenLength:[($shape|length)]} end))
      elif (.[0]|integer_arity)!=null then
        .[1:][]|constraints($env;"целое")
      elif .[0]=="отобразить" and (.[2]|type)=="string" then
@@ -399,7 +411,8 @@ def input_requirements($infer_sums):
     if (map(.kind)|unique|length)>1 then error("Несовместимые требования к входу "+(.[0].path|tostring))
     elif .[0].kind=="объект" then (map(.fields[])|unique) as $keys | .[0]+{fields:$keys}
     elif .[0].kind=="массив" then
-      (max_by(.minimum)|del(.whenLength)) +
+      (max_by(.minimum)|del(.whenLength,.shapes)) +
+      (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
       (if any(.[];has("element")) then {element:"целое"} else {} end) +
       (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end)
     elif any(.[];has("upper")) then map(select(has("upper")))|min_by(.upper)
@@ -426,6 +439,7 @@ def check_input($rules;$declared):
        elif type=="object" and ($i|type)=="string" then .positions[$i] else null end)) as $actual |
     if (if $r.kind=="массив" then ($actual|type)=="array" and ($actual[1]|length)>=$r.minimum
           and ($r.element==null or all($actual[1][];.==$r.element))
+          and all($r.shapes[]?; . as $shape | length!=($actual[1]|length) or ($actual[1]|matches_shape($shape)))
           and (($r.whenLength // [] | index($actual[1]|length))==null or all($actual[1][];.=="целое"))
         elif $r.kind=="объект" then ($actual|type)=="object" and
           all($r.fields[]; . as $key | $actual.positions|has($key))
