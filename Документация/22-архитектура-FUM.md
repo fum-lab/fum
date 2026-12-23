@@ -3926,6 +3926,61 @@ check_graph preview.fuma tests.json preview
 check_graph "$repo/$src" tests.json written
 ```
 
+**Несколько замен за одну запись.** «A myi smozhem rasshiritj konstruktor dlya okhvata vsekh dejstvij, kotoryiye delayet agent?» Для действий, проходящих через конструктор, можно сохранять команды и зависимости. У внешних действий отдельно учитываются разрешение и исход. Эта проверка касается только редактирования одного документа.
+
+Прежде constructor_source останавливался с сообщением «Нужна одна замена». Теперь после воспроизведения всего сеанса он выбирает конечное значение каждой изменённой связки, пропускает отменённые изменения, определяет участки по одному снимку и заменяет их справа налево. Полностью отменённый сеанс отклоняется. Перед выдачей проверяется равенство разобранного текста итоговому графу. Сохраняются ограничения точности jq и единственного писателя.
+
+В опыте записи в Git заменить блок от repo= до конца проверки written следующим. Три замены двух связанных выражений, включая повторное обращение по номеру ответа. Намеренная ошибка последней проверки оставила прежние байты. Предпросмотр и записанная копия прошли по 32 случая FUMOS на Apple VM. Повторно проверен вариант одной замены.
+
+```sh
+jq -L "$root/fuma" --slurpfile p plan.json 'include "вызовы";
+ constructor_replay($p[0]) |
+ (.doc|binding_inputs("длинаСсылки")|last."значение") as $len |
+ constructor_step(["заменить","длинаСсылки",["сложить",$len,0]]) |
+ constructor_step(["заменить",["ответ",2],["если",["истина"],.program.steps[3][0][2],["ложь"]]]) |
+ constructor_step(["влияние","длинаСсылки"]) |
+ constructor_step(["проверить",.answer])' old.fuma > multi.json
+jq .program multi.json > multi-plan.json
+jq '.steps[-1][0][1]."результат"=false' multi-plan.json > bad.json
+jq -L "$root/fuma" -Rse 'include "вызовы";
+ . as $raw | (fromjson|constructor_start |
+ (.doc|binding_inputs("длинаСсылки")|last."значение") as $len |
+ constructor_step(["заменить","длинаСсылки",["сложить",$len,0]]) |
+ constructor_step(["заменить","длинаСсылки",$len])) as $undo |
+ (try (constructor_source($raw;$undo.program)|false) catch .=="Нет итогового изменения") and
+ (($undo|constructor_step(["заменить","полнаяСсылка",["ложь"]])) as $both |
+  (fromjson|constructor_start|constructor_step(["заменить","полнаяСсылка",["ложь"]])) as $single |
+  constructor_source($raw;$both.program)==constructor_source($raw;$single.program))' old.fuma
+repo="$d/copy"
+src=fuma/packages/внимание/бит-внимания.fuma
+tool="$root/.build/debug/fum-konstruktor"
+mkdir -p "$repo/fuma/packages/внимание"
+git -C "$repo" init -q
+cp "$root/fuma/"*.jq "$repo/fuma/"
+cp old.fuma "$repo/$src"
+git -C "$repo" add -- "$src"
+(
+ cd "$repo"
+ git -C "$repo" ls-files -s > ../before
+ "$tool" показать "$src" ../old.fuma ../multi-plan.json > ../preview.fuma
+ if "$tool" записать "$src" ../old.fuma ../multi-plan.json ../old.fuma; then exit 1; fi
+ cmp "$src" ../old.fuma
+)
+jq -es '.[0]==.[1].doc' preview.fuma multi.json
+check_graph preview.fuma tests.json preview
+(
+ cd "$repo"
+ if "$tool" записать "$src" ../old.fuma ../bad.json ../preview.fuma; then exit 1; fi
+ cmp "$src" ../old.fuma
+ "$tool" записать "$src" ../old.fuma ../multi-plan.json ../preview.fuma
+ if "$tool" записать "$src" ../old.fuma ../multi-plan.json ../preview.fuma; then exit 1; fi
+ cmp "$src" ../preview.fuma
+ git -C "$repo" ls-files -s | cmp - ../before
+ git -C "$repo" -c core.quotePath=false diff --name-only | cmp - <(echo "$src")
+)
+check_graph "$repo/$src" tests.json written
+```
+
 **Предпросмотр изменения аргумента.** В [конструкторе](../fuma/вызовы.jq) preview_index получает текущий снимок, сохранённый снимок и команду из адреса вызова, пары имени и версии, относительного пути в аргументе, старого и нового числового индекса. Снимок — пара имени файла и его текста в памяти вызывающей стороны. При реальной работе сохранённый текст удерживается с момента поиска, текущий читается заново. В положительном тесте совпадение задано явно. Проверка отклоняет даже отличие в пробеле. Для вложенного вызова нужен собственный адрес. Допустима замена одного числового индекса операции «путь» по цепочке массивов. Просмотр выдаёт разобранный граф, не пишет файл, не гарантирует сохранение форматирования и точности чисел за пределами представления jq. Границы массива данных во время исполнения требуют отдельного теста.
 
 На 6705abf7 проверены 69 замен на копиях 30 вызовов в 25 файлах. Каждая меняет только ожидаемое поле, повтор с прежним снимком отклоняется. До реализации функция отсутствовала. Проверка корпуса первоначально пыталась обходить объект как массив. Теперь выбираются только числовые адреса. Отдельно проверены девять отказов, включая несовпадение имени файла, версии и снимка при неизменном поле.
@@ -5529,6 +5584,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 19:45:00 MSK -->
-<!-- content-sha256: sha256:495cc9d2caaffde224fda30efafc1ecb9d3e5ea4021fafabe042e1a24e8c6c4a -->
+<!-- last-content-edit: 2026-12-23 19:47:09 MSK -->
+<!-- content-sha256: sha256:4f213fbfe286890f9718c0242967eae373cbfc29c3150da0bb6d9d1b3b9ecfec -->
 <!-- FUM-MD-RECENCY:END -->
