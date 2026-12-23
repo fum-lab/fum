@@ -147,6 +147,41 @@ _start:
     cmp w0, #4
     b.eq .LgraphStatus
     cbnz w0, .Lfailure
+#ifdef FUMA_VZ_TRANSLATOR_LIVE
+#if !defined(FUMA_VZ_WRITE) || defined(FUMA_VZ_SELECT_PAGE) || defined(FUMA_VZ_WRITE_PAGE) || FUMA_VZ_STREAM_PAGES % 2
+#error "Live translation requires writable pairs of pages"
+#endif
+    // x24 — номер сектора. Каждый запрос занимает 16 секторов по 512 байт.
+    mov x24, #0
+.LtranslatorPoll:
+    adr x0, .Lsector
+    mov w1, #512
+    mov x2, x24
+    bl .LreadPages
+    cbnz w0, .Lfailure
+    adr x0, .Lsector
+    ldr w10, [x0]
+    cbnz w10, .LtranslatorReady
+    bl .LpollDelay
+    b .LtranslatorPoll
+.LtranslatorReady:
+    // После публикации метки перечитать весь конверт, включая первый сектор.
+    mov w1, #8192
+    mov x2, x24
+    bl .LreadPages
+    cbnz w0, .Lfailure
+    adr x0, .Lsector
+    mov w1, #8192
+    bl fuma_check_graph_write
+    cbnz w0, .Lfailure
+    mov x0, x24
+    bl .LwriteSnapshotSector
+    cbnz w0, .Lfailure
+    add x24, x24, #16
+    cmp x24, #(8 * FUMA_VZ_STREAM_PAGES)
+    b.lo .LtranslatorPoll
+    b .LtranslatorDone
+#endif
 #ifdef FUMA_VZ_INBOX
 #ifdef FUMA_VZ_RECEIPTS
 #define FUMA_INBOX_PAGES 4
@@ -199,13 +234,7 @@ _start:
     b.eq .LinboxReady
     cbnz x10, .Lfailure
     // Ожидается публикация. Повторно читается только область отправителя.
-    mrs x10, cntfrq_el0
-    mrs x11, cntvct_el0
-    add x11, x11, x10, lsr #10
-.LinboxDelay:
-    mrs x10, cntvct_el0
-    cmp x10, x11
-    b.lo .LinboxDelay
+    bl .LpollDelay
     adr x0, .Lsector
     add x0, x0, #8192
     mov w1, #4096
@@ -333,6 +362,19 @@ _start:
     bl .LreadPages
     cbnz w0, .Lfailure
     b .LverifyPages
+#endif
+#if defined(FUMA_VZ_INBOX) || defined(FUMA_VZ_TRANSLATOR_LIVE)
+.LpollDelay:
+    mrs x10, cntfrq_el0
+    mrs x11, cntvct_el0
+    add x11, x11, x10, lsr #10
+1:
+    mrs x10, cntvct_el0
+    cmp x10, x11
+    b.lo 1b
+    ret
+#endif
+#if (defined(FUMA_VZ_SELECT_PAGE) && !defined(FUMA_VZ_SINGLE_STEP)) || defined(FUMA_VZ_TRANSLATOR_LIVE)
 .LreadPages:
     adr x10, .Lrequest
     str wzr, [x10]
@@ -355,6 +397,11 @@ _start:
     mov x9, x27
     mov x16, x28
     b .LsubmitBlock
+#endif
+#ifdef FUMA_VZ_TRANSLATOR_LIVE
+.LtranslatorDone:
+#endif
+#if defined(FUMA_VZ_SELECT_PAGE) && !defined(FUMA_VZ_SINGLE_STEP)
 .LverifyPages:
     adr x10, .Lsector
     adr x11, .Lreadback

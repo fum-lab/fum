@@ -1477,6 +1477,43 @@ JS
         for sample in "${batch[@]}"; do cat "$sample.$part"; done > "batch.$part"
     done
     build translator-batch -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE -DFUMA_VZ_STREAM_PAGES=$((${#batch[@]} * 2))
+    build translator-live -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE -DFUMA_VZ_STREAM_PAGES=6 -DFUMA_VZ_TRANSLATOR_LIVE
+    node - "$vz" "$d" <<'JS'
+const fs = require('node:fs');
+const {spawn} = require('node:child_process');
+const [vz, dir] = process.argv.slice(2);
+const names = ['swift0','duplicate','swift1'];
+const requests = names.map(name => fs.readFileSync(name+'.disk'));
+const expected = Buffer.concat(names.map(name => fs.readFileSync(name+'.expected')));
+const disk = dir+'/translator-live.disk';
+const size = requests[0].length;
+const initial = Buffer.alloc(expected.length);
+requests[0].copy(initial);
+fs.writeFileSync(disk, initial);
+const vm = spawn(vz, ['--проверить-arm64',dir+'/translator-live.Image',disk,'--запись'],
+    {stdio:['ignore','pipe','inherit'],timeout:8000,killSignal:'SIGKILL'});
+let sent = 1, output = '';
+vm.stdout.on('data', chunk => output += chunk);
+const poll = setInterval(() => {
+    const offset = sent * size;
+    if (!fs.readFileSync(disk).subarray(0,offset).equals(expected.subarray(0,offset))) return;
+    const fd = fs.openSync(disk,'r+');
+    try {
+        const request = requests[sent];
+        for (const [start,count] of [[4,size-4],[0,4]]) {
+            if (fs.writeSync(fd,request,start,count,offset+start) !== count) throw Error('Неполная запись');
+            fs.fsyncSync(fd);
+        }
+    } finally { fs.closeSync(fd); }
+    if (++sent === names.length) clearInterval(poll);
+}, 10);
+vm.on('close', code => {
+    clearInterval(poll);
+    if (code !== 0 || output !== 'FUMA:VZ:PSCI:OFF\n' || sent !== names.length ||
+        !fs.readFileSync(disk).equals(expected)) throw Error('Сеанс прерван, отправлено '+sent+', '+output);
+    console.log('PASS translator-disk-live');
+});
+JS
     for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1 batch; do
         image=translator
         if [[ $sample == batch ]]; then image=translator-batch; fi
