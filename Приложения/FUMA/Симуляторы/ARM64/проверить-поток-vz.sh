@@ -1802,6 +1802,20 @@ for(const a of combined.values()) for(const b of combined.values()) for(const d 
 }
 if(!orderMatters) throw Error('Не различён порядок звеньев');
 fs.writeFileSync('reductions.json',JSON.stringify(reductions));
+const orbits=new Set(), oriented=[];
+function orient(t) {
+    const r=reflect(t), reverse=key(r)<key(t);
+    const base=reverse?r:t;
+    orbits.add(key(base));
+    return [base,Number(reverse)];
+}
+for(const a of combined.values()) for(const b of combined.values()) for(const d of [0,1])
+    oriented.push({вход:[orient(a),orient(b),d],ожидание:series(a,b,d)});
+if(orbits.size!==105) throw Error('Представители с точностью до отражения');
+fs.writeFileSync('direction.json',key([...combined.values()].flatMap(t=>[
+    {вход:[t,0],ожидание:t},{вход:[t,1],ожидание:reflect(t)}
+])));
+fs.writeFileSync('oriented.json',key(oriented));
 fs.writeFileSync('examples.json',JSON.stringify(examples));
 for(const [alphabet,links,count] of [
     [seeds,[0,1],13],[seeds,[1],11],
@@ -1886,6 +1900,18 @@ REDUCE
     run_guest_check "$3" check_all_properties
     )
     check_property_rows "$contributions/свести-цепочку.fuma" reductions.json property-reduction 51320
+    jq '. + [(-1,2) as $d | {"вход":[.[0]."ожидание",$d],"отказ":"диапазон-JSON"}]' direction.json > direction-tests.json
+    check_region "$contributions/направить-цепочку.fuma" direction-tests.json property-direction
+    jq -s 'def arg($i): ["путь",["переменная","вход"],$i];
+        map({"идентификатор","версия","вход":"массив","выход":"JSON","граф":."шаги"[0]."аргументы"."граф"}) as $defs |
+        .[0] | ."идентификатор"="соединить-направленные" | ."определения"=$defs |
+        ."шаги"[0]."аргументы"."граф" |= (
+          ."переменные"=[] |
+          ."результат"=["вызвать","стык","свести-цепочку",3,["массив",
+            ["вызвать","слева","направить-цепочку",1,arg(0)],
+            ["вызвать","справа","направить-цепочку",1,arg(1)],arg(2)]])' \
+        "$contributions/направить-цепочку.fuma" "$contributions/свести-цепочку.fuma" > oriented.fuma
+    check_property_rows oriented.fuma oriented.json property-oriented 31250
     jq -s 'def arg($i): ["путь",["переменная","вход"],$i];
         map({"идентификатор","версия","вход":"массив","выход":"JSON","граф":."шаги"[0]."аргументы"."граф"}) as $defs |
         .[0] | ."идентификатор"="восстановить-связь" | ."определения"=$defs |
