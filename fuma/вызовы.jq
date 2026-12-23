@@ -192,7 +192,7 @@ def integer_arity:
 
 def has_length_kind:
   IN("с-длиной","строка","массив","объект") or
-  (type=="array" and (.[0]|IN("массив","варианты-массива"))) or (type=="object" and has("positions"));
+  (type=="array" and (.[0]|IN("массив","варианты-массива","объект"))) or (type=="object" and has("positions"));
 
 def array_shapes:
   if type!="array" then error("Ожидался тип массива")
@@ -208,7 +208,10 @@ def join_arrays:
 
 def accepts_result($actual):
   if .==$actual then true
-  elif type=="array" and ($actual|type)=="array" and $actual[0]=="массив" then
+  elif type=="array" and .[0]=="объект" and ($actual|type)=="array" and $actual[0]=="объект" then
+    .[1] as $fields | ($fields|keys)==($actual[1]|keys) and
+      all($fields|keys[]; . as $key | $fields[$key]|accepts_result($actual[1][$key]))
+  elif type=="array" and (.[0]|IN("массив","варианты-массива")) and ($actual|type)=="array" and $actual[0]=="массив" then
     any(array_shapes; . as $shape | length==($actual[1]|length) and
       all(range(0;length); . as $i | $shape[$i]|accepts_result($actual[1][$i])))
   else false end;
@@ -242,6 +245,7 @@ def infer_kind($env;$strict):
   if type=="number" then
     if floor==. and .>=-9007199254740991 and .<=9007199254740991 then "целое" else error("Неточное число") end
   elif type=="string" then "строка"
+  elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
   elif type!="array" then null
   elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer then "целое" else . end
   elif .[0]=="ложь" or .[0]=="истина" then arity(0)|"логическое"
@@ -254,6 +258,7 @@ def infer_kind($env;$strict):
     reduce .[2:][] as $i ($root;
       if ($i|type)=="string" then
         if type=="object" and has("fields") and (.positions|has($i)) then .positions[$i]
+        elif type=="array" and .[0]=="объект" and (.[1]|has($i)) then .[1][$i]
         else error("Не подтверждено поле "+$i) end
       elif ($i|type)=="array" then
         ($i|infer_kind($env;true)) as $kind |
@@ -329,6 +334,7 @@ def input_requirements:
       (.[1]|origin($env)) as $base | if $base!=null then $base+.[2:] else null end
     else null end;
   def constraints($env;$expected):
+    if type=="object" then .[]|constraints($env;null) else
     select(type=="array") |
     (origin($env) as $path | select($path!=null and $expected!=null) |
       {path:$path,kind:$expected}),
@@ -346,7 +352,7 @@ def input_requirements:
        .[1:][]|constraints($env;"целое")
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
      elif (.[0]|IN("массив","равно","сумма","префиксные-суммы")) then .[1:][]|constraints($env;null)
-     else empty end);
+     else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
   (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[]};
     .env as $env |
@@ -385,6 +391,7 @@ def check_input($declared): check_input(input_requirements;$declared);
 
 def data_kind($fields):
   if type=="array" then ["массив",map(data_kind($fields))]
+  elif type=="object" and $fields=="выход" then ["объект",map_values(data_kind($fields))]
   elif type=="object" then
     (map_values(data_kind($fields)) | if $fields then {fields:keys,positions:.} else "объект" end)
   elif type=="boolean" then "логическое"
@@ -421,8 +428,12 @@ def inferred_environment:
   end;
 
 def closed_result($initial):
+  def closed:
+    if type=="array" and .[0]=="объект" then all(.[1][];closed)
+    elif type=="array" then all(array_shapes[];closed)
+    else type=="string" and .!="любое" and .!="с-длиной" end;
   compound_kind($initial) |
-  if any(..;type=="object" or .=="любое" or .=="с-длиной") then error("Не определена полная форма результата") else . end;
+  if closed then . else error("Не определена полная форма результата") end;
 
 def inferred_signature:
   inferred_environment as $initial |
@@ -574,7 +585,7 @@ def compound_session($p):
   reduce $p.cases[] as $case (.;
     (if ($p|has("contract")) or $initial."вход"=="любое" then . else check_input($case."вход"|data_kind(true)) end) |
     check_bounds($case."вход") |
-    if ($kind|accepts_result($case."ожидание"|data_kind)) then . else error("Неверный тип ожидания") end) |
+    if ($kind|accepts_result($case."ожидание"|data_kind("выход"))) then . else error("Неверный тип ожидания") end) |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
