@@ -1179,6 +1179,10 @@ JSON
                  "корень":"версия:\($r."номер"):\($r."хэшЗаписи")"}},
                 "снимокСвязей":"FUMOBS01","запросыСвязей":($expected."достигнуты"|sort_by(split(":")[1]|tonumber)|reverse),
                 "ожидание":{"ревизия":$r."номер","статус":"доступно","значение":$expected}}]' > segment.json
+            if [[ -n ${4:-} ]]; then
+                jq --slurpfile links "$4" '.[0]."прямыеСвязи"=$links[0]' segment.json > checked.json
+                mv checked.json segment.json
+            fi
             node "$here/выпустить-граф-json-a64.mjs" "$p/история-версий/чтение-состояния.json" segment.json > graph.c
             compile_graph
             # Загрузчик этого профиля не исправляет абсолютные указатели.
@@ -1276,6 +1280,32 @@ JSON
             cp paged-segment.raw late.raw
             printf '\377' | dd of=late.raw bs=1 seek=270000 conv=notrunc 2>/dev/null
             check_readonly late broken-paged
+        )
+        (
+            sample=$(cd "$(mktemp -d)" && pwd -P)
+            trap 'unlink "$sample/сегмент.fumobs" && rmdir "$sample"' EXIT
+            history_call() {
+                "$cli" --история-вызовов "$1" "$sample" "$2" "${@:3}"
+            }
+            history_call начать "$p/история-версий/переход.json" >/dev/null
+            history_call сохранить "$root/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Определения/UTF-8-в-UTF-32LE.json" >/dev/null
+            printf 'ё🌍' > utf8.bin
+            history_call вызвать "$d/utf8.bin" --тип-входа байты > source.json
+            cat > pack.json <<'JSON'
+{"схема":"fum.определение-оператора.1","идентификатор":"сериализация-скаляров","версия":1,
+ "правила":[],"шаги":[{"идентификатор":"упаковка","оператор":"упаковать-слова",
+ "аргументы":{"ширина":4,"порядок":"BE"}}]}
+JSON
+            history_call сохранить "$d/pack.json" >/dev/null
+            printf '[1105,127757]' > scalars.json
+            history_call вызвать "$d/scalars.json" --тип-входа скаляры > direct.json
+            printf '[55296]' > invalid-scalar.json
+            history_call вызвать-с-записью-отказа "$d/invalid-scalar.json" --тип-входа скаляры > refusal.json
+            history_call вызвать "$d/source.json" --тип-входа скаляры-из-вызова > ref.json
+            history_call причины "$d/ref.json" > causes.json
+            jq -e '(."достигнуты"|length)==7 and ."недоступны"==[]' causes.json >/dev/null
+            jq '."достигнуты" | {(.[6]):[.[5],.[3],.[2]], (.[5]):[.[4],.[3]], (.[2]):[.[1]]}' causes.json > parents.json
+            check_call_segment "$sample/сегмент.fumobs" typed-segment 1 parents.json
         )
     )
     # Конец проверки диска связей.

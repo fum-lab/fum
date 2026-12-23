@@ -736,7 +736,7 @@ function dependencyInput(row, index) {
     if (archive) {
       require(typeof target.корень === 'string', 'Для архива нужен адрес последнего вызова');
       test.line('if (!obs_open((const uint8_t *)saved, capacity) || !same_text(obs_name(version_count-1), ' + symbol(target.корень) + ')) return 254;');
-      test.line('uint32_t width = 2;');
+      test.line('uint32_t width = OBS_PARENT_LIMIT;');
     } else {
       test.line('Value page = text((const void *)saved, capacity), empty = {0, 0, NIL};');
       test.line('uint32_t width = 0;');
@@ -746,6 +746,14 @@ function dependencyInput(row, index) {
   const buffer = 'reserve(ARRAY, ' + (disk ? 'width' : capacity) + ')';
   test.line('Value link_state[] = {' + expected + ', ' + buffer + (disk && !archive ? ', page' : '') + '};');
   test.line('if (failed) return 255;');
+  if (Object.hasOwn(row, 'прямыеСвязи')) {
+    require(archive && object(row.прямыеСвязи), 'Для проверки прямых связей нужен архив');
+    for (const [address, parents] of Object.entries(row.прямыеСвязи)) {
+      require(strings(parents), 'Ожидался список адресов родителей');
+      const wanted = test.data(parents);
+      test.line('if (failed || !equal(obs_get(' + symbol(address) + ', link_state[1]), ' + wanted + ')) return 253;');
+    }
+  }
   test.line('ValueLookup links = {link_state, read_links_' + index + '};');
   const lookup = test.value('(Value){(intptr_t)&links, 0, LOOKUP}');
   const linked = test.object({...target, связи: null}, (value, key) => key === 'связи' ? lookup : test.data(value));

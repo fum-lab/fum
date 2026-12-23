@@ -8,7 +8,8 @@ typedef struct { const volatile uint8_t *page; unsigned pos; uint8_t prefix[24],
 #endif
 enum { OBS_BYTES = FUMA_VZ_STREAM_PAGES*4096, OBS_VERSIONS = (OBS_BYTES-8)/(3*88) };
 _Static_assert(OBS_VERSIONS <= 10000, "Version index exceeds four digits");
-typedef struct { uint8_t name[sizeof("версия:0000:")-1+64]; unsigned start; int definition; } ObsVersion;
+typedef struct { uint8_t name[sizeof("версия:0000:")-1+64]; unsigned start; int definition, source, refused; } ObsVersion;
+enum { OBS_PARENT_LIMIT = 3 };
 static ObsVersion versions[OBS_VERSIONS];
 static unsigned version_count;
 
@@ -103,8 +104,51 @@ static int obs_string(ObsBytes *b) {
     }
     return 0;
 }
+static int obs_reference(ObsBytes *b, unsigned i, int *out) {
+    if (!OBS(b,"{\"номер\":") || !b->n || *b->p<'1' || *b->p>'9') return 0;
+    unsigned d=0;
+    while (b->n && *b->p>='0' && *b->p<='9') {
+        d=d*10+(*b->p-'0');
+        if (d>=i) return 0;
+        ++b->p;
+        --b->n;
+    }
+    if (!OBS(b,",\"хэшЗаписи\":\"") ||
+        !obs_take(b,versions[d].name+sizeof(versions[d].name)-64,64) || !OBS(b,"\"}")) return 0;
+    *out=(int)d;
+    return 1;
+}
+
+// UInt32 сохраняется и при отказе оператора на недопустимом скаляре.
+static int obs_input(ObsBytes *b, unsigned i) {
+    if (OBS(b,"{\"байты\":")) return obs_string(b) && OBS(b,"}");
+    if (OBS(b,"{\"скалярыИз\":")) {
+        int source;
+        if (!obs_reference(b,i,&source) || versions[source].definition<0 ||
+            versions[source].refused || !OBS(b,"}")) return 0;
+        versions[i].source=source;
+        return 1;
+    }
+    if (!OBS(b,"{\"скаляры\":[")) return obs_string(b);
+    if (OBS(b,"]}")) return 1;
+    do {
+        if (!b->n || *b->p<'0' || *b->p>'9') return 0;
+        if (OBS(b,"0")) continue;
+        uint64_t value=0;
+        while (b->n && *b->p>='0' && *b->p<='9') {
+            value=value*10+(*b->p-'0');
+            if (value>UINT32_MAX) return 0;
+            ++b->p;
+            --b->n;
+        }
+    } while (OBS(b,","));
+    return OBS(b,"]}");
+}
+
 static int obs_record(ObsBytes b, unsigned i) {
     versions[i].definition = -1;
+    versions[i].source = -1;
+    versions[i].refused = 0;
     if (!i) return OBS(&b,"{\"основание\":{\"план\":") && obs_string(&b) && OBS(&b,"}}") && !b.n;
     if (!OBS(&b,"{\"команда\":\"сохранить\",\"решение\":{\"добавить\":true,\"из\":") ||
         !obs_number(&b,i-1) || !OBS(&b,",\"исход\":\"сохранено\",\"куда\":") || !obs_number(&b,i) ||
@@ -112,20 +156,17 @@ static int obs_record(ObsBytes b, unsigned i) {
         !OBS(&b,",\"родитель\":") || !obs_number(&b,i-1) || !OBS(&b,"}},\"снимок\":{")) return 0;
     if (OBS(&b,"\"определение\":{\"_0\":"))
         return obs_string(&b) && OBS(&b,"}}}") && !b.n;
-    if (!OBS(&b,"\"вызов\":{\"_0\":{\"вход\":") || !obs_string(&b) ||
-        !OBS(&b,",\"определение\":{\"номер\":") || !b.n) return 0;
-    if (*b.p<'1' || *b.p>'9') return 0;
-    unsigned d = 0;
-    while (b.n && *b.p>='0' && *b.p<='9') {
-        d = d*10 + (*b.p-'0');
-        if (d>=i) return 0;
-        ++b.p;
-        --b.n;
+    int d;
+    if (!OBS(&b,"\"вызов\":{\"_0\":{\"вход\":") || !obs_input(&b,i) ||
+        !OBS(&b,",\"определение\":") || !obs_reference(&b,i,&d) || versions[d].definition!=-1) return 0;
+    if (OBS(&b,",\"отказ\":{")) {
+        if (!OBS(&b,"\"код\":") || !obs_string(&b) || !OBS(&b,",\"пояснение\":") ||
+            !obs_string(&b) || !OBS(&b,"}")) return 0;
+        versions[i].refused=1;
     }
-    if (versions[d].definition!=-1 || !OBS(&b,",\"хэшЗаписи\":\"") ||
-        !obs_take(&b,versions[d].name+sizeof(versions[d].name)-64,64) ||
-        !OBS(&b,"\"},\"предшественник\":") || !obs_number(&b,i-1) ||
-        !OBS(&b,",\"хэшНаблюдения\":") || !obs_string(&b) || !OBS(&b,"}}}}") || b.n) return 0;
+    if (!OBS(&b,",\"предшественник\":") || !obs_number(&b,i-1)) return 0;
+    if (!versions[i].refused && (!OBS(&b,",\"хэшНаблюдения\":") || !obs_string(&b))) return 0;
+    if (!OBS(&b,"}}}}") || b.n) return 0;
     versions[i].definition = (int)d;
     return 1;
 }
@@ -192,10 +233,13 @@ static Value obs_name(unsigned i) {
 static Value obs_get(Value key, Value buffer) {
     for (unsigned i=0; i<version_count; ++i) if (same_text(key,obs_name(i))) {
         int d = versions[i].definition;
-        if (buffer.count<2) return invalid();
+        int source = versions[i].source;
+        if (buffer.count<OBS_PARENT_LIMIT) return invalid();
         buffer.count=0;
         if (i) cells[buffer.data+buffer.count++]=obs_name(i-1);
         if (d>=0 && (unsigned)d!=i-1) cells[buffer.data+buffer.count++]=obs_name(d);
+        if (source>=0 && source!=d && (unsigned)source!=i-1)
+            cells[buffer.data+buffer.count++]=obs_name(source);
         return buffer;
     }
     return (Value){0,0,NIL};
