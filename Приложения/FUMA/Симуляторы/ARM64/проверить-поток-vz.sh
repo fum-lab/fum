@@ -1131,6 +1131,35 @@ JSON
             check_readonly invalid bad-links
         done
     )
+    # Архив вызовов
+    (
+        profile=(-DFUMA_VZ_STREAM)
+        umask 077
+        package="$root/Приложения/FUMA/Packages/ИсторияВерсий"
+        swift build --package-path "$package" --product fum-history >/dev/null
+        cli="$package/.build/debug/fum-history"
+        archive=$(cd "$(mktemp -d)" && pwd -P)
+        trap 'unlink "$archive/сегмент.fumobs" && rmdir "$archive"' EXIT
+        "$cli" --история-вызовов начать "$archive" "$p/история-версий/переход.json" >/dev/null
+        "$cli" --история-вызовов сохранить "$archive" "$p/диапазоны-fumos/определение.json" >/dev/null
+        jq '.[0]."вход"' "$p/диапазоны-fumos/примеры.json" > call.json
+        "$cli" --история-вызовов вызвать "$archive" "$d/call.json" > ref.json
+        "$cli" --история-вызовов вызвать "$archive" "$d/call.json" > ref.json
+        "$cli" --история-вызовов причины "$archive" "$d/ref.json" > causes.json
+        cp "$archive/сегмент.fumobs" original.fumobs
+        head -c 100 original.fumobs > truncated.fumobs
+        if node "$here/связи-вызовов.mjs" truncated.fumobs ref.json causes.json > rejected.json 2> rejected.log; then
+            exit 1
+        fi
+        [[ ! -e archive-links.raw && ! -s rejected.json ]]
+        node "$here/связи-вызовов.mjs" original.fumobs ref.json causes.json > archive-links.json
+        jq -e '.[0]."ожидание"."значение" | (."достигнуты"|length)==4 and ."недоступны"==[]' archive-links.json >/dev/null
+        node "$here/выпустить-граф-json-a64.mjs" "$p/история-версий/чтение-состояния.json" archive-links.json > graph.c
+        compile_graph
+        build archive-links
+        check_readonly archive-links archive-links
+        cmp original.fumobs "$archive/сегмент.fumobs"
+    )
     # Конец проверки диска связей.
     # На трёх адресах любой достижимый адрес и любой цикл видны за три шага.
     jq -n '
