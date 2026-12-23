@@ -411,3 +411,81 @@ invalid_split_publication() {
     check '[]' '[]'
     check '[[],[],[]]' '[]'
 }
+return_reference() {
+    local mode=$1 expected
+    case $mode in
+        00) expected='[[0,2,0],[0,4,0]]' ;;
+        01) expected='[[0,2,0],[0,4,1]]' ;;
+        10) expected='[[0,2,1],[0,4,1]]' ;;
+        11) expected='[[0,2,1],[0,4,0]]' ;;
+    esac
+    printf "%s
+" "$expected"
+}
+return_fixtures() {
+    local archive=$1 mode
+    for mode in 00 01 10 11; do
+        return_reference "$mode" | jq -c ".[]" > "$archive/$mode.jsonl"
+        jq -c --argjson id "7$mode" '[$id,.]' "$archive/$mode.jsonl" > "$archive/история-$mode.jsonl"
+    done
+}
+return_cases() {
+    local archive=$1 pair left right last a b
+    for pair in "00 11" "01 10"; do
+        left="$archive/${pair% *}.jsonl"
+        right="$archive/${pair#* }.jsonl"
+        last=$(tail -1 "$left")
+        check "[4,$last,$(tail -1 "$right"),$last]" '[3]'
+        a=$(head -1 "$left")
+        b=$(head -1 "$right")
+        check "[2,$a,$b,$a]" '[1]'
+        check "[2,$a,$b,$b]" '[2]'
+        check "[2,$a,$b,$last]" "[]"
+        check "[2,$a,$last,$last]" "[]"
+        check "[2,$a,$b,[0,2,2]]" "[]"
+        check "[2,$a,$b,[1,2,0]]" "[]"
+    done
+    check "[2,[0,4,0],[0,2,1],[0,2,1]]" "[]"
+    check "[2,[0,2,0],[0,2,0],[0,2,1]]" "[0]"
+    check "[-1,[0,-1,0],[0,-1,1],[0,-1,0]]" "[]"
+    check "[]" "[]"
+}
+return_history_cases() {
+    local archive=$1 first second owner query own other mode source value tagged expected turn_no bit
+    first=$(tail -1 "$archive/история-00.jsonl")
+    second=$(tail -1 "$archive/история-11.jsonl")
+    [[ $first == '[700,[0,4,0]]' && $second == '[711,[0,4,0]]' ]] || exit 1
+    for owner in 700 711; do
+        query="[$owner,4,[0,4,0],[0,4,1]"
+        own=$first
+        other=$second
+        if [[ $owner == 711 ]]; then own=$second; other=$first; fi
+        check "$query,$own]" '[1]'
+        check "$query,$other]" '[]'
+        check "$query,[0,4,0]]" '[]'
+        check "$query,[$owner,[0,2,0]]]" '[]'
+        check "$query,[$owner,[0,4,1]]]" '[2]'
+        check "$query,[$owner,[0,4,0],1]]" '[]'
+    done
+    check '[9007199254740993,4,[0,4,0],[0,4,1],[9007199254740992,[0,4,0]]]' '[]'
+    check '[-1,4,[0,4,0],[0,4,1],[-1,[0,4,0]]]' '[]'
+    check '[0,4,[0,4,0],[0,4,0],[0,[0,4,0]]]' '[3]'
+    check '[0,4,[0,4,1],[0,4,1],[0,[0,4,0]]]' '[0]'
+    check '[]' '[]'
+    # Все пары историй после первого и второго оборота.
+    for mode in 00 01 10 11; do
+        for source in 00 01 10 11; do
+            for turn_no in 1 2; do
+                tagged=$(sed -n "${turn_no}p" "$archive/история-$source.jsonl")
+                value=$((2*turn_no))
+                expected='[]'
+                if [[ $mode == "$source" ]]; then
+                    bit=${mode:0:1}
+                    if (( turn_no == 2 )); then bit=$((bit ^ ${mode:1:1})); fi
+                    expected="[$((1+bit))]"
+                fi
+                check "[7$mode,$value,[0,$value,0],[0,$value,1],$tagged]" "$expected"
+            done
+        done
+    done
+}

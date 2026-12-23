@@ -746,6 +746,12 @@ JSON
         check_attention использовать-резерв 31
         publish_split_cases
         check_attention публикация-разделения 418
+        archive=$(mktemp -d "$out/возвраты.XXXXXXXX")
+        return_fixtures "$archive"
+        return_cases "$archive"
+        check_attention сверить-возврат 18
+        return_history_cases "$archive"
+        check_attention сверить-историю-возврата 49
     )
     echo 'PASS attention'
     # Общие примеры хоста и гостя без запуска клиента.
