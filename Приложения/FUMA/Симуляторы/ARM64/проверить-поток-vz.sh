@@ -677,12 +677,12 @@ JSON
         run_attention() {
             graph_cases_tsv attention.tsv "$2" > attention.json
             check_graph attention.fuma attention.json "attention-$1"
+            printf '%s\n' "$1" >> attention-ran
             : > attention.tsv
         }
         check_attention() {
             attention_graph "$attention" "$1" > attention.fuma
             run_attention "$1" "$2"
-            printf '%s\n' "$1" >> attention-ran
         }
         : > attention-ran
         : > attention.tsv
@@ -845,6 +845,56 @@ JSON
         check_standalone три-канала 343
         rotation_cases
         check_standalone оборот-настройки 128
+        attention_bit_cases
+        check_standalone бит-внимания 25
+        channel_sign_cases
+        check_standalone знаки-каналов 20
+        next_sign_cases
+        check_standalone следующий-знак 144
+        bit_transfer_cases() {
+            local bit link
+            for bit in 0 1; do
+                for link in 00 01 10 11; do
+                    check "[[$bit,0,1],[${link:0:1},${link:1:1}]]" "[${link:bit:1},${link:0:1},${link:1:1}]"
+                done
+            done
+        }
+        bit_transfer_cases
+        check_standalone передать-бит 8
+        for bit in 0 1; do
+            for flip in 0 1; do
+                check "[[0,0,$bit],$flip]" "[[1,1,$bit],[0,2,$((bit^flip))]]"
+            done
+        done
+        check_standalone петля-на-прямой 4
+        digest_bytes=$(jq -cn '[range(64)|48]')
+        check "[[82,$digest_bytes],[82,$digest_bytes]]" '[1,82]'
+        check "[[81,$digest_bytes],[82,$digest_bytes]]" '[3]'
+        check '[[82,[]],[82,[]]]' '[3]'
+        check_standalone подтвердить 3
+        for bit in 2 4; do
+            for light in 49 50 51; do
+                check "[50,[1,81,[80,17,[1,100,7,101],$bit,$light]]]" "[$((100-light))]"
+            done
+        done
+        check '[50,[]]' '[]'
+        check_standalone регулятор 7
+        check '[[],[],[]]' 0
+        record='[[0,4294967295],[0,255]]'
+        check "[[[0,4294967295]],[$record],[$record]]" 1
+        check "[[[0,4294967295]],[$record],[]]" 0
+        check "[[[0,4294967295],[0,4294967295]],[$record,$record],[$record,$record]]" 0
+        check_standalone сверить-повтор 4
+        tables=''
+        collect_table() {
+            tables="$tables[${3:0:1},${3:1:1},${3:2:1},${3:3:1}],"
+        }
+        split_tables collect_table
+        [[ $count == 50 ]]
+        check '[]' "[${tables%,}]"
+        check_standalone таблицы-разделения 1
+        (cd "$attention" && printf '%s\n' *.fuma) | sed 's/\.fuma$//' | LC_ALL=C sort > attention-all
+        LC_ALL=C sort attention-ran | diff -u attention-all -
         [[ ! -s attention.tsv ]]
     )
     echo 'PASS attention'
