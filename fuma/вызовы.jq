@@ -976,8 +976,11 @@ def preserves_rules($before;$after):
 def preserves_inputs($before): preserves_rules($before;input_requirements);
 
 def preserves_source($dependent):
-  if $dependent!=null and (try dependent_signature.result catch null)!=$dependent
-  then error("Сменился источник формы результата") else . end;
+  if $dependent==null then . else
+    (try dependent_signature catch null) as $next |
+    if $next.result!=$dependent.result then error("Сменился источник формы результата")
+    else preserves_rules($dependent.requirements;$next.requirements) end
+  end;
 
 def binding_edit($edit;$strict):
   if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
@@ -987,7 +990,7 @@ def binding_edit($edit;$strict):
   else
     (try (input_requirements as $rules | environment_for($rules) as $env |
       {env:$env,rules:$rules,result:closed_result($env)}) catch if $strict then error(.) else null end) as $before |
-    (if $before==null then try dependent_signature.result catch null else null end) as $dependent |
+    (if $before==null then try dependent_signature catch null else null end) as $dependent |
     binding_types($p;$edit[1]) | setpath($p;$edit[1]) |
     if $before==null then preserves_source($dependent)
     elif (preserves_inputs($before.rules)|closed_result($before.env))!=$before.result then error("Сменился тип результата")
@@ -1235,7 +1238,7 @@ def compound_session($p):
     check_bounds($case."вход") |
     if ($kind|accepts_result($case."ожидание"|data_kind("выход"))) then . else error("Неверный тип ожидания") end) |
   (if (."определения"|length)>0 then length_requirements else [] end) as $lengths |
-  (if $p|has("contract") then try dependent_signature.result catch null else null end) as $dependent |
+  (if $p|has("contract") then try dependent_signature catch null else null end) as $dependent |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
