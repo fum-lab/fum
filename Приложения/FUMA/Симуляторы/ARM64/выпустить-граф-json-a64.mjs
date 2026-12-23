@@ -40,6 +40,8 @@ const kinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY'], ['
 const mismatch = (value, kind) => kind === 'JSON' ? value + '.kind > OBJECT' : value + '.kind != ' + kind;
 const fixtureErrors = new Map([
   ['предел-структуры', 'GRAPH_STRUCTURE_ERROR'],
+  ['повтор-поля', 'GRAPH_DUPLICATE_KEY'],
+  ['предел-определения', 'GRAPH_INPUT_LIMIT'],
   ['цикл-зависимостей', 'GRAPH_DEPENDENCY_CYCLE'],
   ['индекс', 'GRAPH_SCALAR_INDEX_ERROR'],
   ['тип-целого', 'GRAPH_INTEGER_TYPE_ERROR'],
@@ -503,6 +505,8 @@ function emitProgram(program, entry, nestedOnly = false) {
   for (const name of locals.keys()) emitLocal(name);
   const checkInput = !nestedOnly && entry === 'graph_main';
   if (checkInput) source.push('#include "структура-входа.h"');
+  if (checkInput && Array.isArray(cases) && cases.some(row => Object.hasOwn(row, 'входJSON')))
+    source.push('#include "вход-json.h"');
   if (!nestedOnly) source.push('static ' + (page ? '' : '__attribute__((noinline)) ') + 'Value ' + entry + '(Value input) {\n'
     + (checkInput ? '    unsigned remaining = INPUT_MAX_NODES;\n'
       + '    if (!graph_input_fits(input, 0, &remaining)) return graph_error(GRAPH_STRUCTURE_ERROR);\n' : '')
@@ -916,7 +920,11 @@ cases.forEach((row, index) => {
   }
   const refuses = Object.hasOwn(row, 'отказ');
   const error = fixtureErrors.get(row.отказ);
-  require(Object.hasOwn(row, 'вход') && (refuses ? error : Object.hasOwn(row, 'ожидание')), 'Неполный эталон');
+  const rawJSON = Object.hasOwn(row, 'входJSON');
+  if (rawJSON) require((typeof row.входJSON === 'string' || (Array.isArray(row.входJSON) &&
+    row.входJSON.every(x => Number.isInteger(x) && x >= 0 && x <= 255))) && !Object.hasOwn(row, 'вход') &&
+    Object.keys(row).length === 2 && !guestPage && !mode, 'Неверный пример исходного JSON');
+  require((rawJSON || Object.hasOwn(row, 'вход')) && (refuses ? error : Object.hasOwn(row, 'ожидание')), 'Неполный эталон');
   test.block('', () => {
     test.line('cursor = 0;');
     test.line('failed = 0;');
@@ -950,7 +958,8 @@ cases.forEach((row, index) => {
       test.line('#endif');
     }
     const lookup = Object.hasOwn(row, 'снимокСвязей') || Object.hasOwn(row, 'запросыСвязей');
-    const input = lookup ? dependencyInput(row, index) : test.data(row.вход);
+    const input = rawJSON ? test.value('graph_json_input(' + byteLiteral(Buffer.from(row.входJSON)) + ')')
+      : lookup ? dependencyInput(row, index) : test.data(row.вход);
     if (Object.hasOwn(row, 'поток')) {
       require(!refuses && Array.isArray(row.вход) && row.вход.every(Number.isSafeInteger) &&
         Array.isArray(row.поток) && (row.поток.every(Number.isSafeInteger) ||
@@ -1044,7 +1053,7 @@ cases.forEach((row, index) => {
     }
     if (series && refuses) test.line('const uint32_t before_series = cursor;');
     const result = test.value(runner ? 'run_blocks(' + argument + ', graph_main, ' + runner + ')'
-      : 'graph_main(' + argument + ')');
+      : (rawJSON ? 'failed ? ' + input + ' : ' : '') + 'graph_main(' + argument + ')');
     if (lookup) test.line('if (link_state[0].count || link_state[1].kind == INVALID) return 255;');
     if (series && refuses) test.line('if (cursor != before_series) return ' + (index + 1) + ';');
     if (replayMemory) {
