@@ -1,3 +1,4 @@
+import { tables as unicodeTables } from '../../../../fuma/packages/правила-unicode/исполнить-правила.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { gcb, incb } from '../../../../fuma/packages/правила-unicode/классы-графем.mjs';
@@ -457,6 +458,21 @@ class Emitter {
 }
 
 const source = [];
+if (translatorDisk || cases?.some?.(row => row?.входJSON !== undefined)) {
+  const {decomposition, ranges} = unicodeTables();
+  const canonical = new Map(decomposition.filter(([,tag]) => tag === null).map(([c,,v]) => [c,v]));
+  const expand = c => canonical.has(c) ? canonical.get(c).flatMap(expand) : [c];
+  const classes = new Map();
+  for (const [lo,hi,ccc] of ranges.CCC)
+    for (let c=lo;c<=hi;c++) if (ccc) classes.set(c,ccc);
+  const rows = [...new Set([...canonical.keys(), ...classes.keys()])].sort((a,b)=>a-b).map(c => {
+    const points = expand(c);
+    if (points.length > 4 || points.length > 2*Buffer.byteLength(String.fromCodePoint(c)))
+      throw Error('Превышено раскрытие ключа JSON');
+    return '{'+c+',{'+points.map(v => v + (classes.get(v) ?? 0)*0x1000000).join(',')+'}}';
+  });
+  source.push('static const struct { unsigned code, parts[4]; } json_nfd[] = {\n'+rows.join(',\n')+'\n};');
+}
 let emittedLineTurn = false;
 if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
 source.push('#include "граф-json-a64.h"');

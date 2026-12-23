@@ -1437,6 +1437,19 @@ JSON
 ]
 JSON
     check_graph identity.fuma raw.json graph-json-bytes
+    jq -n '[("{\"é\":1,\"e\\u0301\":2}","{\"й\":1,\"и\\u0306\":2}","{\"각\":1,\"각\":2}","{\"a\\u0315\\u0300\":1,\"à\\u0315\":2}") | {"входJSON":.,"отказ":"повтор-поля"}]' > keys.json
+    jq '. + [{"входJSON":"{\"ﬁ\":1,\"fi\":2,\"e\\u0301\":{\"é\":3}}","ожидание":{"ﬁ":1,"fi":2,"é":{"é":3}}},
+        {"входJSON":"{\"a\\u0301\\u0300\":1,\"a\\u0300\\u0301\":2}","ожидание":{"á̀":1,"à́":2}}]' keys.json > unicode-keys.json
+    check_graph identity.fuma unicode-keys.json canonical-keys
+    if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
+        jq -c '.[]' unicode-keys.json | while IFS= read -r row; do
+            if jq -j '."входJSON"' <<< "$row" | "$FUMA_MESH_PROBE" исполнить --определение identity.fuma --вход текст > key.out 2> key.err; then
+                jq -e --argjson row "$row" '(."результат"."значение"|fromjson)==$row."ожидание"' key.out >/dev/null
+            else
+                jq -e --argjson row "$row" '."код"=="повтор-поля" and ."код"==$row."отказ"' key.err >/dev/null
+            fi
+        done
+    fi
     jq -n '[[34,192,175,34],[34,237,160,128,34],[34,244,144,128,128,34],[34,240,159,34],[34,0,34],[]] |
         to_entries | map({"входJSON":.value,"отказ":(if .key<4 then "тип-входа" else "схема" end)}) + [{"входJSON":[34,240,159,152,128,34],"ожидание":"😀"}]' > bad-utf8.json
     check_graph identity.fuma bad-utf8.json graph-json-utf8

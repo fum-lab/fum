@@ -3,6 +3,7 @@
 
 enum { GRAPH_DUPLICATE_KEY = 20, GRAPH_INPUT_LIMIT = 21 };
 static unsigned char json_bytes[262144];
+#include "ключи-json.h"
 static Value json_fields[2 * INPUT_MAX_NODES];
 
 static void json_space(BlockLine *line) {
@@ -60,8 +61,9 @@ static Value json_value(BlockLine *line, unsigned depth, unsigned *remaining, un
             if (object) {
                 Value key;
                 if (!block_string(line, &key)) return graph_error(GRAPH_SCHEMA_ERROR);
+                if (!json_key(used, key)) return graph_error(GRAPH_INPUT_LIMIT);
                 for (unsigned i = start; i < used; i += 2)
-                    if (same_text(json_fields[i], key)) return graph_error(GRAPH_DUPLICATE_KEY);
+                    if (json_same_key(i, used)) return graph_error(GRAPH_DUPLICATE_KEY);
                 json_fields[used++] = key;
                 json_space(line);
                 if (!take_byte(line, ':')) return graph_error(GRAPH_SCHEMA_ERROR);
@@ -94,6 +96,7 @@ static Value graph_json_input(Value source) {
     for (unsigned i = 0; i < source.count; ++i) json_bytes[i] = bytes[i];
     BlockLine line = {json_bytes, json_bytes + source.count};
     unsigned remaining = INPUT_MAX_NODES, before = cursor;
+    json_key_cursor = 0;
     Value result = json_value(&line, 0, &remaining, 0);
     json_space(&line);
     if (failed || line.p != line.end) {
