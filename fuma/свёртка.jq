@@ -20,7 +20,7 @@ def size: tojson|utf8bytelength;
 def inside_call($path):
   . as $tree | any(range(1; $path|length); . as $n |
     $tree | getpath($path[:$n]) | type=="array" and .[0]=="@");
-def fold:
+def fold_by(bytes):
   . as $src |
   if any(..|arrays; .[0]=="@" or .[0]=="?") then error("Заняты маркеры свёртки") else . end |
   (if type=="array" then 1 else 0 end) as $offset |
@@ -35,7 +35,7 @@ def fold:
   reduce .[] as $group ({"формы":[],"исходник":$src};
     . as $prev | (.["формы"]|length) as $id |
     # Считаем только неперекрытые вхождения и стоимость разделителя форм.
-    (($group[0].body|size) + (if $id==0 then 0 else 1 end)) as $cost |
+    (($group[0].body|bytes) + (if $id==0 then 0 else 1 end)) as $cost |
     reduce $group[] as $hit ({doc:.,gain:0,count:0};
       # Аргумент вызова иногда совпадает с прежним узлом по тому же индексу.
       # Не сворачиваем его повторно внутри уже заменённого предка.
@@ -43,16 +43,22 @@ def fold:
           (try getpath($hit.p) catch null)==($src|getpath($hit.p)) and
           (inside_call($hit.p)|not))
       then (["@",$id]+$hit.args) as $call |
-        .doc["исходник"] |= setpath($hit.p;$call) |
-        .gain += ($hit.len-($call|size)) | .count += 1
+        (($src|getpath($hit.p)|bytes)-($call|bytes)) as $saving |
+        if $saving>0 then
+          .doc["исходник"] |= setpath($hit.p;$call) |
+          .gain += $saving | .count += 1
+        else . end
       else . end) |
     if .count>1 and .gain>$cost then .doc | .["формы"] += [$group[0].body] else $prev end) |
-  if size >= ($src|size) then $src
+  if (.["формы"]|length)==0 or bytes >= ($src|bytes) then $src
   elif (unfold|tojson)!=($src|tojson) then error("Потеря структуры") else . end;
 
+def fold: fold_by(size);
+def fold_compact: fold_by(fuma_text|utf8bytelength);
+
 # Адреса относятся только к текущей редакции. Проверяем подстановку по месту.
-def fold_sites:
-  . as $src | fold |
+def sites_for(project):
+  . as $src | project |
   if type!="object" or (has("формы")|not) then [] else
     .["формы"] as $defs | .["исходник"] |
     [paths(type=="array" and .[0]=="@") as $p |
@@ -66,10 +72,12 @@ def fold_sites:
     })
   end;
 
+def fold_sites: sites_for(fold);
+
 # Вход — текст всей редакции. При незавершённом вводе убираем старые места.
 def fold_snapshot:
   . as $text | (try {doc:fromjson} catch (try {doc:($text|fuma_read)} catch {})) |
   if has("doc") then
-    try ((.doc|fold_sites) as $sites | {"разобрано":true,"формы":$sites})
+    try ((.doc|sites_for(fold_compact)) as $sites | {"разобрано":true,"формы":$sites})
     catch {"разобрано":true,"формы":[],"ошибка":.}
   else {"разобрано":false,"формы":[]} end;

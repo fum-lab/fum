@@ -31,10 +31,12 @@ def fuma_text:
 def fuma_read:
   # Последняя альтернатива не даёт пропустить незакрытую кавычку.
   [scan(minimum_word+"|\"(?:\\\\.|[^\"\\\\])*\"|[(){}:]|[ \\t\\r\\n]+|[^(){}:\" \\t\\r\\n]+|\"")] as $tokens |
-  reduce $tokens[] as $t ({out:[],keys:0,end:false,gap:false};
+  # Выдаём только текущую лексему, чтобы не копировать весь префикс.
+  ([$tokens[]|select(.==":")]|length) as $count |
+  [foreach $tokens[] as $t ({end:false,gap:false};
+    .out=[] |
     if ($t|test("\\A[ \\t\\r\\n]")) then .gap=true
     elif $t==":" or $t==")" or $t=="}" then
-      if $t==":" then .keys+=1 else . end |
       .out += [if $t==")" then "]" else $t end] |
       .end=($t!=":") | .gap=false
     else
@@ -49,6 +51,5 @@ def fuma_read:
         elif startswith("\"") or test("\\A(?:true|false|null|-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)\\z") then .
         else error("Недопустимая лексема") end)] |
       .end=($t!="(" and $t!="{") | .gap=false
-    end) |
-  .keys as $count | (.out|join("")|fromjson) |
+    end; .out[])] | join("") | fromjson |
   if ([..|objects|length]|add//0)!=$count then error("Повтор ключа") else . end;

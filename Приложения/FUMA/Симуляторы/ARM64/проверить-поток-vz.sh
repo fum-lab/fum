@@ -2146,9 +2146,13 @@ REDUCE
     run_guest_check "$3" check_all_properties
     )
     # На гостя идёт восстановленный граф. Сравнение сохраняет независимую проверку исходника.
-    jq -L "$root/fuma" -a 'include "запись"; fuma_text' "$contributions/свести-цепочку.fuma" > compact-source.json
+    jq -L "$root/fuma" -a 'include "запись"; include "свёртка";
+      (fuma_text|utf8bytelength) as $before | fold_compact |
+      if (.["формы"]|length)>0 and (fuma_text|utf8bytelength)<$before
+      then fuma_text else error("Нет выигрыша от свёртки") end' \
+      "$contributions/свести-цепочку.fuma" > compact-source.json
     jq -e 'contains("(минимум вход.0.0.1 вход.1.0.1)")' compact-source.json >/dev/null
-    jq -L "$root/fuma" -c 'include "запись"; fuma_read' compact-source.json > compact-reduction.fuma
+    jq -L "$root/fuma" -c 'include "запись"; include "свёртка"; fuma_read|unfold' compact-source.json > compact-reduction.fuma
     jq -c . "$contributions/свести-цепочку.fuma" > source-reduction.json
     cmp compact-reduction.fuma source-reduction.json
     check_property_rows compact-reduction.fuma reductions.json property-reduction 51320
