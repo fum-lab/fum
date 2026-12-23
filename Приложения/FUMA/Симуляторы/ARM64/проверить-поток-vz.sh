@@ -1177,10 +1177,16 @@ JSON
               $ref[0] as $r | $result[0] as $expected |
               [{"вход":{"раздел":"причины","состояние":{"ревизия":$r."номер",
                  "корень":"версия:\($r."номер"):\($r."хэшЗаписи")"}},
-                "снимокСвязей":"FUMOBS01","запросыСвязей":($expected."достигнуты"|sort_by(split(":")[1]|tonumber)|reverse),
+                "снимокСвязей":"FUMOBS01","запросыСвязей":($expected."достигнуты"|map(select(startswith("версия:")))|sort_by(split(":")[1]|tonumber)|reverse),
                 "ожидание":{"ревизия":$r."номер","статус":"доступно","значение":$expected}}]' > segment.json
             if [[ -n ${4:-} ]]; then
                 jq --slurpfile links "$4" '.[0]."прямыеСвязи"=$links[0]' segment.json > checked.json
+                mv checked.json segment.json
+            fi
+            if [[ -n ${5:-} ]]; then
+                jq --rawfile program "$5" '.[0] |= (."программаПреобразования"=$program |
+                  ."ожидание"."значение"."достигнуты" as $a |
+                  ."запросыСвязей"=[$a[4],$a[3],$a[2],$a[1],$a[0],$a[5]])' segment.json > checked.json
                 mv checked.json segment.json
             fi
             node "$here/выпустить-граф-json-a64.mjs" "$p/история-версий/чтение-состояния.json" segment.json > graph.c
@@ -1191,7 +1197,11 @@ JSON
                 cat segment-relocations.txt >&2
                 exit 1
             fi
-            build "$2"
+            if [[ -n ${6:-} ]]; then
+                build "$2" "-DFUMA_GRAPH_REJECTION=$6"
+            else
+                build "$2"
+            fi
             prepare_segment_disk "$1" "$2"
             check_readonly "$2" "$2"
         }
@@ -1281,12 +1291,12 @@ JSON
             printf '\377' | dd of=late.raw bs=1 seek=270000 conv=notrunc 2>/dev/null
             check_readonly late broken-paged
         )
+        history_call() {
+            "$cli" --история-вызовов "$1" "$sample" "$2" "${@:3}"
+        }
         (
             sample=$(cd "$(mktemp -d)" && pwd -P)
             trap 'unlink "$sample/сегмент.fumobs" && rmdir "$sample"' EXIT
-            history_call() {
-                "$cli" --история-вызовов "$1" "$sample" "$2" "${@:3}"
-            }
             history_call начать "$p/история-версий/переход.json" >/dev/null
             history_call сохранить "$root/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Определения/UTF-8-в-UTF-32LE.json" >/dev/null
             printf 'ё🌍' > utf8.bin
@@ -1306,6 +1316,25 @@ JSON
             jq -e '(."достигнуты"|length)==7 and ."недоступны"==[]' causes.json >/dev/null
             jq '."достигнуты" | {(.[6]):[.[5],.[3],.[2]], (.[5]):[.[4],.[3]], (.[2]):[.[1]]}' causes.json > parents.json
             check_call_segment "$sample/сегмент.fumobs" typed-segment 1 parents.json
+        )
+        (
+            sample=$(cd "$(mktemp -d)" && pwd -P)
+            trap 'unlink "$sample/сегмент.fumobs" && rmdir "$sample"' EXIT
+            history_call начать "$p/история-версий/переход.json" >/dev/null
+            jq '."шаги"[0]."аргументы"."граф"."результат"=["умножить",["переменная","вход"],2]
+                | ."идентификатор"="удвоение"' "$p/сверка-результата-теста/определение.json" > double.json
+            history_call сохранить "$d/double.json" >/dev/null
+            printf 7 > seven.txt
+            history_call вызвать "$d/seven.txt" > original-call.json
+            history_call преобразовать "$d/original-call.json" "$p/история-версий/преобразовать-оператор.json" > transformed.json
+            history_call вызвать "$d/seven.txt" > ref.json
+            history_call причины "$d/ref.json" > causes.json
+            jq -e '(."достигнуты"|length)==6 and ."недоступны"==[]' causes.json >/dev/null
+            jq '."достигнуты" | {(.[3]):[.[2],.[1],.[5]], (.[5]):[]}' causes.json > transformed-parents.json
+            jq -cjS . "$p/история-версий/преобразовать-оператор.json" > transform.json
+            check_call_segment "$sample/сегмент.fumobs" transform-segment 1 transformed-parents.json transform.json
+            jq -cjS '."версия" += 1' transform.json > other-transform.json
+            check_call_segment "$sample/сегмент.fumobs" other-transform 1 transformed-parents.json other-transform.json 254
         )
     )
     # Конец проверки диска связей.

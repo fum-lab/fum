@@ -735,7 +735,10 @@ function dependencyInput(row, index) {
     require(cases.length === 1 && !saveStream && !guestPage, 'Для диска связей нужна одна проверка без записи');
     if (archive) {
       require(typeof target.корень === 'string', 'Для архива нужен адрес последнего вызова');
-      test.line('if (!obs_open((const uint8_t *)saved, capacity) || !same_text(obs_name(version_count-1), ' + symbol(target.корень) + ')) return 254;');
+      const program = row.программаПреобразования;
+      require(program === undefined || typeof program === 'string', 'Нужны байты программы преобразования');
+      const allowed = program === undefined ? '(Value){0,0,NIL}' : symbol(program);
+      test.line('if (!obs_open((const uint8_t *)saved, capacity, ' + allowed + ') || !same_text(obs_name(version_count-1), ' + symbol(target.корень) + ')) return 254;');
       test.line('uint32_t width = OBS_PARENT_LIMIT;');
     } else {
       test.line('Value page = text((const void *)saved, capacity), empty = {0, 0, NIL};');

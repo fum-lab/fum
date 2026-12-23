@@ -145,19 +145,74 @@ static int obs_input(ObsBytes *b, unsigned i) {
     return OBS(b,"]}");
 }
 
-static int obs_record(ObsBytes b, unsigned i) {
+static void obs_hex(uint8_t *hex, const uint8_t *digest) {
+    for (unsigned j=0; j<64; ++j)
+        hex[j]="0123456789abcdef"[(digest[j/2] >> (j%2 ? 0 : 4)) & 15];
+}
+
+// После сверки хэша записи декодируем только в её рабочей копии.
+static int obs_base64(ObsBytes *b, ObsBytes *decoded) {
+    if (!OBS(b,"\"")) return 0;
+    uint8_t *out=(uint8_t *)b->p;
+    unsigned bits=0, value=0, size=0;
+    while (b->n && *b->p!='"' && *b->p!='=') {
+        unsigned c=*b->p++;
+        --b->n;
+        if (c>='A' && c<='Z') c-='A';
+        else if (c>='a' && c<='z') c=c-'a'+26;
+        else if (c>='0' && c<='9') c=c-'0'+52;
+        else if (c=='+') c=62;
+        else if (c=='/') c=63;
+        else return 0;
+        value=(value<<6)|c;
+        bits+=6;
+        if (bits>=8) {
+            bits-=8;
+            out[size++]=(uint8_t)(value>>bits);
+        }
+    }
+    if (bits==6 || (value & ((1u<<bits)-1)) ||
+        (bits==4 && !OBS(b,"==")) || (bits==2 && !OBS(b,"=")) || !OBS(b,"\"")) return 0;
+    *decoded=(ObsBytes){out,size};
+    return 1;
+}
+
+static uint8_t transform_address[sizeof("программа-преобразования:")-1+64];
+static int transform_present;
+static int obs_origin(ObsBytes *b, unsigned i, Value allowed) {
+    ObsBytes trace, program;
+    int source;
+    if (!obs_base64(b,&trace) || !OBS(&trace,"{\"исходноеОпределение\":") ||
+        !obs_reference(&trace,i,&source) || versions[source].definition!=-1 ||
+        !OBS(&trace,",\"программаПреобразования\":") || !obs_base64(&trace,&program) ||
+        !OBS(&trace,"}") || trace.n || allowed.kind!=TEXT ||
+        !same_text(allowed,text(program.p,program.n))) return 0;
+    uint8_t digest[32];
+    if (!obs_hash(program.p,program.n,digest)) return 0;
+    const char *prefix="программа-преобразования:";
+    unsigned length=sizeof(transform_address)-64;
+    for (unsigned j=0;j<length;++j) transform_address[j]=prefix[j];
+    obs_hex(transform_address+length,digest);
+    transform_present=1;
+    versions[i].source=source;
+    return 1;
+}
+
+static int obs_record(ObsBytes b, unsigned i, Value allowed) {
     versions[i].definition = -1;
     versions[i].source = -1;
     versions[i].refused = 0;
     if (!i) return OBS(&b,"{\"основание\":{\"план\":") && obs_string(&b) && OBS(&b,"}}") && !b.n;
-    if (!OBS(&b,"{\"команда\":\"сохранить\",\"решение\":{\"добавить\":true,\"из\":") ||
+    if (!OBS(&b,"{\"команда\":\"сохранить\"")) return 0;
+    if (OBS(&b,",\"происхождение\":") && !obs_origin(&b,i,allowed)) return 0;
+    if (!OBS(&b,",\"решение\":{\"добавить\":true,\"из\":") ||
         !obs_number(&b,i-1) || !OBS(&b,",\"исход\":\"сохранено\",\"куда\":") || !obs_number(&b,i) ||
         !OBS(&b,",\"продолжение\":{\"потомок\":") || !obs_number(&b,i) ||
         !OBS(&b,",\"родитель\":") || !obs_number(&b,i-1) || !OBS(&b,"}},\"снимок\":{")) return 0;
     if (OBS(&b,"\"определение\":{\"_0\":"))
         return obs_string(&b) && OBS(&b,"}}}") && !b.n;
     int d;
-    if (!OBS(&b,"\"вызов\":{\"_0\":{\"вход\":") || !obs_input(&b,i) ||
+    if (versions[i].source>=0 || !OBS(&b,"\"вызов\":{\"_0\":{\"вход\":") || !obs_input(&b,i) ||
         !OBS(&b,",\"определение\":") || !obs_reference(&b,i,&d) || versions[d].definition!=-1) return 0;
     if (OBS(&b,",\"отказ\":{")) {
         if (!OBS(&b,"\"код\":") || !obs_string(&b) || !OBS(&b,",\"пояснение\":") ||
@@ -185,7 +240,8 @@ static int obs_payload(ObsReader *r, ObsBytes *data, unsigned *count) {
     return kind==3 && *count!=0;
 }
 
-static int obs_open(const uint8_t *p, unsigned n) {
+static int obs_open(const uint8_t *p, unsigned n, Value allowed) {
+    transform_present=0;
     ObsReader r;
     if (n!=OBS_BYTES) return 0;
     r.page=p;
@@ -219,9 +275,8 @@ static int obs_open(const uint8_t *p, unsigned n) {
         } while (number);
         for (unsigned j=sizeof(prefix)-1; j>0; --j) *--cursor=prefix[j-1];
         versions[i].start = (unsigned)(cursor-name);
-        for (unsigned j=0; j<64; ++j)
-            hex[j]="0123456789abcdef"[(digest[j/2] >> (j%2 ? 0 : 4)) & 15];
-        if (!obs_take(&h,hex,64) || !OBS(&h,"\"}") || h.n || !obs_record(data,i)) return 0;
+        obs_hex(hex,digest);
+        if (!obs_take(&h,hex,64) || !OBS(&h,"\"}") || h.n || !obs_record(data,i,allowed)) return 0;
         ++version_count;
     }
     return kind==0 && version_count != 0;
@@ -231,6 +286,8 @@ static Value obs_name(unsigned i) {
     return text(v->name+v->start,sizeof(v->name)-v->start);
 }
 static Value obs_get(Value key, Value buffer) {
+    Value program=text(transform_address,sizeof transform_address);
+    if (transform_present && same_text(key,program)) return (Value){buffer.data,0,ARRAY};
     for (unsigned i=0; i<version_count; ++i) if (same_text(key,obs_name(i))) {
         int d = versions[i].definition;
         int source = versions[i].source;
@@ -240,6 +297,7 @@ static Value obs_get(Value key, Value buffer) {
         if (d>=0 && (unsigned)d!=i-1) cells[buffer.data+buffer.count++]=obs_name(d);
         if (source>=0 && source!=d && (unsigned)source!=i-1)
             cells[buffer.data+buffer.count++]=obs_name(source);
+        if (source>=0 && d<0) cells[buffer.data+buffer.count++]=program;
         return buffer;
     }
     return (Value){0,0,NIL};
