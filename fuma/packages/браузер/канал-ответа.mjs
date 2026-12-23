@@ -4,9 +4,10 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const output = 17 * 4096;
+const diskBytes = output * 2;
 export function request(bytes, context) {
   if (bytes.length > 65537) throw new Error('Превышен размер входа HTTP');
-  const disk = Buffer.alloc(output + 4096);
+  const disk = Buffer.alloc(diskBytes);
   disk.write(context ? 'FHI2' : 'FHI1');
   if (context) {
     if (context.length !== 6 || !context.every(Number.isSafeInteger)) throw new Error('Нет контекста ответа');
@@ -20,7 +21,7 @@ export function request(bytes, context) {
 export function outgoing(host, path) {
   const name = Buffer.from(host), target = Buffer.from(path);
   if (name.length + target.length > output - 12) throw new Error('Слишком длинный адрес HTTP');
-  const disk = Buffer.alloc(output + 4096);
+  const disk = Buffer.alloc(diskBytes);
   disk.write('FHQ1');
   disk.writeUInt32LE(name.length, 4);
   disk.writeUInt32LE(target.length, 8);
@@ -30,7 +31,7 @@ export function outgoing(host, path) {
 }
 
 export function titleInput(blocks) {
-  const disk = Buffer.alloc(output + 4096);
+  const disk = Buffer.alloc(diskBytes);
   disk.write('FHT1');
   disk.writeUInt32LE(blocks.length, 4);
   let at = 8;

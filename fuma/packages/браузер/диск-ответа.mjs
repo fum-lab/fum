@@ -49,7 +49,11 @@ const titles = JSON.parse(readFileSync('title.json', 'utf8'));
 const documents = JSON.parse(readFileSync('blocks.json', 'utf8'));
 assert.equal(titles.length, 20);
 assert.equal(documents.length, 14);
-for (const [i, row] of [...titles, ...documents].entries()) {
+const longTitles = [4084, 4085, 65535].map(n => {
+  const expected = 'a'.repeat(n - 4) + '🙂';
+  return {вход: [0, [['title', expected], ['/title', '']]], ожидание: [4, [expected]]};
+});
+for (const [i, row] of [...titles, ...documents, ...longTitles].entries()) {
   const blocks = row.блоки ? row.вход[2] : [row.вход[1]];
   if (row.отказ) {
     assert.throws(() => titleInput(blocks));
@@ -63,7 +67,7 @@ for (const [i, row] of [...titles, ...documents].entries()) {
   reply.writeUInt32LE(mode, 4);
   if (values.length) {
     reply.writeUInt32LE(Buffer.byteLength(values[0]) + 1, 8);
-    reply.write(values[0], 12);
+    assert.equal(reply.write(values[0], 12), Buffer.byteLength(values[0]));
   }
   assert.deepEqual(response(original, disk), row.ожидание);
   writeFileSync('http-title-' + i + '.raw', original, { flag: 'wx' });
