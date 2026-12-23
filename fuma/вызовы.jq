@@ -208,17 +208,30 @@ def constructor_name($arg):
     else .choices[($arg[1]|tostring)] // error("Шаг не возвращал имя") end
   else $arg end;
 
+def constructor_matches($fields):
+  if (.program.steps[-1][0]!=["каталог"]) or ($fields|type)!="object" or ($fields|length)==0
+  then error("Нужны каталог и поля выбора") else . end |
+  [.answer[] | . as $row | select(all($fields|keys[]; . as $k |
+    ($row|has($k)) and $row[$k]==$fields[$k])) | ."имя"];
+
 def constructor_step($cmd):
   if ($cmd|type)!="array" then error("Нужна команда") else . end |
   .doc as $d | (if $cmd[0]=="проверить" then $cmd[1] else constructor_name($cmd[1]) end) as $n |
   if $cmd==["каталог"] then .answer=($d|binding_catalog)
   elif ($cmd|length)==2 and $cmd[0]=="проверить" then
     if (.program.steps|length)==0 or .answer!=$n then error("Ответ не совпал с ожиданием") else . end
-  elif ($cmd|length)==2 and $cmd[0]=="выбрать" then
-    if .program.steps[-1][0]!=["каталог"] or ($n|type)!="object" or ($n|length)==0
-    then error("Нужны каталог и поля выбора") else . end |
-    [.answer[] | . as $row | select(all($n|keys[]; . as $k |
-      ($row|has($k)) and $row[$k]==$n[$k])) | ."имя"] as $hits |
+  elif ($cmd|length==2 or length==3) and $cmd[0]=="выбрать" then
+    (if ($cmd|length)==3 then
+      reduce .answer[] as $row (["вход"];
+        if ($row."ссылки"-.|length)>0 then error("Нарушен порядок зависимостей")
+        else .+[$row."имя"] end)
+    else [] end) as $checked |
+    (constructor_matches($n) |
+      if ($cmd|length)==2 then . else
+        map(. as $candidate |
+          select(($d|binding_inputs($candidate)|map([."имя",."значение"])|.[-1][0]=null)==$cmd[2][0])
+          | select(($d|binding_impact($candidate))==$cmd[2][1]))
+      end) as $hits |
     if ($hits|length)!=1 then error("Нужна ровно одна связка") else . end |
     ((.program.steps|length)+1|tostring) as $key |
     .answer=$hits[0] | .choices[$key]=$hits[0]
@@ -248,6 +261,22 @@ def constructor_replay($program):
     then error("Изменились входы правки") else . end |
     constructor_step($step[0]) |
     if .program.steps[-1]!=$step then error("Неверная запись шага") else . end);
+
+# Уточнить один неоднозначный выбор без изменения команды записи и проверки.
+def constructor_refine($program;$number):
+  if ($number|type)!="number" or $number<2 or ($number|floor)!=$number or $number>($program.steps|length)
+  then error("Нужен номер выбора") else . end |
+  ($number-1) as $i | ["ответ",$number] as $ref |
+  $program.steps[$i][0] as $cmd |
+  ($program.steps[$number:] | map(.[0])) as $tail |
+  if ($cmd|length)!=2 or $cmd[0]!="выбрать" or
+     ($tail|length)!=4 or $tail[0]!=["входы",$ref] or $tail[1][:2]!=["заменить",$ref]
+     or $tail[2]!=["влияние",$ref] or $tail[3][0]!="проверить"
+  then error("Нужна правка с проверкой влияния") else . end |
+  (constructor_replay($program|.steps=.steps[:$i]) | constructor_matches($cmd[1])) as $matches |
+  if ($matches|length)<2 then error("Нет неоднозначного выбора") else . end |
+  ($program.steps[$number+1][1] | .[-1][0]=null) as $inputs |
+  constructor_replay($program | .steps[$i][0]+= [[$inputs,$tail[3][1]]]);
 
 # План для шаг-программы@1. Вход выпуска — [данные, префикс квитанций].
 def compile_steps($plan):
