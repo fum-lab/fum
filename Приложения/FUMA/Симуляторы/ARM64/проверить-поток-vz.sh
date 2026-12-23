@@ -678,8 +678,10 @@ JSON
             attention_graph "$attention" "$1" > attention.fuma
             graph_cases_tsv attention.tsv "$2" > attention.json
             check_graph attention.fuma attention.json "attention-$1"
+            printf '%s\n' "$1" >> attention-ran
             : > attention.tsv
         }
+        : > attention-ran
         : > attention.tsv
         check '[[17,[1,4120,7],5],[8,10],[0,[1,4120,7],1,71]]' '[1,9,[8,17,[1,4120,7],1,71]]'
         check '[[17,[1,4120,7],5],[8,10],[0,[],1,71]]' '[3,8,[]]'
@@ -780,6 +782,20 @@ JSON
         check_attention следующий-снимок-прогноза 24
         forecast_snapshot_cases опубликовать-прогноз
         check_attention опубликовать-прогноз 10
+        direction_cases
+        check_attention направить-внимание 60
+        distinction_cases
+        check_attention продолжить-различение 38
+        plans=()
+        reading_plans
+        reading_cases
+        check_attention продолжить-два-чтения 228
+        # Каждый граф с вызовами должен пройти проверку ровно один раз.
+        jq -r 'select(any(."шаги"[]?."аргументы"."граф" | .. | arrays; .[0]=="вызвать"))
+            | input_filename | split("/")[-1] | rtrimstr(".fuma")' "$attention"/*.fuma |
+            LC_ALL=C sort > attention-all
+        LC_ALL=C sort attention-ran | diff -u attention-all -
+        [[ ! -s attention.tsv ]]
     )
     echo 'PASS attention'
     # Общие примеры хоста и гостя без запуска клиента.

@@ -450,17 +450,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             [[ $next_query == "[17,$ref,$expected]" ]] || exit 1
             graph=$write_graph out=$(dirname "$write_bin") check "[$reservation,$next_query,81,81,[],$signal]" "$result"
             check "[$reservation,$query,81,$event,$(cat "$dir/80"),[50,4,8]]" "$next_query"
-            check "[$reservation,$query,81,[0,$ref,1,77],$saved,[50,4,8]]" '[]'
-            check "[$reservation,$query,82,$event,$saved,[50,4,8]]" '[]'
-            check "[$reservation,$query,81,$event,[],[50,4,8]]" '[]'
-            check "[$reservation,$query,81,$event,[1,81,[80,17,$ref,1,77]],[50,4,8]]" "[]"
-            check "[$reservation,$query,81,$event,$saved,[50,4]]" "[]"
-            check "[$reservation,$query,81,$event,$saved,[50,-1,-1]]" "[]"
-            check "[$reservation,$query,81,$event,$saved,[50,2,2]]" '[]'
-            check "[$reservation,$query,81,$event,$saved,[50,0,0]]" "[17,$ref,0]"
-            shifted=4
-            if [[ $value == 51 ]]; then shifted=8; fi
-            check "[$reservation,$query,81,$event,$saved,[51,4,8]]" "[17,$ref,$shifted]"
+            direction_checks
             graph=$bit_graph
             out=$bit_out
             context="[$query,[50,4,8]]"
@@ -1477,20 +1467,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     (
         compile_stage продолжить-различение
         cases=0
-        for word in 000 011 101 110; do
-            for z in 0 1; do
-                y=${word:1:1}
-                change=$((y ^ z))
-                for lost in 0 1 2 3; do
-                    record=("${word:0:1}" "$y" "${word:2:1}")
-                    if (( lost < 3 )); then record[lost]=2; fi
-                    check "[[${record[0]},${record[1]},${record[2]}],$z]" "[${word:2:1},$change,[$y,$z,$change]]"
-                done
-            done
-        done
-        for bad in '[]' '[[0,0,1],0]' '[[2,2,1],1]' '[[0,1,1],2]' '[[0,0,0],-1]' '[[0,0,0],0,0]'; do
-            check "$bad" '[]'
-        done
+        distinction_cases
         saved=$(step '[[0,2,1],1]' "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
         [[ $saved == '[1,0,[1,1,0]]' ]] || exit 1
         check "[$(printf '%s' "$saved" | jq -ce '.[2]'),0]" '[0,1,[1,0,1]]'
@@ -1809,67 +1786,13 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         compile_graph
         cases=0
         plans=()
-        counts=(0 0 0)
-        # Перебираем вопросы по ответам четырёх состояний, без таблицы разбиений.
-        for ((pool=0; pool<128; pool++)); do
-            best=0
-            for ((first=1; first<=7; first++)); do
-                ((pool & (1<<(first-1)))) || continue
-                choices=(0 0)
-                for ((second=1; second<=7; second++)); do
-                    ((pool & (1<<(second-1)))) || continue
-                    good=(1 1)
-                    for ((a=0; a<4; a++)); do
-                        for ((b=0; b<a; b++)); do
-                            branch=$(((first>>a)&1))
-                            if ((branch==((first>>b)&1) && ((second>>a)&1)==((second>>b)&1))); then
-                                good[branch]=0
-                            fi
-                        done
-                    done
-                    for branch in 0 1; do
-                        if ((good[branch] && !choices[branch])); then choices[branch]=$second; fi
-                    done
-                    if ((good[0] && good[1])); then choices=("$second" "$second"); break; fi
-                done
-                if ((choices[0] && choices[1])); then
-                    best=$((1+(choices[0]==choices[1])))
-                    expected="[$first,${choices[0]},${choices[1]}]"
-                    if ((best==2)); then break; fi
-                fi
-            done
-            if ((best==0)); then expected='[0]'; fi
-            counts[best]=$((counts[best]+1))
-            check "[$pool]" "$expected"
-            plans[pool]=$expected
-        done
-        [[ ${counts[*]} == "37 27 64" ]] || exit 1
+        reading_plans
+        for ((pool=0; pool<128; pool++)); do check "[$pool]" "${plans[pool]}"; done
         for bad in '[]' '[0,1]' '[-1]' '[128]' '[9223372036854775807]'; do check "$bad" '[]'; done
         echo "План двух чтений: ${counts[*]}, проверено $cases"
         compile_stage продолжить-два-чтения
         cases=0
-        for ((pool=0; pool<128; pool++)); do
-            if [[ ${plans[pool]} == '[0]' ]]; then
-                check "[$pool,3,0]" '[]'
-                continue
-            fi
-            plan=${plans[pool]}
-            first=${plan:1:1}
-            for bit in 0 1; do
-                second=${plan:$((3+2*bit)):1}
-                states=(-1 -1)
-                for state in 0 1 2 3; do
-                    if (((first>>state & 1)==bit)); then
-                        states[(second>>state)&1]=$state
-                    fi
-                done
-                ((states[0]>=0 && states[1]>=0)) || exit 1
-                check "[$pool,$first,$bit]" "[$second,${states[0]},${states[1]}]"
-            done
-        done
-        for bad in '[]' '[13,3]' '[13,3,0,1]' '[13,3,2]' '[13,3,-1]' '[13,1,1]' '[127,5,0]' '[128,3,0]' '[-1,3,0]'; do
-            check "$bad" '[]'
-        done
+        reading_cases
         echo "Продолжение двух чтений: проверено $cases"
     )
     check_online_cost
