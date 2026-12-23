@@ -20,12 +20,18 @@ jq '.[5:6]' "$here/перелистнуть.json" > save.json
 jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 profile=(-DFUMA_VZ_STREAM)
 source "$here/граф-vz.sh.inc"
-if [[ ${1-} == --допуск || ${1-} == --связи ]]; then
+if [[ ${1-} == --допуск || ${1-} == --связи || ${1-} == --состав ]]; then
     if [[ -z ${FUMA_LLD:-} && ! -x ${link[0]} ]]; then
         link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu)
     fi
-    [[ $# == 2 && $2 == /* && -f $2 ]] || exit 2
     profile=()
+    if [[ $1 == --состав ]]; then
+        [[ $# == 3 && $2 == /* && -f $2 && $3 == /* && -f $3 ]] || exit 2
+        jq -es 'if length==1 and (.[0].cases|length)>0 then .[0].cases else error("Нет проверок") end' "$3" > cases.json
+        check_graph "$2" cases.json compound
+        exit
+    fi
+    [[ $# == 2 && $2 == /* && -f $2 ]] || exit 2
     if [[ $1 == --связи ]]; then
         jq -es 'if length==1 and (.[0]|length)>0 then
             .[0] | map({"вход":.,"ожидание":1})

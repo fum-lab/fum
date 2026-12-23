@@ -3940,6 +3940,49 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Составное действие над одним исходником.** «Yesli izmeneniye trebuyet izmeneniya srazu v neskoljkikh mestakh, to mozhno togda pisatj sostavnoye dejstviye, kotoraya srazu dayot praviljnyij rezuljtat — sobirayusjhuyusya celevuyu programmu, ili dejstviye ne prokhodit.
+
+Po suti myi ogranichivayem chislo vozmozhnyikh nepraviljnyikh dejstvij po izmeneniyu koda otnositeljno nizkourovnego posimvoljnogo izmeneniya v tekstovom redaktore.»
+
+План содержит target, список compound из троек имени, прежнего и нового выражения и непустые cases. На копии одного графа меняются сразу две или более разные связки. Частичный вывод типов в jq проверяет исходный и конечный графы, требует известного типа каждой связки и сохранения типа внешнего результата. Промежуточные графы не выдаются. CLI собирает кандидата и проверяет заданные случаи в FUMOS на Apple VM перед выдачей байтов и перед атомарной заменой файла. Вызов jq напрямую не запускает сборку. Проверки зависят от предоставленных примеров, не доказывают эквивалентности и не обеспечивают общей транзакции для нескольких файлов. Условия одного писателя и неизменных входов сохраняются. Сокращение пространства неверных действий правдоподобно, выигрыш для агента требует отдельного измерения.
+
+Сначала формат отвергался, затем без проверки FUMOS прошёл неверный ответ. Теперь изменение внутреннего числа на логическое значение вместе с заменой сложения на условие сохраняет внешний результат 4. Обратный порядок даёт те же байты. Семь отрицательных случаев включают результат 5 того же типа. Предпросмотр и запись отклонены, исходник сохранён. Из корня после swift build --product fum-konstruktor выполнить в отдельной оболочке
+
+```bash
+a=Приложения/FUMA/Симуляторы/ARM64
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+set -eo pipefail
+d=$(mktemp -d)
+tool="$PWD/.build/debug/fum-konstruktor"
+root="$PWD"
+mkdir -p "$d/copy/fuma/packages/test" "$d/copy/Приложения/FUMA/Симуляторы"
+ln -s "$root/$a" "$d/copy/Приложения/FUMA/Симуляторы/ARM64"
+cp fuma/*.jq "$d/copy/fuma/"
+src=fuma/packages/test/demo.fuma
+jq '."идентификатор"="demo" | ."шаги"[0]."аргументы"."граф" |=
+ (."переменные"=[{"имя":"a","значение":["сложить",1,2]},{"имя":"b","значение":["сложить",["переменная","a"],1]}] |
+ ."результат"=["переменная","b"])' fuma/packages/внимание/допуск-связи.fuma > "$d/old"
+cd "$d/copy"
+git -C "$PWD" init -q
+cp ../old "$src"
+git -C "$PWD" add -- "$src"
+jq '{target:["demo",1],compound:([."шаги"[0]."аргументы"."граф"."переменные"[]|[."имя",."значение"]] |
+ [.[0]+[["истина"]],.[1]+[["если",["переменная","a"],4,0]]]),cases:[{"вход":[],"ожидание":4}]}' ../old > ../plan
+"$tool" показать "$src" ../old ../plan > ../ok
+jq '.compound|=reverse' ../plan > ../reverse
+"$tool" показать "$src" ../old ../reverse | cmp - ../ok
+for change in '.compound|=.[0:1]' '.compound|=.[1:]' '.compound[1][2]=["сложить",["переменная","a"],2]' '.compound[1][2]=["ложь"]' '.cases=[]' '.cases[0]."ожидание"=5' '.compound[1][2]=["если",["переменная","a"],5,0]'; do
+ jq "$change" ../plan > ../bad
+ if "$tool" показать "$src" ../old ../bad > ../rejected; then exit 1; fi
+ test ! -s ../rejected
+ if "$tool" записать "$src" ../old ../bad ../ok; then exit 1; fi
+ cmp "$src" ../old
+done
+"$tool" записать "$src" ../old ../plan ../ok
+cmp "$src" ../ok
+echo PASS_COMPOUND
+```
+
 **Сохранение типа при изменении программы.** «No celevoj rezuljtat, chtobyi staticheskaya tipizaciya programmyi dlya izmeneniya programmyi v principe ne davala isportitj programmu blagodarya vsyo toj zhe staticheskoj tipizacii, tak?» Цель — выражать преобразования, сохраняющие заявленные инварианты. Совпадение типов аргументов и результата само по себе допускает подмену минимума максимумом. Для различения нужен контракт результата.
 
 Первый шаг в вызовы.jq — частичная статическая проверка замены связки до изменения документа. Прежняя версия принимала ложь вместо длины ссылки. Теперь при известном типе результата требуется его повторное выведение. Проверяются также известные конфликты аргументов внутри поддержанных операций. При неизвестном исходном типе равенство не доказано. Динамические пути, содержимое массивов, переполнение, частичные операции и смысл программы этой проверкой не покрыты. Неизвестный тип операнда может остаться незамеченным. Правила пока исполняет jq. Перенос в общую FUMA и полная проверка контракта остаются открытыми.
@@ -5923,6 +5966,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 20:23:45 MSK -->
-<!-- content-sha256: sha256:bb079b5caeee21bd435d5dfdfb1317daef5e4d1200721c14f265a8f37790ede5 -->
+<!-- last-content-edit: 2026-12-23 20:27:34 MSK -->
+<!-- content-sha256: sha256:bebe6817eb61dbf651daf8a1fdde7910a8c10a48553622e22a722e13da0bb7e9 -->
 <!-- FUM-MD-RECENCY:END -->

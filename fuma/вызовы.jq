@@ -330,13 +330,40 @@ def constructor_selected($program;$number;$request;$answer):
   (constructor_replay($program | .steps[$number-1][0][1]."имя"=$name)) |
   {doc,answer,selected:$name};
 
+# Для составной замены наружу выходит только тип результата всего графа.
+def compound_kind:
+  binding_catalog as $catalog | ({answer:$catalog}|constructor_order) as $order |
+  ."шаги"[0]."аргументы"."граф" |
+  (reduce ."переменные"[] as $v ({};
+    . as $env | ($v."значение"|binding_kind($env)) as $k |
+    if $k==null then error("Не выведен тип связки") else .[$v."имя"]=$k end)) as $env |
+  (."результат"|binding_kind($env)) |
+  if .==null then error("Не выведен тип результата") else . end;
+
+def compound_session($p):
+  if ($p|keys)!=["cases","compound","target"] or $p.target!=[."идентификатор",."версия"] or
+     ($p.cases|type)!="array" or ($p.cases|length)==0 or
+     any($p.cases[]; type!="object" or (keys!=["вход","ожидание"])) or
+     ($p.compound|type)!="array" or ($p.compound|length)<2 or
+     any($p.compound[]; type!="array" or length!=3 or (.[2]|type)!="array") or
+     ($p.compound|unique_by(.[0])|length)!=($p.compound|length)
+  then error("Нужны разные замены и проверочные случаи") else . end |
+  compound_kind as $kind |
+  reduce $p.compound[] as $edit (.;
+    binding_path($edit[0]) as $path |
+    if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
+    else setpath($path;$edit[2]) end) |
+  if compound_kind!=$kind then error("Сменился тип результата") else {doc:.} end;
+
 # Границы считаются по исходнику. Каждая связка получает только итоговое значение.
 def constructor_source($snapshot;$program):
   if type!="string" or .!=$snapshot then error("Сменился исходный текст") else . end |
   . as $raw | fromjson as $old |
-  ($old|constructor_replay($program)) as $session |
-  ([$program.steps[][0] | select(.[0]=="заменить") | .[1] as $arg |
-    ($session|constructor_name($arg)) as $name | $old|binding_path($name)] | unique) as $paths |
+  ($program|has("compound")) as $compound |
+  ($old|if $compound then compound_session($program) else constructor_replay($program) end) as $session |
+  ([if $compound then $program.compound[][0] else
+    $program.steps[][0] | select(.[0]=="заменить") | .[1] as $arg |
+    ($session|constructor_name($arg)) end | . as $name | $old|binding_path($name)] | unique) as $paths |
   if $old==$session.doc then error("Нет итогового изменения") else . end |
   (reduce match("\"(?:[^\"\\\\]|\\\\.)*\"|\\[|\\]";"g") as $m
     ({stack:[],spans:[]};

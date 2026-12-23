@@ -164,9 +164,22 @@ private func выполнить(_ команда: String, _ параметры: 
             }
         }
         func результат(_ файл: URL, _ снимок: String, _ план: String) throws -> Data {
-            try выполнить("jq", ["-L", корень.appendingPathComponent("fuma").path,
+            let ответ = try выполнить("jq", ["-L", корень.appendingPathComponent("fuma").path,
                 "-Rjse", "--rawfile", "old", снимок, "--slurpfile", "p", план,
-                "include \"вызовы\"; if ($p|length)==1 then constructor_source($old;$p[0]) else error(\"Нужна одна программа\") end", файл.path])
+                "include \"вызовы\"; if ($p|length)==1 then (if ($p[0]|has(\"compound\")) then \"C\" else \"S\" end), constructor_source($old;$p[0]) else error(\"Нужна одна программа\") end", файл.path])
+            guard let вид = ответ.first, ответ.count > 1 else { throw Отказ("Нет результата конструктора") }
+            let итог = Data(ответ.dropFirst())
+            if вид == Character("S").asciiValue { return итог }
+            guard вид == Character("C").asciiValue else { throw Отказ("Неизвестный вид плана") }
+            let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+            defer { try? FileManager.default.removeItem(at: каталог) }
+            let кандидат = каталог.appendingPathComponent("candidate.fuma")
+            try итог.write(to: кандидат, options: .withoutOverwriting)
+            guard try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
+                "--состав", кандидат.path, URL(fileURLWithPath: план).path]) == Data("PASS compound\n".utf8)
+            else { throw Отказ("Итог не прошёл проверку FUMOS") }
+            return итог
         }
         if повтор || параметры[0] == "программа" {
             let описание = URL(fileURLWithPath: параметры[параметры.count - 1])
