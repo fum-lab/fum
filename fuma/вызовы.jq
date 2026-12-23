@@ -200,15 +200,33 @@ def constructor_start:
   binding_catalog as $checked |
   {doc:.,program:{target:[."идентификатор",."версия"],steps:[]},answer:null};
 
+def constructor_name($arg):
+  if ($arg|type)=="array" then
+    if ($arg|length)!=2 or $arg[0]!="ответ" or ($arg[1]|type)!="number"
+       or ($arg[1]|floor)!=$arg[1] or $arg[1]<1 or $arg[1]>(.program.steps|length)
+    then error("Нужен номер предыдущего выбора")
+    else .choices[($arg[1]|tostring)] // error("Шаг не возвращал имя") end
+  else $arg end;
+
 def constructor_step($cmd):
   if ($cmd|type)!="array" then error("Нужна команда") else . end |
-  .doc as $d | $cmd[1] as $n |
+  .doc as $d | (if $cmd[0]=="проверить" then $cmd[1] else constructor_name($cmd[1]) end) as $n |
   if $cmd==["каталог"] then .answer=($d|binding_catalog)
+  elif ($cmd|length)==2 and $cmd[0]=="проверить" then
+    if (.program.steps|length)==0 or .answer!=$n then error("Ответ не совпал с ожиданием") else . end
+  elif ($cmd|length)==2 and $cmd[0]=="выбрать" then
+    if .program.steps[-1][0]!=["каталог"] or ($n|type)!="object" or ($n|length)==0
+    then error("Нужны каталог и поля выбора") else . end |
+    [.answer[] | . as $row | select(all($n|keys[]; . as $k |
+      ($row|has($k)) and $row[$k]==$n[$k])) | ."имя"] as $hits |
+    if ($hits|length)!=1 then error("Нужна ровно одна связка") else . end |
+    ((.program.steps|length)+1|tostring) as $key |
+    .answer=$hits[0] | .choices[$key]=$hits[0]
   elif ($cmd|length)==2 and $cmd[0]=="входы" then .answer=($d|binding_inputs($n))
   elif ($cmd|length)==2 and $cmd[0]=="влияние" then .answer=($d|binding_impact($n))
   elif ($cmd|length)==3 and $cmd[0]=="заменить" then
     ($d|binding_inputs($n)|map([."имя",."значение"])) as $before |
-    .doc |= binding_edit($cmd[1:]) |
+    .doc |= binding_edit([$n,$cmd[2]]) |
     (.doc|binding_catalog) as $catalog |
     (.doc|binding_inputs($n)|map([."имя",."значение"])) as $after |
     (reduce $after[] as $row (["вход"];
@@ -225,7 +243,8 @@ def constructor_replay($program):
   reduce $program.steps[] as $step (.;
     if ($step|type)!="array" or ($step[0]|type)!="array" then error("Нужен шаг")
     elif $step[0][0]=="заменить" and
-      ((.doc|binding_inputs($step[0][1])|map([."имя",."значение"]))!=$step[1])
+      ((constructor_name($step[0][1]) as $name |
+        .doc|binding_inputs($name)|map([."имя",."значение"]))!=$step[1])
     then error("Изменились входы правки") else . end |
     constructor_step($step[0]) |
     if .program.steps[-1]!=$step then error("Неверная запись шага") else . end);
