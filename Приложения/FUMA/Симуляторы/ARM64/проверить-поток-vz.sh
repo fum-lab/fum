@@ -1560,6 +1560,36 @@ function direct(n,links,last=1) {
 const groups = Array.from({length:64},(_,i)=>({вход:i,ожидание:direct(4,select(edges,i))}));
 if (new Set(groups.map(x=>JSON.stringify(x.ожидание))).size!==19) throw Error('Классы групп');
 fs.writeFileSync('properties.json',JSON.stringify(groups));
+// Номер класса задаёт первая маска в порядке перебора.
+function distinguish(tables,edgeCount,expected) {
+    const initial=new Map();
+    let labels=tables.map((t,m)=>{
+        const key=JSON.stringify(t);
+        if(!initial.has(key)) initial.set(key,m);
+        return initial.get(key);
+    });
+    for(const [step,count] of expected.entries()) {
+        const classes=new Map();
+        const next=labels.map((label,m)=>{
+            const signature=JSON.stringify([label,...Array.from({length:edgeCount},(_,i)=>labels[m&~(1<<i)])]);
+            if(!classes.has(signature)) classes.set(signature,m);
+            return classes.get(signature);
+        });
+        if(classes.size!==count) throw Error('Классы после отзывов');
+        if(step===expected.length-1 && next.some((v,i)=>v!==labels[i]))
+            throw Error('Смена представителей');
+        labels=next;
+    }
+    return labels;
+}
+const representatives=distinguish(groups.map(g=>g.ожидание),6,[48,48]);
+const withdrawals=[];
+for(let m=0;m<64;m++) for(let remove=0;remove<64;remove++) {
+    const rest=m&~remove;
+    if(representatives[representatives[m]&~remove]!==representatives[rest]) throw Error('Переход класса');
+    withdrawals.push({вход:[m,remove],ожидание:[representatives[rest],groups[rest].ожидание]});
+}
+fs.writeFileSync('withdrawals.json',JSON.stringify(withdrawals));
 const pairs=[];
 for(let m=0;m<16;m++) {
     const left=11, right=13;
@@ -1603,12 +1633,21 @@ for(const a of classes.values()) for(const b of classes.values()) for(const link
 if(reductions.length!==1250) throw Error('Пары классов цепочек');
 const sixEdges=[];
 for(let i=1;i<6;i++) for(let j=0;j<i;j++) sixEdges.push([i,j]);
-const six=new Map();
+const six=new Map(), sixTables=[];
 for(let m=0;m<32768;m++) {
     const table=direct(6,select(sixEdges,m));
+    sixTables.push(table);
     six.set(key(table),table);
 }
 if(six.size!==59) throw Error('Классы шести точек');
+distinguish(sixTables,15,[21692,27064,27580,27604,27604]);
+const differences=[0,0,0,0,0];
+for(let mask=0;mask<sixTables.length;mask++) {
+    const size=mask.toString(2).split('1').length-1;
+    if(size<=4 && key(sixTables[830&~mask])!==key(sixTables[12350&~mask])) differences[size]++;
+}
+if(key(differences)!=='[0,0,0,0,8]' || key(sixTables[830&~300])===key(sixTables[12350&~300]))
+    throw Error('Различение четырьмя отзывами');
 for(const a of six.values()) for(const b of six.values()) for(const link of [0,1])
     reductions.push({вход:[a,b,link],ожидание:series(a,b,link)});
 const oddTables=[];
@@ -1635,12 +1674,14 @@ for(const size of [3,4]) {
 fs.writeFileSync('odd.json',key(witnesses));
 for(const n of [3,5]) {
     const all=sixEdges.slice(0,n*(n-1)/2);
-    const seed=new Map();
+    const seed=new Map(), tables=[];
     for(let m=0;m<2**all.length;m++) {
         const t=direct(n,select(all,m));
+        tables.push(t);
         seed.set(key(t),t);
     }
     if(seed.size!==(n===3?8:50)) throw Error('Классы нечётных звеньев');
+    distinguish(tables,all.length,n===3?[8,8]:[710,794,794]);
     oddTables.push(...seed.values());
     for(const links of [[1],[0,1]]) {
         let current=seed;
@@ -1815,6 +1856,17 @@ REDUCE
         {"вход":[$x."вход"[0],0,$x."ожидание"[0]],"отказ":"диапазон-JSON"}]' adjacency.json > edge-tests.json
     check_region edge.fuma edge-tests.json property-edge
     check_property_rows edge.fuma adjacency.json property-adjacency 17724
+    jq -s 'map({"идентификатор","версия","вход":(if ."идентификатор"=="стоимость-свойств" then "целое" else "массив" end),
+            "выход":"JSON","граф":."шаги"[0]."аргументы"."граф"}) as $defs |
+        .[0] | ."идентификатор"="после-отзыва" | ."определения"=$defs |
+        ."шаги"[0]."аргументы"."граф" |= (
+          ."переменные"=[{"имя":"остаток","значение":["вызвать","отзыв","отозвать-связи",1,["переменная","вход"]]}] |
+          ."результат"=["массив",["переменная","остаток"],
+            ["вызвать","таблица","стоимость-свойств",1,["переменная","остаток"]]])' \
+        "$contributions/стоимость-свойств.fuma" "$contributions/отозвать-связи.fuma" > withdraw.fuma
+    jq '[.[65],.[192],.[194],.[384],.[386],.[-1]]' withdrawals.json > witness.json
+    check_region withdraw.fuma witness.json property-witness
+    check_property_rows withdraw.fuma withdrawals.json property-withdraw 4096
     for side in left right; do
         jq -s --arg side "$side" '
             def arg($i): ["путь",["переменная","вход"],$i];
