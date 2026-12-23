@@ -20,7 +20,7 @@ enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
        GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR,
        GRAPH_EDITOR_TEXT_ERROR, GRAPH_LINE_ERROR, GRAPH_PATH_ERROR, GRAPH_TYPE_ERROR,
        GRAPH_SCHEMA_ERROR, GRAPH_SCALAR_INDEX_ERROR, GRAPH_INTEGER_TYPE_ERROR,
-       GRAPH_STRING_TYPE_ERROR };
+       GRAPH_STRING_TYPE_ERROR, GRAPH_DEPENDENCY_CYCLE };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -231,6 +231,87 @@ static int equal(Value left, Value right) {
         return left.kind != INVALID && left.data == right.data;
     }
     return 1;
+}
+
+static inline int dependency_before(Value a, Value b) {
+    const uint8_t *x = (const uint8_t *)(intptr_t)a.data;
+    const uint8_t *y = (const uint8_t *)(intptr_t)b.data;
+    for (uint32_t i = 0; i < a.count && i < b.count; ++i)
+        if (x[i] != y[i]) return x[i] < y[i];
+    return a.count < b.count;
+}
+
+// Снизу растёт список пар (адрес, состояние), сверху — стек обхода.
+// До окончания обхода другие ячейки из этой области не выделяем.
+static inline Value dependency_closure(Value roots, Value table) {
+    if (roots.kind != ARRAY || table.kind != OBJECT) return graph_error(GRAPH_TYPE_ERROR);
+    enum { OPEN, CLOSED, ABSENT };
+    uint32_t base = cursor, end = base, top = CELL_LIMIT, reached = 0;
+    Value next = roots;
+    for (;;) {
+        if (next.kind != ARRAY) return graph_error(GRAPH_TYPE_ERROR);
+        if (next.count > top - end) return invalid();
+        for (uint32_t i = next.count; i; --i) {
+            Value address = cells[next.data + i - 1];
+            if (address.kind != TEXT || !address.count || address.count > 256)
+                return graph_error(GRAPH_TYPE_ERROR);
+            cells[--top] = address;
+        }
+        if (top == CELL_LIMIT) break;
+        Value step = cells[top++];
+        next = (Value){0, 0, ARRAY};
+        if (step.kind == INT) {
+            cells[step.data].data = CLOSED;
+            continue;
+        }
+        uint32_t pos = base;
+        while (pos < end && !same_text(cells[pos], step)) pos += 2;
+        if (pos < end) {
+            if (cells[pos + 1].data == OPEN) return graph_error(GRAPH_DEPENDENCY_CYCLE);
+            continue;
+        }
+        int missing;
+        Value parents = path_step(table, step, 1, &missing);
+        if (top - end < (missing ? 2u : 3u)) return invalid();
+        cells[end++] = step;
+        cells[end++] = (Value){missing ? ABSENT : OPEN, 0, INT};
+        if (!missing) {
+            ++reached;
+            cells[--top] = (Value){end - 1, 0, INT};
+            next = parents;
+        }
+    }
+
+    // Сначала разделяем пары, затем уплотняем их без дополнительной памяти.
+    uint32_t absent = (end - base) / 2 - reached;
+    uint32_t out = base;
+    for (uint32_t i = base; i < end; i += 2) {
+        if (cells[i + 1].data == ABSENT) continue;
+        Value address = cells[i];
+        cells[i] = cells[out];
+        cells[out] = address;
+        out += 2;
+    }
+    out = base;
+    for (uint32_t i = base; i < end; i += 2) cells[out++] = cells[i];
+    cursor = out;
+    for (uint32_t i = base; i < out; ++i) {
+        uint32_t start = i < base + reached ? base : base + reached;
+        Value address = cells[i];
+        uint32_t j = i;
+        while (j > start && dependency_before(address, cells[j - 1])) {
+            cells[j] = cells[j - 1];
+            --j;
+        }
+        cells[j] = address;
+    }
+    Value result = reserve(OBJECT, 2);
+    if (result.kind == INVALID) return result;
+    cells[result.data] = text("достигнуты", sizeof("достигнуты") - 1);
+    cells[result.data + 1] = (Value){base, reached, ARRAY};
+    cells[result.data + 2] = text("недоступны", sizeof("недоступны") - 1);
+    cells[result.data + 3] = (Value){base + reached, absent, ARRAY};
+    return result;
 }
 
 static inline Value first_equal_indices(Value items) {

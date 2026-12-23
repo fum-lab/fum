@@ -1054,6 +1054,53 @@ JSON
 ]
 JSON
     check_graph length.fuma length.json scalar-length
+    jq -n '
+        def example($roots;$edges;$answer):
+            {"вход":{"выбор":$roots,"связи":$edges}} +
+            (if ($answer|type)=="string" then {"отказ":$answer}
+             else {"ожидание":{"достигнуты":$answer[0],"недоступны":$answer[1]}} end);
+        ("ё"*128) as $limit |
+        [example([];{"x":42};[[],[]]),
+         example(["c","c","a"];{"c":["b","a","b"],"b":["a"],"a":[],"x":["x"]};[["a","b","c"],[]]),
+         example(["z","x","y"];{"x":["z","a","b","z"],"a":["b","c"],"bad":0};[["a","x"],["b","c","y","z"]]),
+         example(["ё","é","e\u0301","я","A"];{"é":[],"A":[],"я":[],"ё":[]};[["A","é","я","ё"],["e\u0301"]]),
+         example([$limit];{};[[],[$limit]]),
+         example(["x"];{"x":["x"]};"цикл-зависимостей"),
+         example(["x"];{"x":["y"],"y":["z"],"z":["x"]};"цикл-зависимостей"),
+         example(["x"];{"x":null};"тип-JSON"),
+         example(["x"];{"x":["x",1]};"тип-JSON"),
+         example(["x"];{"x":[""]};"тип-JSON"),
+         example([$limit+"a"];{};"тип-JSON"),
+         example([false];{};"тип-JSON"),
+         example(null;{};"тип-JSON"),
+         example([];[];"тип-JSON")]' > closure.json
+    check_graph "$p/замыкание-зависимостей/определение.json" closure.json closure
+    jq '[.[] | select(."вход"."выбор"|type=="array" and length>0) |
+        select(."вход"."выбор"[0]=="x" or ."вход"."выбор"[0]=="c") |
+        {"вход":{"раздел":"причины","состояние":{"ревизия":7,"корень":."вход"."выбор"[0],"связи":."вход"."связи"}}} +
+        (if has("отказ") then {"отказ":."отказ"} else
+            {"ожидание":{"ревизия":7,"статус":"доступно","значение":."ожидание"}} end)] |
+        if length==6 then . else error("Потерян пример чтения причин") end' closure.json > causes.json
+    check_graph "$p/история-версий/чтение-состояния.json" causes.json causes
+    # На трёх адресах любой достижимый адрес и любой цикл видны за три шага.
+    jq -n '
+        ["a","b","c"] as $names |
+        def bit($mask;$pos): ($mask / pow(2;$pos) | floor)%2;
+        [range(512) as $mask |
+            [range(3) as $i | [range(3) as $j | bit($mask;3*$i+$j)]] as $edges |
+            (reduce range(3) as $k ($edges;
+                . as $m | [range(3) as $i | [range(3) as $j |
+                    ([$m[$i][$j],($m[$i][$k]*$m[$k][$j])]|max)]])) as $paths |
+            [range(3) | select(.==0 or $paths[0][.]==1)] as $seen |
+            {"вход":{"выбор":["a"],"связи":(reduce range(3) as $i ({};
+                .[$names[$i]]=[range(3) as $j | select($edges[$i][$j]==1) | $names[$j]]))}} +
+            (if any($seen[]; $paths[.][.]==1) then {"отказ":"цикл-зависимостей"}
+             else {"ожидание":{"достигнуты":[$seen[] as $i | $names[$i]],"недоступны":[]}} end)]' > directed.json
+    jq -e 'length==512 and ([.[] | select(has("отказ"))]|length)==427' directed.json >/dev/null
+    for offset in 0 64 128 192 256 320 384 448; do
+        jq --argjson start "$offset" '.[$start:$start+64]' directed.json > directed-part.json
+        check_graph "$p/замыкание-зависимостей/определение.json" directed-part.json "closure-$offset"
+    done
     jq -e '[."случаи"[] | select(."имя"=="дробь") | {"вход":(."входJSON"|fromjson),"ожидание":null}]
         | select(length==1)' "$scalar_dir/ожидания.json" > fractional.json
     if node "$here/выпустить-граф-json-a64.mjs" "$scalar_dir/программа-проверки.json" fractional.json > rejected.c 2> rejected.err; then exit 1; fi

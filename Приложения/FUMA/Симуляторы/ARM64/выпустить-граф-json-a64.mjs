@@ -39,6 +39,7 @@ const kinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY'], ['
   ['строка', 'TEXT'], ['логическое', 'BOOL'], ['null', 'NIL'], ['JSON', 'JSON']]);
 const mismatch = (value, kind) => kind === 'JSON' ? value + '.kind > OBJECT' : value + '.kind != ' + kind;
 const fixtureErrors = new Map([
+  ['цикл-зависимостей', 'GRAPH_DEPENDENCY_CYCLE'],
   ['индекс', 'GRAPH_SCALAR_INDEX_ERROR'],
   ['тип-целого', 'GRAPH_INTEGER_TYPE_ERROR'],
   ['тип-строки', 'GRAPH_STRING_TYPE_ERROR'],
@@ -268,6 +269,9 @@ class Emitter {
     case 'прочитать-скаляр-с-префиксом':
       arity(5);
       return this.value('read_prefixed_scalar(' + args.map(emit).join(', ') + ')');
+    case 'замыкание-зависимостей':
+      arity(2);
+      return this.value('dependency_closure(' + args.map(emit).join(', ') + ')');
     case 'скаляр-строки':
       arity(2);
       return this.value('text_scalar_at(' + args.map(emit).join(', ') + ')');
