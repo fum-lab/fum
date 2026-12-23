@@ -592,12 +592,12 @@ static inline Value concat(const Value *arrays, uint32_t count) {
 // Строки живут в той же арене, что и узлы текущего вычисления.
 static inline Value join_text(Value separator, Value items) {
     if (separator.kind != TEXT || items.kind != ARRAY)
-        return invalid();
+        return graph_error(GRAPH_SCHEMA_ERROR);
     uint64_t length = items.count ? (uint64_t)(items.count - 1) * separator.count : 0;
     for (uint32_t i = 0; i < items.count; ++i) {
         Value item = cells[items.data + i];
         if (item.kind != TEXT)
-            return invalid();
+            return graph_error(GRAPH_SCHEMA_ERROR);
         length += item.count;
     }
     if (length > (uint64_t)(CELL_LIMIT - cursor) * sizeof(Value))
