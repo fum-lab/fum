@@ -1441,6 +1441,16 @@ JSON
     jq '. + [{"входJSON":"{\"ﬁ\":1,\"fi\":2,\"e\\u0301\":{\"é\":3}}","ожидание":{"ﬁ":1,"fi":2,"é":{"é":3}}},
         {"входJSON":"{\"a\\u0301\\u0300\":1,\"a\\u0300\\u0301\":2}","ожидание":{"á̀":1,"à́":2}}]' keys.json > unicode-keys.json
     check_graph identity.fuma unicode-keys.json canonical-keys
+    jq '."шаги"[0]."аргументы"."граф"."результат"=["массив",["путь-или-null",["переменная","вход"],"é"],["путь-или-null",["переменная","вход"],"e\u0301"]]' identity.fuma > lookup.fuma
+    jq -n '[{"входJSON":"{\"e\\u0301\":7}","ожидание":[null,7]},{"входJSON":"{\"é\":8}","ожидание":[8,null]}]' > lookup.json
+    if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
+        for i in 0 1; do
+            jq -j ".[$i].\"входJSON\"" lookup.json |
+                "$FUMA_MESH_PROBE" исполнить --определение lookup.fuma --вход текст |
+                jq -e --argjson expected "$(jq ".[$i].\"ожидание\"" lookup.json)" ' (."результат"."значение"|fromjson) == $expected' >/dev/null
+        done
+    fi
+    check_graph lookup.fuma lookup.json lookup-key
     if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
         jq -c '.[]' unicode-keys.json | while IFS= read -r row; do
             if jq -j '."входJSON"' <<< "$row" | "$FUMA_MESH_PROBE" исполнить --определение identity.fuma --вход текст > key.out 2> key.err; then
