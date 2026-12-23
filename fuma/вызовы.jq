@@ -343,6 +343,45 @@ def constructor_selected($program;$number;$request;$answer):
   {doc,answer,selected:$name};
 
 # Для составной замены наружу выходит только тип результата всего графа.
+def input_requirements:
+  def origin($env):
+    if type!="array" then null
+    elif .[0]=="переменная" then $env[.[1]]
+    elif .[0]=="путь" and length>=3 and length<=11 and
+         all(.[2:][]; type=="number" and .>=0 and .<9007199254740991 and floor==.) then
+      (.[1]|origin($env)) as $base | if $base!=null then $base+.[2:] else null end
+    else null end;
+  def constraints($env;$expected):
+    select(type=="array") |
+    (origin($env) as $path | select($path!=null and $expected!=null) |
+      {path:$path,kind:$expected}),
+    (if .[0]=="путь" then
+       (origin($env) | select(.!=null) as $p | range(0;($p|length)) as $i |
+         {path:$p[:$i],kind:"массив",minimum:($p[$i]+1)}),
+       (.[1]|constraints($env;null))
+     elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected))
+     elif (.[0] as $op | ["сложить","вычесть","умножить","меньше"]|index($op))!=null then
+       .[1:][]|constraints($env;"целое")
+     elif .[0]=="массив" or .[0]=="длина" or .[0]=="равно" then .[1:][]|constraints($env;null)
+     else empty end);
+  ."шаги"[0]."аргументы"."граф" |
+  (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[]};
+    .env as $env |
+    .items+=[$v."значение"|constraints($env;null)] |
+    .env[$v."имя"]=($v."значение"|origin($env)))) as $state |
+  ($state.items+[."результат"|constraints($state.env;null)]) |
+  group_by(.path) | map(
+    if (map(.kind)|unique|length)>1 then error("Несовместимые требования к входу "+(.[0].path|tostring))
+    else max_by(.minimum) end);
+
+def check_input($declared):
+  reduce input_requirements[] as $r (.;
+    (reduce $r.path[] as $i ($declared;
+       if type=="array" then .[1][$i] else null end)) as $actual |
+    if (if $r.kind=="массив" then ($actual|type)=="array" and ($actual[1]|length)>=$r.minimum
+        else $actual==$r.kind end) then .
+    else error("Контракт нарушает требование "+($r|tostring)) end);
+
 def data_kind:
   if type=="array" then ["массив",map(data_kind)]
   elif type=="boolean" then "логическое"
@@ -373,13 +412,15 @@ def compound_session($p):
      then error("Проверочный случай не соответствует контракту")
      else {"вход":$p.contract."вход"} end
    else {} end) as $initial |
-  compound_kind($initial) as $kind |
+  def checked_kind:
+    (if ($p|has("contract")) then check_input($initial."вход") else . end) | compound_kind($initial);
+  checked_kind as $kind |
   if ($p|has("contract")) and $kind!=$p.contract."выход" then error("Результат не соответствует контракту") else . end |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
     else setpath($path;$edit[2]) end) |
-  if compound_kind($initial)!=$kind then error("Сменился тип результата") else {doc:.} end;
+  if checked_kind!=$kind then error("Сменился тип результата") else {doc:.} end;
 
 # Границы считаются по исходнику. Каждая связка получает только итоговое значение.
 def constructor_source($snapshot;$program):
