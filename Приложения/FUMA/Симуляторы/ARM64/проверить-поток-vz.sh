@@ -1186,6 +1186,28 @@ JSON
             printf '\377' | dd of=broken.raw bs=1 seek="$offset" conv=notrunc 2>/dev/null
             check_readonly broken broken-segment
         done
+        (
+            mkdir fragments
+            cd fragments
+            node "$here/связи-вызовов.mjs" ../original.fumobs ../ref.json ../causes.json --фрагменты >/dev/null
+            sample=$(cd "$(mktemp -d)" && pwd -P)
+            trap 'unlink "$sample/сегмент.fumobs" && rmdir "$sample"' EXIT
+            for mode in целый номер смещение число; do
+                cp "$mode.fumobs" "$sample/сегмент.fumobs"
+                image=broken-segment
+                if "$cli" --история-вызовов причины "$sample" "$d/ref.json" > answer.json 2> error.log; then
+                    [[ $mode == целый ]]
+                    cmp answer.json ../causes.json
+                    image=segment
+                else
+                    [[ $mode != целый ]]
+                fi
+                [[ $(wc -c < "$mode.fumobs") -le 61440 ]]
+                cp "$mode.fumobs" "$d/$mode.raw"
+                truncate -s 61440 "$d/$mode.raw"
+                (cd "$d" && check_readonly "$mode" "$image")
+            done
+        )
         cmp original.fumobs "$archive/сегмент.fumobs"
     )
     # Конец проверки диска связей.

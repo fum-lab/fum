@@ -25,6 +25,37 @@ function frame(kind) {
   return [json(bytes.subarray(start, payload)), bytes.subarray(payload, end)];
 }
 
+// Перепаковка проверенных записей для сравнения двух читателей.
+// Пересчитываем всю цепочку и для ошибочных метаданных фрагментов.
+function fragmented(records, fault) {
+  const output = [bytes.subarray(0,8)];
+  let previous = hash(output[0]), number = 0n;
+  function emit(kind, header, payload = Buffer.alloc(0)) {
+    const body = Buffer.from(JSON.stringify(header));
+    const prefix = Buffer.alloc(24);
+    prefix.write('OBS1');
+    prefix[4] = kind;
+    prefix.writeUInt32BE(body.length,8);
+    prefix.writeUInt32BE(payload.length,12);
+    prefix.writeBigUInt64BE(number++,16);
+    previous = hash(Buffer.concat([previous,prefix,body,payload]));
+    output.push(prefix,hash(prefix),body,payload,previous);
+  }
+  for (const {begin,raw,commit} of records) {
+    emit(1,begin);
+    // Разрез после первого байта кириллической буквы, затем перед последней скобкой.
+    const cuts = [0,3,raw.length-1,raw.length];
+    for (let i=0; i<3; ++i) {
+      const header = {номер:i, смещение:cuts[i]};
+      if (i===1 && (fault==='номер' || fault==='смещение')) ++header[fault];
+      emit(2,header,raw.subarray(cuts[i],cuts[i+1]));
+    }
+    emit(3,{...commit,фрагменты:fault==='число' ? 2 : 3});
+  }
+  return Buffer.concat(output);
+}
+
+const records = [];
 const names = [], links = new Map(), definitions = new Set();
 function resolve(ref) {
   const name = 'версия:' + ref.номер + ':' + ref.хэшЗаписи;
@@ -41,6 +72,7 @@ while (pos < bytes.length) {
   const [commit] = frame(3);
   const raw = Buffer.concat(parts);
   assert.deepEqual(commit, {размер:raw.length, фрагменты:parts.length, хэш:hash(raw).toString('hex')});
+  records.push({begin,raw,commit});
   const record = json(raw), parents = new Set();
   if (!n) {
     assert.ok(record.основание?.план);
@@ -61,6 +93,10 @@ while (pos < bytes.length) {
 }
 const root = resolve(json(readFileSync(reference)));
 assert.equal(root, names.at(-1));
+if (process.argv[5] === '--фрагменты') {
+  for (const mode of ['целый','номер','смещение','число'])
+    writeFileSync(mode+'.fumobs',fragmented(records,mode),{flag:'wx'});
+}
 const page = Buffer.alloc(4096);
 page.write('FLK1');
 let offset = 4;

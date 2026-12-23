@@ -1,4 +1,4 @@
-// Ограниченный профиль стенда. До десяти линейных версий, один фрагмент на версию.
+// Ограниченный профиль стенда. До десяти линейных версий в 15 страницах.
 #include "sha224-256.c"
 
 typedef struct { const uint8_t *p; uint32_t n; } ObsBytes;
@@ -83,6 +83,31 @@ static int obs_record(ObsBytes b, unsigned i) {
     return 1;
 }
 
+// Сборка одной версии. Однофрагментный объект читается из исходного сегмента.
+static int obs_payload(ObsReader *r, ObsBytes *data, unsigned *count) {
+    static uint8_t joined[15*4096];
+    *count = 0;
+    while (r->rest.n >= 5 && r->rest.p[4] == 2) {
+        ObsBytes h, part;
+        if (!obs_frame(r,2,&h,&part) || !OBS(&h,"{\"номер\":") ||
+            !obs_number(&h,*count) || !OBS(&h,",\"смещение\":") ||
+            !obs_number(&h,data->n) || !OBS(&h,"}") || h.n ||
+            part.n > sizeof(joined)-data->n) return 0;
+        if (!*count) {
+            *data = part;
+        } else {
+            if (*count == 1) {
+                for (unsigned j=0; j<data->n; ++j) joined[j]=data->p[j];
+                data->p = joined;
+            }
+            for (unsigned j=0; j<part.n; ++j) joined[data->n+j]=part.p[j];
+            data->n += part.n;
+        }
+        ++*count;
+    }
+    return *count != 0;
+}
+
 static int obs_open(const uint8_t *p, unsigned n) {
     ObsReader r;
     r.rest = (ObsBytes){p,n};
@@ -90,15 +115,16 @@ static int obs_open(const uint8_t *p, unsigned n) {
     if (!OBS(&r.rest,"FUMOBS01") || !obs_hash(p,8,r.chain)) return 0;
     while (r.rest.n && *r.rest.p) {
         unsigned i = version_count;
-        ObsBytes h, unused, data;
+        ObsBytes h, unused, data = {0,0};
+        unsigned count;
         if (i>=10 || !obs_frame(&r,1,&h,&unused) ||
             !OBS(&h,"{\"версияСхемы\":1,\"время\":\"порядок-") || !obs_number(&h,i) ||
             !OBS(&h,"\",\"идентификатор\":\"версия-") || !obs_number(&h,i) ||
             !OBS(&h,"\",\"источник\":\"история-версий-FUMA\",\"спецификация\":") || !obs_string(&h) ||
             !(i ? OBS(&h,",\"тип\":\"fum.переход-истории\"}") : OBS(&h,",\"тип\":\"fum.основание-истории\"}")) || h.n ||
-            !obs_frame(&r,2,&h,&data) || !OBS(&h,"{\"номер\":0,\"смещение\":0}") || h.n ||
+            !obs_payload(&r,&data,&count) ||
             !obs_frame(&r,3,&h,&unused) || !OBS(&h,"{\"размер\":") || !obs_number(&h,data.n) ||
-            !OBS(&h,",\"фрагменты\":1,\"хэш\":\"")) return 0;
+            !OBS(&h,",\"фрагменты\":") || !obs_number(&h,count) || !OBS(&h,",\"хэш\":\"")) return 0;
         uint8_t digest[32], *name = versions[i].name;
         if (!obs_hash(data.p,data.n,digest)) return 0;
         const char prefix[] = "версия:";
