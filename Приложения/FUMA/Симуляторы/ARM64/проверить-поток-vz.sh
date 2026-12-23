@@ -1553,6 +1553,29 @@ JS
         cmp "$sample.disk" "$sample.expected"
         echo "PASS translator-disk-$sample"
     done
+    # Остановка после каждого промежуточного FLUSH, затем повторная загрузка без публикации.
+    for phase in 1 2; do
+        build translator-cut -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE -DFUMA_VZ_STREAM_PAGES=2 \
+            -DFUMA_VZ_TRANSLATOR_LIVE -DFUMA_VZ_TRANSLATOR_LOOP -DFUMA_TRANSLATOR_TEST_STOP=$phase
+        cp swift1.disk cut.disk
+        if [[ $phase == 1 ]]; then cp swift1.disk cut.expected; else cp swift1.expected cut.expected; fi
+        dd if=/dev/zero of=cut.expected bs=4 count=1 conv=notrunc 2>/dev/null
+        for image in translator-cut translator-loop; do
+            timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$image.Image" "$d/cut.disk" --запись |
+                cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+            cmp cut.disk cut.expected
+            echo "PASS $image-interrupted-$phase"
+        done
+        cp cut.disk "phase$phase.disk"
+    done
+    # Модель обрыва посередине тела. Эталон длиннее одной страницы.
+    { head -c 4096 phase2.disk; tail -c 4096 phase1.disk; } > mixed-response.disk
+    if cmp -s mixed-response.disk phase2.disk; then exit 1; fi
+    cp mixed-response.disk mixed-response.expected
+    timeout -s KILL 8 "$vz" --проверить-arm64 "$d/translator-loop.Image" "$d/mixed-response.disk" --запись |
+        cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+    cmp mixed-response.disk mixed-response.expected
+    echo "PASS translator-disk-mixed-response"
     for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1 batch; do
         image=translator
         if [[ $sample == batch ]]; then image=translator-batch; fi

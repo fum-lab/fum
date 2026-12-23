@@ -150,6 +150,9 @@ _start:
 #if defined(FUMA_VZ_TRANSLATOR_LOOP) && (!defined(FUMA_VZ_TRANSLATOR_LIVE) || FUMA_VZ_STREAM_PAGES != 2)
 #error "Reusable translator requires one live pair of pages"
 #endif
+#if defined(FUMA_TRANSLATOR_TEST_STOP) && (!defined(FUMA_VZ_TRANSLATOR_LIVE) || (FUMA_TRANSLATOR_TEST_STOP != 1 && FUMA_TRANSLATOR_TEST_STOP != 2))
+#error "Invalid translator interruption point"
+#endif
 #ifdef FUMA_VZ_TRANSLATOR_LIVE
 #if !defined(FUMA_VZ_WRITE) || defined(FUMA_VZ_SELECT_PAGE) || defined(FUMA_VZ_WRITE_PAGE) || FUMA_VZ_STREAM_PAGES % 2
 #error "Live translation requires writable pairs of pages"
@@ -190,27 +193,77 @@ _start:
     bl .LreadPages
     cbnz w0, .Lfailure
     adr x0, .Lsector
+    // Сохраняем первый сектор до замены запроса результатом в памяти.
+    adr x10, .LtranslatorHeader
+    mov x11, #0
+.LtranslatorCopy:
+    ldr x12, [x0, x11]
+    str x12, [x10, x11]
+    add x11, x11, #8
+    cmp x11, #512
+    b.lo .LtranslatorCopy
+    str wzr, [x10]
 #ifdef FUMA_VZ_TRANSLATOR_LOOP
     mov w1, w25
     bl fuma_translator_exchange
     cbz w0, .LtranslatorWait
     tbnz w0, #31, .LtranslatorDone
 #else
+    // Уже опубликованный ответ при повторной загрузке не трогаем.
+    ldrb w10, [x0, #2]
+    cmp w10, #'Q'
+    b.ne .LtranslatorAdvance
     mov w1, #8192
     bl fuma_check_graph_write
     cbnz w0, .Lfailure
+    // Повреждённый конверт оставляем нетронутым.
+    adr x10, .Lsector
+    ldrb w11, [x10, #2]
+    cmp w11, #'R'
+    b.ne .LtranslatorAdvance
 #endif
-    mov x0, x24
-    bl .LwriteSnapshotSector
+    // Сначала снять метку, сохранив остальные байты исходного запроса.
+    adr x0, .LtranslatorHeader
+    mov w1, #512
+    bl .LtranslatorWrite
+    cbnz w0, .Lfailure
+#if FUMA_TRANSLATOR_TEST_STOP == 1
+    b .LtranslatorDone
+#endif
+    // Записать весь ответ без метки. Каждый вызов включает FLUSH.
+    adr x0, .Lsector
+    ldr w25, [x0]
+    str wzr, [x0]
+    mov w1, #8192
+    bl .LtranslatorWrite
+    cbnz w0, .Lfailure
+#if FUMA_TRANSLATOR_TEST_STOP == 2
+    b .LtranslatorDone
+#endif
+    // Только после подтверждения тела опубликовать FJR1.
+    adr x0, .Lsector
+    str w25, [x0]
+    mov w1, #512
+    bl .LtranslatorWrite
     cbnz w0, .Lfailure
 #ifdef FUMA_VZ_TRANSLATOR_LOOP
     b .LtranslatorStartWait
 #else
+.LtranslatorAdvance:
     add x24, x24, #16
     cmp x24, #(8 * FUMA_VZ_STREAM_PAGES)
     b.lo .LtranslatorStartWait
     b .LtranslatorDone
 #endif
+.LtranslatorWrite:
+    adr x10, .Ldesc
+    str x0, [x10, #16]
+    str w1, [x10, #24]
+    mov x0, x24
+    b .LwriteSnapshotSector
+    .balign 512
+.LtranslatorHeader:
+    .zero 512
 #endif
 #ifdef FUMA_VZ_INBOX
 #ifdef FUMA_VZ_RECEIPTS
