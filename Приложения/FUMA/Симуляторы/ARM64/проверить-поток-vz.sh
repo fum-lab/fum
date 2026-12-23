@@ -508,6 +508,8 @@ fi
     check_graph "$p/браузер/статус.fuma" "$p/браузер/статус.json" status
     bash "$p/браузер/примеры-границ.sh" > framing.json
     check_graph "$p/браузер/границы.fuma" framing.json framing
+    bash "$p/браузер/примеры-заголовка.sh" > title.json
+    bash "$p/браузер/примеры-блоков.sh" > blocks.json
     (
         bash "$p/браузер/примеры-границ.sh" --байты | node "$p/браузер/диск-ответа.mjs"
         build_http
@@ -567,10 +569,14 @@ EOF
             cmp builds <(printf 'link\n')
             [[ $(wc -l < images) -eq 2 && $(sort -u images | wc -l) -eq 1 ]] || exit 1
             [[ ! -e $(head -1 images) ]]
+            bash -c 'transport(){ cat > sent-title; printf "HTTP/1.1 200 OK\\r\\n\\r\\n<title>ё &amp; 🙂</title>"; }; source ./local-client' "$client" /usr/bin/false title-record --заголовок
+            jq -se '.==[[1,1,200,"title","ё & 🙂"]]' title-record >/dev/null
+            [[ $(wc -l < images) -eq 5 && $(tail -3 images | sort -u | wc -l) -eq 1 ]] || exit 1
+            [[ ! -e $(tail -1 images) ]]
             export FUM_TEST_VZ=/usr/bin/false
             if bash -c 'transport(){ touch called; }; source ./local-client' "$client" /usr/bin/false failed-record 2> failed.err; then exit 1; fi
             grep -Fxq 'Нет подтверждения остановки Apple VM' failed.err
-            [[ ! -e called && ! -e failed-record && $(wc -l < images) -eq 3 ]] || exit 1
+            [[ ! -e called && ! -e failed-record && $(wc -l < images) -eq 6 ]] || exit 1
             [[ ! -e $(tail -1 images) ]]
             echo 'PASS http-exchange'
         )
@@ -585,9 +591,7 @@ EOF
         "$p/браузер/статус.fuma" > scalars.fuma
     echo '[{"вход":"","ожидание":[]},{"вход":"A\u0000ёе\u0301€🌍","ожидание":[65,0,1105,1077,769,8364,127757]},{"вход":7,"отказ":"значение"}]' > scalars.json
     check_graph scalars.fuma scalars.json scalars
-    bash "$p/браузер/примеры-заголовка.sh" > title.json
     check_graph "$p/браузер/заголовок.fuma" title.json title
-    bash "$p/браузер/примеры-блоков.sh" > blocks.json
     jq -e 'length==14 and (map(select(has("отказ")))|length)==3' blocks.json >/dev/null
     check_graph "$p/браузер/заголовок.fuma" blocks.json blocks
     bash "$p/браузер/примеры-серии.sh" > series.json

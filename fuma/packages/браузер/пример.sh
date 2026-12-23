@@ -34,6 +34,13 @@ frame_response() {
         jq -Rsec -f "$dir/границы.jq" | execute границы
     fi
 }
+extract_title() {
+    if [[ $platform == Darwin ]]; then
+        jq -c --argjson series false -f "$dir/метки.jq" | guest_http --заголовок | jq -ce '.[1]|arrays'
+    else
+        bash "$dir/заголовок.sh" "$probe"
+    fi
+}
 # OpenSSL передаёт байты по TLS. Ограничиваем время и объём до разбора.
 if [[ ${3-} == --из-потока ]]; then
     reply=$(head -c 65537 | frame_response)
@@ -56,7 +63,7 @@ else
 fi
 if [[ ${3-} == --заголовок ]]; then
     [[ "$status" == 200 ]] || exit 1
-    record=$(printf '%s' "$reply" | jq -c '.[1]' | bash "$dir/заголовок.sh" "$probe" |
+    record=$(printf '%s' "$reply" | jq -c '.[1]' | extract_title |
         jq -ce 'select(length==1 and (.[0]|type)=="string") | [1,1,200,"title",.[0]]')
 else
     if [[ $platform == Darwin ]]; then

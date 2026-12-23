@@ -29,11 +29,41 @@ export function outgoing(host, path) {
   return disk;
 }
 
+export function titleInput(blocks) {
+  const disk = Buffer.alloc(output + 4096);
+  disk.write('FHT1');
+  disk.writeUInt32LE(blocks.length, 4);
+  let at = 8;
+  for (const block of blocks) {
+    if (!Array.isArray(block) || block.length > 65 || at >= output) throw new Error('Недопустимый блок HTML');
+    disk[at++] = block.length;
+    for (const pair of block) {
+      if (!Array.isArray(pair) || pair.length !== 2) throw new Error('Нужна пара HTML');
+      for (const part of pair) {
+        if (typeof part !== 'string') throw new Error('Нужна строка HTML');
+        const n = Buffer.byteLength(part);
+        if (n > 65535 || at + 2 + n > output) throw new Error('Превышен размер меток HTML');
+        disk.writeUInt16LE(n, at);
+        at += 2;
+        at += disk.write(part, at);
+      }
+    }
+  }
+  return disk;
+}
+
 export function response(before, after) {
   if (after.length !== before.length || !after.subarray(0, output).equals(before.subarray(0, output)))
     throw new Error('Изменён вход HTTP');
   const page = after.subarray(output);
   const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  if (before.subarray(0, 4).equals(Buffer.from('FHT1'))) {
+    const mode = page.readUInt32LE(4), size = page.readUInt32LE(8);
+    const end = 12 + (size ? size - 1 : 0);
+    if (!page.subarray(0, 4).equals(Buffer.from('FHR1')) || mode > 4 || (size && mode !== 4) ||
+        end > page.length || page.subarray(end).some(x => x)) throw new Error('Некорректный результат HTML');
+    return [mode, size ? [utf8.decode(page.subarray(12, end))] : []];
+  }
   if (before.subarray(0, 4).equals(Buffer.from('FHQ1'))) {
     const n = page.readUInt32LE(4);
     if (!page.subarray(0, 4).equals(Buffer.from('FHS1')) || n > 4088 || page.subarray(8 + n).some(x => x))
@@ -64,6 +94,10 @@ export function response(before, after) {
 }
 
 function incoming(mode) {
+  if (mode === '--заголовок') {
+    const data = readFileSync(0, 'utf8').trim();
+    return titleInput(data ? data.split('\n').map(line => JSON.parse(line)) : []);
+  }
   const bytes = Buffer.alloc(65537);
   let length = 0;
   while (length < bytes.length) {
@@ -93,7 +127,7 @@ function run(vz, image, mode, host, target) {
 
 if (import.meta.main) {
   try {
-    if (process.argv.length !== 4 && !(process.argv.length === 5 && process.argv[4] === '--наблюдение') &&
+    if (process.argv.length !== 4 && !(process.argv.length === 5 && ['--наблюдение', '--заголовок'].includes(process.argv[4])) &&
         !(process.argv.length === 7 && process.argv[4] === '--запрос-http'))
       throw new Error('Укажите vz и образ FUMOS');
     process.stdout.write(JSON.stringify(run(...process.argv.slice(2))) + '\n');

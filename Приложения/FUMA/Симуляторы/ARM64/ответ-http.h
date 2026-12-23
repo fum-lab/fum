@@ -114,11 +114,53 @@ static int http_outgoing(unsigned char *disk, uint32_t host, uint32_t path, uint
     return 0;
 }
 
+static int http_document(unsigned char *disk, uint32_t count, uint32_t *out) {
+    const uint32_t limit = 17 * 4096;
+    uint32_t at = 8;
+    Value blocks = reserve(ARRAY, count);
+    if (failed) return 1;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (at >= limit || disk[at] > 65) return 1;
+        Value block = reserve(ARRAY, disk[at++]);
+        if (failed) return 1;
+        cells[blocks.data + i] = block;
+        for (uint32_t j = 0; j < block.count; ++j) {
+            Value pair = reserve(ARRAY, 2);
+            if (failed) return 1;
+            cells[block.data + j] = pair;
+            for (unsigned k = 0; k < 2; ++k) {
+                if (at + 2 > limit) return 1;
+                uint32_t n = disk[at] | (disk[at + 1] << 8);
+                at += 2;
+                if (n > limit - at) return 1;
+                cells[pair.data + k] = text(disk + at, n);
+                at += n;
+            }
+        }
+    }
+    for (; at < 18 * 4096; ++at) if (disk[at]) return 1;
+    Value result = run_document((Value){0,0,INT}, (Value){4,0,INT}, blocks, http_title);
+    if (failed) return 1;
+    Value mode = cells[result.data], answer = cells[result.data + 1];
+    if ((uint64_t)mode.data > 4) return 1;
+    if (answer.count) {
+        Value title = cells[answer.data];
+        if (mode.data != 4 || title.count > 4084) return 1;
+        const unsigned char *bytes = (const unsigned char *)(intptr_t)title.data;
+        for (uint32_t i = 0; i < title.count; ++i) disk[limit + 12 + i] = bytes[i];
+        out[2] = title.count + 1;
+    }
+    out[1] = mode.data;
+    out[0] = 0x31524846;
+    return 0;
+}
+
 int fuma_check_graph_write(unsigned char *disk, uint32_t size) {
     if (size != 18 * 4096) return 1;
     uint32_t *header = (uint32_t *)disk, *out = (uint32_t *)(disk + 17 * 4096);
     uint32_t length = header[1];
     cursor = failed = 0;
+    if (header[0] == 0x31544846) return http_document(disk, length, out);
     if (header[0] == 0x31514846) return http_outgoing(disk, length, header[2], out);
     int observe = header[0] == 0x32494846;
     if ((!observe && header[0] != 0x31494846) || length > 65537) return 1;

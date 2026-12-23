@@ -1,7 +1,7 @@
 // Эталоны VirtIO. Исходный ответ и ожидаемые строки заданы независимо от графа.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { request, response, outgoing } from './канал-ответа.mjs';
+import { request, response, outgoing, titleInput } from './канал-ответа.mjs';
 
 const page = 4096;
 function example(number, bytes, code, result, context, expected) {
@@ -45,6 +45,31 @@ for (const [i, row] of rows.entries()) {
 example('utf8', Buffer.concat([Buffer.from('HTTP/1.1 200 OK\r\n\r\n'), Buffer.from([0xf0, 0x9f])]), 1);
 
 const fixtures = name => JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8'));
+const titles = JSON.parse(readFileSync('title.json', 'utf8'));
+const documents = JSON.parse(readFileSync('blocks.json', 'utf8'));
+assert.equal(titles.length, 20);
+assert.equal(documents.length, 14);
+for (const [i, row] of [...titles, ...documents].entries()) {
+  const blocks = row.блоки ? row.вход[2] : [row.вход[1]];
+  if (row.отказ) {
+    assert.throws(() => titleInput(blocks));
+    continue;
+  }
+  const original = titleInput(blocks);
+  const disk = Buffer.from(original);
+  const reply = disk.subarray(17 * page);
+  const [mode, values] = row.ожидание;
+  reply.write('FHR1');
+  reply.writeUInt32LE(mode, 4);
+  if (values.length) {
+    reply.writeUInt32LE(Buffer.byteLength(values[0]) + 1, 8);
+    reply.write(values[0], 12);
+  }
+  assert.deepEqual(response(original, disk), row.ожидание);
+  writeFileSync('http-title-' + i + '.raw', original, { flag: 'wx' });
+  writeFileSync('http-title-' + i + '.expected', disk, { flag: 'wx' });
+}
+assert.throws(() => titleInput([[['x', 'a'.repeat(65536)]]]));
 const requests = fixtures('запрос');
 assert.equal(requests.length, 3);
 for (const [i, row] of requests.entries()) {
