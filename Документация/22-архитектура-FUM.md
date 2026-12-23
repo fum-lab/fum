@@ -3950,6 +3950,62 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Одиночное чтение под условием длины.** На 212ba937 в восьми сборках не выводился тип связки «дубль» в выборе пробы. Чтение первой позиции при длине пять ошибочно требовало непустого кандидата при любой длине. Теперь конструктор в jq использует условное требование к целым элементам от вызываемого графа только в истинной ветви. Для простого чтения с целым индексом в проверенных границах и числовым запасным значением при заведомо другой длине выбирается запасное значение. В первой реализации потеря условия нарушила проверку всего массива в «Пределе обзора». Условие сохранено, проверены оба графа.
+
+В Apple VM выполнены четыре случая выбора пробы, включая пустые массивы и совпадение адресов. Отклонены дробный индекс, выход за границу и чтение без достаточного условия. Пройдены проверки конструктора. Строгий вывод прошёл для семи из 46 сборок. У 311 отдельных исходников результаты прежние, 164 сигнатуры. Из оставшихся семи сборок с этой зависимостью четыре дошли до «итог-пробы», три до «выбрать-разделение». Далее — проверить вложенное условие длины в «продолжить-прогноз», общее для восьми других сборок.
+
+```bash
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+set -eo pipefail
+h=fuma/packages/внимание
+source "$h/состав.sh.inc"
+attention_graph "$h" выбрать-пробу | jq -e -L fuma 'include "вызовы";
+ inferred_signature as $sig |
+ ($sig.result==["варианты-массива",[[],["целое"]]]) and
+ ([$sig.requirements[]|select(.path==[2] or .path==[3])|.minimum]==[0,0]) and
+ (check_input([[0,1,1,1],[10,1],[],[]]|data_kind)|true) and
+ (try (check_input([[0,1,1,1],[10,1],[1,"x",0,1,2],[]]|data_kind)|false) catch true)'
+attention_graph "$h" выбрать-пробу | jq -e -L fuma 'include "вызовы";
+ ([[0,1,1,1],[10,1],[],[]]|data_kind) as $k |
+ check_input(input_requirements(false);$k) | closed_result({"вход":$k})==["варианты-массива",[[],["целое"]]]'
+jq -en -L fuma 'include "вызовы";
+ ["переменная","a"] as $a | ["равно",["длина",$a],5] as $guard |
+ ["путь",$a,0] as $read | {a:{minimum:0,positions:{},whenLength:[5]}} as $env |
+ (["если",$guard,$read,-1]|infer_kind($env;true)=="целое") and
+ all(($read,["если",$guard,-1,$read],["если",$guard,["путь",$a,5],-1],
+      ["если",["равно",["длина",$a],3],$read,-1]);
+     try (infer_kind($env;true)|false) catch true) and
+ (try (["если",$guard,["путь",$a,0.5],-1]|infer_kind({a:["массив",[]]};true)|false) catch true)'
+bash -eu -o pipefail <<'VM'
+root=$PWD
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+vz="$root/.fum-sdk/голая-машина-arm64/vz"
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/sum.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+h="$root/fuma/packages/внимание"
+source "$h/состав.sh.inc"
+attention_graph "$h" выбрать-пробу > linked.fuma
+echo '[{"вход":[[0,1,1,1],[10,1],[],[]],"ожидание":[]},{"вход":[[0,1,1,1],[10,1],[1,2,1,0,1],[]],"ожидание":[1]},{"вход":[[0,1,1,1],[10,1],[],[2,2,1,0,1]],"ожидание":[2]},{"вход":[[0,1,1,1],[10,1],[2,2,1,0,1],[2,1,1,1,0]],"ожидание":[]}]' > cases.json
+jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ . as $g | inferred_signature as $sig | all($cases[0][]; . as $c |
+ ($g|check_input($sig.requirements;($c."вход"|data_kind))|true) and
+ ($sig.result|accepts_result($c."ожидание"|data_kind)))' linked.fuma
+check_graph linked.fuma cases.json trial
+VM
+git -C "$PWD" ls-files -z -- 'fuma/packages/*.fuma' | xargs -0 jq -L fuma -c "$(git -C "$PWD" show 212ba937b40f44ffa35bbddb4c995db9a8bd2f30:fuma/вызовы.jq)
+def old_sig: try inferred_signature catch null;
+$(tail -n +2 fuma/вызовы.jq)
+"'select(try ((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2") catch false) | old_sig as $a | (try inferred_signature catch null) as $b | if $a==$b then "same" elif $a==null then "new" else input_filename end'|sort|uniq -c
+set -eo pipefail; bash fuma/проверить-связанные-графы.sh|jq -c '.counts,(.graphs[]|select(.stage!="типизация")|[.source,.reason])'
+```
+
 **Позиции под общей проверкой длины.** На 4d0d83c7 девять сборок останавливались на связке «запас» определения «предел-обзора» версии 1. В отчёте теперь указаны имя и версия определения с первой ошибкой. Для вывода типов конструктор в jq объединяет чтения под общей проверкой длины, если каждая позиция покрыта ровно один раз и запасные значения числовые. Исходная программа остаётся прежней. Требование целых элементов при совпадении длины распространяется на аргументы массива, созданного в месте вызова.
 
 Прошли проверки неверного индекса, другой длины и строкового запасного значения. В Apple VM исполнены три случая «Допустить пробу». Проверки конструктора пройдены. Из 311 исходников добавилась одна сигнатура, всего 164. Из 46 сборок прошли шесть, ещё 40 остановились при выводе типов. Восемь прежних отказов перешли к связке «дубль» в «выбрать-пробу». Продолжение — проверить происхождение типов обеих ветвей этой связки.
@@ -6856,6 +6912,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 21:49:40 MSK -->
-<!-- content-sha256: sha256:82b9d193853068ea26f363dc164ee1066c8265efc62bfaf3e149de362a7b1da6 -->
+<!-- last-content-edit: 2026-12-23 21:52:23 MSK -->
+<!-- content-sha256: sha256:29595a243aa91dbb4922e13dbe3a554c81163cb4e6c91b481cb9838fffb18fe4 -->
 <!-- FUM-MD-RECENCY:END -->

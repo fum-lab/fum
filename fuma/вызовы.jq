@@ -237,7 +237,9 @@ def branch_environment($env;$yes):
     .[2] as $n | (.[1]|integer_range($env)) as $r |
     (if (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|type)=="array" and
         .[1][1][0]=="переменная" then .[1][1][1] else null end) as $name |
-    if $name!=null and ($env[$name]|type)=="array" and $env[$name][0]=="варианты-массива" then
+    if $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].whenLength[]?;.==$n) then
+      $env | .[$name]={minimum:$n,positions:{},element:"целое",whenLength:[$n]}
+    elif $name!=null and ($env[$name]|type)=="array" and $env[$name][0]=="варианты-массива" then
       ($env[$name][1]|map(select((length==$n)==$yes))) as $kept |
       if ($kept|length)==0 then $env
       else $env | .[$name]=(if ($kept|length)==1 then ["массив",$kept[0]] else ["варианты-массива",$kept] end) end
@@ -299,6 +301,14 @@ def check_input($rules;$declared):
         elif $r.kind=="с-длиной" then ($actual|has_length_kind)
         else $actual==$r.kind end) then .
     else error("Контракт нарушает требование "+($r|tostring)) end);
+
+def guarded_index:
+  type=="array" and length==4 and .[0]=="если" and (.[3]|type)=="number" and
+  (.[2]|type)=="array" and (.[2]|length)==3 and .[2][0]=="путь" and
+  (.[2][1]|type)=="array" and .[2][1][0]=="переменная" and
+  (.[1]|type)=="array" and .[1]==["равно",["длина",.[2][1]],.[1][2]] and
+  (.[1][2]|type)=="number" and (.[2][2]|type)=="number" and
+  (.[2][2]|floor)==.[2][2] and .[2][2]>=0 and .[2][2]<.[1][2];
 
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
@@ -379,6 +389,10 @@ def infer_with($env;$strict;$functions):
     else error("Нет длины у аргумента") end
   elif .[0]=="если" then
     (arity(3)|.[1]|infer_kind($env;$strict)|needs("логическое")) as $condition |
+    if $strict and guarded_index and
+       ((.[1][1]|integer_range($env)) as $r | $r!=null and $r.upper!=.[1][2])
+    then .[3]|infer_kind($env;true)
+    else
     (.[1]|branch_environment($env;true)) as $yes |
     (.[1]|branch_environment($env;false)) as $no |
     (.[2]|infer_kind($yes;$strict)) as $a | (.[3]|infer_kind($no;$strict)) as $b |
@@ -393,7 +407,7 @@ def infer_with($env;$strict;$functions):
         elif ($a[1]|matches_shape($shape)) then $a else error("Несовместимые позиции массива") end
       else null end
     elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays
-    else null end
+    else null end end
   elif .[0]=="равно" then (arity(2)|.[1:]|map(infer_kind($env;$strict))) as $args | "логическое"
   elif (.[0]|integer_arity)!=null then
     (arity(.[0]|integer_arity)|.[1:]|map(infer_kind($env;$strict)|needs("целое"))) as $args |
@@ -477,6 +491,8 @@ def graph_requirements($infer_sums;$known):
         (.[2]|origin($env)) as $key | select($key!=null) |
         if (.[1]|length)<2 then error("Пустая таблица")
         else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)} end)
+     elif guarded_index then
+       (.[2][1]|origin($env)|select(.!=null)|{path:.,kind:"массив",minimum:0})
      elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected)),
        (guarded_shape as $shape | select($shape!=null) | .[2]|origin($env)|select(.!=null) |
          {path:.,kind:"массив",minimum:0} +
