@@ -1398,6 +1398,18 @@ JSON
             "значение9","значение3",apply("соединить";[10,11])])},
          {"вход":.[2][1]."вход","ожидание":functionText([literal("000078")]+[range(15)|apply("в-строку";[.])])}]' program.json bound.json deep.json > bound-program.json
     check_graph source.fuma bound-program.json translator-bound-program
+    jq '.[0]."вход" as $g | [
+        {"вход":($g | ."результат"=(reduce range(15) as $i (["истина"]; ["не-null",.]))),"отказ":"предел-структуры"},
+        {"вход":($g | ."результат"="A"),"ожидание":{"определения":[],"последовательность":[{"вид":"строка","номер":0,"значение":"A"}],"результат":0}}
+    ]' deep.json > too-deep.json
+    check_graph "$join_dir/разметка.json" too-deep.json translator-depth
+    jq '."определения"=[] | ."шаги"[0]."аргументы"."граф" |=
+        (."переменные"=[] | ."результат"=["длина",["путь",["переменная","вход"],"ряд"]])' \
+        "$join_dir/разметка.json" > count.fuma
+    # Корневой объект и массив занимают два узла. Ключ «ряд» не занимает узел.
+    jq -n '[8190,8191,0] | map(. as $n | {"вход":{"ряд":[range($n)|0]}} +
+        (if $n==8191 then {"отказ":"предел-структуры"} else {"ожидание":$n} end))' > count.json
+    check_graph count.fuma count.json translator-node-count
     # Вставляем исходный JSON без округления границ Int64 в jq.
     jq -er '[."случаи"[] | select(."имя"!="дробь") |
         "{\"вход\":" + ."входJSON" + "," +

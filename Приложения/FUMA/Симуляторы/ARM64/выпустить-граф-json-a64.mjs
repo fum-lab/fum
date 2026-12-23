@@ -39,6 +39,7 @@ const kinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY'], ['
   ['строка', 'TEXT'], ['логическое', 'BOOL'], ['null', 'NIL'], ['JSON', 'JSON']]);
 const mismatch = (value, kind) => kind === 'JSON' ? value + '.kind > OBJECT' : value + '.kind != ' + kind;
 const fixtureErrors = new Map([
+  ['предел-структуры', 'GRAPH_STRUCTURE_ERROR'],
   ['цикл-зависимостей', 'GRAPH_DEPENDENCY_CYCLE'],
   ['индекс', 'GRAPH_SCALAR_INDEX_ERROR'],
   ['тип-целого', 'GRAPH_INTEGER_TYPE_ERROR'],
@@ -500,7 +501,11 @@ function emitProgram(program, entry, nestedOnly = false) {
     return height;
   }
   for (const name of locals.keys()) emitLocal(name);
+  const checkInput = !nestedOnly && entry === 'graph_main';
+  if (checkInput) source.push('#include "структура-входа.h"');
   if (!nestedOnly) source.push('static ' + (page ? '' : '__attribute__((noinline)) ') + 'Value ' + entry + '(Value input) {\n'
+    + (checkInput ? '    unsigned remaining = INPUT_MAX_NODES;\n'
+      + '    if (!graph_input_fits(input, 0, &remaining)) return graph_error(GRAPH_STRUCTURE_ERROR);\n' : '')
     + new Emitter().graph(program.шаги[0].аргументы.граф, null, first ? 'fuma.граф-JSON.1' : 'fuma.граф-JSON.2') + '\n}');
 }
 
