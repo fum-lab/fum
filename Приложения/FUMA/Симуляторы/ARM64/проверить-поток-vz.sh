@@ -752,6 +752,14 @@ JSON
         check_attention сверить-возврат 18
         return_history_cases "$archive"
         check_attention сверить-историю-возврата 49
+        revision_cases
+        check_attention пересмотреть-прогноз 12
+        reference_windows
+        check_attention обновить-окно 136
+        observation_cases
+        check_attention принять-наблюдение 15
+        source_cases
+        check_attention принять-из-источника 25
     )
     echo 'PASS attention'
     # Общие примеры хоста и гостя без запуска клиента.

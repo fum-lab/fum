@@ -1126,15 +1126,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
 (
     compile_stage пересмотреть-прогноз
     cases=0
-    for series in 010101010 001100110; do
-        for i in 0 1 2 3; do
-            check "[${series:i:1},${series:i+1:1},${series:i+2:1},${series:i+3:1},${series:i+4:1}]" "[${series:i+5:1}]"
-        done
-    done
-    check '[0,0,0,0,1]' '[1]'
-    check '[]' '[]'
-    check '[1,1,1,1,2]' '[]'
-    check '[2,1,1,1,1]' '[]'
+    revision_cases
     echo "FUMA: $cases проверок пересмотра прогноза"
 )
 
@@ -1188,16 +1180,6 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 universal_read "$((mask | bit))" "$((value | bit))" && return 0
         done
         return 1
-    }
-    check_mask() {
-        local i=$1 mask=$2 j
-        sufficient=1
-        for ((j=0; j<16; j++)); do
-            if (( ((i^j)&mask) == 0 )) && [[ ${signatures[i]} != "${signatures[j]}" ]]; then
-                sufficient=0
-                break
-            fi
-        done
     }
     (
         # Три независимых бита, старший четвёртый бит игнорируется.
@@ -1302,43 +1284,10 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     check_joint_skips
     # Троичная цифра 2 обозначает непрочитанный бит. Цена чтения 12*16.
     check_online_cost() {
-        local -a potential=(0 -2 9 0 -2 9 12 4 20 -2 0 9 -2 0 9 4 12 20 6 6 15 6 6 15 18 18 27)
-        local -a cost actions
-        local state p digit mask bits best sum candidate s action_code
-        for ((state=0; state<81; state++)); do
-            mask=0
-            bits=0
-            best=10000
-            action_code=2
-            for p in 27 9 3 1; do
-                digit=$((state / p % 3))
-                mask=$((2*mask + (digit != 2)))
-                bits=$((2*bits + (digit == 1)))
-                if (( digit == 2 )); then
-                    sum=$((cost[state-2*p] + cost[state-p]))
-                    (( sum % 2 == 0 )) || exit 1
-                    candidate=$((192 + sum/2))
-                    if (( candidate < best )); then
-                        best=$candidate
-                        actions[state]=$action_code
-                    fi
-                fi
-                action_code=$((action_code+1))
-            done
-            check_mask "$bits" "$mask"
-            if (( sufficient && 16*potential[state%27] <= best )); then
-                best=$((16*potential[state%27]))
-                actions[state]=${signatures[bits]:1:1}
-            fi
-            (( best < 10000 )) || exit 1
-            cost[state]=$best
-        done
-        for ((s=0; s<27; s++)); do
-            (( cost[3*s+2] == 16*(11+potential[s]) )) || {
-                echo "Нарушена граница цены чтения для состояния $s" >&2
-                exit 1
-            }
-        done
+        local -a potential
+        local -a actions
+        local state
+        window_actions
         (
             graph="$here/выбрать-чтение.fuma"
             out="$out/выбрать-чтение"
@@ -1415,58 +1364,15 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             rejected=$cases
             compile_stage обновить-окно
             cases=0
-            check '[[0,0,0,2],5,1]' '[0,0,0,1]'
-            check '[[0,0,1,2],1,-1]' '[0,1,2,2]'
-            for input in '[]' '[[0,0,0,2],4,1]' '[[0,0,0,2],5,2]' '[[0,0,1,2],0,-1]' '[[0,0,1,2],1,0]' '[[0,0,3,2],1,-1]'; do
-                check "$input" '[]'
-            done
-            local -a digits expected_window
-            local code bit
-            for ((state=0; state<81; state++)); do
-                digits=($((state/27)) $((state/9%3)) $((state/3%3)) $((state%3)))
-                input="[${digits[0]},${digits[1]},${digits[2]},${digits[3]}]"
-                code=${actions[state]}
-                if (( code < 2 )); then
-                    check "[$input,$code,-1]" "[${digits[1]},${digits[2]},${digits[3]},2]"
-                else
-                    for bit in 0 1; do
-                        expected_window=("${digits[@]}")
-                        expected_window[code-2]=$bit
-                        check "[$input,$code,$bit]" "[${expected_window[0]},${expected_window[1]},${expected_window[2]},${expected_window[3]}]"
-                    done
-                fi
-            done
+            window_cases
             local transitions=$cases
             compile_stage принять-наблюдение
             cases=0
-            check '[0,[0,0,0,2],5,[0,3,1]]' '[0,0,0,1]'
-            check '[1,[0,0,0,2],5,[1,4,0]]' '[0,0,0,0]'
-            check '[1,[0,0,1,2],1,[]]' '[0,1,2,2]'
-            check '[9223372036854775804,[0,0,0,2],5,[9223372036854775804,9223372036854775807,1]]' '[0,0,0,1]'
-            for input in '[1,[0,0,0,2],5,[0,3,1]]' '[1,[0,0,0,2],5,[1,3,1]]' \
-                '[1,[0,0,0,2],5,[0,4,1]]' '[1,[0,0,0,2],4,[1,3,1]]' \
-                '[1,[0,0,0,2],5,[]]' '[1,[0,0,1,2],1,[1,1,0]]' \
-                '[-1,[0,0,0,2],5,[-1,2,1]]' '[9223372036854775805,[0,0,1,2],1,[]]' \
-                '[1,[0,0,0,2],5,[1,4,2]]' '[1,[0,0,0,2],5,[1,4,1,0]]' '[]'; do
-                check "$input" '[]'
-            done
+            observation_cases
             local addressed=$cases source_ref='[1,4120,7]'
             compile_stage принять-из-источника
             cases=0
-            local ref other expected
-            for ref in '[1,4120,7]' '[2,4120,7]' '[1,4121,7]' '[1,4120,8]'; do
-                for other in '[1,4120,7]' '[2,4120,7]' '[1,4121,7]' '[1,4120,8]'; do
-                    expected='[]'
-                    if [[ $ref == "$other" ]]; then expected='[0,0,0,1]'; fi
-                    check "[$ref,[1,[0,0,0,2],5],[$other,1,4,1]]" "$expected"
-                done
-            done
-            for ref in '[]' '[1,2]' '[1,2,3,4]' '[0,2,3]' '[1,-1,7]' '[1,2,-1]'; do
-                check "[$ref,[1,[0,0,0,2],5],[$ref,1,4,1]]" '[]'
-            done
-            check '[[1,0,0],[0,[0,0,1,2],1],[]]' '[0,1,2,2]'
-            check '[[1,0,0],[0,[0,0,0,2],5],[0,3,1]]' '[]'
-            check '[[1,0,0],[0,[0,0,0,2],5],[[1,0,0],0,4,1]]' '[]'
+            source_cases
             check_stream 00100001000010000100001101010110 live
             local final_sum=0 total_reads=0 total_skips=0 word bit stream_bits
             for ((word=0; word<1024; word++)); do
