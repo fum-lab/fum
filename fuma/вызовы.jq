@@ -268,7 +268,7 @@ def guarded_shape:
 
 def matches_shape($shape):
   . as $items | length==($shape|length) and all(range(0;length); . as $i |
-    if $shape[$i]=="массив" then ($items[$i]|type)=="array" and $items[$i][0]=="массив"
+    if $shape[$i]=="массив" then ($items[$i]|type)=="array" and ($items[$i][0]|IN("массив","варианты-массива"))
     else $items[$i]==$shape[$i] end);
 
 def interface_kind:
@@ -283,7 +283,17 @@ def fits_interface($kind):
     if has("fields") then $kind=="объект" else $kind=="массив" and (has("minimum") or has("element")) end
   else .==$kind end;
 
+def merge_array_rules:
+  (max_by(.minimum)|del(.whenLength,.shapes,.nested)) +
+  (if any(.[];has("nested")) then {nested:([.[].nested[]?]|unique)} else {} end) +
+  (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
+  (if any(.[];has("element")) then {element:"целое"} else {} end) +
+  (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end);
+
 def check_input($rules;$declared):
+  if ($declared|type)=="array" and $declared[0]=="варианты-массива" then
+    reduce $declared[1][] as $shape (.;check_input($rules;["массив",$shape]))
+  else
   reduce $rules[] as $r (.;
     (reduce $r.path[] as $i ($declared;
        if type=="array" and ($i|type)=="number" then .[1][$i]
@@ -291,16 +301,20 @@ def check_input($rules;$declared):
     if (if $r.kind=="массив" and ($actual|type)=="object" then
           ($actual|has("minimum")) and $actual.minimum>=$r.minimum and
           ($r.element==null or $actual.element==$r.element) and
-          (($r.shapes//[])-($actual.shapes//[])==[]) and (($r.whenLength//[])-($actual.whenLength//[])==[])
+          (($r.shapes//[])-($actual.shapes//[])==[]) and (($r.whenLength//[])-($actual.whenLength//[])==[]) and
+          (($r.nested//[])-($actual.nested//[])==[])
         elif $r.kind=="массив" then ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length)>=$r.minimum
           and ($r.element==null or all($actual[1][];.==$r.element))
           and all($r.shapes[]?; . as $shape | length!=($actual[1]|length) or ($actual[1]|matches_shape($shape)))
+          and all($r.nested[]?; . as $guard |
+            .outer!=($actual[1]|length) or
+            (check_input([$guard.rule];$actual[1][$guard.index])|true))
           and (($r.whenLength // [] | index($actual[1]|length))==null or all($actual[1][];.=="целое"))
         elif $r.kind=="объект" then ($actual|type)=="object" and ($actual|has("fields")) and
           all($r.fields[]; . as $key | $actual.positions|has($key))
         elif $r.kind=="с-длиной" then ($actual|has_length_kind)
         else $actual==$r.kind end) then .
-    else error("Контракт нарушает требование "+($r|tostring)) end);
+    else error("Контракт нарушает требование "+($r|tostring)) end) end;
 
 def guarded_index:
   type=="array" and length==4 and .[0]=="если" and (.[3]|type)=="number" and
@@ -401,7 +415,11 @@ def infer_with($env;$strict;$functions):
       guarded_shape as $shape | ($shape|length) as $n |
       if ($a|type)=="object" and
          (any($a.shapes[]?; .==$shape) or (all($shape[];.=="целое") and any($a.whenLength[]?;.==$n)))
-      then ["массив",($shape|map(if .=="массив" then {minimum:0,positions:{}} else . end))]
+      then ["массив",[range($n) as $i |
+        if $shape[$i]=="массив" then
+          ([{minimum:0},($a.nested[]?|select(.outer==$n and .index==$i)|.rule)] |
+           merge_array_rules | del(.path,.kind)+{positions:{}})
+        else $shape[$i] end]]
       elif ($a|type)=="array" and $a[0]=="массив" then
         if ($a[1]|length)!=$n then $b
         elif ($a[1]|matches_shape($shape)) then $a else error("Несовместимые позиции массива") end
@@ -460,6 +478,14 @@ def grouped_reads:
   end;
 
 def graph_requirements($infer_sums;$known):
+  def member($guards):
+    if type=="array" and length==3 and .[0]=="путь" and (.[1]|type)=="array" and
+       .[1][0]=="переменная" and (.[2]|type)=="number" and .[2]>=0 and (.[2]|floor)==.[2] then
+      $guards[.[1][1]] as $g |
+      if $g!=null and $g.shape[.[2]]=="массив" then
+        {path:$g.path,outer:($g.shape|length),index:.[2]}
+      else null end
+    else null end;
   def origin($env):
     if type!="array" then null
     elif .[0]=="переменная" then $env[.[1]]
@@ -517,9 +543,25 @@ def graph_requirements($infer_sums;$known):
      elif (.[0]|IN("массив","равно","префиксные-суммы")) then .[1:][]|constraints($env;null)
      else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
-  grouped_reads | (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[]};
+  grouped_reads | (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{}};
     .env as $env |
     .items+=[$v."значение"|constraints($env;null)] |
+    $v."значение" as $x | ($x|guarded_shape) as $shape |
+    if $shape!=null then
+      ($x[2]|origin($env)) as $base |
+      if $base!=null then .guards[$v."имя"]={path:$base,shape:$shape}
+      elif ($x[2]|type)=="array" and $x[2][0]=="переменная" and all($shape[];.=="целое") and .members[$x[2][1]]!=null then
+        .members[$x[2][1]] as $m |
+        .items+=[{path:$m.path,kind:"массив",minimum:0,nested:[{outer:$m.outer,index:$m.index,
+          rule:{path:[],kind:"массив",minimum:0,whenLength:[($shape|length)]}}]}]
+      else . end
+    elif ($x|type)=="array" and $x[0]=="вызвать" then
+      .guards as $guards | ($x[4]|member($guards)) as $m |
+      if $m!=null then
+        .items+=[$known[$x[2:4]|tojson].rules[]?|select(.path==[] and .kind=="массив" and .minimum==0) |
+          {path:$m.path,kind:"массив",minimum:0,nested:[{outer:$m.outer,index:$m.index,rule:.}]}]
+      else . end
+    else .guards as $guards | .members[$v."имя"]=($x|member($guards)) end |
     .env[$v."имя"]=($v."значение"|origin($env)))) as $state |
   ($state.items+[."результат"|constraints($state.env;null)]) |
   group_by(.path) | map(
@@ -527,11 +569,7 @@ def graph_requirements($infer_sums;$known):
      then map(select(.kind!="с-длиной")) else . end) |
     if (map(.kind)|unique|length)>1 then error("Несовместимые требования к входу "+(.[0].path|tostring))
     elif .[0].kind=="объект" then (map(.fields[])|unique) as $keys | .[0]+{fields:$keys}
-    elif .[0].kind=="массив" then
-      (max_by(.minimum)|del(.whenLength,.shapes)) +
-      (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
-      (if any(.[];has("element")) then {element:"целое"} else {} end) +
-      (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end)
+    elif .[0].kind=="массив" then merge_array_rules
     elif any(.[];has("upper")) then map(select(has("upper")))|min_by(.upper)
     else max_by(.minimum) end) |
   . as $rules | map(. as $r |
