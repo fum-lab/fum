@@ -1780,6 +1780,33 @@ for(let first=0;first<8;first++) for(let second=0;second<8;second++) {
     sequential.push({вход:[input,[row[second],...b]],ожидание:[intermediate,fullChain(0,8)]});
 }
 fs.writeFileSync('sequential.json',key(sequential));
+// Строим сводки соседей снизу вверх, эталон отдельно идёт слева направо.
+function deepPath(depth) {
+    const size=2**depth, index=0xaaaaa&(size-1);
+    const leaf=i=>groups[1+2*(i%2)+8*((i>>1)%2)+32*((i>>2)%2)].ожидание;
+    const replacement=groups[32].ожидание;
+    const path=[replacement], expected=[], original=[];
+    function subtree(start,width) {
+        if(width===1) return leaf(start);
+        const half=width/2;
+        return series(subtree(start,half),subtree(start+half,half),1);
+    }
+    for(let width=1;width<size;width*=2) {
+        const start=index&~(2*width-1), side=Number(!!(index&width));
+        path.push([side,subtree(start+(1-side)*width,width),1]);
+        let t,old;
+        for(let i=start;i<start+2*width;i++) {
+            const item=i===index?replacement:leaf(i);
+            t=t?series(t,item,1):item;
+            old=old?series(old,leaf(i),1):leaf(i);
+        }
+        if(Math.min(...t[1])!==0 || Math.min(...old[1])!==1) throw Error('Разрыв пути потерян');
+        expected.push(t);
+        original.push(old);
+    }
+    return [{вход:path,ожидание:expected},{вход:[leaf(index),...path.slice(1)],ожидание:original}];
+}
+for(const depth of [10,20]) fs.writeFileSync('deep-'+depth+'.json',key(deepPath(depth)));
 const classes=new Map(groups.map(g=>[key(g.ожидание),g]));
 const seeds=[...classes.values()], examples=[];
 for(const a of seeds) for(const b of seeds) for(const link of [0,1]) {
@@ -2211,6 +2238,12 @@ REDUCE
                   next($i;1),["путь",v("первый"),$i-2]],next($i;2)]])]}] |
             ."результат"=["массив",["путь",v("первый"),2],["путь",v("второй"),2]])' > sequential.fuma
     check_region sequential.fuma sequential.json property-sequential
+    check_deep_path() {
+        jq -c --argjson depth "$1" -f "$contributions/пересчитать-путь.jq" "$contributions/свести-цепочку.fuma" > deep.fuma
+        check_region deep.fuma "deep-$1.json" "property-deep-$1"
+    }
+    check_deep_path 10
+    check_deep_path 20
     for side in left right; do
         jq -s --arg side "$side" '
             def arg($i): ["путь",["переменная","вход"],$i];
