@@ -857,7 +857,7 @@ def linked_audit:
   catch {stage:"связывание",reason:.};
 
 # Каждое новое предусловие должно следовать из прежнего на том же пути.
-def preserves_inputs($before):
+def preserves_rules($before;$after):
   def implies($next):
     if .==$next then true
     elif $next.kind=="с-длиной" then (.kind|has_length_kind)
@@ -871,10 +871,11 @@ def preserves_inputs($before):
       all(["shapes","nested","whenLength","suffix"][];
         . as $key | (($next[$key]//[])-($old[$key]//[]))==[])
     else false end;
-  input_requirements as $after |
   reduce $after[] as $next (.;
     if any($before[]; .path==$next.path and implies($next)) then .
     else error("Усилено требование к входу "+($next.path|tostring)) end);
+
+def preserves_inputs($before): preserves_rules($before;input_requirements);
 
 def binding_edit($edit;$strict):
   if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
@@ -1051,6 +1052,21 @@ def length_requirements:
      del(.expr)+{requirements:($doc|."определения"[$index]."граф"."результат"=$b.expr|input_requirements)}
    ]}];
 
+def preserves_lengths($before):
+  if $before==[] then . else
+    length_requirements as $after |
+    reduce $before[] as $plan (.;
+      ([$after[]|select(.target==$plan.target and .paths==$plan.paths)]) as $matches |
+      if ($matches|length)!=1 or
+         ($matches[0].branches|map(del(.requirements)))!=($plan.branches|map(del(.requirements)))
+      then error("Сменилось разбиение по длинам "+($plan.target|tostring))
+      else reduce range(0;($plan.branches|length)) as $i (.;
+        $plan.branches[$i] as $branch |
+        try preserves_rules($branch.requirements;$matches[0].branches[$i].requirements)
+        catch error("Ветвь "+([$plan.target,($branch|del(.requirements))]|tostring)+": "+.))
+      end)
+  end;
+
 def specialize_lengths($arg):
   def choose($name;$sizes):
     if length_test($name)
@@ -1110,10 +1126,12 @@ def compound_session($p):
     (if ($p|has("contract")) or $initial."вход"=="любое" then . else check_input($case."вход"|data_kind(true)) end) |
     check_bounds($case."вход") |
     if ($kind|accepts_result($case."ожидание"|data_kind("выход"))) then . else error("Неверный тип ожидания") end) |
+  (if (."определения"|length)>0 then length_requirements else [] end) as $lengths |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
     else setpath($path;$edit[2]) end) |
+  preserves_lengths($lengths) |
   (if $before!=null then preserves_inputs($before) else . end) |
   if $general!=null and closed_result($general.env)!=$general.result
   then error("Сменился общий тип результата") else . end |
