@@ -1598,6 +1598,21 @@ function distinguish(tables,edgeCount,expected) {
             throw Error('Смена представителей');
         labels=next;
     }
+    const zero=tables.map(t=>t.flat().map(c=>c===0));
+    const essential=new Int32Array(tables.length);
+    const costs=[];
+    for(const [m,allowed] of zero.entries()) {
+        const row=allowed.map(ok=>ok?0:Infinity);
+        for(let bits=m;bits;bits&=bits-1) {
+            const edge=bits&-bits, sub=m^edge;
+            essential[m]|=essential[sub];
+            if(allowed.some((v,i)=>v!==zero[sub][i])) essential[m]|=edge;
+            for(let i=0;i<row.length;i++) row[i]=Math.min(row[i],1+costs[sub][i]);
+        }
+        costs.push(row);
+        if(essential[m]!==labels[m]) throw Error('Существенные связи '+m);
+        if(tables[m].flat().some((c,i)=>c!==row[i])) throw Error('Цена по достижимости '+m);
+    }
     return labels;
 }
 const representatives=distinguish(groups.map(g=>g.ожидание),6,[48,48]);
