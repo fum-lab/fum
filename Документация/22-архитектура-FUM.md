@@ -3857,6 +3857,43 @@ test ! -s rejected.json
 jq -e '.==[]' answer.json
 ```
 
+**Точечная подготовка исходного текста.** «A konstruktor u nas pravit sejchas pryamo fajlyi iskhodnikov .fuma v repozitorii fum-lab/fum?» Ранее конструктор выдавал только разобранную копию. Теперь constructor_source получает текущий текст, сохранённый снимок и запись с одной заменой выражения-массива. При точном совпадении текста воспроизводит команды, находит границы массивов вне строк и принимает единственную замену, после которой весь разобранный документ совпадает с результатом конструктора. За пределами выражения сохраняется оформление. Область применения — корректный UTF-8 JSON с уникальными ключами в пределах точности jq. Поиск повторно разбирает вложенные массивы, стоимость на крупных файлах пока не измерена.
+
+Запись в рабочее дерево не автоматизирована. В опыте применена полноконтекстная разница на изолированной копии с единственным писателем, без изменения индекса. Сравнение перед применением не обеспечивает атомарность при конкурирующих записях. До добавления операции jq отклонял неизвестную функцию. Проверены отказ при добавленном пробеле, отсутствие записи при отказе, два одинаковых выражения, кавычки и скобки в строке, сохранение CRLF. Применённая копия прошла 32 случая FUMOS на Apple VM. Для повторения вставить перед циклом for n in session next опыта «Обратная связь внутри записи» в свежем каталоге стенда.
+
+```sh
+cp old.fuma source.fuma
+jq -L "$root/fuma" -Rjs --rawfile snapshot old.fuma --slurpfile p plan.json 'include "вызовы";constructor_source($snapshot;$p[0])' source.fuma > edited.fuma
+jq -es '.[0]==.[1].doc' edited.fuma session.json
+jq -L "$root/fuma" -Rse --slurpfile p plan.json 'include "вызовы";
+ . as $raw | (try (.+" "|constructor_source($raw;$p[0])|false) catch .=="Сменился исходный текст") and
+ (try (constructor_source($raw;($p[0]|.steps=.steps[:3]))|false) catch true)' old.fuma
+mkdir -p checkout
+cp old.fuma checkout/source.fuma
+diff -U "$(wc -l < old.fuma | tr -d ' ')" -L a/source.fuma -L b/source.fuma old.fuma edited.fuma > change.patch || test $? = 1
+apply_copy() (
+ cmp -s old.fuma checkout/source.fuma || return 1
+ git -C "$PWD/checkout" apply --no-index --whitespace=nowarn "$PWD/change.patch"
+)
+printf ' ' >> checkout/source.fuma
+cp checkout/source.fuma stale.fuma
+if apply_copy; then exit 1; fi
+cmp stale.fuma checkout/source.fuma
+cp old.fuma checkout/source.fuma
+apply_copy
+cmp edited.fuma checkout/source.fuma
+jq -L "$root/fuma" -e 'include "вызовы";
+ def vars: ."шаги"[0]."аргументы"."граф"."переменные";
+ vars[0]."описание"="Текст ] \" [ 😀" |
+ vars += [vars[9]+{"имя":"копия"}] |
+ (constructor_start|constructor_step(["заменить","копия",["ложь"]])) as $s |
+ (tojson+"\r\n") as $raw |
+ ($raw|constructor_source($raw;$s.program)) as $out |
+ ($out|endswith("\r\n")) and ($out|fromjson==$s.doc) and
+ ($out|fromjson|vars[9]."значение")==vars[9]."значение"' old.fuma
+check_graph checkout/source.fuma tests.json edited
+```
+
 **Предпросмотр изменения аргумента.** В [конструкторе](../fuma/вызовы.jq) preview_index получает текущий снимок, сохранённый снимок и команду из адреса вызова, пары имени и версии, относительного пути в аргументе, старого и нового числового индекса. Снимок — пара имени файла и его текста в памяти вызывающей стороны. При реальной работе сохранённый текст удерживается с момента поиска, текущий читается заново. В положительном тесте совпадение задано явно. Проверка отклоняет даже отличие в пробеле. Для вложенного вызова нужен собственный адрес. Допустима замена одного числового индекса операции «путь» по цепочке массивов. Просмотр выдаёт разобранный граф, не пишет файл, не гарантирует сохранение форматирования и точности чисел за пределами представления jq. Границы массива данных во время исполнения требуют отдельного теста.
 
 На 6705abf7 проверены 69 замен на копиях 30 вызовов в 25 файлах. Каждая меняет только ожидаемое поле, повтор с прежним снимком отклоняется. До реализации функция отсутствовала. Проверка корпуса первоначально пыталась обходить объект как массив. Теперь выбираются только числовые адреса. Отдельно проверены девять отказов, включая несовпадение имени файла, версии и снимка при неизменном поле.
@@ -5460,6 +5497,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 19:40:22 MSK -->
-<!-- content-sha256: sha256:97f976fd5f53bb56b252dcae97b975f17c73a016b6535a0fbeb05254a757b4de -->
+<!-- last-content-edit: 2026-12-23 19:42:21 MSK -->
+<!-- content-sha256: sha256:e7c97ebd8c052fa2d18a8ea66abcadca1be1cc0c577663d6fc1b2b109c2f21f5 -->
 <!-- FUM-MD-RECENCY:END -->

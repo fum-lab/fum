@@ -296,6 +296,29 @@ def constructor_selected($program;$number;$request;$answer):
   (constructor_replay($program | .steps[$number-1][0][1]."имя"=$name)) |
   {doc,answer,selected:$name};
 
+# Подготовка текста одной замены. Смещения match и срезов jq измеряются в символах.
+def constructor_source($snapshot;$program):
+  if type!="string" or .!=$snapshot then error("Сменился исходный текст") else . end |
+  . as $raw | fromjson as $old |
+  ($old|constructor_replay($program)) as $session |
+  [$program.steps[][0]|select(.[0]=="заменить")] as $writes |
+  if ($writes|length)!=1 then error("Нужна одна замена") else . end |
+  ($session|constructor_name($writes[0][1])) as $name |
+  ($old|binding_path($name)) as $path |
+  ($old|getpath($path)) as $before |
+  if ($before|type)!="array" then error("Нужно выражение-массив") else . end |
+  ($session.doc|getpath($path)|tojson) as $new |
+  (reduce match("\"(?:[^\"\\\\]|\\\\.)*\"|\\[|\\]";"g") as $m
+    ({stack:[],spans:[]};
+     if $m.string=="[" then .stack+=[$m.offset]
+     elif $m.string=="]" then .spans+=[[.stack[-1],$m.offset+1]] | .stack|=.[0:-1]
+     else . end)) as $scan |
+  [$scan.spans[] as $span |
+   select(($raw[$span[0]:$span[1]]|fromjson)==$before) |
+   ($raw[:$span[0]]+$new+$raw[$span[1]:]) |
+   select(fromjson==$session.doc)] |
+  if length==1 then .[0] else error("Нет однозначной замены в тексте") end;
+
 # План для шаг-программы@1. Вход выпуска — [данные, префикс квитанций].
 def compile_steps($plan):
   def v($s): ["переменная",$s];
