@@ -595,7 +595,12 @@ if (process.argv[4] === '--навигация-листа') emitProgram(read(new 
 if (process.argv[4] === '--растр-окна') {
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/маршрут-касания.fuma', import.meta.url)), 'contact_main');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/переход.json', import.meta.url)), 'edit_main');
-  const keyboard = file => read(new URL('../../../../fuma/packages/раскладка-клавиатуры/' + file, import.meta.url));
+  const keyboardURL = file => new URL('../../../../fuma/packages/раскладка-клавиатуры/' + file, import.meta.url);
+  const keyboard = file => read(keyboardURL(file));
+  // В оформлении разрешена дробная геометрия. В граф идут только строки подписей.
+  const labels = JSON.parse(readFileSync(keyboardURL('keyboard-macos.json'), 'utf8')).подписи;
+  require(labels && typeof labels === 'object' && !Array.isArray(labels) &&
+    Object.values(labels).every(label => typeof label === 'string'), 'Ожидался словарь подписей клавиш');
   emitProgram(keyboard('keyboard-macos.fuma'), 'key_rect_main');
   emitProgram(keyboard('определение.json'), 'layout_main');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/маршрут-клавиши.json', import.meta.url)), 'key_main');
@@ -623,7 +628,7 @@ if (process.argv[4] === '--растр-окна') {
     ['sheet_layout', keyboard('латиница.json')],
     ['sheet_option', Object.fromEntries(Object.entries(keyboard('опция-keyboard.json'))
       .map(([hid, action]) => [hid, action.текст]))],
-    ['sheet_labels', keyboard('keyboard-macos.json').подписи],
+    ['sheet_labels', labels],
     ['sheet_commands', read(new URL('../../../../fuma/packages/раскладка-клавиатуры/команды-leap.json', import.meta.url))],
     ['sheet_signs', Object.fromEntries(rows.map(([s, parts]) => [parts.join(','), s]))],
     ['sheet_components', Object.fromEntries(rows.map(([s, parts]) => [String(s.codePointAt(0)), parts]))]
