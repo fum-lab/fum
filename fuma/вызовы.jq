@@ -281,6 +281,25 @@ def fits_interface($kind):
     if has("fields") then $kind=="объект" else $kind=="массив" and (has("minimum") or has("element")) end
   else .==$kind end;
 
+def check_input($rules;$declared):
+  reduce $rules[] as $r (.;
+    (reduce $r.path[] as $i ($declared;
+       if type=="array" and ($i|type)=="number" then .[1][$i]
+       elif type=="object" then .positions[$i|tostring] else null end)) as $actual |
+    if (if $r.kind=="массив" and ($actual|type)=="object" then
+          ($actual|has("minimum")) and $actual.minimum>=$r.minimum and
+          ($r.element==null or $actual.element==$r.element) and
+          (($r.shapes//[])-($actual.shapes//[])==[]) and (($r.whenLength//[])-($actual.whenLength//[])==[])
+        elif $r.kind=="массив" then ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length)>=$r.minimum
+          and ($r.element==null or all($actual[1][];.==$r.element))
+          and all($r.shapes[]?; . as $shape | length!=($actual[1]|length) or ($actual[1]|matches_shape($shape)))
+          and (($r.whenLength // [] | index($actual[1]|length))==null or all($actual[1][];.=="целое"))
+        elif $r.kind=="объект" then ($actual|type)=="object" and ($actual|has("fields")) and
+          all($r.fields[]; . as $key | $actual.positions|has($key))
+        elif $r.kind=="с-длиной" then ($actual|has_length_kind)
+        else $actual==$r.kind end) then .
+    else error("Контракт нарушает требование "+($r|tostring)) end);
+
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -329,8 +348,9 @@ def infer_with($env;$strict;$functions):
     (arity(4)|.[2:4]|tojson) as $key |
     if (.[1]|type)!="string" or .[1]=="" then error("Нет имени места вызова")
     elif ($functions|has($key)|not) then error({operation:"вызвать",target:$key})
-    elif (.[4]|infer_kind($env;true)|fits_interface($functions[$key].arg)) then $functions[$key].result
-    else error("Неверный тип входа вызова "+$key) end
+    else $functions[$key] as $fn | (.[4]|infer_kind($env;true)) as $actual |
+      if ($actual|fits_interface($fn.arg)) then check_input($fn.rules;$actual) | $fn.result
+      else error("Неверный тип входа вызова "+$key) end end
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
     .[2] as $name | .[3] as $body |
@@ -401,8 +421,7 @@ def constructor_order:
     else .+[$row."имя"] end);
 
 # Для составной замены наружу выходит только тип результата всего графа.
-def input_requirements($infer_sums):
-  (."определения" // []) as $locals |
+def graph_requirements($infer_sums;$known):
   def origin($env):
     if type!="array" then null
     elif .[0]=="переменная" then $env[.[1]]
@@ -410,6 +429,12 @@ def input_requirements($infer_sums):
          all(.[2:][]; type=="string" or (type=="number" and .>=0 and .<9007199254740991 and floor==.)) then
       (.[1]|origin($env)) as $base | if $base!=null then $base+.[2:] else null end
     else null end;
+  def project($env;$rule):
+    origin($env) as $base |
+    if $base!=null then $rule | .path=$base+.path
+    elif type=="array" and .[0]=="массив" and ($rule.path[0]|type)=="number"
+    then .[$rule.path[0]+1]|project($env;$rule|.path|=.[1:])
+    else empty end;
   def constraints($env;$expected):
     if type=="object" then .[]|constraints($env;null) else
     select(type=="array") |
@@ -439,9 +464,9 @@ def input_requirements($infer_sums):
         {path:$p,kind:"массив",minimum:0,element:"целое"})
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
      elif .[0]=="вызвать" then
-       .[2:4] as $target |
-       ([$locals[]|select([."идентификатор",."версия"]==$target)|."вход"|interface_kind][0]) as $arg |
-       .[4]|constraints($env;if $arg=="JSON" then null else $arg end)
+       $known[.[2:4]|tojson] as $fn |
+       .[4] | constraints($env;if $fn.arg=="JSON" then null else $fn.arg end),
+       ($fn.rules[]? as $rule | project($env;$rule))
      elif .[0]=="сумма" then
        (.[1]|constraints($env;null)),
        (select($infer_sums) | .[1]|origin($env)|select(.!=null) |
@@ -471,33 +496,6 @@ def input_requirements($infer_sums):
            ($r.path|length)>0 and .element!=$r.kind)
     then error("Тип позиции несовместим с типом элементов массива") else . end);
 
-def input_requirements: input_requirements(true);
-
-def check_bounds($rules;$value):
-  reduce ($rules[]|select(has("upper"))) as $rule (.;
-    ($value|getpath($rule.path)) as $n |
-    if ($n|type)=="number" and ($n|floor)==$n and $n>=$rule.lower and $n<=$rule.upper
-    then . else error("Вход вне диапазона индекса") end);
-
-def check_bounds($value): check_bounds(input_requirements;$value);
-
-def check_input($rules;$declared):
-  reduce $rules[] as $r (.;
-    (reduce $r.path[] as $i ($declared;
-       if type=="array" and ($i|type)=="number" then .[1][$i]
-       elif type=="object" and ($i|type)=="string" then .positions[$i] else null end)) as $actual |
-    if (if $r.kind=="массив" then ($actual|type)=="array" and ($actual[1]|length)>=$r.minimum
-          and ($r.element==null or all($actual[1][];.==$r.element))
-          and all($r.shapes[]?; . as $shape | length!=($actual[1]|length) or ($actual[1]|matches_shape($shape)))
-          and (($r.whenLength // [] | index($actual[1]|length))==null or all($actual[1][];.=="целое"))
-        elif $r.kind=="объект" then ($actual|type)=="object" and
-          all($r.fields[]; . as $key | $actual.positions|has($key))
-        elif $r.kind=="с-длиной" then ($actual|has_length_kind)
-        else $actual==$r.kind end) then .
-    else error("Контракт нарушает требование "+($r|tostring)) end);
-
-def check_input($declared): check_input(input_requirements;$declared);
-
 def data_kind($fields):
   if type=="array" then ["массив",map(data_kind($fields))]
   elif type=="object" and $fields=="выход" then ["объект",map_values(data_kind($fields))]
@@ -522,6 +520,16 @@ def graph_kind($initial;$functions):
     .[$v."имя"]=(($v."значение"|integer_range($env)) // $kind))) as $env |
   ."результат"|checked_expression($env;null);
 
+# Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
+def environment_for($rules):
+  if $rules==[] then {"вход":"любое"} else
+    reduce $rules[] as $r ({};
+      setpath(["вход"]+[$r.path[] | "positions",tostring];
+        if $r.kind=="массив" then ($r|del(.path,.kind))+{positions:{}}
+        elif $r.kind=="объект" then {fields:$r.fields,positions:($r.fields|map({key:.,value:"любое"})|from_entries)}
+        elif ($r|has("upper")) then {lower:$r.lower,upper:$r.upper}
+        else $r.kind end))
+  end;
 def local_signatures:
   def key: [."идентификатор",."версия"]|tojson;
   key as $root | (."определения" // []) as $defs |
@@ -538,29 +546,38 @@ def local_signatures:
       (.[2:4]|tojson) as $k | $known|has($k)))][0]) as $d |
     if $d==null then error("Цикл или отсутствующая версия определения") else
       ($d."вход"|interface_kind) as $arg | ($d."выход"|interface_kind) as $out |
-      ({"шаги":[{"аргументы":{"граф":$d."граф"}}]} |
-        graph_kind({"вход":(if $arg=="JSON" then "любое"
+      {"шаги":[{"аргументы":{"граф":$d."граф"}}]} as $doc |
+      ($doc|graph_requirements(true;$known)) as $rules |
+      if any($rules[];has("upper")) then error("Нужна проверка диапазона аргумента вызова") else . end |
+      if any($rules[]; .path==[] and $arg!="JSON" and .kind!=$arg and
+             (.kind!="с-длиной" or ($arg|has_length_kind|not)))
+      then error("Тело противоречит типу входа определения "+($d|key)) else . end |
+      ($doc|graph_kind({"вход":(if $rules!=[] and ($arg=="JSON" or $rules[0].kind!="с-длиной") then (environment_for($rules)."вход")
+          elif $arg=="JSON" then "любое"
           elif $arg=="массив" then {minimum:0,positions:{}}
           elif $arg=="объект" then {fields:[],positions:{}}
           else $arg end)};$known)) as $result |
       if ($result|fits_interface($out)|not) then error("Неверный тип выхода определения "+($d|key))
-      else .done[($d|key)]={arg:$arg,result:$result} | .pending-=[$d] end
+      else .done[($d|key)]={arg:$arg,result:$result,rules:$rules} | .pending-=[$d] end
     end) | .done;
+
+def input_requirements($infer_sums): local_signatures as $known | graph_requirements($infer_sums;$known);
+def input_requirements: input_requirements(true);
+
+def check_bounds($rules;$value):
+  reduce ($rules[]|select(has("upper"))) as $rule (.;
+    ($value|getpath($rule.path)) as $n |
+    if ($n|type)=="number" and ($n|floor)==$n and $n>=$rule.lower and $n<=$rule.upper
+    then . else error("Вход вне диапазона индекса") end);
+
+def check_bounds($value): check_bounds(input_requirements;$value);
+
+def check_input($declared): check_input(input_requirements;$declared);
 
 def compound_kind($initial): local_signatures as $functions | graph_kind($initial;$functions);
 def compound_kind: compound_kind({});
 
-# Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
-def inferred_environment:
-  input_requirements as $rules |
-  if $rules==[] then {"вход":"любое"} else
-    reduce $rules[] as $r ({};
-      setpath(["вход"]+[$r.path[] | "positions",tostring];
-        if $r.kind=="массив" then ($r|del(.path,.kind))+{positions:{}}
-        elif $r.kind=="объект" then {fields:$r.fields,positions:($r.fields|map({key:.,value:"любое"})|from_entries)}
-        elif ($r|has("upper")) then {lower:$r.lower,upper:$r.upper}
-        else $r.kind end))
-  end;
+def inferred_environment: input_requirements as $rules | environment_for($rules);
 
 def closed_result($initial):
   def closed:
