@@ -665,6 +665,7 @@ cases.forEach((row, index) => {
         Array.isArray(row.вход) && row.вход.length === 3 && Array.isArray(row.вход[2]),
         'Нужны порции байтов сеанса');
       const chunks = row.вход[2].map(bytes => {
+        if (typeof bytes === 'string') return test.atom(bytes);
         require(Array.isArray(bytes) && bytes.every(x => Number.isInteger(x) && x >= 0 && x <= 255),
           'Ожидались байты сеанса');
         return test.value(byteLiteral(bytes));

@@ -468,13 +468,34 @@ static inline Value splice_text(Value value, uint32_t begin_byte, uint32_t end_b
     return joined;
 }
 
-// Вход уже разобран. Состояние и условие остановки задаёт вызывающая сторона.
-static inline Value run_document(Value state, Value stop, Value blocks, Value (*step)(Value)) {
-    uint32_t floor = cursor;
+typedef Value (*BlockStep)(Value);
+typedef Value (*ReadDocument)(Value, Value, Value *, BlockStep);
+
+static inline Value empty_document(Value state) {
     Value result = reserve(ARRAY, 2);
     if (failed) return invalid();
     cells[result.data] = state;
     cells[result.data + 1] = (Value){0, 0, ARRAY};
+    return result;
+}
+
+static inline Value advance_block(Value state, Value block, BlockStep step) {
+    Value argument = reserve(ARRAY, 2);
+    if (failed) return invalid();
+    cells[argument.data] = state;
+    cells[argument.data + 1] = block;
+    Value result = step(argument);
+    if (failed || result.kind != ARRAY || result.count != 2) return invalid();
+    Value answer = cells[result.data + 1];
+    if (cells[result.data].kind != INT || answer.kind != ARRAY || answer.count > 1 ||
+        (answer.count && cells[answer.data].kind != TEXT)) return invalid();
+    return result;
+}
+
+static inline Value run_document(Value state, Value stop, Value blocks, BlockStep step) {
+    uint32_t floor = cursor;
+    Value result = empty_document(state);
+    if (failed) return invalid();
     for (uint32_t i = 0; i < blocks.count; ++i) {
         Value block = cells[blocks.data + i];
         if (block.kind != ARRAY || block.count > 65) return invalid();
@@ -486,39 +507,35 @@ static inline Value run_document(Value state, Value stop, Value blocks, Value (*
         if (state.data == stop.data) continue;
         // Между шагами нужен только целый режим. Последний результат живёт до сверки.
         cursor = floor;
-        Value argument = reserve(ARRAY, 2);
+        result = advance_block(state, block, step);
         if (failed) return invalid();
-        cells[argument.data] = state;
-        cells[argument.data + 1] = block;
-        result = step(argument);
-        if (failed || result.kind != ARRAY || result.count != 2) return invalid();
         state = cells[result.data];
-        Value answer = cells[result.data + 1];
-        if (state.kind != INT || answer.kind != ARRAY || answer.count > 1 ||
-            (answer.count && cells[answer.data].kind != TEXT)) return invalid();
     }
     return result;
 }
 
-static inline Value run_series(Value start, Value stop, Value records, Value (*step)(Value)) {
-    if (!records.count) return invalid();
-    Value count = cells[records.data];
+static inline Value next_document(Value start, Value stop, Value *records, BlockStep step) {
+    uint32_t n = 0;
+    while (n < records->count && cells[records->data + n].kind != NIL) ++n;
+    if (n == records->count) return invalid();
+    Value blocks = {records->data, n, ARRAY};
+    records->data += n + 1;
+    records->count -= n + 1;
+    return run_document(start, stop, blocks, step);
+}
+
+static inline Value run_batch(Value start, Value stop, Value records, BlockStep step,
+                              Value count, ReadDocument read_document) {
     if (count.kind != INT || count.data < 1 || count.data > 1024) return invalid();
     uint32_t checkpoint = cursor;
     Value results = reserve(ARRAY, (uint32_t)count.data);
     if (failed) return invalid();
-    uint32_t at = 1;
     for (uint32_t i = 0; i < results.count; ++i) {
-        uint32_t first = at;
-        while (at < records.count && cells[records.data + at].kind != NIL) ++at;
-        if (at == records.count) goto reject;
-        Value blocks = {records.data + first, at - first, ARRAY};
-        ++at;
         Value pair = reserve(ARRAY, 2);
         Value answer = reserve(ARRAY, 1);
         if (failed) goto reject;
         uint32_t floor = cursor;
-        Value result = run_document(start, stop, blocks, step);
+        Value result = read_document(start, stop, &records, step);
         if (failed) goto reject;
         cells[results.data + i] = pair;
         cells[pair.data] = cells[result.data];
@@ -538,10 +555,17 @@ static inline Value run_series(Value start, Value stop, Value records, Value (*s
             cells[answer.data] = text(dest, size);
         }
     }
-    if (at == records.count) return results;
+    if (!records.count) return results;
 reject:
     cursor = checkpoint;
     return invalid();
+}
+
+static inline Value run_series(Value start, Value stop, Value records, BlockStep step) {
+    if (!records.count) return invalid();
+    Value count = cells[records.data++];
+    --records.count;
+    return run_batch(start, stop, records, step, count, next_document);
 }
 
 // Входные порции содержат целые записи. true завершает серию, null — документ.

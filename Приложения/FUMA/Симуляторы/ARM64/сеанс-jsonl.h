@@ -86,37 +86,57 @@ static inline Value decode_block(BlockLine line) {
     return result;
 }
 
-static inline Value decode_series(unsigned char *bytes, uint32_t length) {
-    uint32_t lines = 0;
-    for (uint32_t i = 0; i < length; ++i) lines += bytes[i] == '\n';
-    Value records = reserve(ARRAY, lines);
-    if (failed || !lines) return invalid();
-    uint32_t at = 0;
-    for (uint32_t i = 0; i < lines; ++i) {
-        uint32_t first = at;
-        while (at < length && bytes[at] != '\n') ++at;
-        unsigned char *p = bytes + first;
-        Value item;
-        if (!i) {
-            uint32_t count = 0;
-            if (p < bytes + at && *p == '+') ++p;
-            while (p < bytes + at) {
-                if (*p < '0' || *p > '9') return invalid();
-                count = count * 10 + *p++ - '0';
-                if (count > 1024) return invalid();
-            }
-            if (!count) return invalid();
-            item = (Value){count, 0, INT};
-        } else if (at - first == 4 && p[0]=='n' && p[1]=='u' && p[2]=='l' && p[3]=='l') {
-            item = (Value){0, 0, NIL};
-        } else {
-            item = decode_block((BlockLine){p, bytes + at});
-            if (failed) return invalid();
+static inline int take_line(Value *records, BlockLine *line) {
+    unsigned char *p = (unsigned char *)(intptr_t)records->data;
+    uint32_t n = 0;
+    while (n < records->count && p[n] != '\n') ++n;
+    if (n == records->count) return 0;
+    *line = (BlockLine){p, p + n};
+    records->data += n + 1;
+    records->count -= n + 1;
+    return 1;
+}
+
+static inline Value next_json_document(Value state, Value stop, Value *records, BlockStep step) {
+    uint32_t floor = cursor;
+    Value result = empty_document(state);
+    BlockLine line;
+    while (!failed && take_line(records, &line)) {
+        unsigned char *p = line.p;
+        if (line.end - p == 4 && p[0]=='n' && p[1]=='u' && p[2]=='l' && p[3]=='l') return result;
+        int active = state.data != stop.data;
+        if (active) {
+            // На хосте в предел входа графа входит также обёртка [режим,блок].
+            unsigned overhead = 4 + (state.data < 0);
+            for (uint64_t n = integer_magnitude(state.data); n >= 10; n /= 10) ++overhead;
+            if (line.end - p > 262144 - overhead) return invalid();
+            cursor = floor;
         }
-        cells[records.data + i] = item;
-        ++at;
+        uint32_t mark = cursor;
+        Value block = decode_block(line);
+        if (failed) return invalid();
+        if (!active) {
+            cursor = mark;
+            continue;
+        }
+        result = advance_block(state, block, step);
+        if (failed) return invalid();
+        state = cells[result.data];
     }
-    return at == length ? records : invalid();
+    return invalid();
+}
+
+static inline Value decode_series(Value start, Value stop, Value records, BlockStep step) {
+    BlockLine line;
+    if (!take_line(&records, &line)) return invalid();
+    uint32_t count = 0;
+    if (line.p < line.end && *line.p == '+') ++line.p;
+    while (line.p < line.end) {
+        if (*line.p < '0' || *line.p > '9') return invalid();
+        count = count * 10 + *line.p++ - '0';
+        if (count > 1024) return invalid();
+    }
+    return run_batch(start, stop, records, step, (Value){count, 0, INT}, next_json_document);
 }
 
 typedef struct {
@@ -138,8 +158,7 @@ static inline int feed_session(SessionBytes *stream, Value start, Value stop, Va
         unsigned char *tail = stream->buffer + stream->used - 6;
         if (tail[0]!='\n' || tail[1]!='t' || tail[2]!='r' || tail[3]!='u' || tail[4]!='e') continue;
         uint32_t checkpoint = cursor;
-        Value records = decode_series(stream->buffer, stream->used - 5);
-        Value batch = failed ? invalid() : run_series(start, stop, records, step);
+        Value batch = decode_series(start, stop, text(stream->buffer, stream->used - 5), step);
         if (failed) {
             cursor = checkpoint;
             return 0;
