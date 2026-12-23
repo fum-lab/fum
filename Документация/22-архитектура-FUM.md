@@ -1617,6 +1617,72 @@ else {"совпадений":length,"варианты":(map(."оператор")
 done
 ```
 
+**Сравнение запросов до проверки правки.** [Постановка](../Журнал/dialog-access-4734/отчёт.md). В 294 файлах на c5d2b9e8a извлечён 291 объект графа из шагов. Для группировки по первому полю элемента меняем индекс на 1. Повторяем после переименования локального «ответ» в «элемент». Структурный поиск ограничен непосредственными элементами массива результата. Текстовый поиск работает по полной короткой записи каждого графа.
+
+| Запрос | Исходное имя | После переименования | Добавка за пояснение | Итого с пояснением |
+|---|---:|---:|---:|---:|
+| По операции и полю | 82 | 82 | 27 | 109 и 109 |
+| Регулярное выражение с проверкой имени | 108 | 110 | 19 | 127 и 129 |
+| Регулярное выражение без проверки имени | 103 | 105 | 19 | 122 и 124 |
+| Известный фрагмент | 77 | 80 | 17 | 94 и 97 |
+
+Моделируем шесть сообщений по o200k_base. Запрос, один ответ с именем оператора, версией и выражением, правка в рамках этого ответа, подтверждение, запрос трёх проверок и их итог. Пояснения операций выбраны вручную. Считаем каждое сообщение отдельно без служебной обвязки. Фактических вызовов LLM, затрат на рассуждения, времени построения индекса и разрешения конфликтов здесь нет. Это оценка полезной нагрузки одного сценария при неизменной редакции.
+
+Первоначальный поиск «ответ.0» дал четыре графа. В таблице текстовому варианту заранее известен уникальный контекст «ответ ответ.0))» либо его новая запись. Затраты на выяснение контекста не учтены. Обе регулярные формы подбирались для этого корпуса. Проверены уникальность совпадений, тождество структурной и текстовой правок и группировки на трёх входах для обеих редакций в хостовой FUMA. Вывод для конструктора — оставить точный поиск по известному тексту рядом с выбором по связям. Пока нет свидетельства универсального преимущества одного из них.
+
+Воспроизведение в zsh. Комментарий внутри Node.js заменить частью счётчика из опыта «Цена в токенах» от const fs до строки перед const rl.
+
+```zsh
+set -eo pipefail
+git -C "$PWD" ls-files -z 'fuma/packages/*.fuma' | xargs -0 jq -L fuma -c 'include "запись"; . as $op|."шаги"[]?|."аргументы"."граф"?|objects|[$op,.,fuma_text]' | node -e '// Счётчик из опыта выше
+const assert=require("node:assert/strict")
+const exec=(cmd,args,input)=>require("child_process").execFileSync(cmd,args,{input,encoding:"utf8"}).trim()
+const jq=(expr,obj)=>JSON.parse(exec("jq",["-L","fuma","-c","include \"запись\";"+expr],JSON.stringify(obj)))
+const docs=fs.readFileSync(0,"utf8").trim().split("\n").map(x=>JSON.parse(x))
+const field=["индекс-равных","отобразить",0]
+const regex=String.raw`\(индекс-равных \(отобразить \(переменная [^() ]+\) ([^() ]+) \1\.0\)\)`
+const terms=g=>g.результат.slice(1).map((v,i)=>[i+1,v])
+const match=v=>Array.isArray(v)&&v[0]===field[0]&&v[1]?.[0]===field[1]&&
+ JSON.stringify(v[1][3])===JSON.stringify(["путь",["переменная",v[1][2]],field[2]])
+console.log("graphs",docs.length)
+const hits=docs.flatMap(([op,g,t])=>Array.isArray(g.результат)&&g.результат[0]==="массив"?terms(g).filter(([,v])=>match(v)).map(([i])=>[op,g,i]):[])
+assert.equal(hits.length,1)
+const [op,g,i]=hits[0]
+const probe="Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"
+for(const name of ["ответ","элемент"]){
+ const base=structuredClone(g)
+ const m=base.результат[i][1]
+ m[2]=m[3][1][1]=name
+ const text=jq("fuma_text",base), snippet=jq("fuma_text",base.результат[i])
+ const corpus=docs.map(([o,,t])=>o.идентификатор===op.идентификатор?text:t)
+ const short=String.raw`индекс-равных \(отобразить [^)]*\) [^() ]+ [^() ]+\.0\)\)`
+ assert.deepEqual(corpus.flatMap(t=>t.match(new RegExp(short,"gu"))||[]),[snippet.slice(1)])
+ const matches=corpus.flatMap(t=>t.match(new RegExp(regex,"gu"))||[])
+ assert.deepEqual(matches,[snippet])
+ const before=name+".0",after=name+".1"
+ assert.equal(text.split(before).length,2)
+ const edited=jq("fuma_read",text.replace(before,after))
+ const target=structuredClone(base)
+ target.результат[i][1][3][2]=1
+ assert.deepEqual(edited,target)
+ const data=structuredClone(op)
+ data.шаги[0].аргументы.граф=edited
+ const out=data
+ const results=[[1,1],[1,2],[2,1]].map(x=>JSON.parse(JSON.parse(exec("bash",["-c","\"$1\" исполнить --определение <(printf %s \"$2\") --вход текст","_",probe,JSON.stringify(out)],JSON.stringify(x))).результат.значение))
+ assert.deepEqual(results.map(r=>r.slice(1)),[[[0,1,1],[0,1,1]],[[0,0,2],[0,0,2]],[[0,0,2],[0,0,2]]])
+ const answer=[op.идентификатор,op.версия,snippet]
+ const test=["проверить",[[1,1],[1,2],[2,1]]],ok=["прошло",3]
+ const literal=name+" "+before+"))"
+ console.log("candidates",corpus.filter(t=>t.includes(before)).length)
+ assert.equal(corpus.filter(t=>t.includes(literal)).length,1)
+ const defs=["Найти [операция,отображение,поле]. Заменить [поле,старое,новое].","Найти по регулярному выражению. Заменить [строку,строкой].","Найти по строке. Заменить [строку,строкой]."]
+ for(const [kind,request,patch,def] of [["graph",field,["поле",0,1],defs[0]],["short",short,[before,after],defs[1]],["regex",regex,[before,after],defs[1]],["literal",literal,[before,after],defs[2]]]){
+   const prices=[request,answer,patch,"OK",test,ok].map(x=>count(JSON.stringify(x)))
+   console.log(name,kind,prices,prices.reduce((a,b)=>a+b),count(def))
+ }
+}' 3< <(curl -fsS --max-time 30 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken)
+```
+
 Проверки выбора короткой записи на отдельных выражениях и предыдущем корпусе приведены ниже.
 
 ```sh
@@ -2602,6 +2668,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 14:53:10 MSK -->
-<!-- content-sha256: sha256:94adc200795acfb8f4be714d920667213b91cfd6d1ee9bbaf764c0f986d212eb -->
+<!-- last-content-edit: 2026-12-23 14:58:40 MSK -->
+<!-- content-sha256: sha256:c577e19b55236a416deab225011b290ba45c4dc6c87db297077888452a1818ab -->
 <!-- FUM-MD-RECENCY:END -->
