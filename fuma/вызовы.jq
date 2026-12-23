@@ -121,3 +121,16 @@ def preview_call($saved;$command):
   [.[1]|fromjson|find_call($target[0];$target[1])|select(.[1]==$method)|.[0]] as $paths |
   if ($paths|length)!=1 then error("Нужен единственный вызов")
   else preview_index($saved;[$paths[0],$target,$rel,$old,$new]) end;
+
+# Прямые потребители результата вызова, присвоенного локальной переменной.
+def call_consumers($p):
+  if $p[-3]!="переменные" or $p[-1]!="значение" or
+     (any(call_paths; .==$p)|not) then error("Нужен вызов в отдельной связке") else . end |
+  getpath($p[:-3]) as $g | $g."переменные" as $vars |
+  $vars[$p[-2]]."имя" as $name |
+  ([$vars[$p[-2]+1:][]|[."имя",."значение"]]+[[null,$g."результат"]]) |
+  reduce .[] as $row ({active:true,uses:[]};
+    if .active and any($row[1]|call_refs([]); .==$name)
+    then .uses+=[[$row[0],($row[1]|fuma_text)]] else . end |
+    if $row[0]==$name then .active=false else . end) |
+  [$name,.uses];
