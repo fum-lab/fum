@@ -1021,11 +1021,15 @@ def project_type($base):
         elif type=="array" and .[0]=="массив" and ($i|type)=="number" and
            $i>=0 and $i< (.[1]|length) and ($i|floor)==$i then .[1][$i] else null end)
     else null end;
-def length_test($name):
-    type=="array" and length==4 and .[0]=="если" and
-       (.[1]|type)=="array" and (.[1]|length)==3 and .[1][0]=="равно" and
-       .[1][1]==["переменная",$name] and (.[1][2]|type)=="array" and
-       .[1][2][0]=="массив" and all(.[1][2][1:][];type=="number" and .>=0 and .<9007199254740991 and floor==.);
+def compared_lengths($name):
+  if type=="array" and length==4 and .[0]=="если" and
+     (.[1]|type)=="array" and (.[1]|length)==3 and .[1][0]=="равно" then
+    .[1] | ["переменная",$name] as $v |
+    (if .[1]==$v then .[2] elif .[2]==$v then .[1] else null end) |
+    if type=="array" and .[0]=="массив" and
+       all(.[1:][];type=="number" and .>=0 and .<9007199254740991 and floor==.)
+    then .[1:] else null end
+  else null end;
 
 def length_vectors:
   ."переменные" as $vars | $vars[] as $v | $v."значение" as $e |
@@ -1036,7 +1040,7 @@ def length_vectors:
 # Разбиение по одному вектору. Остальные условия сохраняются в каждой ветви.
 def length_requirements:
   def split($name;$excluded):
-    if length_test($name) then .[1][2][1:] as $sizes |
+    compared_lengths($name) as $sizes | if $sizes!=null then
       (if ($excluded|index([$sizes]))==null then {equal:$sizes,expr:.[2]} else empty end),
       (.[3]|split($name;$excluded+[$sizes]))
     else {except:$excluded,expr:.} end;
@@ -1044,7 +1048,7 @@ def length_requirements:
   [direct_calls as $call | ($call[4]|project_type({origin:[]})) as $base |
    ."определения" | to_entries[] | select([.value."идентификатор",.value."версия"]==$call[2:4]) |
    .key as $index | .value."граф" | length_vectors as $v |
-   select(."результат"|length_test($v."имя")) |
+   select(."результат"|compared_lengths($v."имя")!=null) |
    ($v."значение"[1:]|map(.[1]|project_type($base))) as $types |
    select(all($types[];type=="object" and has("origin"))) |
    {target:$call[2:4],paths:($types|map(.origin)),branches:[
@@ -1069,8 +1073,9 @@ def preserves_lengths($before):
 
 def specialize_lengths($arg):
   def choose($name;$sizes):
-    if length_test($name)
-    then (if .[1][2][1:]==$sizes then .[2] else .[3] end)|choose($name;$sizes)
+    compared_lengths($name) as $expected |
+    if $expected!=null
+    then (if $expected==$sizes then .[2] else .[3] end)|choose($name;$sizes)
     else . end;
   def specialize($actual):
     reduce length_vectors as $v (.;
