@@ -1,4 +1,4 @@
-# Вход — канонический допуск и подмены индексов его вызова. Семантика предела обзора версии 1 задана ниже.
+# Вход — канонический допуск и подмены индексов его вызова.
 include "запись";
 def call: ["шаги",0,"аргументы","граф","переменные",6,"значение",4];
 def indices:
@@ -13,12 +13,50 @@ def normalize: reduce range(1;5) as $i (.;setpath(call+[$i,2];0));
 if length<2 or length>65 or .[0]."идентификатор"!="допустить-пробу" or .[0]."версия"!=1 or
    (.[0]|indices)!=[0,1,2,1] or (.[0]|getpath(call[:-1])|.[:4])!=["вызвать","проверить","предел-обзора",1] or
    (map(normalize)|unique|length)!=1 then error("Ожидались только подмены индексов") else . end |
+# Первые шесть привязок задают контракт входа. На допустимом входе
+# остатки — бюджет за вычетом списка неотрицательных слагаемых.
+def term:
+  if .==["переменная","путь"] then [1]
+  elif .==["переменная","пауза"] then [2]
+  elif .==["переменная","открыт"] then [3]
+  else error("Неизвестное слагаемое") end;
+def spent($env):
+  if length==2 and .[0]=="переменная" then ($env[.[1]] // error("Неизвестный остаток"))
+  elif length==3 and .[0]=="вычесть" then (.[1]|spent($env)) + (.[2]|term)
+  else error("Ожидалось вычитание из бюджета") end;
+def bounds($env):
+  if .==["массив",2] then []
+  elif length==4 and .[0]=="если" and .[1][0]=="меньше" and (.[1]|length)==3 and
+       (.[2]==["массив",0] or .[2]==["массив",1]) then
+    [((.[1][1]|spent($env)) + (.[1][2]|term))] + (.[3]|bounds($env))
+  else error("Неизвестная ветвь допуска") end;
+def cost:
+  if (length!=1 or .[0]."идентификатор"!="предел-обзора" or .[0]."версия"!=1) then error("Нужен предел обзора") else .[0]."граф" end |
+  ."переменные" as $vars | $vars[6]."значение" as $r | $vars[7]."значение" as $s |
+  ."результат" as $out |
+  if ($vars|map(."имя"))!=["полный","запас","путь","пауза","открыт","допуск","остаток","после"] or
+     $r!=["если",["переменная","допуск"],$r[2],-1] or
+     $s!=["если",["меньше",["переменная","остаток"],0],-1,$s[3]] or
+     $out!=["если",["переменная","допуск"],$out[2],["массив"]]
+  then error("Изменена схема остатков") else . end |
+  {"запас":[]} | ."остаток"=($r[2]|spent({"запас":[]})) |
+  . as $env | ."после"=($s[3]|spent($env)) |
+  . as $all | ($out[2]|bounds($all)) as $tests |
+  if any($tests[];length>8) then error("Слишком длинная сумма") else . end |
+  ([$tests[] as $candidate | select(all(($tests+[$all."остаток"])[];
+     . as $need|all(range(1;4) as $i|
+       (($candidate|map(select(.==$i))|length)>=($need|map(select(.==$i))|length))))) | $candidate][0]
+   // error("Нет доминирующего порога"));
+(.[0]."определения"|cost) as $terms |
 map(indices) as $models |
 def limit($v):
   ["8","вход.2","вход.3","10","11"] as $path |
-  $path[$v[1]] as $p | $path[$v[2]] as $t |
+  [null,$path[$v[1]],$path[$v[2]],"вход.1"] as $args |
   if $v[3]==0 then error("Флаг зависит от бюджета") else
-  ("(сложить (сложить "+$p+" "+$p+") (сложить "+$t+" вход.1))") as $cost |
+  def total:
+    if length==1 then .[0] else (length/2|floor) as $mid |
+    "(сложить "+(.[:$mid]|total)+" "+(.[$mid:]|total)+")" end;
+  ($terms|map($args[.])|total) as $cost |
   if $v[0]==0 then "(если (меньше вход.0 "+$cost+") вход.0 "+$cost+")"
   else "(если (меньше вход.1 "+$cost+") вход.0 0)" end end;
 ($models[1:]|map(limit(.))|join(" ")) as $limits |
