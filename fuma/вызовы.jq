@@ -327,6 +327,10 @@ def merge_array_rules:
   (if any(.[];has("element")) then {element:"целое"} else {} end) +
   (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end);
 
+def nested_array($n;$i):
+  ([{minimum:0},(.nested[]?|select(.outer==$n and .index==$i)|.rule)] |
+   merge_array_rules | del(.path,.kind)+{positions:{}});
+
 def check_input($rules;$declared):
   if ($declared|type)=="array" and $declared[0]=="варианты-массива" then
     reduce $declared[1][] as $shape (.;check_input($rules;["массив",$shape]))
@@ -370,6 +374,9 @@ def guarded_index:
   (.[1][2]|type)=="number" and (.[2][2]|type)=="number" and
   (.[2][2]|floor)==.[2][2] and .[2][2]>=0 and .[2][2]<.[1][2];
 
+def guarded_array:
+  type=="array" and .[3]==["массив"] and (.[3]=0 | guarded_index);
+
 def common_prefix($open;$tuple):
   ([$open.minimum,($tuple[1]|length)]|min) as $n |
   {minimum:$n,positions:($tuple[1][:$n]|to_entries|map(
@@ -387,6 +394,13 @@ def body_kind($initial; evaluate):
     .[$v."имя"]=(($v."значение"|integer_range($env)) // ($v."значение"|tail_info($defs)) // $kind))) as $env |
   ."результат"|checked_expression($env;null);
 
+def exact_int64_literal:
+  ("9007199254740993"|fromjson|tostring)=="9007199254740993" and
+  (tostring | test("^-?[0-9]+$") and
+    (if startswith("-") then .[1:] <= "9223372036854775808" or length<20
+     else . <= "9223372036854775807" or length<19 end) and
+    (ltrimstr("-")|length)<=19);
+
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -396,7 +410,8 @@ def infer_with($env;$strict;$functions):
     else error("Неверный тип аргумента") end;
   . as $expr |
   if type=="number" then
-    if floor==. and .>=-9007199254740991 and .<=9007199254740991 then "целое" else error("Неточное число") end
+    if (floor==. and .>=-9007199254740991 and .<=9007199254740991) or exact_int64_literal
+    then "целое" else error("Неточное число") end
   elif type=="string" then "строка"
   elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
   elif type!="array" then null
@@ -476,7 +491,13 @@ def infer_with($env;$strict;$functions):
     else error("Нет длины у аргумента") end
   elif .[0]=="если" then
     (arity(3)|.[1]|infer_kind($env;$strict)|needs("логическое")) as $condition |
-    if $strict and guarded_index and ($env[.[2][1][1]]|type)=="object" and
+    if $strict and guarded_array and ($env[.[2][1][1]]|type)=="object" then
+      .[1][2] as $n | .[2][2] as $i | $env[.[2][1][1]] as $source |
+      if any($source.shapes[]?; length==$n and .[$i]=="массив") then
+        ($source|nested_array($n;$i)) as $child |
+        if $child.minimum==0 then $child else error("Запасной массив короче требуемого") end
+      else error("Не доказан тип вложенного массива") end
+    elif $strict and guarded_index and ($env[.[2][1][1]]|type)=="object" and
        (. as $read | any($env[$read[2][1][1]].columns[]?; .size==$read[1][2] and .index==$read[2][2]))
     then .[3]|infer_kind($env;true)|needs("целое")
     elif $strict and guarded_index and
@@ -501,8 +522,7 @@ def infer_with($env;$strict;$functions):
          (any($a.shapes[]?; .==$shape) or (all($shape[];.=="целое") and any($a.whenLength[]?;.==$n)))
       then ["массив",[range($n) as $i |
         if $shape[$i]=="массив" then
-          ([{minimum:0},($a.nested[]?|select(.outer==$n and .index==$i)|.rule)] |
-           merge_array_rules | del(.path,.kind)+{positions:{}})
+          ($a|nested_array($n;$i))
         else $shape[$i] end]]
       elif ($a|type)=="array" and $a[0]=="массив" then
         if ($a[1]|length)!=$n then $b
@@ -576,7 +596,8 @@ def graph_requirements($infer_sums;$known):
   def wrap_member($m):
     {path:$m.path,kind:"массив",minimum:0,nested:[{outer:$m.outer,index:$m.index,rule:.}]} |
     if $m.parent==null then . else .path=[] | wrap_member($m.parent) end;
-  def member_calls($guards):
+  def member_calls($guards;$members):
+    def argument: if type=="array" and .[0]=="переменная" then $members[.[1]] else member($guards) end;
     recurse(if type=="array" and .[0]=="если" then .[2:4][] else empty end) |
     arrays | select(.[0]=="вызвать") |
     $known[.[2:4]|tojson].rules[]? as $rule | select($rule.kind=="массив") |
@@ -587,8 +608,8 @@ def graph_requirements($infer_sums;$known):
        elif ($rule.path|length)==1 and ($rule.path[0]|type)=="number" and $rule.minimum==0 then
          {index:$rule.path[0],rule:($rule|.path=[])}
        else empty end) |
-      ($arg[.index+1]|member($guards)) as $m | select($m!=null) | .rule | wrap_member($m)
-    else member($guards) as $m | select($m!=null and $rule.path==[] and $rule.minimum==0) | $rule | wrap_member($m) end;
+      ($arg[.index+1]|argument) as $m | select($m!=null) | .rule | wrap_member($m)
+    else argument as $m | select($m!=null and $rule.path==[] and $rule.minimum==0) | $rule | wrap_member($m) end;
   def origin($env):
     if type!="array" then null
     elif .[0]=="переменная" then $env[.[1]]
@@ -652,7 +673,10 @@ def graph_requirements($infer_sums;$known):
     .env as $env |
     .items+=[$v."значение"|constraints($env;null)] |
     $v."значение" as $x | ($x|guarded_shape) as $shape |
-    if ($x|guarded_index) then
+    if ($x|guarded_array) and .members[$x[2][1][1]]!=null then
+      .members[$x[2][1][1]] as $m |
+      .members[$v."имя"]={path:$m.path,outer:$x[1][2],index:$x[2][2],parent:$m}
+    elif ($x|guarded_index) then
       $defs[$x[2][1][1]] as $row |
       if ($row|type)=="array" and $row[0]=="если" and ($row[3]|type)=="array" and
          $row[3][0]=="путь" and ($row[3][2]|tail_offset) then
@@ -673,10 +697,10 @@ def graph_requirements($infer_sums;$known):
           (if any($shape[];.=="массив") then {shapes:[$shape]} else {whenLength:[($shape|length)]} end)) | wrap_member($m)]
       else . end
     elif ($x|type)=="array" and $x[0]=="вызвать" then
-      .guards as $guards | .items+=[$x|member_calls($guards)]
+      .guards as $guards | .members as $members | .items+=[$x|member_calls($guards;$members)]
     else .guards as $guards | .members[$v."имя"]=($x|member($guards)) end |
     .env[$v."имя"]=($v."значение"|origin($env)))) as $state |
-  ($state.items+[."результат"|constraints($state.env;null),member_calls($state.guards)]) |
+  ($state.items+[."результат"|constraints($state.env;null),member_calls($state.guards;$state.members)]) |
   group_by(.path) | map(
     (if any(.[];.kind!="с-длиной") and all(.[];.kind|has_length_kind)
      then map(select(.kind!="с-длиной")) else . end) |
