@@ -36,7 +36,7 @@ proc finishTest {} {
         lassign $::capture path previous source
         if {$source eq "alternate" && !$::cached} return
         if {$::count <= $previous} return
-        # Основная фаза курсора, только левая половина с текстом.
+        # Обе фазы сравниваем только в левой половине с текстом.
         $source write $path.next -format ppm -from 0 0 [expr {[image width sheet]/2}] [image height sheet]
         file rename $path.next $path
         unset ::capture
@@ -107,7 +107,33 @@ TCL
     }
     check_blink() {
         frame "$1-off" blink
-        if cmp -s "$work/$1.ppm" "$work/$1-off.ppm"; then exit 1; fi
+        # На первой строке каретка добавляет чёрные пиксели в пределах
+        # одного знака. После ввода латинской буквы она движется вправо.
+        local x status=0
+        cmp -l "$work/$1.ppm" "$work/$1-off.ppm" > "$work/delta" || status=$?
+        [[ $status == 1 ]] || return 1
+        x=$(awk -v header="$(head -3 "$work/$1.ppm" | wc -c)" \
+                -v width="$(awk 'NR==2 {print $1; exit}' "$work/$1.ppm")" '
+            {
+                pixel=int(($1-header-1)/3)
+                col=pixel%width
+                row=int(pixel/width)
+                if ($1<=header || $2!=0 || row>=40) bad=1
+                if (NR==1 || col<left) left=col
+                if (col>right) right=col
+                rows[row]=1
+            }
+            END {
+                for (i in rows) n++
+                if (bad || right-left>=30 || n<25) exit 1
+                print left
+            }' "$work/delta") || { echo "Искажена фаза курсора $1" >&2; return 1; }
+        if [[ $1 == before* ]]; then
+            initial_x=$x
+        elif ((x<=initial_x)); then
+            echo "Каретка не продвинулась после ввода $1" >&2
+            return 1
+        fi
         frame "$1-on" redraw
         cmp "$work/$1.ppm" "$work/$1-on.ppm"
     }
