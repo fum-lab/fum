@@ -3950,6 +3950,54 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Условный аргумент вызова с частично известным массивом.** Исходный отказ «Не выведен тип вложенного выражения» на операции «если» воспроизводился в восьми программах с наблюдением диапазона. Анализатор конструктора на jq переносит требования вызова в обе альтернативы прямого условного аргумента. Это консервативное требование может исключить допустимый вход при недостижимой ветви. Для пары из точного массива и массива с известной минимальной длиной сохраняются меньшая гарантированная длина и совпадающие типы позиций.
+
+Тип кода состояния выводится как целый. Полный результат пока содержит три неопределённые позиции наблюдения. У всех 311 отдельных графов результат анализа прежний, полностью проверены 10 из 46 связанных программ. В Apple VM выполнены 48 примеров исходной программы FUMA. Отдельно проверены отказ для логической маски и статический вывод при чтении только кода состояния.
+
+```bash
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+set -eo pipefail
+jq -L fuma -ne 'include "вызовы";
+{a:{minimum:3,positions:{"0":"целое","1":"целое","2":"целое"}}} as $env |
+["если",["истина"],["массив",1,["ложь"]],["переменная","a"]] as $x |
+($x|infer_with($env;true;{}))=={minimum:2,positions:{"0":"целое"}} and
+((["путь",$x,1]|infer_with($env;true;{}))=="любое") and
+((["путь",$x,2]|try infer_with($env;true;{}) catch .)=="Индекс вне гарантированной части входа")'
+bash -eu -o pipefail <<'VM'
+root=$PWD
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+vz="$root/.fum-sdk/голая-машина-arm64/vz"
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/sum.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+h="$root/fuma/packages/внимание"
+source "$h/состав.sh.inc"
+source "$h/примеры-внимания.sh.inc"
+attention_graph "$h" диапазон > linked.fuma
+check() { printf '{"вход":%s,"ожидание":%s}\n' "$1" "$2"; }
+range_cases | jq -s . > cases.json
+jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ . as $g | input_requirements as $rules |
+ ($cases[0]|length)==48 and
+ all($cases[0][]; . as $c | ($g|check_input($rules;($c."вход"|data_kind))|true)) and
+ (try inferred_signature catch .)=="Не определена полная форма результата" and
+ (try check_input($rules;($cases[0][0]."вход"|.[0][2]=false|data_kind)) catch .|type)=="string" and
+ (."шаги"[0]."аргументы"."граф"."результат"|=["путь",.,0] | inferred_signature.result=="целое")' linked.fuma
+check_graph linked.fuma cases.json ranges
+VM
+git -C "$PWD" ls-files -z -- 'fuma/packages/*.fuma' | xargs -0 jq -L fuma -c "$(git -C "$PWD" show 3bbbba3ba9a3f59d289f83f675af0442316c5d27:fuma/вызовы.jq)
+def old_sig: try inferred_signature catch null;
+$(tail -n +2 fuma/вызовы.jq)
+"'select(try ((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2") catch false) | old_sig as $a | (try inferred_signature catch null) as $b | if $a==$b then "same" elif $a==null then "new" else input_filename end'|sort|uniq -c
+bash fuma/проверить-связанные-графы.sh | jq -c '[.graphs[].reason|select(.)]|group_by([.definition,.binding,.operation,.reason])[]|[length,.[0].definition,.[0].binding,(.[0].operation//.[0].reason)]'|sort -t, -k1.2nr
+```
+
 **Вложенные массивы в общей позиции ветвей.** До изменения первый тест отклонялся с ошибкой «Разные типы общей позиции ветвей». Анализатор конструктора на jq теперь рекурсивно проверяет совместимость вложенных массивов, сохраняя целые варианты для проверки результата. При чтении общей позиции он объединяет её типы по всем оставшимся вариантам. Без уточнения длины чтение первого элемента потенциально пустого массива запрещено. Несовместимые скалярные типы по-прежнему отклоняются.
 
 Полный вывод до связывания вырос со 164 до 166 из 311 графов. FUMA в Apple VM исполнила восемь примеров намерения кадра и четыре примера возврата. Среди связанных программ прошли прежние 10 из 46. В восьми случаях после отбора наблюдения проверка остановилась на графе наблюдения диапазона.
@@ -7008,6 +7056,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 22:00:03 MSK -->
-<!-- content-sha256: sha256:229681907484bcfca547e6e116cbef7cef7e98ca9c8a96c6bb76e7ddae86d59f -->
+<!-- last-content-edit: 2026-12-23 22:02:33 MSK -->
+<!-- content-sha256: sha256:3b848e017c56577c23aeb681a69cbd13f5d9370ee7b6994442ce4b182ed7b7be -->
 <!-- FUM-MD-RECENCY:END -->

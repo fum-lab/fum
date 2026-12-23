@@ -328,6 +328,12 @@ def guarded_index:
   (.[1][2]|type)=="number" and (.[2][2]|type)=="number" and
   (.[2][2]|floor)==.[2][2] and .[2][2]>=0 and .[2][2]<.[1][2];
 
+def common_prefix($open;$tuple):
+  ([$open.minimum,($tuple[1]|length)]|min) as $n |
+  {minimum:$n,positions:($tuple[1][:$n]|to_entries|map(
+    .key|=tostring | select(.value==($open.positions[.key] // $open.element // "любое"))
+  )|from_entries)};
+
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -429,6 +435,8 @@ def infer_with($env;$strict;$functions):
         elif ($a[1]|matches_shape($shape)) then $a else error("Несовместимые позиции массива") end
       else null end
     elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays
+    elif $strict and ($a|type)=="object" and ($a|has("minimum")) and ($b|type)=="array" and $b[0]=="массив" then common_prefix($a;$b)
+    elif $strict and ($b|type)=="object" and ($b|has("minimum")) and ($a|type)=="array" and $a[0]=="массив" then common_prefix($b;$a)
     else null end end
   elif .[0]=="равно" then (arity(2)|.[1:]|map(infer_kind($env;$strict))) as $args | "логическое"
   elif (.[0]|integer_arity)!=null then
@@ -500,6 +508,7 @@ def graph_requirements($infer_sums;$known):
   def project($env;$rule):
     origin($env) as $base |
     if $base!=null then $rule | .path=$base+.path
+    elif type=="array" and .[0]=="если" then .[2:4][]|project($env;$rule)
     elif type=="array" and .[0]=="массив" and ($rule.path[0]|type)=="number"
     then .[$rule.path[0]+1]|project($env;$rule|.path|=.[1:])
     elif type=="array" and .[0]=="массив" and $rule.path==[] and $rule.kind=="массив" then
