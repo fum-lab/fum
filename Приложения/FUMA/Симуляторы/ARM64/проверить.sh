@@ -6094,7 +6094,7 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
-    --vz-редактор-с-аккордом|--vz-длинный-leap|--vz-граф|--vz-строки-fumos|--vz-поток-нормализации|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii|--vz-подпись-ldml)
+    --vz-цепочка-аккорда|--vz-редактор-с-аккордом|--vz-длинный-leap|--vz-граф|--vz-строки-fumos|--vz-поток-нормализации|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii|--vz-подпись-ldml)
         string_profile=()
         editor_flags=()
         editor_link=()
@@ -6113,11 +6113,11 @@ case "${1:-}" in
         [[ ${lld##*/} != lld ]] || linker+=(-flavor gnu)
         build_vz
         scratch=$(mktemp -d "$output/utf8-graph.XXXXXXXX")
-        if [[ $1 == --vz-длинный-leap || $1 == --vz-редактор-с-аккордом ]]; then
+        if [[ $1 == --vz-длинный-leap || $1 == --vz-редактор-с-аккордом || $1 == --vz-цепочка-аккорда ]]; then
             graph_options=()
             source "$repo/fuma/packages/правила-unicode/профиль-редактора.sh"
             string_profile=("${graph_options[@]}")
-            if [[ $1 == --vz-редактор-с-аккордом ]]; then
+            if [[ $1 == --vz-редактор-с-аккордом || $1 == --vz-цепочка-аккорда ]]; then
                 definition="$scratch/граф.json"
                 bash "$repo/fuma/packages/три-исполнителя/подготовить-граф-аккорда.sh" > "$definition"
                 bash "$repo/fuma/packages/три-исполнителя/подготовить-эталоны-клавиш.sh" \
@@ -6126,6 +6126,24 @@ case "${1:-}" in
                 jq -e 'select(length==6 and (.[2]."ожидание"."память"."текст" | contains("\n"))) |
                     .[2]."ожидание"."память"."текст" |= sub("\n";" ")' "$scratch/эталоны.json" > "$scratch/контроль.json"
                 label='редактор с аккордом'
+                if [[ $1 == --vz-цепочка-аккорда ]]; then
+                    jq -ce -f "$repo/fuma/packages/три-исполнителя/цепочка-аккорда.jq" "$definition" > "$scratch/цепочка.json"
+                    definition="$scratch/цепочка.json"
+                    for variant in эталоны контроль; do
+                        jq -e '.[0:4] | select((map(."вход"."раскладка") | unique | length)==1) |
+                            [{"вход": ((.[0]."вход" | del(."событие")) + {"события": map(."вход"."событие")}),
+                              "ожидание": map(."ожидание")}]' "$scratch/$variant.json" > "$scratch/ряд.json"
+                        mv "$scratch/ряд.json" "$scratch/$variant.json"
+                    done
+                    rejection=1
+                    label='цепочка аккорда из четырёх событий'
+                    if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
+                        jq -cj '.[0]."вход"' "$scratch/эталоны.json" |
+                            "$FUMA_MESH_PROBE" исполнить --определение "$definition" --вход текст |
+                            jq -e --slurpfile ref "$scratch/эталоны.json" \
+                                '(."результат"."значение"|fromjson)==$ref[0][0]."ожидание"' >/dev/null
+                    fi
+                fi
             else
                 bash "$repo/fuma/packages/три-исполнителя/RISC-V/проверить-длинный-leap.sh" "$scratch/leap" --подготовить
                 definition="$scratch/leap/граф.json"
@@ -6138,7 +6156,7 @@ case "${1:-}" in
             editor_flags+=(-mstrict-align -ffunction-sections -fdata-sections)
             editor_boot=(-DFUMA_EDITOR_PIE)
             editor_link=(-pie --no-dynamic-linker --gc-sections "$scratch/графемы.o" "$scratch/байты.o")
-            message="Apple VM — $label, $(jq length "$scratch/эталоны.json") примеров и контроль подмены"
+            message="Apple VM — $label, число примеров $(jq length "$scratch/эталоны.json"), контроль подмены пройден"
         elif [[ $1 == --vz-граф ]]; then
             definition=$2
             cp "$3" "$scratch/эталоны.json"
