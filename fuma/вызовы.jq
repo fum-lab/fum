@@ -829,16 +829,37 @@ def linked_audit:
     end)
   catch {stage:"связывание",reason:.};
 
+# Каждое новое предусловие должно следовать из прежнего на том же пути.
+def preserves_inputs($before):
+  def implies($next):
+    if .==$next then true
+    elif $next.kind=="с-длиной" then (.kind|has_length_kind)
+    elif .kind!=$next.kind then false
+    elif .kind=="целое" then
+      ($next.upper==null or (.upper!=null and .lower>=$next.lower and .upper<=$next.upper))
+    elif .kind=="объект" then ($next.fields-.fields)==[]
+    elif .kind=="массив" then
+      . as $old | .minimum>=$next.minimum and
+      ($next.element==null or $next.element==.element) and
+      all(["shapes","nested","whenLength","suffix"][];
+        . as $key | (($next[$key]//[])-($old[$key]//[]))==[])
+    else false end;
+  input_requirements as $after |
+  reduce $after[] as $next (.;
+    if any($before[]; .path==$next.path and implies($next)) then .
+    else error("Усилено требование к входу "+($next.path|tostring)) end);
+
 def binding_edit($edit):
   if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
   then error("Нужны имя и выражение") else . end |
   binding_path($edit[0]) as $p |
   if getpath($p)==$edit[1] then error("Нет изменения")
   else
-    (try (inferred_environment as $env | {env:$env,result:closed_result($env)}) catch null) as $before |
+    (try (input_requirements as $rules | environment_for($rules) as $env |
+      {env:$env,rules:$rules,result:closed_result($env)}) catch null) as $before |
     binding_types($p;$edit[1]) | setpath($p;$edit[1]) |
     if $before==null then .
-    elif closed_result($before.env)!=$before.result then error("Сменился тип результата")
+    elif (preserves_inputs($before.rules)|closed_result($before.env))!=$before.result then error("Сменился тип результата")
     elif inferred_signature.result!=$before.result then error("Потерян вывод типа результата")
     else . end
   end;
@@ -956,7 +977,8 @@ def check_admission($cases):
     catch error("Вход допуска №"+(($i+1)|tostring)+": "+.));
 
 def compound_session($p):
-  if ($p|del(.contract)|keys)!=["cases","compound","target"] or $p.target!=[."идентификатор",."версия"] or
+  if ($p|del(.contract,.preserveInputs)|keys)!=["cases","compound","target"] or
+     (($p|has("preserveInputs")) and $p.preserveInputs!=true) or $p.target!=[."идентификатор",."версия"] or
      ($p.cases|type)!="array" or ($p.cases|length)==0 or
      any($p.cases[]; type!="object" or (keys!=["вход","ожидание"])) or
      ($p.compound|type)!="array" or ($p.compound|length)<2 or
@@ -971,6 +993,10 @@ def compound_session($p):
   def checked_kind:
     # При точном контракте сумма с пустым элементом имеет известный пустой результат.
     (if ($p|has("contract")) then check_input(input_requirements(false);$initial."вход") else . end) | closed_result($initial);
+  (if $p.preserveInputs==true or ($p|has("contract")|not) then input_requirements else null end) as $before |
+  (if $before!=null and ($p|has("contract")) then
+     environment_for($before) as $env | {env:$env,result:closed_result($env)}
+   else null end) as $general |
   checked_kind as $kind |
   if ($p|has("contract")) and $kind!=$p.contract."выход" then error("Результат не соответствует контракту") else . end |
   reduce $p.cases[] as $case (.;
@@ -981,6 +1007,9 @@ def compound_session($p):
     binding_path($edit[0]) as $path |
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
     else setpath($path;$edit[2]) end) |
+  (if $before!=null then preserves_inputs($before) else . end) |
+  if $general!=null and closed_result($general.env)!=$general.result
+  then error("Сменился общий тип результата") else . end |
   if checked_kind!=$kind then error("Сменился тип результата") else {doc:.} end;
 
 # Границы считаются по исходнику. Каждая связка получает только итоговое значение.
