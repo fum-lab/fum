@@ -3950,6 +3950,61 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Уточнение результата вызова по типу аргумента.** Раньше даже при точном входе диапазона анализатор выдавал «Не определена полная форма результата». Обобщённая сигнатура отбора теряла типы трёх передаваемых полей. Теперь при наличии «любое» или «с-длиной» в результате и конкретном типе аргумента без словарей анализатор конструктора на jq повторно выводит тип тела с этим аргументом. Проверки входа и выходного интерфейса сохраняются. Повторный вывод требует дополнительных вычислений для каждого такого вызова.
+
+Все 48 примеров диапазона проверены по типам и исполнены в Apple VM. Статически проверены строковая нагрузка, отказ при подмене типа и составная замена двух выражений с точным контрактом. Общий вывод без конкретного входа остаётся ограниченным, 166 из 311 отдельных графов и 10 из 46 связанных программ.
+
+```bash
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+bash -eu -o pipefail <<'VM'
+root=$PWD
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+vz="$root/.fum-sdk/голая-машина-arm64/vz"
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/sum.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+h="$root/fuma/packages/внимание"
+source "$h/состав.sh.inc"
+source "$h/примеры-внимания.sh.inc"
+attention_graph "$h" диапазон > linked.fuma
+check() { printf '{"вход":%s,"ожидание":%s}\n' "$1" "$2"; }
+range_cases | jq -s . > cases.json
+jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ . as $g | input_requirements as $rules |
+ ($cases[0]|length)==48 and
+ all($cases[0][]; . as $c | ($c."вход"|data_kind) as $arg |
+ ($g|check_input($rules;$arg)|closed_result({"вход":$arg})|accepts_result(($c."ожидание"|data_kind)))) and
+ (try inferred_signature catch .)=="Не определена полная форма результата" and
+ (try check_input($rules;($cases[0][0]."вход"|.[0][2]=false|data_kind)) catch .|type)=="string" and
+ (."шаги"[0]."аргументы"."граф"."результат"|=["путь",.,0] | inferred_signature.result=="целое")' linked.fuma
+jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ ($cases[0][0]."вход"|data_kind) as $arg |
+ {target:[."идентификатор",."версия"],cases:[$cases[0][0]],
+ contract:{"вход":$arg,"выход":closed_result({"вход":$arg})},
+ compound:[."шаги"[0]."аргументы"."граф"."переменные"[] |
+ select(."имя"=="от" or ."имя"=="до") | [."имя",."значение",["сложить",."значение",0]]]} as $plan |
+ (compound_session($plan)|has("doc")) and
+ ((try compound_session($plan|.cases[0]."ожидание"[2][4]="текст") catch .)=="Неверный тип ожидания")' linked.fuma
+jq -e -L "$root/fuma" 'include "вызовы";
+  ([[17,[1,100,7,104],1],[80,82],[0,[1,98,7,101],1,"текст"]]|data_kind) as $arg |
+  closed_result({"вход":$arg}) as $r |
+  ($r|accepts_result(([1,81,[80,17,[1,98,7,101],1,"текст"]]|data_kind))) and
+  ($r|accepts_result(([1,81,[80,17,[1,98,7,101],1,71]]|data_kind))|not)' linked.fuma
+check_graph linked.fuma cases.json ranges
+VM
+git -C "$PWD" ls-files -z -- 'fuma/packages/*.fuma' | xargs -0 jq -L fuma -c "$(git -C "$PWD" show 60f310700c053e903b89331f5c1c1184b1b3500f:fuma/вызовы.jq)
+def old_sig: try inferred_signature catch null;
+$(tail -n +2 fuma/вызовы.jq)
+"'select(try ((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2") catch false) | old_sig as $a | (try inferred_signature catch null) as $b | if $a==$b then "same" elif $a==null then "new" else input_filename end'|sort|uniq -c
+bash fuma/проверить-связанные-графы.sh | jq -c '[.graphs[].reason|select(.)]|group_by([.definition,.binding,.operation,.reason])[]|[length,.[0].definition,.[0].binding,(.[0].operation//.[0].reason)]'|sort -t, -k1.2nr
+```
+
 **Условный аргумент вызова с частично известным массивом.** Исходный отказ «Не выведен тип вложенного выражения» на операции «если» воспроизводился в восьми программах с наблюдением диапазона. Анализатор конструктора на jq переносит требования вызова в обе альтернативы прямого условного аргумента. Это консервативное требование может исключить допустимый вход при недостижимой ветви. Для пары из точного массива и массива с известной минимальной длиной сохраняются меньшая гарантированная длина и совпадающие типы позиций.
 
 Тип кода состояния выводится как целый. Полный результат пока содержит три неопределённые позиции наблюдения. У всех 311 отдельных графов результат анализа прежний, полностью проверены 10 из 46 связанных программ. В Apple VM выполнены 48 примеров исходной программы FUMA. Отдельно проверены отказ для логической маски и статический вывод при чтении только кода состояния.
@@ -7056,6 +7111,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 22:02:33 MSK -->
-<!-- content-sha256: sha256:3b848e017c56577c23aeb681a69cbd13f5d9370ee7b6994442ce4b182ed7b7be -->
+<!-- last-content-edit: 2026-12-23 22:05:04 MSK -->
+<!-- content-sha256: sha256:61e6cf5f5e537265da685bdf4b2aea4e92dd9ac81bf1865ae5c6bf4f19bce30b -->
 <!-- FUM-MD-RECENCY:END -->

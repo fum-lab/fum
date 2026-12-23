@@ -334,6 +334,16 @@ def common_prefix($open;$tuple):
     .key|=tostring | select(.value==($open.positions[.key] // $open.element // "любое"))
   )|from_entries)};
 
+def body_kind($initial; evaluate):
+  def checked_expression($env;$name):
+    try ({expr:.,env:$env}|evaluate)
+    catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
+  (reduce ."переменные"[] as $v ($initial;
+    if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
+    . as $env | ($v."значение"|checked_expression($env;$v."имя")) as $kind |
+    .[$v."имя"]=(($v."значение"|integer_range($env)) // $kind))) as $env |
+  ."результат"|checked_expression($env;null);
+
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -383,7 +393,11 @@ def infer_with($env;$strict;$functions):
     if (.[1]|type)!="string" or .[1]=="" then error("Нет имени места вызова")
     elif ($functions|has($key)|not) then error({operation:"вызвать",target:$key})
     else $functions[$key] as $fn | (.[4]|infer_kind($env;true)) as $actual |
-      if ($actual|fits_interface($fn.arg)) then check_input($fn.rules;$actual) | $fn.result
+      if ($actual|fits_interface($fn.arg)) then check_input($fn.rules;$actual) |
+        if $fn.body!=null and ($actual|all(..; .!="любое" and .!="с-длиной" and type!="object")) then
+          $fn.body | body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
+          if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end
+        else $fn.result end
       else error("Неверный тип входа вызова "+$key) end end
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
@@ -603,16 +617,9 @@ def data_kind($fields):
 def data_kind: data_kind(false);
 
 def graph_kind($initial;$functions):
-  def checked_expression($env;$name):
-    try infer_with($env;true;$functions)
-    catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
   binding_catalog as $catalog | ({answer:$catalog}|constructor_order) as $order |
   ."шаги"[0]."аргументы"."граф" |
-  grouped_reads | (reduce ."переменные"[] as $v ($initial;
-    if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
-    . as $env | ($v."значение"|checked_expression($env;$v."имя")) as $kind |
-    .[$v."имя"]=(($v."значение"|integer_range($env)) // $kind))) as $env |
-  ."результат"|checked_expression($env;null);
+  grouped_reads | body_kind($initial; .env as $scope | .expr | infer_with($scope;true;$functions));
 
 # Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
 def environment_for($rules):
@@ -663,7 +670,10 @@ def local_signatures:
           elif $arg=="объект" then {fields:[],positions:{}}
           else $arg end)};$known)) as $result |
       if ($result|fits_interface($out)|not) then error("Неверный тип выхода определения "+($d|key))
-      else .[($d|key)]={arg:$arg,result:$result,rules:$rules} end)
+      else .[($d|key)]=({arg:$arg,result:$result,rules:$rules} +
+        (if ($result|any(..; .=="любое" or .=="с-длиной")) then
+           {body:($d."граф"|grouped_reads),out:$out}
+         else {} end)) end)
       catch error(located_failure($d)));
 
 def input_requirements($infer_sums): local_signatures as $known | graph_requirements($infer_sums;$known);
