@@ -707,7 +707,8 @@ function dependencyInput(row, index) {
   const {снимокСвязей: snapshot, запросыСвязей: requests, вход: input} = row;
   const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   const strings = x => Array.isArray(x) && x.every(item => typeof item === 'string');
-  require(object(input) && object(snapshot) && strings(requests) && Object.values(snapshot).every(strings),
+  const disk = snapshot === 'диск';
+  require(object(input) && strings(requests) && (disk || (object(snapshot) && Object.values(snapshot).every(strings))),
     'Нужны снимок связей и последовательность запросов');
   const target = Object.hasOwn(input, 'состояние') ? input.состояние : input;
   require(object(target) && !Object.hasOwn(target, 'связи'), 'Ожидался один источник связей');
@@ -716,18 +717,25 @@ function dependencyInput(row, index) {
   reader.line('if (state[0].count == 0 || !same_text(cells[state[0].data], key)) { state[1].kind = INVALID; return invalid(); }');
   reader.line('++state[0].data; --state[0].count;');
   let capacity = 0;
-  for (const [key, parents] of Object.entries(snapshot)) {
+  for (const [key, parents] of Object.entries(disk ? {} : snapshot)) {
     capacity = Math.max(capacity, parents.length);
     reader.block('if (same_text(key, ' + symbol(key) + '))', () => {
       parents.forEach((name, i) => reader.line('cells[state[1].data+' + i + '] = ' + symbol(name) + ';'));
       reader.line('return (Value){state[1].data, ' + parents.length + ', ARRAY};');
     });
   }
-  reader.line('return (Value){0, 0, NIL};');
+  reader.line(disk ? 'return dependency_page(state[2], key, state[1], 0);' : 'return (Value){0, 0, NIL};');
   source.push('static Value read_links_' + index + '(void *context, Value key) {\n' +
     reader.lines.join('\n') + '\n}');
   const expected = test.data(requests);
-  test.line('Value link_state[] = {' + expected + ', reserve(ARRAY, ' + capacity + ')};');
+  if (disk) {
+    require(cases.length === 1 && !saveStream && !guestPage, 'Для диска связей нужна одна проверка без записи');
+    test.line('Value page = text((const void *)saved, capacity), empty = {0, 0, NIL};');
+    test.line('uint32_t width = 0;');
+    test.line('if (dependency_page(page, empty, empty, &width).kind == INVALID) return 254;');
+  }
+  const buffer = 'reserve(ARRAY, ' + (disk ? 'width' : capacity) + ')';
+  test.line('Value link_state[] = {' + expected + ', ' + buffer + (disk ? ', page' : '') + '};');
   test.line('if (failed) return 255;');
   test.line('ValueLookup links = {link_state, read_links_' + index + '};');
   const lookup = test.value('(Value){(intptr_t)&links, 0, LOOKUP}');

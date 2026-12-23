@@ -1112,6 +1112,26 @@ JSON
         profile=(-DFUMA_GRAPH_CELL_LIMIT=45)
         check_graph "$p/замыкание-зависимостей/определение.json" exhausted.json lookup-exhausted
     )
+    (
+        profile=(-DFUMA_VZ_STREAM)
+        jq '.[0:1] | .[0]."снимокСвязей"="диск"' lookup-causes.json > disk-causes.json
+        node "$here/выпустить-граф-json-a64.mjs" "$p/история-версий/чтение-состояния.json" disk-causes.json > graph.c
+        compile_graph
+        build disk-links
+        printf 'FLK1\001\0a\002\0\001\0x\001\0c\001\0b\002\0\001\0c\001\0x\001\0c\0\0\001\0r\003\0\001\0b\001\0a\001\0b' > links.raw
+        truncate -s 4096 links.raw
+        check_readonly links disk-links
+        build changed-links -DFUMA_GRAPH_REJECTION=255
+        LC_ALL=C tr x y < links.raw > changed.raw
+        check_readonly changed changed-links
+        build bad-links -DFUMA_GRAPH_REJECTION=254
+        for bad in 'FLK2' 'FLK1\001\0\377\0\0' 'FLK1\001\0a\0\0\001\0a' 'FLK1\0\0x' 'FLK1\001\0a\377\377' 'FLK1\001\001'; do
+            printf '%b' "$bad" > invalid.raw
+            truncate -s 4096 invalid.raw
+            check_readonly invalid bad-links
+        done
+    )
+    # Конец проверки диска связей.
     # На трёх адресах любой достижимый адрес и любой цикл видны за три шага.
     jq -n '
         ["a","b","c"] as $names |

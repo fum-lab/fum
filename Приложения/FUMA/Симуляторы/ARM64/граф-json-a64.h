@@ -241,6 +241,54 @@ static inline int dependency_before(Value a, Value b) {
     return a.count < b.count;
 }
 
+// FLK1. При открытии проверяем всю страницу, при запросе заполняем одну запись.
+static inline int link_word(Value *page, uint32_t *word) {
+    if (page->count < 2) return 0;
+    const uint8_t *p = (const uint8_t *)(intptr_t)page->data;
+    *word = p[0] | ((uint32_t)p[1] << 8);
+    page->data += 2;
+    page->count -= 2;
+    return 1;
+}
+
+static inline int link_name(Value *page, uint32_t size, Value *name) {
+    if (!size || size > 256 || size > page->count) return 0;
+    *name = text((const void *)(intptr_t)page->data, size);
+    page->data += size;
+    page->count -= size;
+    return graph_length(*name).kind == INT;
+}
+
+static inline Value dependency_page(Value page, Value key, Value buffer, uint32_t *width) {
+    Value missing = {0, 0, NIL}, previous = missing;
+    if (page.count != 4096 || !same_text(text((const void *)(intptr_t)page.data, 4), text("FLK1", 4)))
+        return invalid();
+    page.data += 4;
+    page.count -= 4;
+    for (;;) {
+        uint32_t size, count;
+        Value name;
+        if (!link_word(&page, &size)) return invalid();
+        if (!size) {
+            const uint8_t *tail = (const uint8_t *)(intptr_t)page.data;
+            for (uint32_t i = 0; i < page.count; ++i) if (tail[i]) return invalid();
+            return missing;
+        }
+        if (!link_name(&page, size, &name) || (previous.kind == TEXT && !dependency_before(previous, name))
+            || !link_word(&page, &count) || count > page.count / 3) return invalid();
+        previous = name;
+        if (width && count > *width) *width = count;
+        int found = !width && same_text(name, key);
+        if (found && count > buffer.count) return invalid();
+        for (uint32_t i = 0; i < count; ++i) {
+            Value parent;
+            if (!link_word(&page, &size) || !link_name(&page, size, &parent)) return invalid();
+            if (found) cells[buffer.data + i] = parent;
+        }
+        if (found) return (Value){buffer.data, count, ARRAY};
+    }
+}
+
 // Снизу растёт список пар (адрес, состояние), сверху — стек обхода.
 // До окончания обхода другие ячейки из этой области не выделяем.
 static inline Value dependency_closure(Value roots, Value table) {
