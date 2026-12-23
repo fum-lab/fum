@@ -129,7 +129,11 @@ _start:
 #ifndef FUMA_VZ_STREAM_PAGES
 #define FUMA_VZ_STREAM_PAGES 1
 #endif
-#if FUMA_VZ_STREAM_PAGES < 1 || FUMA_VZ_STREAM_PAGES > 15
+#ifdef FUMA_HTTP_INPUT
+#if FUMA_VZ_STREAM_PAGES != 18 || !defined(FUMA_VZ_WRITE) || FUMA_VZ_WRITE_PAGE != 17
+#error "HTTP needs 17 input pages and a separate output page"
+#endif
+#elif FUMA_VZ_STREAM_PAGES < 1 || FUMA_VZ_STREAM_PAGES > 15
 #error "Stream must fit the 16-bit transfer size including status"
 #endif
 #define FUMA_VZ_BLOCK
@@ -223,6 +227,9 @@ _start:
 #endif
     add x0, x0, #(4096 * FUMA_VZ_INPUT_PAGE)
     mov w1, #4096
+#elif defined(FUMA_HTTP_INPUT)
+    mov w1, #FUMA_VZ_STREAM_PAGES
+    lsl w1, w1, #12
 #else
     mov w1, #(4096 * FUMA_VZ_STREAM_PAGES)
 #endif

@@ -388,7 +388,12 @@
     ldr w13, [x10, #24]
     add w13, w13, #1
 #elif defined(FUMA_BLK_BUFFER_BYTES)
+#if FUMA_BLK_BUFFER_BYTES > 65535
+    mov w13, #((FUMA_BLK_BUFFER_BYTES + 1) & 65535)
+    movk w13, #((FUMA_BLK_BUFFER_BYTES + 1) >> 16), lsl #16
+#else
     mov w13, #(FUMA_BLK_BUFFER_BYTES + 1)
+#endif
 #elif defined(FUMA_VZ_EVALUATOR)
     mov w13, #1025
 #else

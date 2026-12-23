@@ -1,8 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 frame="$(dirname "$0")/границы.jq"
+filter=(-f "$frame")
+if [[ ${1-} == --байты ]]; then filter=(.); fi
 sample() {
-    printf '%b' "$1" | jq -Rsec -f "$frame" |
+    printf '%b' "$1" | jq -Rsec "${filter[@]}" |
         jq -ce --argjson result "$2" '{"вход":.} + (if $result==null then {"отказ":"диапазон-JSON"} else {"ожидание":$result} end)'
 }
 {

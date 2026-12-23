@@ -491,6 +491,19 @@ fi
     check_graph "$p/браузер/статус.fuma" "$p/браузер/статус.json" status
     bash "$p/браузер/примеры-границ.sh" > framing.json
     check_graph "$p/браузер/границы.fuma" framing.json framing
+    (
+        profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=18 -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=17 -DFUMA_HTTP_INPUT)
+        bash "$p/браузер/примеры-границ.sh" --байты | node "$p/браузер/диск-ответа.mjs"
+        node "$here/выпустить-граф-json-a64.mjs" "$p/браузер/границы.fuma" --ответ-http > graph.c
+        compile_graph
+        build http
+        for disk in http-*.raw; do
+            timeout -s KILL 8 "$vz" --проверить-arm64 "$d/http.Image" "$d/$disk" --запись |
+                cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+            cmp "$disk" "${disk%.raw}.expected"
+        done
+        echo 'PASS http-disk'
+    )
     jq '.[0]."ожидание"=201' "$p/браузер/статус.json" > wrong-status.json
     node "$here/выпустить-граф-json-a64.mjs" "$p/браузер/статус.fuma" wrong-status.json > graph.c
     compile_graph
