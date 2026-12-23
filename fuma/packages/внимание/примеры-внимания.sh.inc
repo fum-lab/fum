@@ -241,3 +241,128 @@ invalid_encoder_cases() {
     check '[82,[[7,4,4,4],[2,0],[8,1,0,1,2,3,0],[9,1,0,0,0,1,2]]]' '[82,9,0]'
     check '[]' '[]'
 }
+probe_choice_cases() {
+    local plan value record saved bit expected other reply
+    plan='[[7,10,10,10],[4,1],[8,2,0,1,2],[9,1,1,11,10]]'
+    for value in 11 10; do
+        record="[81,$plan,[81,9,$value]]"
+        printf '%s\n' "$record" > "$out/проба.json"
+        saved=$(cat "$out/проба.json")
+        for bit in 0 1; do
+            expected=$bit
+            if [[ $value == 10 ]]; then expected=$((1-bit)); fi
+            check "[$record,$saved,$bit]" "[$expected]"
+        done
+        for other in 11 10; do
+            if [[ $other != "$value" ]]; then check "[$record,[81,$plan,[81,9,$other]],0]" '[]'; fi
+        done
+        check "[$record,$saved,2]" '[]'
+    done
+    for reply in '[]' '[81,9,0]' '[82,9,11]' '[81,8,11]'; do
+        record="[81,$plan,$reply]"
+        check "[$record,$record,0]" '[]'
+    done
+    check '[]' '[]'
+    record='[81,[[7,1,2,1],[0,0],[],[]],[]]'
+    check "[$record,$record,0]" '[]'
+}
+probe_channel_cases() {
+    local plan context pair value bit mask record original saved altered bad
+    plan='[[7,10,10,10],[4,1],[8,2,0,1,2],[9,1,1,11,10]]'
+    context='[[17,[1,100,7],13],[50,4,8]]'
+    for pair in '11 0 4' '11 1 8' '10 0 8' '10 1 4'; do
+        read -r value bit mask <<< "$pair"
+        record="[81,$plan,[81,9,$value]]"
+        original="[$record,$context,$bit]"
+        printf '%s\n' "$original" > "$out/канал.json"
+        saved=$(cat "$out/канал.json")
+        check "[$original,$saved]" "[17,[1,100,7],$mask]"
+        for altered in "${saved/100/101}" "${saved/50,4,8/50,8,4}" "${saved/17,/18,}" \
+            "[$record,$context,$((1-bit))]" "[[81,$plan,[81,9,$((21-value))]],$context,$bit]"; do
+            check "[$original,$altered]" '[]'
+        done
+    done
+    for bad in "[$record,[],0]" "[$record,$context,2]" "[[81,$plan,[]],$context,0]" '[]'; do
+        check "[$bad,$bad]" '[]'
+    done
+    check '[]' '[]'
+}
+split_channel_table() {
+    local code=$2 digits=$3 index bit expected original
+    for index in 0 1 2 3; do
+        for bit in 0 1; do
+            expected='[]'
+            case ${digits:$index:1} in
+                1) expected="[17,[1,100,7],$((4<<bit))]" ;;
+                2) expected="[17,[1,100,7],$((8>>bit))]" ;;
+            esac
+            original="[[[82,9,$code],[82,9,$index]],$context,$bit]"
+            printf '%s\n' "$original" > "$out/канал.json"
+            check "[$original,$(cat "$out/канал.json")]" "$expected"
+        done
+    done
+}
+split_channel_cases() {
+    local original altered bad plan count
+    split_tables split_channel_table
+    original="[[[82,9,0],[82,9,2]],$context,0]"
+    for altered in "${original/9,0/9,1}" "${original/9,2/9,3}" "${original/100/101}" \
+        "${original/50,4,8/50,8,4}" "[[[82,9,0],[82,9,2]],$context,1]"; do
+        check "[$original,$altered]" '[]'
+    done
+    for bad in "[[[82,9,0],[]],$context,0]" "[[[82,9,0],[81,9,2]],$context,0]" \
+        "[[[82,9,0],[82,8,2]],$context,0]" "[[[82,9,0],[82,9,2]],$context,2]" \
+        "[[[82,9,50],[82,9,2]],$context,0]" '[[[82,9,0],[82,9,2]],[],0]' '[]'; do
+        check "[$bad,$bad]" '[]'
+    done
+    check '[]' '[]'
+}
+reservation_input() {
+    writer=$((bit+16))
+    next=$((cursor+1))
+    reservation="[1,$next,[$writer,$cursor,$next]]"
+    ref='[1,99,7,101]'
+    target='[1,100,7,104]'
+    query="[$writer,$target,$bit]"
+    event="[0,$ref,$bit,71]"
+    cell="[$cursor,$writer,$ref,$bit,71]"
+    pin="[5,$query,[$cursor,84,$cursor,1,$writer]]"
+}
+reservation_rejections() {
+    check "[$pin,[6,$query,$reservation]]" "[]"
+    check "[$pin,[5,[$writer,$target,15],$reservation]]" "[]"
+    check "[$pin,[5,$query,[1,$next,[99,$cursor,$next]]]]" "[]"
+    check "[$pin,[]]" "[]"
+    check "[[5,$query,[$cursor,84,$cursor,0,$writer]],[5,$query,[3,$cursor,[]]]]" "[]"
+    check "[[5,[99,$target,$bit],[$cursor,84,$cursor,1,$writer]],[5,[99,$target,$bit],$reservation]]" "[]"
+}
+reservation_use() {
+    check "[$reservation,[99,$target,$bit],$cursor,$cursor,[],$event]" "[3,$cursor,[]]"
+    check "[$reservation,$query,$cursor,$cursor,[],[1,$ref,$bit,71]]" "[0,$cursor,[]]"
+    check "[$reservation,$query,$cursor,$cursor,[],$event]" "[1,$next,$cell]"
+    check "[$reservation,$query,$next,$next,[],$event]" "[2,$next,[]]"
+    check "[$reservation,$query,$next,$cursor,$cell,$event]" "[4,$next,[]]"
+    check "[$reservation,$query,$next,$cursor,$cell,[0,$ref,$bit,72]]" "[3,$next,[]]"
+}
+reservation_bounds() {
+    local invalid
+    for invalid in "[2,84,[]]" "[3,83,[]]" "[1,84,[24,83,85]]" "[1,84,[24,84,84]]" "[1,84,[24,83]]"; do
+        check "[$invalid,$query,83,83,[],$event]" "[3,83,[]]"
+    done
+    check "[$reservation,$query,82,82,[],$event]" "[3,82,[]]"
+    check "[$reservation,$query,85,85,[],$event]" "[3,85,[]]"
+}
+reservation_cases() {
+    local cursor=80 bit writer next reservation ref target query event cell pin
+    for bit in 1 2 4 8; do
+        reservation_input
+        if [[ $1 == verify ]]; then
+            reservation_rejections
+            check "[$pin,[5,$query,$reservation]]" "$reservation"
+        else
+            reservation_use
+        fi
+        cursor=$next
+    done
+    if [[ $1 == use ]]; then reservation_bounds; fi
+}

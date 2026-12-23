@@ -733,6 +733,17 @@ JSON
         check_attention прочитать-разделение 228
         probe_result_cases
         check_attention итог-пробы 90
+        probe_choice_cases
+        check_attention выбор-после-пробы 14
+        probe_channel_cases
+        check_attention канал-после-пробы 29
+        context='[[17,[1,100,7],13],[50,4,8]]'
+        split_channel_cases
+        check_attention канал-разделения 413
+        reservation_cases verify
+        check_attention сверить-резерв 28
+        reservation_cases use
+        check_attention использовать-резерв 31
     )
     echo 'PASS attention'
     # Общие примеры хоста и гостя без запуска клиента.
