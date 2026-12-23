@@ -207,9 +207,18 @@ class Emitter {
       if (values.length === 2) values.push('(Value){0, 0, NIL}');
       return this.value('layout_lines(' + values.join(', ') + ')');
     }
-    case 'сумма': case 'префиксные-суммы':
+    case 'сумма': {
       arity(1);
-      return this.value('scan_sum(' + emit(args[0]) + ', ' + Number(operation === 'префиксные-суммы') + ')');
+      // Число или null не ссылается на временные ячейки аргумента.
+      const mark = fresh();
+      this.line('uint32_t ' + mark + ' = cursor;');
+      const result = this.value('scan_sum(' + emit(args[0]) + ', 0)');
+      this.line('cursor = ' + mark + ';');
+      return result;
+    }
+    case 'префиксные-суммы':
+      arity(1);
+      return this.value('scan_sum(' + emit(args[0]) + ', 1)');
     case 'разделить-неотрицательные-вниз':
       arity(2);
       return this.value('divide_nonnegative(' + args.map(emit).join(', ') + ')');

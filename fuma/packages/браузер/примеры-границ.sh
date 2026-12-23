@@ -22,4 +22,7 @@ sample() {
     for field in 'Content-Length: 2\r\ncOnTeNt-Length:\t02' 'Content-length: +2' 'Content-Length : 2' 'X-Test: a\001b' 'Transfer-Encoding:' 'Content-Encoding:'; do
         sample "HTTP/1.1 200 OK\r\n$field\r\n\r\nё" null
     done
-} | jq -se 'if length==20 and (map(select(has("отказ")))|length)==15 then . else error("Потерян пример HTTP") end'
+    sample 'HTTP/1.1 200 OK\r\nContent-Length: 13\r\n\r\nAё€🙂\r\n\n' '["HTTP/1.1 200 OK",["Aё€🙂\r","",""]]'
+    sample 'HTTP/1.1 200 OK\r\nContent-Length: 7\r\n\r\nAё€🙂\r\n\n' null
+    sample 'HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n' '["HTTP/1.1 200 OK",[]]'
+} | jq -se 'if length==23 and (map(select(has("отказ")))|length)==16 then . else error("Потерян пример HTTP") end'
