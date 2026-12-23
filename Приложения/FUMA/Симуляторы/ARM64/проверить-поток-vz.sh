@@ -1037,11 +1037,30 @@ JSON
     check_graph "$p/параметрическая-сетка/выдавить-панель.json" panel.json panel
     if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
         mesh="$p/параметрическая-сетка"
-        jq -c '."панели"[]."параметры"' "$mesh/эталоны.json" | while IFS= read -r input; do
-            printf %s "$input" | "$FUMA_MESH_PROBE" исполнить --определение "$mesh/выдавить-панель.json" --вход текст |
-                jq -ce --argjson i "$input" '{"вход":$i,"ожидание":(."результат"."значение"|fromjson)}'
-        done | jq -se 'select(length==2)' > panels.json
-        check_graph "$mesh/выдавить-панель.json" panels.json panels
+        swiftc "$mesh/проверить-сетку.swift" -o ./mesh-check
+        ./mesh-check связать "$mesh/собрать-панель-с-вкладышем.json" "$mesh/выдавить-панель.json" "$mesh/разбить-квадратичный-профиль.json" > mesh-assembly.json
+        mesh_cases() {
+            local mode=$1 program=$2
+            ./mesh-check "$mesh/эталоны.json" "$mode" вход > mesh-input.json
+            jq -r '.[]' mesh-input.json | while IFS= read -r input; do
+                if printf %s "$input" | "$FUMA_MESH_PROBE" исполнить --определение "$program" --вход текст > mesh-result.json 2> mesh-error.json; then
+                    jq -ce '{"наблюдение":{"результат":."результат"}}' mesh-result.json
+                else
+                    jq -ce 'select(."код"=="диапазон-JSON") | {"ошибка":."код"}' mesh-error.json
+                fi
+            done | jq -s '{"результаты":.}' > mesh-output.json
+            ./mesh-check "$mesh/эталоны.json" "$mode" mesh-output.json
+            jq -ne --slurpfile inputs mesh-input.json --slurpfile outputs mesh-output.json '
+                $inputs[0] as $i | $outputs[0]."результаты" as $o |
+                select(($i|length)>0 and ($i|length)==($o|length)) |
+                [range($i|length) as $k | {"вход":($i[$k]|fromjson)} +
+                    (if $o[$k]."ошибка" then {"отказ":$o[$k]."ошибка"}
+                     else {"ожидание":($o[$k]."наблюдение"."результат"."значение"|fromjson)} end)]' > mesh-cases.json
+            check_graph "$program" mesh-cases.json "mesh-$mode"
+        }
+        mesh_cases панель "$mesh/выдавить-панель.json"
+        mesh_cases кривая "$mesh/разбить-квадратичный-профиль.json"
+        mesh_cases сборка "$d/mesh-assembly.json"
     fi
 )
 gesture="$root/fuma/packages/текстовый-буфер/перелистнуть.fuma"
