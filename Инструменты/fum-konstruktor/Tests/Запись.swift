@@ -2,6 +2,27 @@ import Foundation
 import Testing
 @testable import FUMConstructor
 
+@Test func статическийПуть() throws {
+    let проверка = Process()
+    проверка.executableURL = URL(fileURLWithPath: "/usr/bin/jq")
+    проверка.arguments = ["-en", "-L", "fuma", #"""
+        include "вызовы";
+         def kind: infer_kind({};true);
+         ["массив",1,["массив",["ложь"],"текст"]] as $x |
+         (["путь",$x,0]|kind=="целое") and
+         (["путь",$x,1,1]|kind=="строка") and
+         (["путь",$x,1,0]|kind=="логическое") and
+         (["путь",$x,1]|kind==["массив",["логическое","строка"]]) and
+         all((["путь",$x],["путь",$x,-1],["путь",$x,2],["путь",$x,0,0],
+         ["путь",$x,1,2],["путь",$x,0.5],["путь",$x,"1"],["путь",$x,["сложить",0,1]],
+         ["путь",$x,1,0,0],["путь",["массив"],0]); try (kind|false) catch true)
+        """#]
+    проверка.standardOutput = FileHandle.nullDevice
+    try проверка.run()
+    проверка.waitUntilExit()
+    #expect(проверка.terminationStatus == 0)
+}
+
 @Test func однократноеДействие() throws {
     let журнал = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: журнал) }

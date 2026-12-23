@@ -196,6 +196,14 @@ def infer_kind($env;$strict):
   elif .[0]=="null" then arity(0)|"пусто"
   elif .[0]=="массив" then (.[1:]|map(infer_kind($env;$strict))) as $children |
     if $strict then ["массив",$children] else "массив" end
+  elif $strict and .[0]=="путь" then
+    if length<3 or length>11 then error("Нужно от одного до девяти индексов") else . end |
+    (.[1]|infer_kind($env;true)) as $root |
+    reduce .[2:][] as $i ($root;
+      if type!="array" or .[0]!="массив" then error("Индекс требует массива")
+      elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
+      elif $i<0 or $i>=(.[1]|length) then error("Индекс за границей массива")
+      else .[1][$i] end)
   elif .[0]=="длина" then
     (arity(1)|.[1]|infer_kind($env;$strict)) as $k |
     if $k==null or $k=="строка" or $k=="массив" or $k=="объект" or ($k|type)=="array" then "целое"
