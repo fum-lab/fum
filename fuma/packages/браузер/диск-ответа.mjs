@@ -1,7 +1,7 @@
 // Эталоны VirtIO. Исходный ответ и ожидаемые строки заданы независимо от графа.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { request, response, outgoing, titleInput, htmlInput } from './канал-ответа.mjs';
+import { request, response, outgoing, titleInput, htmlInput, titleRequest } from './канал-ответа.mjs';
 
 const page = 4096;
 function example(number, bytes, code, result, context, expected) {
@@ -67,6 +67,35 @@ for (const [i, [html, expected]] of pages.entries()) {
   writeFileSync('http-html-' + i + '.raw', original, { flag: 'wx' });
   writeFileSync('http-html-' + i + '.expected', disk, { flag: 'wx' });
 }
+function exchange(i, bytes, error, status, expected) {
+  const original = titleRequest(bytes);
+  const disk = Buffer.from(original), reply = disk.subarray(17 * page);
+  reply.write('FHO3');
+  reply.writeUInt32LE(error, 4);
+  reply.writeUInt32LE(status, 8);
+  if (expected) {
+    reply.write('FHR1', 12);
+    reply.writeUInt32LE(expected[0], 16);
+    if (expected[1].length) {
+      reply.writeUInt32LE(Buffer.byteLength(expected[1][0]) + 1, 20);
+      reply.write(expected[1][0], 24);
+    }
+  }
+  if (error) assert.throws(() => response(original, disk), { message: 'Отказ FUMOS HTTP ' + error });
+  else assert.deepEqual(response(original, disk), [status, expected ? expected[1] : []]);
+  writeFileSync('http-combined-' + i + '.raw', original, { flag: 'wx' });
+  writeFileSync('http-combined-' + i + '.expected', disk, { flag: 'wx' });
+}
+const ok = 'HTTP/1.1 200 OK\r\n';
+for (const [i, [html, expected]] of pages.entries()) {
+  const header = ok + 'X-Test: <title>ignore</title>\r\nContent-Length: ' + Buffer.byteLength(html) + '\r\n\r\n';
+  exchange(i, Buffer.from(header + html), 0, 200, expected);
+}
+exchange('missing', Buffer.from('HTTP/1.1 404 Missing\r\n\r\n<title>ignore</title>'), 0, 404);
+exchange('length', Buffer.from(ok + 'Content-Length: 1\r\n\r\n<title>ignore</title>'), 7, 0);
+exchange('utf8', Buffer.concat([Buffer.from(ok + '\r\n'), Buffer.from([0xff])]), 1, 0);
+exchange('empty', Buffer.from(ok + '\r\n'), 0, 200, [0, []]);
+exchange('lines', Buffer.from(ok + '\r\n<title>a\r\nb</title>'), 0, 200, [4, ['a\r\nb']]);
 const titles = JSON.parse(readFileSync('title.json', 'utf8'));
 const documents = JSON.parse(readFileSync('blocks.json', 'utf8'));
 assert.equal(titles.length, 20);

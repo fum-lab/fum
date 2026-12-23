@@ -578,12 +578,12 @@ EOF
             [[ ! -e $(head -1 images) ]]
             bash -c 'transport(){ cat > sent-title; printf "HTTP/1.1 200 OK\\r\\n\\r\\n<title>ё &amp; 🙂</title>"; }; source ./local-client' "$client" /usr/bin/false title-record --заголовок
             jq -se '.==[[1,1,200,"title","ё & 🙂"]]' title-record >/dev/null
-            [[ $(wc -l < images) -eq 5 && $(tail -3 images | sort -u | wc -l) -eq 1 ]] || exit 1
+            [[ $(wc -l < images) -eq 4 && $(tail -2 images | sort -u | wc -l) -eq 1 ]] || { cat images >&2; exit 1; }
             [[ ! -e $(tail -1 images) ]]
             export FUM_TEST_VZ=/usr/bin/false
             if bash -c 'transport(){ touch called; }; source ./local-client' "$client" /usr/bin/false failed-record 2> failed.err; then exit 1; fi
             grep -Fxq 'Нет подтверждения остановки Apple VM' failed.err
-            [[ ! -e called && ! -e failed-record && $(wc -l < images) -eq 6 ]] || exit 1
+            [[ ! -e called && ! -e failed-record && $(wc -l < images) -eq 5 ]] || exit 1
             [[ ! -e $(tail -1 images) ]]
             echo 'PASS http-exchange'
         )

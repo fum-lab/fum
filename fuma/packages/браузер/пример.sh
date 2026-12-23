@@ -27,18 +27,20 @@ fi
 guest_http() {
     node "$dir/канал-ответа.mjs" "${FUMA_VZ:-$root/.fum-sdk/голая-машина-arm64/vz}" "$image" "$@"
 }
+response_mode=--наблюдение
+if [[ ${3-} == --заголовок ]]; then response_mode=--http-title; fi
 frame_response() {
     if [[ $platform == Darwin ]]; then
-        guest_http --наблюдение
+        guest_http "$response_mode"
     else
         jq -Rsec -f "$dir/границы.jq" | execute границы
     fi
 }
 extract_title() {
     if [[ $platform == Darwin ]]; then
-        jq -ej 'join("\n")' | guest_http --html | jq -ce '.[1]|arrays'
+        jq -ce '.[1]|arrays'
     else
-        bash "$dir/заголовок.sh" "$probe"
+        jq -c '.[1]' | bash "$dir/заголовок.sh" "$probe"
     fi
 }
 # OpenSSL передаёт байты по TLS. Ограничиваем время и объём до разбора.
@@ -63,7 +65,7 @@ else
 fi
 if [[ ${3-} == --заголовок ]]; then
     [[ "$status" == 200 ]] || exit 1
-    record=$(printf '%s' "$reply" | jq -c '.[1]' | extract_title |
+    record=$(printf '%s' "$reply" | extract_title |
         jq -ce 'select(length==1 and (.[0]|type)=="string") | [1,1,200,"title",.[0]]')
 else
     if [[ $platform == Darwin ]]; then

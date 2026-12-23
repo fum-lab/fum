@@ -229,6 +229,22 @@ static int http_unpack(unsigned char *disk, uint32_t count, Value *result) {
     return failed;
 }
 
+static int http_write_title(Value result, uint32_t *out, uint32_t capacity) {
+    if (failed) return 1;
+    Value mode = cells[result.data], answer = cells[result.data + 1];
+    if ((uint64_t)mode.data > 4) return 1;
+    if (answer.count) {
+        Value title = cells[answer.data];
+        if (mode.data != 4 || title.count > capacity - 12) return 1;
+        const unsigned char *bytes = (const unsigned char *)(intptr_t)title.data;
+        for (uint32_t i = 0; i < title.count; ++i) ((unsigned char *)out)[12 + i] = bytes[i];
+        out[2] = title.count + 1;
+    }
+    out[1] = mode.data;
+    out[0] = 0x31524846;
+    return 0;
+}
+
 static int http_document(unsigned char *disk, uint32_t count, uint32_t *out, int raw) {
     Value result;
     if (raw) {
@@ -236,18 +252,23 @@ static int http_document(unsigned char *disk, uint32_t count, uint32_t *out, int
         for (uint32_t i = 8 + count; i < HTTP_BYTES; ++i) if (disk[i]) return 1;
         result = http_html(disk + 8, count);
     } else if (http_unpack(disk, count, &result)) return 1;
-    if (failed) return 1;
-    Value mode = cells[result.data], answer = cells[result.data + 1];
-    if ((uint64_t)mode.data > 4) return 1;
-    if (answer.count) {
-        Value title = cells[answer.data];
-        if (mode.data != 4 || title.count > HTTP_BYTES - HTTP_OUTPUT - 12) return 1;
-        const unsigned char *bytes = (const unsigned char *)(intptr_t)title.data;
-        for (uint32_t i = 0; i < title.count; ++i) disk[HTTP_OUTPUT + 12 + i] = bytes[i];
-        out[2] = title.count + 1;
+    return http_write_title(result, out, HTTP_BYTES - HTTP_OUTPUT);
+}
+
+// Срез тела проверен до повторного использования памяти графа.
+static int http_with_title(Value result, const unsigned char *src, uint32_t length, uint32_t *out) {
+    uint32_t ranges[5];
+    out[0] = 0x334f4846;
+    if (!failed && http_ranges(result, src, length, ranges)) return 1;
+    Value status = failed ? invalid() : http_status(cells[result.data]);
+    if (!failed && (status.kind != INT || status.data < 100 || status.data > 599)) return 1;
+    if (!failed && status.data == 200) {
+        cursor = 0;
+        Value title = http_html(src + ranges[3], ranges[4]);
+        if (!failed && http_write_title(title, out + 3, HTTP_BYTES - HTTP_OUTPUT - 12)) return 1;
     }
-    out[1] = mode.data;
-    out[0] = 0x31524846;
+    out[1] = failed;
+    if (!failed) out[2] = status.data;
     return 0;
 }
 
@@ -260,11 +281,13 @@ int fuma_check_graph_write(unsigned char *disk, uint32_t size) {
         return http_document(disk, length, out, header[0] == 0x31444846);
     if (header[0] == 0x31514846) return http_outgoing(disk, length, header[2], out);
     int observe = header[0] == 0x32494846;
-    if ((!observe && header[0] != 0x31494846) || length > 65537) return 1;
+    int title = header[0] == 0x33494846;
+    if ((!observe && !title && header[0] != 0x31494846) || length > 65537) return 1;
     for (uint32_t i = 8 + length; i < HTTP_OUTPUT - (observe ? 24u : 0u); ++i) if (disk[i]) return 1;
     for (uint32_t i = HTTP_OUTPUT; i < size; ++i) if (disk[i]) return 1;
     Value input = http_lines(disk + 8, length);
     Value result = failed ? invalid() : graph_main(input);
+    if (title) return http_with_title(result, disk + 8, length, out);
     if (!failed && http_ranges(result, disk + 8, length, out)) return 1;
     if (!failed && observe && http_observe(result, out - 6, out)) {
         if (!failed) return 1;

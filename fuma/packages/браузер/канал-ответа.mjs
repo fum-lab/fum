@@ -18,6 +18,12 @@ export function request(bytes, context) {
   return disk;
 }
 
+export function titleRequest(bytes) {
+  const disk = request(bytes);
+  disk.write('FHI3');
+  return disk;
+}
+
 export function outgoing(host, path) {
   const name = Buffer.from(host), target = Buffer.from(path);
   if (name.length + target.length > output - 12) throw new Error('Слишком длинный адрес HTTP');
@@ -67,12 +73,22 @@ export function response(before, after) {
     throw new Error('Изменён вход HTTP');
   const page = after.subarray(output);
   const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-  if (['FHT1', 'FHD1'].includes(before.toString('latin1', 0, 4))) {
+  function titleResult(page) {
     const mode = page.readUInt32LE(4), size = page.readUInt32LE(8);
     const end = 12 + (size ? size - 1 : 0);
     if (!page.subarray(0, 4).equals(Buffer.from('FHR1')) || mode > 4 || (size && mode !== 4) ||
         end > page.length || page.subarray(end).some(x => x)) throw new Error('Некорректный результат HTML');
     return [mode, size ? [utf8.decode(page.subarray(12, end))] : []];
+  }
+  const kind = before.toString('latin1', 0, 4);
+  if (kind === 'FHT1' || kind === 'FHD1') return titleResult(page);
+  if (kind === 'FHI3') {
+    if (page.toString('latin1', 0, 4) !== 'FHO3') throw new Error('Нет результата HTTP с заголовком');
+    const code = page.readUInt32LE(4), status = page.readUInt32LE(8);
+    if (code) throw new Error('Отказ FUMOS HTTP ' + code);
+    if (status < 100 || status > 599 || (status !== 200 && page.subarray(12).some(x => x)))
+      throw new Error('Неверный результат HTTP с заголовком');
+    return [status, status === 200 ? titleResult(page.subarray(12))[1] : []];
   }
   if (before.subarray(0, 4).equals(Buffer.from('FHQ1'))) {
     const n = page.readUInt32LE(4);
@@ -116,6 +132,7 @@ function incoming(mode) {
     length += n;
   }
   if (mode === '--html') return htmlInput(bytes.subarray(0, length));
+  if (mode === '--http-title') return titleRequest(bytes.subarray(0, length));
   return request(bytes.subarray(0, length), mode ? [1,1,1,1,1,0] : undefined);
 }
 
@@ -138,7 +155,7 @@ function run(vz, image, mode, host, target) {
 
 if (import.meta.main) {
   try {
-    if (process.argv.length !== 4 && !(process.argv.length === 5 && ['--наблюдение', '--заголовок', '--html'].includes(process.argv[4])) &&
+    if (process.argv.length !== 4 && !(process.argv.length === 5 && ['--наблюдение', '--заголовок', '--html', '--http-title'].includes(process.argv[4])) &&
         !(process.argv.length === 7 && process.argv[4] === '--запрос-http'))
       throw new Error('Укажите vz и образ FUMOS');
     process.stdout.write(JSON.stringify(run(...process.argv.slice(2))) + '\n');
