@@ -36,7 +36,7 @@ graph="$(dirname "$0")/границы.fuma"
 bash "$(dirname "$0")/примеры-границ.sh" | check_rows
 # Без разделителя адаптер не должен передавать графу неполный ответ.
 printf 'HTTP/1.1 200 OK\r\n' | jq -Rsc -f "$(dirname "$0")/границы.jq" | jq -se 'length==0' >/dev/null
-echo 'Границы HTTP 24/24'
+echo 'Границы HTTP 35/35'
 
 graph="$(dirname "$0")/заголовок.fuma"
 bash "$(dirname "$0")/примеры-заголовка.sh" | jq -c '.[]' | while IFS= read -r row; do
