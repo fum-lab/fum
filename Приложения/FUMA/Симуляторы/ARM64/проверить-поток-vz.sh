@@ -2145,7 +2145,13 @@ REDUCE
 REDUCE
     run_guest_check "$3" check_all_properties
     )
-    check_property_rows "$contributions/свести-цепочку.fuma" reductions.json property-reduction 51320
+    # На гостя идёт восстановленный граф. Сравнение сохраняет независимую проверку исходника.
+    jq -L "$root/fuma" -a 'include "запись"; fuma_text' "$contributions/свести-цепочку.fuma" > compact-source.json
+    jq -e 'contains("(минимум вход.0.0.1 вход.1.0.1)")' compact-source.json >/dev/null
+    jq -L "$root/fuma" -c 'include "запись"; fuma_read' compact-source.json > compact-reduction.fuma
+    jq -c . "$contributions/свести-цепочку.fuma" > source-reduction.json
+    cmp compact-reduction.fuma source-reduction.json
+    check_property_rows compact-reduction.fuma reductions.json property-reduction 51320
     jq '. + [(-1,2) as $d | {"вход":[.[0]."ожидание",$d],"отказ":"диапазон-JSON"}]' direction.json > direction-tests.json
     check_region "$contributions/направить-цепочку.fuma" direction-tests.json property-direction
     check_region "$contributions/код-направления.fuma" codes.json property-code
