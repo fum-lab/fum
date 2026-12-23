@@ -1117,6 +1117,23 @@ JSON
         graph_case reduce-next "$feedback/сократить-вычитание.fuma" reduce-first.out
         graph_case inline-result "$feedback/встроить-результат.fuma" reduce-next.out
         graph_case fuse "$feedback/объединить-дописывания.fuma" inline-result.out
+        # Вход гостя содержит только исходный граф. Ожидание берём из раздельной серии.
+        jq -se -f "$feedback/собрать-вычитание.jq" \
+            "$feedback/вывести-вычитание-arm64.fuma" "$feedback/упростить-поле-транслятора.fuma" \
+            "$feedback/сократить-вычитание.fuma" "$feedback/встроить-результат.fuma" \
+            "$feedback/объединить-дописывания.fuma" > chain.fuma
+        jq -ns --slurpfile x add.graph --slurpfile y fuse.out \
+            '[{"вход":$x[0],"ожидание":$y[0]}]' > chain.json
+        (cd "$d" && check_region graph-chain/chain.fuma graph-chain/chain.json sub-chain)
+        # Удаляем второе сокращение только в контрольной копии и замыкаем разрыв.
+        jq '."шаги"[0]."аргументы"."граф"."переменные" |=
+            (map(select(."имя"!="второе")) | map(if ."имя"=="подстановка" then
+             ."значение"[4]=["переменная","первое"] else . end))' chain.fuma > shorter.fuma
+        graph_case sub-short "$d/graph-chain/shorter.fuma" add.graph
+        jq -e --slurpfile full fuse.out '.!=$full[0] and (."переменные"|length)>7' sub-short.out >/dev/null
+        if jq -se -f "$feedback/собрать-вычитание.jq" "$feedback/сократить-вычитание.fuma" > incomplete.json 2> incomplete.err; then exit 1; fi
+        grep -q 'Изменился состав или версия' incomplete.err
+        [[ ! -s incomplete.json ]]
         jq -se 'map(."переменные"|length)==[14,13,10,9,8,7]' \
             inline-step.out inline-field.out reduce-first.out reduce-next.out inline-result.out fuse.out >/dev/null
         jq --slurpfile graph fuse.out '."шаги"[0]."аргументы"."граф"=$graph[0]' "$feedback/выпустить-сумму-arm64.fuma" > fused.fuma
