@@ -1613,6 +1613,18 @@ function distinguish(tables,edgeCount,expected) {
         if(essential[m]!==labels[m]) throw Error('Существенные связи '+m);
         if(tables[m].flat().some((c,i)=>c!==row[i])) throw Error('Цена по достижимости '+m);
     }
+    // Дополняем до полного графа, оставляя ровно одно ребро неизвестным.
+    const n=(1+Math.sqrt(1+8*edgeCount))/2, full=tables.length-1;
+    for(let m=0;m<=full;m++) {
+        let recovered=0;
+        for(let bit=1;bit<=full;bit*=2) {
+            const table=tables[m|(full^bit)];
+            const cost=table[bit===1?1:0][1];
+            if(cost===n-1) recovered|=bit;
+            else if(cost!==n-2) throw Error('Цена неполного графа');
+        }
+        if(recovered!==m) throw Error('Восстановление добавлениями '+m);
+    }
     return labels;
 }
 const representatives=distinguish(groups.map(g=>g.ожидание),6,[48,48]);
@@ -1623,6 +1635,18 @@ for(let m=0;m<64;m++) for(let remove=0;remove<64;remove++) {
     withdrawals.push({вход:[m,remove],ожидание:[representatives[rest],groups[rest].ожидание]});
 }
 fs.writeFileSync('withdrawals.json',JSON.stringify(withdrawals));
+const edits=[];
+for(let m=0;m<64;m++) for(let add=0;add<64;add++) {
+    for(let remove=0;remove<64;remove++) {
+        if((remove&add) && remove!==63) continue;
+        const next=edges.reduce((mask,_,i)=>{
+            const bit=1<<i;
+            return (add&bit)||((m&bit)&&!(remove&bit)) ? mask+bit : mask;
+        },0);
+        edits.push({вход:[m,remove,add],ожидание:[next,groups[next].ожидание]});
+    }
+}
+fs.writeFileSync('edits.json',JSON.stringify(edits));
 const pairs=[];
 for(let m=0;m<16;m++) {
     const left=11, right=13;
@@ -2014,17 +2038,25 @@ REDUCE
         {"вход":[$x."вход"[0],0,$x."ожидание"[0]],"отказ":"диапазон-JSON"}]' adjacency.json > edge-tests.json
     check_region edge.fuma edge-tests.json property-edge
     check_property_rows edge.fuma adjacency.json property-adjacency 17724
-    jq -s 'map({"идентификатор","версия","вход":(if ."идентификатор"=="стоимость-свойств" then "целое" else "массив" end),
+    make_change_graph() {
+        jq -s --arg name "$1" 'map({"идентификатор","версия","вход":(if ."идентификатор"=="стоимость-свойств" then "целое" else "массив" end),
             "выход":"JSON","граф":."шаги"[0]."аргументы"."граф"}) as $defs |
-        .[0] | ."идентификатор"="после-отзыва" | ."определения"=$defs |
+        .[0] | ."идентификатор"=$name | ."определения"=$defs |
         ."шаги"[0]."аргументы"."граф" |= (
-          ."переменные"=[{"имя":"остаток","значение":["вызвать","отзыв","отозвать-связи",1,["переменная","вход"]]}] |
+          ."переменные"=[{"имя":"остаток","значение":["вызвать","изменение",$defs[1]."идентификатор",1,["переменная","вход"]]}] |
           ."результат"=["массив",["переменная","остаток"],
             ["вызвать","таблица","стоимость-свойств",1,["переменная","остаток"]]])' \
-        "$contributions/стоимость-свойств.fuma" "$contributions/отозвать-связи.fuma" > withdraw.fuma
+            "$contributions/стоимость-свойств.fuma" "$contributions/$2.fuma"
+    }
+    make_change_graph после-отзыва отозвать-связи > withdraw.fuma
     jq '[.[65],.[192],.[194],.[384],.[386],.[-1]]' withdrawals.json > witness.json
     check_region withdraw.fuma witness.json property-witness
     check_property_rows withdraw.fuma withdrawals.json property-withdraw 4096
+    make_change_graph после-изменения изменить-связи > edit.fuma
+    jq '[.[] | select(."вход"==[0,0,4] or ."вход"==[2,0,4])] +
+        [.[-1], (([-1,0,0],[0,64,0],[0,0,64])|{"вход":.,"отказ":"диапазон-JSON"})]' edits.json > edit-tests.json
+    check_region edit.fuma edit-tests.json property-edit
+    check_property_rows edit.fuma edits.json property-edits 50688
     for side in left right; do
         jq -s --arg side "$side" '
             def arg($i): ["путь",["переменная","вход"],$i];
