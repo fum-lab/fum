@@ -1408,6 +1408,71 @@ rl.on("line",line=>{
 })' 3< <(curl -fsS --max-time 30 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken)
 ```
 
+**Минимум в JavaScript и FUMA.** Для одной пары целых чисел запись `([a,b])=>a<b?a:b` занимает 9 токенов, выражение `(минимум вход.0 вход.1)` занимает 11, его развёрнутый JSON занимает 64. В JS с уже доступными переменными `a<b?a:b` занимает 4, `Math.min(a,b)` занимает 5. Сравнение зависит от соглашения о доступе к входам. У простой FUMA учтено только выражение, у JS с парой — функция. Стоимость реализации встроенных операций исключена с обеих сторон.
+
+Для двух минимумов, максимума, меток и двух группировок функция JS занимает 90 токенов, граф FUMA со схемой и числовым режимом 239, его JSON 314. Внешнее определение оператора не включено. Эти числа не характеризуют другие пакеты. Проверка двух функций на девяти парах целых не покрывает все целые64, дробные значения и специальные значения JS.
+
+Воспроизведение с хостовым интерпретатором. В последней команде вместо комментария внутри Node.js вставляется часть счётчика предыдущего опыта от const fs до строки перед const rl.
+
+```zsh
+set -eo pipefail
+src=fuma/packages/свёртка/наблюдать-минимум.fuma
+probe=Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe
+simple=$(jq -L fuma -c 'include "запись"; ."шаги"[0]."аргументы"."граф" |= (."переменные"=[]|."результат"=("(минимум вход.0 вход.1)"|fuma_read))' "$src")
+for a in -3 0 2; do
+  for b in -3 0 2; do
+    x="[$a,$b]"
+    for f in <(echo "$simple") "$src"; do
+      "$probe" исполнить --определение "$f" --вход текст <<< "$x" | jq -ce --argjson x "$x" '[$x,(."результат"."значение"|fromjson)]'
+    done
+  done
+done | node -e '
+const funcs=[([a,b])=>a<b?a:b,([a,b])=>{const r=[a<b?[a,0]:[b,1],b<a?[b,1]:[a,0],a<b?[b,1]:[a,0]];return [r,r.map(([v])=>r.findIndex(([x])=>v===x)),r.map(([v,i])=>r.findIndex(([x,j])=>v===x&&i===j))]}]
+const rows=require("fs").readFileSync(0,"utf8").trim().split("\n")
+if(rows.length!==18) throw Error()
+rows.forEach((s,i)=>{const [x,v]=JSON.parse(s);require("assert").deepStrictEqual(funcs[i%2](x),v)})
+console.log("PASS 18")'
+jq -L fuma -c 'include "запись"; ."шаги"[0]."аргументы"."граф" as $g | ("(минимум вход.0 вход.1)"|fuma_read) as $m |
+[($m|tojson),($m|fuma_text),($g|tojson),($g|fuma_text)]' "$src" | node -e '// Счётчик из опыта выше
+for(const s of ["a<b?a:b","Math.min(a,b)","([a,b])=>a<b?a:b","([a,b])=>{const r=[a<b?[a,0]:[b,1],b<a?[b,1]:[a,0],a<b?[b,1]:[a,0]];return [r,r.map(([v])=>r.findIndex(([x])=>v===x)),r.map(([v,i])=>r.findIndex(([x,j])=>v===x&&i===j))]}",...JSON.parse(fs.readFileSync(0,"utf8"))])console.log(count(s),s.slice(0,25))' 3< <(curl -fsS --max-time 30 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken)
+```
+
+**Выбор представления для одного файла.** На ревизии 69d02c09a измерены по отдельности все 294 определения. Для каждого проверено восстановление всех трёх коротких записей. Цена кандидата включает локальный словарь. При равной цене сохраняется первый вариант.
+
+| Вход | Без свёртки | fold_compact | fold | Минимум по файлам |
+|---|---:|---:|---:|---:|
+| Массив из одного определения | 124 040 | 123 154 | 123 546 | 122 235 |
+| Самостоятельное определение | 124 031 | 122 933 | 123 313 | 122 127 |
+
+Для самостоятельных определений fold_compact дал выигрыш в 52 случаях, рост в 52 и ту же цену в 190. Кандидат fold не улучшил минимум. Прямое сравнение с компактным JSON (160 766 токенов без внешних массивов) дало выигрыш короткой записи до свёртки во всех 294 случаях. Это выбор из готовых представлений, поиск оптимальной комбинации отдельных форм не проводился.
+
+В опыте с ценой в токенах заменяем участок от def size_text до map(measure) включительно следующим фильтром.
+
+```jq
+def measure:
+  . as $s | [.,fold_compact,fold] | map(fuma_text) |
+  if all(.[]; (fuma_read|unfold|tojson)==($s|tojson)) then .
+  else error("Потеря структуры") end;
+[inputs] | if length!=294 then error("Корпус") else . end |
+[map([.]),.][] | map(measure)
+```
+
+Для сравнения с JSON вместо определения measure используем `def measure: [tojson,fuma_text,fuma_text];`. В обработчике строки Node.js заменяем console.log следующим фрагментом.
+
+```js
+ const totals=[0,0,0,0,0], wins=[0,0,0], cost=[0,0,0]
+ let extra=0
+ for(const [a,b,c] of rows){
+   const two=Math.min(a,b), best=Math.min(two,c)
+   const which=[a,b,c].indexOf(best)
+   wins[which]++
+   cost[Math.sign(b-a)+1]++
+   if(c<two) extra+=two-c
+   ;[a,b,c,two,best].forEach((v,i)=>totals[i]+=v)
+ }
+ console.log(JSON.stringify({totals,wins,cost,extra}))
+```
+
 Проверки выбора короткой записи на отдельных выражениях и предыдущем корпусе приведены ниже.
 
 ```sh
@@ -2393,6 +2458,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 14:32:07 MSK -->
-<!-- content-sha256: sha256:1c29770f0f091e5d0188822ef93c6abd843b3355abb8ab9c088be129b0087349 -->
+<!-- last-content-edit: 2026-12-23 14:38:34 MSK -->
+<!-- content-sha256: sha256:239d42cb4db7e4e16113987fad0b5079512f46c6779fac089034c0727e24a56b -->
 <!-- FUM-MD-RECENCY:END -->
