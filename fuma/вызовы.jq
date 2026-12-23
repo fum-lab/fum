@@ -53,6 +53,9 @@ def call_refs($bound):
   elif .[0]=="переменная" then .[1] | select(. as $s|($bound|index($s))==null)
   elif .[0]=="отобразить" then
     .[2] as $x | (.[1]|call_refs($bound)),(.[3]|call_refs($bound+[$x]))
+  elif .[0]=="обойти-множество-целых" then
+    .[4:6] as $locals |
+    (.[1],.[3] | call_refs($bound)), (.[6]|call_refs($bound+$locals))
   else .[1:][]|call_refs($bound) end;
 
 # Привязки в порядке определения, условия и параметры снаружи внутрь, вызов.
