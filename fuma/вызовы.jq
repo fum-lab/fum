@@ -1001,6 +1001,53 @@ def constructor_selected($program;$number;$request;$answer):
   (constructor_replay($program | .steps[$number-1][0][1]."имя"=$name)) |
   {doc,answer,selected:$name};
 
+# Только для точного входа. Пропущенные части конструктора остаются
+# неизвестными, а длина берётся исключительно у доказанного массива.
+def specialize_lengths($arg):
+  def project_type($base):
+    if type!="array" then null
+    elif .==["переменная","вход"] then $base
+    elif .[0]=="массив" then ["массив",(.[1:]|map(project_type($base)))]
+    elif .[0]=="путь" and length>=3 then
+      reduce .[2:][] as $i ((.[1]|project_type($base));
+        if type=="array" and .[0]=="массив" and ($i|type)=="number" and
+           $i>=0 and $i< (.[1]|length) and ($i|floor)==$i then .[1][$i] else null end)
+    else null end;
+  def choose($name;$sizes):
+    if type=="array" and length==4 and .[0]=="если" and
+       (.[1]|type)=="array" and (.[1]|length)==3 and .[1][0]=="равно" and
+       .[1][1]==["переменная",$name] and (.[1][2]|type)=="array" and
+       .[1][2][0]=="массив" and all(.[1][2][1:][];type=="number" and .>=0 and .<9007199254740991 and floor==.)
+    then (if .[1][2][1:]==$sizes then .[2] else .[3] end)|choose($name;$sizes)
+    else . end;
+  def specialize($actual):
+    ."переменные" as $vars |
+    reduce $vars[] as $v (.;
+      $v."значение" as $e |
+      if ($e|type)=="array" and $e[0]=="массив" and ($e|length)>1 and
+         all($e[1:][];type=="array" and length==2 and .[0]=="длина") and
+         ([$vars[]|select(."имя"==$v."имя")]|length)==1 then
+        ($e[1:]|map(.[1]|project_type($actual))) as $types |
+        if all($types[];type=="array" and .[0]=="массив") then
+          ."результат" |= choose($v."имя";($types|map(.[1]|length)))
+        else . end
+      else . end);
+  # Один прямой вызов без затенения входа. Общие определения не меняем.
+  [..|arrays|select(.[0]=="вызвать")|.[2:4]] as $calls |
+  ."шаги"[0]."аргументы"."граф" as $root |
+  reduce (($root."переменные"[]."значение",$root."результат") |
+    recurse(if type=="array" and .[0]=="если" then .[2:4][] else empty end) |
+    arrays | select(.[0]=="вызвать")) as $call (.;
+      if ([$calls[]|select(.==$call[2:4])]|length)==1 then
+        ($call[4]|project_type($arg)) as $actual |
+        (."определения"[]? | select([."идентификатор",."версия"]==$call[2:4])."граф") |= specialize($actual)
+      else . end);
+
+def exact_result($arg):
+  local_signatures as $checked |
+  (if ($checked|length)>0 then specialize_lengths($arg) else . end) |
+  check_input(input_requirements(false);$arg) | closed_result({"вход":$arg});
+
 def check_admission($cases):
   inferred_signature as $sig |
   if $sig.result!="целое" or ($cases|type)!="array" or ($cases|length)==0
@@ -1027,7 +1074,7 @@ def compound_session($p):
    else inferred_environment end) as $initial |
   def checked_kind:
     # При точном контракте сумма с пустым элементом имеет известный пустой результат.
-    (if ($p|has("contract")) then check_input(input_requirements(false);$initial."вход") else . end) | closed_result($initial);
+    if ($p|has("contract")) then exact_result($initial."вход") else closed_result($initial) end;
   (if $p.preserveInputs==true or ($p|has("contract")|not) then input_requirements else null end) as $before |
   (if $before!=null and ($p|has("contract")) then
      environment_for($before) as $env | {env:$env,result:closed_result($env)}
