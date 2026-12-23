@@ -1550,7 +1550,7 @@ function direct(n,links) {
     const rows = Array.from({length:n===8?16:4},()=>[Infinity,Infinity]);
     for (let x=0;x<2**n;x++) {
         const bits = Array.from({length:n},(_,i)=>(x>>i)&1);
-        const row = rows[n===12 ? bits[0]+2*bits[9] : (x&3)|((x>>2)&12)];
+        const row = rows[n===12 ? bits[0]+2*bits[9] : n===8 ? (x&3)|((x>>2)&12) : x&3];
         const parity = bits.reduce((a,b)=>a^b);
         const cost = links.filter(([a,b])=>bits[a]!==bits[b]).length;
         row[parity] = Math.min(row[parity],cost);
@@ -1594,17 +1594,37 @@ for(const a of seeds) for(const b of seeds) for(const link of [0,1]) {
     }
 }
 if(classes.size!==25) throw Error('Классы цепочек');
-for(const a of classes.values()) for(const b of classes.values()) for(const link of [0,1])
-    if(!classes.has(key(series(a.ожидание,b.ожидание,link)))) throw Error('Незамкнутая таблица');
+const reductions=[];
+for(const a of classes.values()) for(const b of classes.values()) for(const link of [0,1]) {
+    const table=series(a.ожидание,b.ожидание,link);
+    if(!classes.has(key(table))) throw Error('Незамкнутая таблица');
+    reductions.push({вход:[a.ожидание,b.ожидание,link],ожидание:table});
+}
+if(reductions.length!==1250) throw Error('Пары классов цепочек');
+const sixEdges=[];
+for(let i=1;i<6;i++) for(let j=0;j<i;j++) sixEdges.push([i,j]);
+const six=new Map();
+for(let m=0;m<32768;m++) {
+    const table=direct(6,select(sixEdges,m));
+    six.set(key(table),table);
+}
+if(six.size!==59) throw Error('Классы шести точек');
+for(const a of six.values()) for(const b of six.values()) for(const link of [0,1])
+    reductions.push({вход:[a,b,link],ожидание:series(a,b,link)});
+fs.writeFileSync('reductions.json',JSON.stringify(reductions));
 fs.writeFileSync('examples.json',JSON.stringify(examples));
-for(const [links,count] of [[[0,1],13],[[1],11]]) {
+for(const [alphabet,links,count] of [
+    [seeds,[0,1],13],[seeds,[1],11],
+    [[...six.values()].map(ожидание=>({ожидание})),[0,1],21],
+    [[...six.values()].map(ожидание=>({ожидание})),[1],17]
+]) {
     function extend(tables) {
         const next=new Set();
-        for(const t of tables) for(const b of seeds) for(const link of links)
+        for(const t of tables) for(const b of alphabet) for(const link of links)
             next.add(key(series(JSON.parse(t),b.ожидание,link)));
         return next;
     }
-    const two=extend(seeds.map(g=>key(g.ожидание))), three=extend(two);
+    const two=extend(alphabet.map(g=>key(g.ожидание))), three=extend(two);
     if(two.size!==count || three.size!==count || [...two].some(t=>!three.has(t)))
         throw Error('Изменился набор при добавлении звена');
 }
@@ -1640,6 +1660,32 @@ PROPERTIES
         ."шаги"[0]."аргументы"."граф"."результат" |= ["вызвать","края","оставить-крайние-контакты",1,.]' \
         composition.fuma "$contributions/оставить-крайние-контакты.fuma" > ends.fuma
     check_region ends.fuma examples.json property-new-classes
+    jq '.[0:2] | map({"входJSON":(."вход"|tojson),"ожидание"})' reductions.json > reduce-first.json
+    node "$here/выпустить-граф-json-a64.mjs" "$contributions/свести-цепочку.fuma" reduce-first.json > graph.c
+    # Один цикл вместо развёртки всех копий проверки компилятором.
+    cat >> graph.c <<'REDUCE'
+static int check_all_properties(void) {
+    int status = fuma_check_graph();
+    if (status) return status;
+    static const char rows[][128] = {
+REDUCE
+    jq -r '.[] | [."вход",."ожидание"] | tojson | @json + ","' reductions.json >> graph.c
+    cat >> graph.c <<'REDUCE'
+    };
+    _Static_assert(sizeof(rows)/sizeof(rows[0]) == 1250 + 6962, "chain cases");
+    for (unsigned i=0; i<sizeof(rows)/sizeof(rows[0]); ++i) {
+        cursor = failed = 0;
+        unsigned n=0;
+        while (n<sizeof(rows[i]) && rows[i][n]) ++n;
+        Value pair = graph_json_input(text(rows[i],n));
+        if (failed || pair.kind!=ARRAY || pair.count!=2) return 3;
+        Value result = graph_main(cells[pair.data]);
+        if (failed || !equal(result,cells[pair.data+1])) return 4+i;
+    }
+    return 0;
+}
+REDUCE
+    run_guest_check property-reduction check_all_properties
     for side in left right; do
         jq -s --arg side "$side" '
             def arg($i): ["путь",["переменная","вход"],$i];
