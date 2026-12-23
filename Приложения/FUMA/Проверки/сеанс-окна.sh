@@ -28,6 +28,8 @@ if (($#)); then
     cp "$adapter/окно-linux.tcl" "$window"
     # Только тестовая копия завершает свои окна по сигналу из отдельного каталога.
     cat >> "$window" <<'TCL'
+after cancel blink
+proc blink {} {}
 proc finishTest {} {
     if {[file exists [file join $::env(TMPDIR) finish]]} {stop; return}
     after 20 finishTest
@@ -56,17 +58,20 @@ proc finishTest {} {
 after 60000 stop
 finishTest
 TCL
-    cleanup() {
+    stop_tests() {
         touch "$work/finish"
         for ((i=0;i<80;i++)); do
             if ! compgen -G "$work/fum-fumos-*" >/dev/null; then
-                find "$work" -depth -delete
                 return
             fi
             sleep 0.1
         done
         echo "Не завершились тестовые сеансы $work" >&2
-        exit 1
+        return 1
+    }
+    cleanup() {
+        stop_tests || exit 1
+        find "$work" -depth -delete
     }
     trap cleanup EXIT
     launch() {
@@ -117,6 +122,26 @@ TCL
     cmp "$work/typedB.ppm" "$work/resumedB.ppm"
     sessions=("$work"/fum-fumos-*)
     [[ ${#sessions[@]} == 2 ]]
+    stop_tests
+    for pair in "$first" "$second"; do
+        if kill -0 "${pair%/*}" 2>/dev/null || kill -0 "${pair#*/}" 2>/dev/null; then exit 1; fi
+    done
+    unlink "$work/finish"
+    cold_boot() {
+        local version=$2 key=$3
+        launch "$1"
+        frame "cold$version" redraw
+        if cmp -s "$work/typed$version.ppm" "$work/cold$version.ppm"; then
+            echo "$version восстановил кадр без ввода"
+        else
+            cmp "$work/before$version.ppm" "$work/cold$version.ppm"
+            frame "replay$version" "$key"
+            cmp "$work/typed$version.ppm" "$work/replay$version.ppm"
+            echo "$version воспроизвёл кадр только после повторного ввода"
+        fi
+    }
+    cold_boot "$2" A a
+    cold_boot "$3" B b
     echo "PASS смена образа FUMOS и возврат к обоим сеансам $first $second"
     echo "PASS раздельное сохранение текстовых кадров FUMOS"
     exit 0
