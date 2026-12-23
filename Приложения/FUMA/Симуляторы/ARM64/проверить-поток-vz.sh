@@ -1721,6 +1721,65 @@ function series(left,right,link) {
     return out;
 }
 const key=JSON.stringify;
+// Прямой разрез на двенадцати вершинах без свёртки промежуточных таблиц.
+const tripleEdges=edges.slice(0,3);
+const leaves=Array.from({length:8},(_,m)=>direct(3,select(tripleEdges,m)));
+const chainEdges=Array.from({length:4},(_,i)=>tripleEdges.map(([a,b])=>[a+3*i,b+3*i]))
+    .flat().concat([[1,3],[4,6],[7,9]]);
+const pop=new Uint8Array(32768);
+for(let i=1;i<pop.length;i++) pop[i]=pop[i>>1]+(i&1);
+const cuts=Array.from({length:8},()=>new Set());
+for(let x=0;x<4096;x++) {
+    const row=(x&1)|((x>>9)&2);
+    const cut=chainEdges.reduce((m,[a,b],i)=>m|((((x>>a)^(x>>b))&1)<<i),0);
+    cuts[2*row+(pop[x]&1)].add(cut);
+}
+const cutLists=cuts.map(set=>[...set]);
+const paths=[];
+for(let m=0;m<32768;m++) {
+    const costs=cutLists.map(list=>{
+        let best=16;
+        for(const cut of list) best=Math.min(best,pop[m&cut]);
+        return best;
+    });
+    const root=[0,2,4,6].map(i=>costs.slice(i,i+2));
+    const leaf=[0,3,6,9].map(k=>leaves[(m>>k)&7]);
+    const joins=[12,13,14].map(k=>(m>>k)&1);
+    const halves=[0,2].map(i=>series(leaf[i],leaf[i+1],joins[i]));
+    for(let i=0;i<4;i++) {
+        const side=i>>1;
+        paths.push({вход:[leaf[i],[i&1,leaf[i^1],joins[2*side]],[side,halves[side^1],joins[1]]],
+            ожидание:[halves[side],root]});
+    }
+}
+fs.writeFileSync('paths.json',key(paths));
+// Второе изменение использует сводки, возвращённые первым вызовом FUMA.
+const sequential=[];
+for(let first=0;first<8;first++) for(let second=0;second<8;second++) {
+    const row=Array.from({length:8},(_,i)=>leaves[(i+first+second)%8]);
+    const joins=Array.from({length:7},(_,i)=>(i+first+second)&1);
+    function fullChain(start,end) {
+        let t=row[start];
+        for(let i=start+1;i<end;i++) t=series(t,row[i],joins[i-1]);
+        return t;
+    }
+    function branch(index) {
+        return [1,2,4].map(width=>{
+            const start=index&~(2*width-1), side=Number(!!(index&width));
+            const other=start+(1-side)*width;
+            return [side,fullChain(other,other+width),joins[start+width-1]];
+        });
+    }
+    const a=branch(first), b=branch(second);
+    row[first]=leaves[(2*first+second+1)%8];
+    const input=[row[first],...a], intermediate=fullChain(0,8);
+    row[second]=leaves[(first+2*second+2)%8];
+    const level=31-Math.clz32(first^second);
+    if(level>0) b[level][1]=null;
+    else if(level===0) b[0][1]=input[0];
+    sequential.push({вход:[input,[row[second],...b]],ожидание:[intermediate,fullChain(0,8)]});
+}
+fs.writeFileSync('sequential.json',key(sequential));
 const classes=new Map(groups.map(g=>[key(g.ожидание),g]));
 const seeds=[...classes.values()], examples=[];
 for(const a of seeds) for(const b of seeds) for(const link of [0,1]) {
@@ -2033,12 +2092,13 @@ PROPERTIES
     jq '.[0:2] | map({"входJSON":(."вход"|tojson),"ожидание"})' "$2" > reduce-first.json
     node "$here/выпустить-граф-json-a64.mjs" "$1" reduce-first.json > graph.c
     echo "#define PROPERTY_COUNT $4" >> graph.c
+    echo "#define ROW_WIDTH ${5:-128}" >> graph.c
     # Один цикл вместо развёртки всех копий проверки компилятором.
     cat >> graph.c <<'REDUCE'
 static int check_all_properties(void) {
     int status = fuma_check_graph();
     if (status) return status;
-    static const char rows[][128] = {
+    static const char rows[][ROW_WIDTH] = {
 REDUCE
     jq -r '.[] | [."вход",."ожидание"] | tojson | @json + ","' "$2" >> graph.c
     cat >> graph.c <<'REDUCE'
@@ -2131,6 +2191,26 @@ REDUCE
     check_region decode.fuma decode-tests.json property-resolve
     check_property_rows encode.fuma encode.json property-encode 11968
     check_property_rows decode.fuma decode.json property-decode 11712
+    jq --argjson depth 2 -f "$contributions/пересчитать-путь.jq" "$contributions/свести-цепочку.fuma" > path.fuma
+    jq '.[12340:12344] + [(.[0] | (."вход"[1][0]=2, del(."вход"[2])) |
+        del(."ожидание") | ."отказ"="диапазон-JSON")]' paths.json > path-tests.json
+    check_region path.fuma path-tests.json property-path
+    check_property_rows path.fuma paths.json property-paths 131072 192
+    jq --argjson depth 3 -f "$contributions/пересчитать-путь.jq" "$contributions/свести-цепочку.fuma" |
+      jq 'def v($n): ["переменная",$n];
+          def next($i;$j): ["путь",v("вход"),1,$i,$j];
+          ."определения"+=[{"идентификатор","версия","вход":"массив","выход":"массив",
+            "граф":."шаги"[0]."аргументы"."граф"}] |
+          ."идентификатор"="два-пересчёта" |
+          ."шаги"[0]."аргументы"."граф" |= (
+            ."переменные"=[
+              {"имя":"первый","значение":["вызвать","первый","пересчитать-путь-3",1,["путь",v("вход"),0]]},
+              {"имя":"второй","значение":["вызвать","второй","пересчитать-путь-3",1,
+                (["массив",["путь",v("вход"),1,0],["путь",v("вход"),1,1]]+
+                 [range(2;4) as $i | ["массив",next($i;0),["если",["не-null",next($i;1)],
+                  next($i;1),["путь",v("первый"),$i-2]],next($i;2)]])]}] |
+            ."результат"=["массив",["путь",v("первый"),2],["путь",v("второй"),2]])' > sequential.fuma
+    check_region sequential.fuma sequential.json property-sequential
     for side in left right; do
         jq -s --arg side "$side" '
             def arg($i): ["путь",["переменная","вход"],$i];
