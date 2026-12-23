@@ -749,7 +749,7 @@
     b.ne .LblockError
     adr x10, \status
     ldrb w0, [x10]
-#ifdef FUMA_GUEST_TIMING
+#if defined(FUMA_GUEST_TIMING) || defined(FUMA_TRANSLATOR_TEST_IOERR)
     // Имитируем IOERR только после настоящего успешного ответа на FLUSH.
     cbnz w0, 7f
     adr x11, .LrequestStatus
@@ -759,12 +759,18 @@
     ldr w11, [x10]
     cmp w11, #4
     b.ne 7f
+#ifdef FUMA_TRANSLATOR_TEST_IOERR
+    subs w20, w20, #1
+    b.ne 7f
+    mov w20, #-1
+#else
     adr x10, .LinputResponse
     ldrb w11, [x10, #506]
     cmp w11, #0xe4
     b.ne 7f
     mov w11, #0xe5
     strb w11, [x10, #506]
+#endif
     mov w0, #1
 7:
 #endif

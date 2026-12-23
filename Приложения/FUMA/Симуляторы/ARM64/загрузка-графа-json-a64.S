@@ -157,6 +157,12 @@ _start:
 #if !defined(FUMA_VZ_WRITE) || defined(FUMA_VZ_SELECT_PAGE) || defined(FUMA_VZ_WRITE_PAGE) || FUMA_VZ_STREAM_PAGES % 2
 #error "Live translation requires writable pairs of pages"
 #endif
+#ifdef FUMA_TRANSLATOR_TEST_IOERR
+#if !defined(FUMA_VZ_TRANSLATOR_LIVE) || defined(FUMA_TRANSLATOR_TEST_STOP) || FUMA_TRANSLATOR_TEST_IOERR < 1 || FUMA_TRANSLATOR_TEST_IOERR > 3
+#error "Invalid translator FLUSH failure point"
+#endif
+    mov w20, #FUMA_TRANSLATOR_TEST_IOERR
+#endif
     // x24 — номер сектора. Каждый запрос занимает 16 секторов по 512 байт.
     mov x24, #0
 .LtranslatorStartWait:
@@ -226,7 +232,7 @@ _start:
     adr x0, .LtranslatorHeader
     mov w1, #512
     bl .LtranslatorWrite
-    cbnz w0, .Lfailure
+    cbnz w0, .LtranslatorWriteError
 #if FUMA_TRANSLATOR_TEST_STOP == 1
     b .LtranslatorDone
 #endif
@@ -236,7 +242,7 @@ _start:
     str wzr, [x0]
     mov w1, #8192
     bl .LtranslatorWrite
-    cbnz w0, .Lfailure
+    cbnz w0, .LtranslatorWriteError
 #if FUMA_TRANSLATOR_TEST_STOP == 2
     b .LtranslatorDone
 #endif
@@ -245,7 +251,7 @@ _start:
     str w25, [x0]
     mov w1, #512
     bl .LtranslatorWrite
-    cbnz w0, .Lfailure
+    cbnz w0, .LtranslatorWriteError
 #ifdef FUMA_VZ_TRANSLATOR_LOOP
     b .LtranslatorStartWait
 #else
@@ -483,6 +489,17 @@ _start:
 #endif
 #ifdef FUMA_VZ_TRANSLATOR_LIVE
 .LtranslatorDone:
+#ifdef FUMA_TRANSLATOR_TEST_IOERR
+    // В испытании штатный выход без ожидаемой ошибки означает провал.
+    b .Lfailure
+.LtranslatorWriteError:
+    cmn w20, #1
+    b.ne .Lfailure
+    cmp w0, #1
+    b.ne .Lfailure
+#else
+    .set .LtranslatorWriteError, .Lfailure
+#endif
 #endif
 #if defined(FUMA_VZ_SELECT_PAGE) && !defined(FUMA_VZ_SINGLE_STEP)
 .LverifyPages:

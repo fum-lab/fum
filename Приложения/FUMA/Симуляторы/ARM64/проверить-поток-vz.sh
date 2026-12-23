@@ -1553,6 +1553,21 @@ JS
         cmp "$sample.disk" "$sample.expected"
         echo "PASS translator-disk-$sample"
     done
+    # При IOERR следующая команда должна остаться нетронутой даже при видимой FJR1.
+    for phase in 1 2 3; do
+        build translator-ioerr -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE -DFUMA_VZ_STREAM_PAGES=4 \
+            -DFUMA_VZ_TRANSLATOR_LIVE -DFUMA_TRANSLATOR_TEST_IOERR=$phase
+        cat swift1.disk swift0.disk > ioerr.disk
+        cat swift1.expected swift0.disk > ioerr.expected
+        if [[ $phase != 3 ]]; then
+            if [[ $phase == 1 ]]; then cp ioerr.disk ioerr.expected; fi
+            dd if=/dev/zero of=ioerr.expected bs=4 count=1 conv=notrunc 2>/dev/null
+        fi
+        timeout -s KILL 8 "$vz" --проверить-arm64 "$d/translator-ioerr.Image" "$d/ioerr.disk" --запись |
+            cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+        cmp ioerr.disk ioerr.expected
+        echo "PASS translator-flush-ioerr-$phase"
+    done
     # Остановка после каждого промежуточного FLUSH, затем повторная загрузка без публикации.
     for phase in 1 2; do
         build translator-cut -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE -DFUMA_VZ_STREAM_PAGES=2 \
