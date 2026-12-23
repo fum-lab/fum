@@ -744,6 +744,8 @@ JSON
         check_attention сверить-резерв 28
         reservation_cases use
         check_attention использовать-резерв 31
+        publish_split_cases
+        check_attention публикация-разделения 418
     )
     echo 'PASS attention'
     # Общие примеры хоста и гостя без запуска клиента.

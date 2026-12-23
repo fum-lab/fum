@@ -366,3 +366,48 @@ reservation_cases() {
     done
     if [[ $1 == use ]]; then reservation_bounds; fi
 }
+publish_split_table() {
+    local code=$2 digits=$3 index bit trace pin expected
+    for index in 0 1 2 3; do
+        trace="[[82,9,$code],[82,9,$index]]"
+        for bit in 0 1; do
+            pin="[[$trace,[[17,$ref,13],[50,4,8]],$bit],[1,82,[17,80,82]],81,[0,$ref,8,90]]"
+            expected='[]'
+            # Маску 8 выбирает вторая группа при нуле и первая при единице.
+            if (( ${digits:$index:1} == 2-bit )); then
+                expected="[1,82,[$trace,[81,17,$ref,8,90]]]"
+            fi
+            check "[$pin,$pin,[]]" "$expected"
+        done
+    done
+}
+publish_split_cases() {
+    local ref='[1,100,7]' plan count pin trace entry other blocked bad index
+    split_tables publish_split_table
+    trace='[[82,9,0],[82,9,3]]'
+    pin="[[$trace,[[17,$ref,13],[50,4,8]],0],[1,84,[17,80,84]],81,[0,$ref,8,90]]"
+    entry="[$trace,[81,17,$ref,8,90]]"
+    other="${pin//82,9/83,9}"
+    check "[$pin,$pin,[]]" "[1,82,$entry]"
+    check "[$pin,$pin,[$entry]]" '[4,82,[]]'
+    check "[$pin,$pin,[${entry//82,9/83,9}]]" '[]'
+    check "[$other,$other,[$entry]]" '[]'
+    for index in 2 3; do
+        blocked="[[[[82,9,0],[82,9,$index]],[[17,$ref,13],[50,4,8]],0],[1,82,[18,80,82]],81,[0,$ref,8,90]]"
+        check "[$blocked,$blocked,[]]" '[]'
+    done
+    invalid_split_publication "$pin" "$entry"
+}
+invalid_split_publication() {
+    local pin=$1 entry=$2 bad blocked
+    for bad in '[]' "${entry/90/91}" "${entry/81,17/82,17}" "${entry/82,9,0/83,9,0}" "${entry/9,3/9,2}"; do
+        check "[$pin,$pin,[$bad]]" '[]'
+    done
+    check "[$pin,$pin,[$entry,$entry]]" '[]'
+    check "[$pin,${pin/90/91},[]]" '[]'
+    for blocked in "${pin/9,3/9,2}" "${pin/17,80/18,80}" "${pin/9,3/9,0}"; do
+        check "[$blocked,$blocked,[]]" '[]'
+    done
+    check '[]' '[]'
+    check '[[],[],[]]' '[]'
+}

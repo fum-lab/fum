@@ -983,6 +983,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
 (
     cases=0
     compile_stage публикация-разделения
+    publish_split_cases
     probe="$modules/FUMStructuringOperatorMemoryProbe"
     dir=$(mktemp -d "$out/журнал.XXXXXXXX")
     ref='[1,100,7]'
@@ -1010,11 +1011,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         check "[$pin,$(cat "$dir/план"),[$(cat "$dir/81")]]" '[4,82,[]]'
     done
     [[ ! -e $dir/82 ]] || exit 1
-    for bad in '[]' "${saved/90/91}" "${saved/81,17/82,17}" "${saved/82,9,0/83,9,0}" "${saved/9,3/9,2}"; do
-        check "[$pin,$pin,[$bad]]" '[]'
-    done
-    check "[$pin,$pin,[$saved,$saved]]" '[]'
-    check "[$pin,${pin/90/91},[]]" '[]'
+    invalid_split_publication "$pin" "$saved"
     # Второй запрос даёт то же событие, но первым занял адрес в другой истории.
     mkdir "$dir/гонка"
     printf '%s\n' "$rival" | jq -ce '.[2]' > "$dir/гонка/готово"
@@ -1026,11 +1023,6 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     check "[$other,$other,[$winner]]" '[4,82,[]]'
     [[ ! -e $dir/гонка/82 ]] || exit 1
     check "[$other,$other,[$saved]]" '[]'
-    for blocked in "${pin/9,3/9,2}" "${pin/17,80/18,80}" "${pin/9,3/9,0}"; do
-        check "[$blocked,$blocked,[]]" '[]'
-    done
-    check '[]' '[]'
-    check '[[],[],[]]' '[]'
     # Каталог на месте ячейки не должен принять файл под вложенным именем.
     mkdir -p "$dir/занято/81"
     if link "$dir/готово" "$dir/занято/81" 2>/dev/null; then
