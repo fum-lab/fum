@@ -19,19 +19,25 @@ def size: tojson|utf8bytelength;
 def fold:
   . as $src |
   if any(..|arrays; .[0]=="@" or .[0]=="?") then error("Заняты маркеры свёртки") else . end |
+  (if type=="array" then 1 else 0 end) as $offset |
   [paths(arrays) as $p |
-   select($p[0:4]==["шаги",0,"аргументы","граф"] and
-      ($p[4]=="результат" or ($p[4]=="переменные" and $p[6]=="значение"))) |
+   $p[$offset:] as $q |
+   select($q[0:4]==["шаги",0,"аргументы","граф"] and
+      ($q[4]=="результат" or ($q[4]=="переменные" and $q[6]=="значение"))) |
    getpath($p) | select(boundary|not) |
    (reduce ports as $arg ([]; if any(.[]; .==$arg) then . else .+[$arg] end)) as $args |
    {p:$p,args:$args,body:pattern($args),len:size}] |
-  group_by(.body) | map(select(length>1)) | sort_by(-.[0].len) |
+  group_by(.body|tojson) | map(select(length>1)) | sort_by(-.[0].len) |
   reduce .[] as $group ({"формы":[],"исходник":$src};
     . as $prev | (.["формы"]|length) as $id |
-    .["формы"] += [$group[0].body] |
-    reduce $group[] as $hit (.;
-      if (.["исходник"]|try getpath($hit.p) catch null)==($src|getpath($hit.p))
-      then .["исходник"] |= setpath($hit.p; ["@",$id]+$hit.args) else . end) |
-    if size < ($prev|size) and ([..|arrays|select(.[0]=="@" and .[1]==$id)]|length)>1 then . else $prev end) |
+    # Считаем только неперекрытые вхождения и стоимость разделителя форм.
+    (($group[0].body|size) + (if $id==0 then 0 else 1 end)) as $cost |
+    reduce $group[] as $hit ({doc:.,gain:0,count:0};
+      if (.doc["исходник"]|try getpath($hit.p) catch null)==($src|getpath($hit.p))
+      then (["@",$id]+$hit.args) as $call |
+        .doc["исходник"] |= setpath($hit.p;$call) |
+        .gain += ($hit.len-($call|size)) | .count += 1
+      else . end) |
+    if .count>1 and .gain>$cost then .doc | .["формы"] += [$group[0].body] else $prev end) |
   if size >= ($src|size) then $src
   elif (unfold|tojson)!=($src|tojson) then error("Потеря структуры") else . end;
