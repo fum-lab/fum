@@ -1347,6 +1347,69 @@ if length!=294 then error(length|tostring) else . end |
 map(measure) | [length,(map(select(.[1]<.[0]))|length),(transpose|map(add))]'
 ```
 
+**Цена в токенах.** На ревизии 96904738a повторили опыт с теми же 294 определениями. Для каждой группы отдельно считаем компактный JSON без отступов, короткую запись и короткую запись после выбора свёрток по байтам. Учитываем определения форм. Служебные сообщения, имена файлов и запросы к модели исключены.
+
+| Граница | JSON | Короткая запись | После свёртки | Групп с ростом относительно короткой записи |
+|---|---:|---:|---:|---:|
+| Файл | 161 354 | 124 040 | 123 154 | 59 из 294 |
+| Каталог | 160 513 | 124 032 | 119 598 | 2 из 11 |
+| Все пакеты | 160 484 | 124 031 | 118 132 | 0 из 1 |
+
+В одной группе переход к короткой записи экономит 36 453 токена (22,71 %), дальнейшая свёртка — 5 899 (4,76 % от короткой записи). Суммарно 26,39 % относительно компактного JSON. При раздельной передаче файлов свёртка сберегла лишь 886 токенов. Для передачи конкретной группе потребителей полезно сравнить обе записи в их единицах стоимости до выбора представления.
+
+Это локальная оценка по словарю o200k_base. Node.js 26.15.1, jq 1.7.1-apple. Собственный счётчик проверен на трёх примерах с ожидаемыми длинами 6, 7 и 8. Полное совпадение с эталонной библиотекой на корпусе не проверялось. Словарь читается через отдельный дескриптор с проверкой SHA-256. Содержимое графов обрабатывается локально.
+
+```zsh
+set -eo pipefail
+git -C "$PWD" ls-files -z 'fuma/packages/*.fuma' | xargs -0 jq -L fuma -cn --unbuffered '
+include "запись";include "свёртка";
+def size_text: fuma_text|utf8bytelength;
+def measure:
+  . as $s|fold_compact as $p |
+  if ($p|fuma_text|fuma_read|unfold|tojson)!=($s|tojson) then error("Потеря")
+  else [tojson,fuma_text,($p|fuma_text)] end;
+[inputs|{d:(input_filename|split("/")|.[:-1]),v:.}] |
+if length!=294 then error(length|tostring) else . end |
+[map([.v]),(group_by(.d)|map(map(.v))),[map(.v)]][] |
+map(measure)' | node -e 'const fs=require("fs"), data=fs.readFileSync(3)
+if(require("crypto").createHash("sha256").update(data).digest("hex")!=="446a9538cb6c348e3516120d7c08b09f57c36495e2acfffe59a5bf8b0cfb1a2d") throw Error("Словарь")
+const rank=new Map(data.toString().trim().split("\n").map(line=>{
+ const [key,id]=line.split(" ")
+ return [Buffer.from(key,"base64").toString("latin1"),Number(id)]
+}))
+const re=/[^\r\n\p{L}\p{N}]?(?:[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]*[\p{Ll}\p{Lm}\p{Lo}\p{M}]+|[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]+[\p{Ll}\p{Lm}\p{Lo}\p{M}]*)(?:\x27(?:[sStTmMdD]|[rR][eE]|[vV][eE]|[lL][lL]))?|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n/]*|\s*[\r\n]+|\s+(?!\S)|\s+/gu
+const cache=new Map()
+function count(s){
+ const parts=s.match(re)||[]
+ if(parts.join("")!==s) throw Error("Разбиение")
+ return parts.reduce((sum,w)=>{
+   if(cache.has(w)) return sum+cache.get(w)
+   const k=Buffer.from(w).toString("latin1"), a=k.split("")
+   while(a.length>1){
+     let best=Infinity,at=-1
+     for(let i=1;i<a.length;i++){
+       const r=rank.get(a[i-1]+a[i])
+       if(r<best){best=r;at=i}
+     }
+     if(at<0) break
+     a.splice(at-1,2,a[at-1]+a[at])
+   }
+   if(a.some(x=>!rank.has(x))) throw Error("Байт")
+   cache.set(w,a.length)
+   return sum+a.length
+ },0)
+}
+if([count("antidisestablishmentarianism"),count("2 + 2 = 4"),count("お誕生日おめでとう")].join()!=="6,7,8") throw Error("Примеры")
+const rl=require("readline").createInterface({input:process.stdin})
+rl.on("line",line=>{
+ const groups=JSON.parse(line)
+ const rows=groups.map(g=>g.map(count))
+ console.log(rows.length,rows[0].map((_,i)=>rows.reduce((s,r)=>s+r[i],0)),rows.filter(r=>r[2]>r[1]).length)
+})' 3< <(curl -fsS --max-time 30 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken)
+```
+
+Проверки выбора короткой записи на отдельных выражениях и предыдущем корпусе приведены ниже.
+
 ```sh
 dir=fuma/packages/источники-состояния/два-вклада
 jq -L fuma -e 'include "запись"; include "свёртка";
@@ -2330,6 +2393,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 14:27:15 MSK -->
-<!-- content-sha256: sha256:84730268f0a9235b864251c326279b89b652e93a6533573eb0fbdc34296b1ddc -->
+<!-- last-content-edit: 2026-12-23 14:32:07 MSK -->
+<!-- content-sha256: sha256:1c29770f0f091e5d0188822ef93c6abd843b3355abb8ab9c088be129b0087349 -->
 <!-- FUM-MD-RECENCY:END -->
