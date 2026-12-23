@@ -1,7 +1,7 @@
 // Эталоны VirtIO. Исходный ответ и ожидаемые строки заданы независимо от графа.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { request, response } from './канал-ответа.mjs';
+import { request, response, outgoing } from './канал-ответа.mjs';
 
 const page = 4096;
 function example(number, bytes, code, result, context, expected) {
@@ -45,6 +45,19 @@ for (const [i, row] of rows.entries()) {
 example('utf8', Buffer.concat([Buffer.from('HTTP/1.1 200 OK\r\n\r\n'), Buffer.from([0xf0, 0x9f])]), 1);
 
 const fixtures = name => JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8'));
+const requests = fixtures('запрос');
+assert.equal(requests.length, 3);
+for (const [i, row] of requests.entries()) {
+  const original = outgoing(...row.вход);
+  const disk = Buffer.from(original);
+  const reply = disk.subarray(17 * page);
+  reply.write('FHS1');
+  reply.writeUInt32LE(Buffer.byteLength(row.ожидание), 4);
+  reply.write(row.ожидание, 8);
+  assert.equal(response(original, disk), row.ожидание);
+  writeFileSync('http-request-' + i + '.raw', original, { flag: 'wx' });
+  writeFileSync('http-request-' + i + '.expected', disk, { flag: 'wx' });
+}
 const answers = fixtures('ответ');
 assert.equal(answers.length, 8);
 for (const [i, row] of answers.entries()) {

@@ -97,15 +97,33 @@ static int http_observe(Value result, const uint32_t *context, uint32_t *out) {
     return 0;
 }
 
+static int http_outgoing(unsigned char *disk, uint32_t host, uint32_t path, uint32_t *out) {
+    const uint32_t capacity = 17 * 4096 - 12;
+    if (host > capacity || path > capacity - host) return 1;
+    for (uint32_t i = 12 + host + path; i < 18 * 4096; ++i) if (disk[i]) return 1;
+    Value input = reserve(ARRAY, 2);
+    if (failed) return 1;
+    cells[input.data] = text(disk + 12, host);
+    cells[input.data + 1] = text(disk + 12 + host, path);
+    Value result = http_request(input);
+    if (failed || result.kind != TEXT || result.count > 4088) return 1;
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)result.data;
+    for (uint32_t i = 0; i < result.count; ++i) disk[17 * 4096 + 8 + i] = bytes[i];
+    out[1] = result.count;
+    out[0] = 0x31534846;
+    return 0;
+}
+
 int fuma_check_graph_write(unsigned char *disk, uint32_t size) {
     if (size != 18 * 4096) return 1;
     uint32_t *header = (uint32_t *)disk, *out = (uint32_t *)(disk + 17 * 4096);
     uint32_t length = header[1];
+    cursor = failed = 0;
+    if (header[0] == 0x31514846) return http_outgoing(disk, length, header[2], out);
     int observe = header[0] == 0x32494846;
     if ((!observe && header[0] != 0x31494846) || length > 65537) return 1;
     for (uint32_t i = 8 + length; i < 17 * 4096 - (observe ? 24u : 0u); ++i) if (disk[i]) return 1;
     for (uint32_t i = 17 * 4096; i < size; ++i) if (disk[i]) return 1;
-    cursor = failed = 0;
     Value input = http_lines(disk + 8, length);
     Value result = failed ? invalid() : graph_main(input);
     if (!failed && http_ranges(result, disk + 8, length, out)) return 1;

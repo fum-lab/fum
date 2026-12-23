@@ -17,10 +17,13 @@ execute() {
         jq -ce '."результат"."значение"|fromjson'
 }
 platform=$(uname -s)
+guest_http() {
+    FUMA_LLD=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"} \
+        bash "$dir/../../../Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh" "$@"
+}
 frame_response() {
     if [[ $platform == Darwin ]]; then
-        FUMA_LLD=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"} \
-            bash "$dir/../../../Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh" --ответ-http --наблюдение
+        guest_http --ответ-http --наблюдение
     else
         jq -Rsec -f "$dir/границы.jq" | execute границы
     fi
@@ -29,7 +32,13 @@ frame_response() {
 if [[ ${3-} == --из-потока ]]; then
     reply=$(head -c 65537 | frame_response)
 else
-    reply=$(printf '%s' '["example.com","/"]' | execute запрос | jq -ej 'select(length>0)' |
+    if [[ $platform == Darwin ]]; then
+        request=$(guest_http --запрос-http example.com /)
+    else
+        request=$(printf '%s' '["example.com","/"]' | execute запрос)
+    fi
+    jq -se 'length==1 and (.[0]|type=="string" and length>0)' <<< "$request" >/dev/null
+    reply=$(printf '%s' "$request" | jq -ej '.' |
         /usr/bin/perl -e 'alarm 12; exec @ARGV or die $!' /opt/homebrew/opt/openssl@3/bin/openssl s_client \
             -quiet -verify_return_error -verify_hostname example.com -servername example.com -connect example.com:443 |
         head -c 65537 | frame_response)

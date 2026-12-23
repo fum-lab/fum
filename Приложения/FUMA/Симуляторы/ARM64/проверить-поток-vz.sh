@@ -20,9 +20,13 @@ jq '.[5:6]' "$here/перелистнуть.json" > save.json
 jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 profile=(-DFUMA_VZ_STREAM)
 source "$here/граф-vz.sh.inc"
-if [[ ${1-} == --ответ-http ]]; then
-    [[ $# == 1 || ( $# == 2 && $2 == --наблюдение ) ]] || exit 2
-    shift
+if [[ ${1-} == --ответ-http || ${1-} == --запрос-http ]]; then
+    if [[ $1 == --запрос-http ]]; then
+        [[ $# == 3 ]] || exit 2
+    else
+        [[ $# == 1 || ( $# == 2 && $2 == --наблюдение ) ]] || exit 2
+        shift
+    fi
     build_http
     node "$root/fuma/packages/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" "$@"
     exit
@@ -526,6 +530,11 @@ fi
             bash "$p/браузер/пример.sh" /usr/bin/false "$d/http-hidden.json" --из-потока; then exit 1; fi
         [[ ! -e http-hidden.json ]]
         echo 'PASS http-client'
+        bash "$here/проверить-поток-vz.sh" --запрос-http example.com / |
+            jq -se --slurpfile cases "$p/браузер/запрос.json" '.==[$cases[0][0]."ожидание"]' >/dev/null
+        node "$p/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" --запрос-http localhost / |
+            jq -se '.==[""]' >/dev/null
+        echo 'PASS http-request'
     )
     jq '.[0]."ожидание"=201' "$p/браузер/статус.json" > wrong-status.json
     node "$here/выпустить-граф-json-a64.mjs" "$p/браузер/статус.fuma" wrong-status.json > graph.c

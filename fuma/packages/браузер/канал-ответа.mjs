@@ -17,10 +17,29 @@ export function request(bytes, context) {
   return disk;
 }
 
+export function outgoing(host, path) {
+  const name = Buffer.from(host), target = Buffer.from(path);
+  if (name.length + target.length > output - 12) throw new Error('Слишком длинный адрес HTTP');
+  const disk = Buffer.alloc(output + 4096);
+  disk.write('FHQ1');
+  disk.writeUInt32LE(name.length, 4);
+  disk.writeUInt32LE(target.length, 8);
+  name.copy(disk, 12);
+  target.copy(disk, 12 + name.length);
+  return disk;
+}
+
 export function response(before, after) {
   if (after.length !== before.length || !after.subarray(0, output).equals(before.subarray(0, output)))
     throw new Error('Изменён вход HTTP');
   const page = after.subarray(output);
+  const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  if (before.subarray(0, 4).equals(Buffer.from('FHQ1'))) {
+    const n = page.readUInt32LE(4);
+    if (!page.subarray(0, 4).equals(Buffer.from('FHS1')) || n > 4088 || page.subarray(8 + n).some(x => x))
+      throw new Error('Некорректная страница запроса HTTP');
+    return utf8.decode(page.subarray(8, 8 + n));
+  }
   const observe = before.subarray(0, 4).equals(Buffer.from('FHI2'));
   if (!page.subarray(0, 4).equals(Buffer.from(observe ? 'FHO2' : 'FHO1')) || page.subarray(observe ? 56 : 20).some(x => x))
     throw new Error('Некорректная страница результата HTTP');
@@ -30,7 +49,6 @@ export function response(before, after) {
   const offset = page.readUInt32LE(12), length = page.readUInt32LE(16);
   if (!status || status > offset || offset + length !== size)
     throw new Error('Недопустимый срез HTTP');
-  const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
   const lines = length ? utf8.decode(before.subarray(8 + offset, 8 + size)).split('\n') : [];
   if (!observe) return [utf8.decode(before.subarray(8, 8 + status)), lines];
   const [http, action, count, id, seq, saved, index, start, n] =
@@ -45,7 +63,7 @@ export function response(before, after) {
   return [http, lines, [action, [id, seq, saved, index, value]]];
 }
 
-function run(vz, image, mode) {
+function incoming(mode) {
   const bytes = Buffer.alloc(65537);
   let length = 0;
   while (length < bytes.length) {
@@ -53,7 +71,11 @@ function run(vz, image, mode) {
     if (!n) break;
     length += n;
   }
-  const disk = request(bytes.subarray(0, length), mode ? [1,1,1,1,1,0] : undefined);
+  return request(bytes.subarray(0, length), mode ? [1,1,1,1,1,0] : undefined);
+}
+
+function run(vz, image, mode, host, target) {
+  const disk = mode === '--запрос-http' ? outgoing(host, target) : incoming(mode);
   const root = mkdtempSync(join(tmpdir(), 'fum-http-'));
   const path = join(root, 'reply.raw');
   try {
@@ -71,7 +93,8 @@ function run(vz, image, mode) {
 
 if (import.meta.main) {
   try {
-    if (process.argv.length !== 4 && !(process.argv.length === 5 && process.argv[4] === '--наблюдение'))
+    if (process.argv.length !== 4 && !(process.argv.length === 5 && process.argv[4] === '--наблюдение') &&
+        !(process.argv.length === 7 && process.argv[4] === '--запрос-http'))
       throw new Error('Укажите vz и образ FUMOS');
     process.stdout.write(JSON.stringify(run(...process.argv.slice(2))) + '\n');
   } catch (error) {
