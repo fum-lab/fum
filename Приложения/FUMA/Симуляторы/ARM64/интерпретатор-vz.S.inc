@@ -281,7 +281,7 @@
     mov x1, x23
     mov x2, x22
     bl memcmp
-    cbnz w0, .Lfailure
+    cbnz w0, .LevaluationMismatch
 #ifdef FUMA_CHAIN_SIZE
     // Сохраняем граф из первого ответа до повторного использования буфера.
     cmp x25, #FUMA_GUEST_COUNT
@@ -325,7 +325,7 @@
     blr x10
     ldr w9, [x26], #4
     cmp w0, w9
-    b.ne .Lfailure
+    b.ne .LresultMismatch
 .LchainNext:
 #endif
     add x19, x23, x22
@@ -334,10 +334,32 @@
     subs x25, x25, #1
     b.ne .LnextEvaluation
 #ifdef FUMA_CHAIN_SIZE
+#if defined(FUMA_PROBE_graph) || defined(FUMA_PROBE_bytes) || defined(FUMA_PROBE_result)
+    b .Lfailure
+#endif
     cmp x26, x27
     b.ne .Lfailure
 #endif
     b .Lstop
+
+    // Успех отрицательной пробы возможен только на выбранном сравнении.
+.LevaluationMismatch:
+#if defined(FUMA_PROBE_graph)
+    cmp x25, #FUMA_GUEST_COUNT
+    b.eq .Lstop
+#elif defined(FUMA_PROBE_bytes)
+    cmp x25, #(FUMA_GUEST_COUNT - 1)
+    b.eq .Lstop
+#endif
+    b .Lfailure
+#ifdef FUMA_CHAIN_SIZE
+.LresultMismatch:
+#ifdef FUMA_PROBE_result
+    cmp x25, #(FUMA_GUEST_COUNT - 1)
+    b.eq .Lstop
+#endif
+    b .Lfailure
+#endif
 
     .section .rodata.cases, "a"
     .balign 8

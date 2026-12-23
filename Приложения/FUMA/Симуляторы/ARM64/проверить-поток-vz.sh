@@ -1173,12 +1173,25 @@ JSON
                 echo 'Пропущены входы построенного графа' >&2
                 exit 1
             }
-            "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
-                "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$((count+1))" "-DFUMA_CHAIN_SIZE=$size" \
-                "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
-            source "$output/link.sh"
-            timeout -s KILL 15 "$output/vz" --проверить-arm64 "$image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
-            echo 'PASS sub-chain-runtime'
+            # Меняем только эталоны. Входы и программа одинаковы во всех четырёх загрузках.
+            { printf '!'; tail -c +2 expected.graph; } > wrong.graph
+            jq -cj '.[0]=1' bytes-0 > wrong-0
+            for probe in runtime graph bytes result; do
+                case "$probe" in
+                    runtime) pattern='' ;;
+                    graph) pattern='s|/expected.graph"|/wrong.graph"|' ;;
+                    bytes) pattern='s|/bytes-0"|/wrong-0"|' ;;
+                    result) pattern='s/^\.word 32768$/.word 32767/' ;;
+                esac
+                sed "$pattern" "$cases" > "$output/probe.S"
+                if [[ $probe != runtime ]] && cmp -s "$cases" "$output/probe.S"; then exit 1; fi
+                "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+                    "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$((count+1))" "-DFUMA_CHAIN_SIZE=$size" \
+                    "-DFUMA_PROBE_$probe" "-DFUMA_GUEST_CASES=\"$output/probe.S\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+                source "$output/link.sh"
+                timeout -s KILL 15 "$output/vz" --проверить-arm64 "$image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+                echo "PASS sub-chain-$probe"
+            done
         ); fi
         jq -cj '[.,.]' reduce-next.out > same.graph
         graph_case continuation "$feedback/сверить-продолжение.fuma" same.graph
