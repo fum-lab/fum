@@ -109,3 +109,15 @@ def preview_index($saved;$edit):
   getpath($arg+$rel[:-1]) as $node |
   if ($node|type)!="array" or $node[0]!="путь" or $rel[-1]<2 or $node[$rel[-1]]!=$old
   then error("Не совпало поле пути") else setpath($arg+$rel;$new) end;
+
+# Выбор по имени метода допускает только один вызов на снимке.
+def preview_call($saved;$command):
+  if .!=$saved then error("Сменился снимок")
+  elif ($command|type)!="array" or ($command|length)!=5 then error("Форма команды")
+  else . end |
+  $command as [$target,$method,$rel,$old,$new] |
+  if ($target|type)!="array" or ($target|length)!=2 or ($method|type)!="string"
+  then error("Нужны цель и метод") else . end |
+  [.[1]|fromjson|find_call($target[0];$target[1])|select(.[1]==$method)|.[0]] as $paths |
+  if ($paths|length)!=1 then error("Нужен единственный вызов")
+  else preview_index($saved;[$paths[0],$target,$rel,$old,$new]) end;
