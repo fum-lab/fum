@@ -194,16 +194,22 @@ stage="$work/FUMA.app"
 contents="$stage/Contents"
 mkdir -p "$sources" "$contents/MacOS" "$contents/Resources"
 
-git_read archive --format=tar "$revision" -- "${sources_to_build[@]}" |
-    /usr/bin/tar -xf - -C "$sources"
-git_read archive --format=tar "$revision" -- "${resources[@]}" |
-    /usr/bin/tar -xf - -C "$contents/Resources"
+extract_revision() {
+    local directory=$1
+    shift
+    # tar может завершиться до последнего блока заполнения Git. Дочитываем
+    # канал до EOF только после успешной распаковки, сохраняя pipefail.
+    git_read archive --format=tar "$revision" -- "$@" | {
+        /usr/bin/tar -xf - -C "$directory" && /bin/cat >/dev/null
+    }
+}
+extract_revision "$sources" "${sources_to_build[@]}"
+extract_revision "$contents/Resources" "${resources[@]}"
 if [[ -f "$sources/$font_metrics_source" ]]; then
     mkdir -p "$contents/Resources/$(dirname "$font_metrics_resource")"
     cp "$sources/$font_metrics_source" "$contents/Resources/$font_metrics_resource"
 else
-    git_read archive --format=tar "$revision" -- "$font_metrics_resource" |
-        /usr/bin/tar -xf - -C "$contents/Resources"
+    extract_revision "$contents/Resources" "$font_metrics_resource"
 fi
 [[ -f "$contents/Resources/$font_metrics_resource" && ! -L "$contents/Resources/$font_metrics_resource" ]]
 for path in "${resources[@]}"; do

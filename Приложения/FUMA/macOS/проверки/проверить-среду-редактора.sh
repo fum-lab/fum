@@ -33,3 +33,4 @@ code=0
 PATH="$work/bin:$PATH" /bin/bash "$builder" --проверить-среду > "$work/out" 2> "$work/err" || code=$?
 [[ $code == 2 && ! -s "$work/out" ]] || exit 1
 grep -Fx 'Не удалось запустить Node.js для сборки редактора.' "$work/err"
+/bin/bash "$(dirname "$0")/проверить-распаковку-редактора.sh"
