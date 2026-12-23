@@ -677,39 +677,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
 (
     cases=0
     compile_stage итог-разделения
-    # Независимый перебор всех непустых непересекающихся множеств исходов.
-    for ((a=1; a<16; a++)); do
-        for ((b=1; b<16; b++)); do
-            if ((a & b)); then continue; fi
-            masks=()
-            for ((i=0; i<4; i++)); do
-                masks+=("$(( ((a>>i)&1) + 2*((b>>i)&1) ))")
-            done
-            candidate="[9,1,0,${masks[0]},${masks[1]},${masks[2]},${masks[3]}]"
-            other='[8,1,0,3,1,2,0]'
-            if ((a%2)); then paths="$candidate,$other"; else paths="$other,$candidate"; fi
-            plan="[[7,4,4,4],[2,0],$paths]"
-            check "[82,$plan,[]]" '[3,[82,9]]'
-            printf '%s\n' "$plan" > "$out/план.json"
-            for ((i=0; i<4; i++)); do
-                check "[82,$(cat "$out/план.json"),[82,9,$i]]" "[${masks[i]},[82,9]]"
-            done
-        done
-    done
-    plan='[[7,4,4,4],[2,0],[8,1,0,2,1,0,0],[9,1,0,1,2,0,0]]'
-    check "[82,$plan,[82,8,0]]" '[2,[82,8]]'
-    for bad in '[81,8,0]' '[82,9,0]' '[82,8,-1]' '[82,8,4]' '[82,8,9223372036854775807]' '[8,0]' '[82,8,0,1]'; do
-        check "[82,$plan,$bad]" '[]'
-    done
-    check "[-1,$plan,[]]" '[]'
-    check '[82,[[7,4,4,4],[1,0],[8,1,0,2,1,0,0],[]],[82,8,0]]' '[]'
-    check '[82,[[7,4,4,4],[2,0],[8,1,0,3,1,2,0],[]],[82,8,1]]' '[]'
-    check '[82,[[7,4,4,4],[2,0],[8,1,0,1,2,0,0],[]],[]]' '[3,[82,8]]'
-    check '[82,[[7,4,4,4],[2,0],[],[]],[]]' '[3,[]]'
-    check '[82,[],[]]' '[]'
-    check '[]' '[]'
-    check "[83,$plan,[82,8,0]]" "[]"
-    check "[83,$plan,[83,8,0]]" "[2,[83,8]]"
+    split_result_cases
     echo "Итог разделения: $cases"
 )
 
@@ -724,49 +692,23 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     compile_stage итог-разделения
     full=$out; full_graph=$graph
     probe="$modules/FUMStructuringOperatorMemoryProbe"
-    count=0
-    for i in 0 1 2; do
-      for j in 0 1 2; do
-        for k in 0 1 2; do
-          for l in 0 1 2; do
-            digits="$i$j$k$l"
-            [[ $digits == *1* && $digits == *2* ]] || continue
-            path9="[9,1,0,$i,$j,$k,$l]"
-            if ((count%2)); then paths="[],$path9"; else paths="$path9,[]"; fi
-            plan="[[7,4,4,4],[2,0],$paths]"
-            saved=$(graph=$encoder_graph step "[82,$plan]" "$probe" "$encoder/граф")
-            [[ $saved == "[82,9,$count]" ]] || exit 1
-            printf '%s\n' "$saved" > "$decoder/запись.json"
-            out=$decoder; graph=$decoder_graph
-            for index in 0 1 2 3; do
-                reply="[82,9,$index]"
-                expected=$(graph=$full_graph step "[82,$plan,$reply]" "$probe" "$full/граф")
-                [[ $expected == "[${digits:$index:1},[82,9]]" ]] || exit 1
-                check "[$(cat "$decoder/запись.json"),$reply]" "$expected"
-            done
-            count=$((count+1))
-          done
+    round_trip() {
+        local plan=$1 count=$2 digits=$3 saved index reply expected
+        saved=$(graph=$encoder_graph step "[82,$plan]" "$probe" "$encoder/граф")
+        [[ $saved == "[82,9,$count]" ]] || exit 1
+        printf '%s\n' "$saved" > "$decoder/запись.json"
+        out=$decoder; graph=$decoder_graph
+        for index in 0 1 2 3; do
+            reply="[82,9,$index]"
+            expected=$(graph=$full_graph step "[82,$plan,$reply]" "$probe" "$full/граф")
+            [[ $expected == "[${digits:$index:1},[82,9]]" ]] || exit 1
+            check "[$(cat "$decoder/запись.json"),$reply]" "$expected"
         done
-      done
-    done
-    ((count==50)) || exit 1
-    for code in -1 {50..63} 64 9223372036854775807; do
-        check "[[82,9,$code],[82,9,0]]" '[]'
-    done
-    for reply in '[83,9,0]' '[82,8,1]' '[82,9,4]' '[82,9,-1]' '[82,9]' '[82,9,1,0]'; do
-        check "[[82,9,0],$reply]" '[]'
-    done
-    check '[[82,9,0],[]]' '[3,[82,9]]'
-    check '[[-1,9,0],[]]' '[]'
-    check '[[82,-1,0],[]]' '[]'
-    check '[[82,9],[]]' '[]'
-    check '[]' '[]'
+    }
+    split_tables round_trip
+    invalid_decoder_cases
     out=$encoder; graph=$encoder_graph
-    check "[-1,$plan]" '[]'
-    check '[82,[[7,4,4,4],[1,0],[9,1,0,1,2,0,0],[]]]' '[]'
-    check '[82,[[7,4,4,4],[2,0],[9,1,0,1,2,3,0],[]]]' '[]'
-    check '[82,[[7,4,4,4],[2,0],[8,1,0,1,2,3,0],[9,1,0,0,0,1,2]]]' '[82,9,0]'
-    check '[]' '[]'
+    invalid_encoder_cases "$plan"
     echo "Код разделения: $count таблиц, $cases сверок"
 )
 
@@ -774,58 +716,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
 (
     cases=0
     compile_stage итог-пробы
-    # Старый ответ без адреса запроса не должен приниматься.
-    check '[[[7,10,10,10],[4,1],[8,2,0,1,2],[9,1,1,11,10]],[9,11]]' '[]'
-    plan='[[7,10,10,10],[4,1],[8,2,0,1,2],[9,1,1,11,10]]'
-    printf '%s\n' "$plan" > "$out/план.json"
-    check "[81,$plan,[]]" '[3,[81,9]]'
-    for pair in '11 1' '10 2' '0 0'; do
-        read -r value mask <<< "$pair"
-        check "[81,$(cat "$out/план.json"),[81,9,$value]]" "[$mask,[81,9]]"
-    done
-    for bad in '[8,1]' '[9]' '[81,9,11,10]' '[7,10]'; do
-        check "[81,$plan,$bad]" '[]'
-    done
-    for a in -1 0 1; do
-        for b in -1 0 1; do
-            for value in -1 0 1 2; do
-                mask=0
-                if [[ $value == "$a" ]]; then mask=1; fi
-                if [[ $value == "$b" ]]; then mask=$((mask+2)); fi
-                check "[81,[[7,$a,$b,$value],[0,0],[],[]],[]]" "[$mask,[]]"
-                if [[ $a != "$b" ]]; then
-                    check "[81,[[7,0,0,0],[4,0],[8,2,0,$a,$b],[]],[81,8,$value]]" "[$mask,[81,8]]"
-                fi
-            done
-        done
-    done
-    check '[81,[[7,1,1,1],[4,1],[8,2,0,1,2],[]],[]]' '[3,[]]'
-    check '[81,[[7,1,1,1],[4,1],[8,2,0,1,2],[]],[81,8,1]]' '[]'
-    check '[81,[[7,1,2,1],[4,0],[8,1,0,1,2],[]],[81,8,2]]' '[]'
-    check '[81,[[7,1,2],[4,0],[],[]],[]]' '[]'
-    check '[81,[[-1,1,2,1],[4,0],[],[]],[]]' '[]'
-    check '[81,[],[]]' '[]'
-    check '[]' '[]'
-    changed=$(jq -c '.[1][1]=0' "$out/план.json")
-    check "[81,$changed,[81,9,11]]" '[]'
-    check "[81,$changed,[81,8,2]]" '[2,[81,8]]'
-    check '[81,[[7,0,0,0],[2,0],[],[9,1,0,9007199254740992,9007199254740993]],[81,9,9007199254740993]]' '[2,[81,9]]'
-    check '[81,[[7,0,0,0],[2,0],[9,1,0,0,1],[9,1,0,1,0]],[81,9,0]]' '[]'
-    # Один и тот же план и узел при двух разных запросах.
-    printf '%s\n' '[81,9,11]' > "$out/старый.json"
-    old_reply=$(cat "$out/старый.json")
-    check "[81,$plan,$old_reply]" '[1,[81,9]]'
-    printf '[82,%s]\n' "$plan" > "$out/запрос.json"
-    current=$(cat "$out/запрос.json")
-    check "${current%]},[]]" '[3,[82,9]]'
-    check "${current%]},$old_reply]" '[]'
-    check "${current%]},[82,9,11]]" '[1,[82,9]]'
-    check "[82,$plan,[83,9,11]]" '[]'
-    check "[82,$plan,[9,11]]" '[]'
-    check "[82,$plan,[82,8,11]]" '[]'
-    check "[-1,$plan,[-1,9,11]]" '[]'
-    check "[0,$plan,[0,9,10]]" '[2,[0,9]]'
-    check "[9007199254740993,$plan,[9007199254740992,9,11]]" '[]'
+    probe_result_cases
     echo "FUMA: $cases проверок итога двух проб"
 )
 

@@ -716,6 +716,23 @@ JSON
         threshold_cases 1
         invalid_threshold_cases
         check_attention порог-после-ответа 15
+        split_result_cases
+        check_attention итог-разделения 267
+        encode_table() { check "[82,$1]" "[82,9,$2]"; }
+        split_tables encode_table
+        invalid_encoder_cases "$plan"
+        check_attention сжать-разделение 55
+        decode_table() {
+            local index digits=$3
+            for index in 0 1 2 3; do
+                check "[[82,9,$2],[82,9,$index]]" "[${digits:$index:1},[82,9]]"
+            done
+        }
+        split_tables decode_table
+        invalid_decoder_cases
+        check_attention прочитать-разделение 228
+        probe_result_cases
+        check_attention итог-пробы 90
     )
     echo 'PASS attention'
     # Общие примеры хоста и гостя без запуска клиента.
