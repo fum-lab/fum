@@ -1031,6 +1031,44 @@ EOF
 JSON
     check_graph ordered.fuma ordered.json ordered
     scalar_dir="$p/ядро-доступа-к-юникод-скаляру"
+    feedback="$p/обратная-связь"
+    check_region() {
+        local row
+        if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
+            jq -c '.[]' "$2" | while IFS= read -r row; do
+                if jq -cj '."вход"' <<< "$row" | "$FUMA_MESH_PROBE" исполнить --определение "$1" --вход текст > region-out.json 2> region-err.json; then
+                    jq -e --argjson row "$row" '($row|has("ожидание")) and (."результат"."значение"|fromjson)==$row."ожидание"' region-out.json >/dev/null
+                else
+                    jq -e --argjson row "$row" '($row|has("отказ")) and ."код"==$row."отказ"' region-err.json >/dev/null
+                fi
+            done
+        fi
+        check_graph "$@"
+    }
+    jq -n '[([0,1,63,64,4095,4096][] as $n | (true,false) as $left |
+        ["переменная","вход"] as $x |
+        {"вход":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],
+          "результат":(if $left then ["сложить",$x,$n] else ["сложить",$n,$x] end)}} +
+        (if $n>4095 then {"отказ":"диапазон-JSON"}
+         else {"ожидание":[0,($n*4%256),($n/64|floor),17,192,3,95,214]} end))]' > sum-bytes.json
+    check_region "$feedback/выпустить-сумму-arm64.fuma" sum-bytes.json sum-bytes
+    jq -n '[([1,0,[1]],[1,1,[7,1]],[2,0,[6,2,5]],[2,2,[2,5]],[8,0,[]],[8,3,[8]],[255,3,[]]) |
+        {"вход":.[0:2],"ожидание":.[2]}]' > packet-bytes.json
+    check_region "$feedback/пакет-записи-журнала.fuma" packet-bytes.json packet-bytes
+    jq '."шаги"[0]."аргументы"."граф" |= (."переменные"=[
+        {"имя":"а","значение":["область-записи",8,1,["переменная","вход"]]},
+        {"имя":"б","значение":["дописать-байты",["переменная","а"],8,["переменная","вход"]]}] |
+        ."результат"=["опубликовать-область",["переменная","б"]])' "$feedback/пакет-записи-журнала.fuma" > region.fuma
+    printf '%s\n' '[{"вход":255,"ожидание":[263,[255]]},{"вход":256,"отказ":"диапазон-JSON"},{"вход":-1,"отказ":"диапазон-JSON"}]' > region.json
+    check_region region.fuma region.json shifted-region
+    for edit in '.[0]."значение"[2]=2' '.[1]."значение"[2]=7' '.[1]."значение"[3]=256' \
+        '.[1]."значение"[3]=["переменная","а"]' '.+=[(.[1]|."имя"="в")]' \
+        '.+=[(.[0]|."имя"="в")]' '.+=[(.[0]|."имя"="в"|."значение"[1]=9)]'; do
+        jq ".\"шаги\"[0].\"аргументы\".\"граф\".\"переменные\" |= ($edit)" region.fuma > invalid-region.fuma
+        if node "$here/выпустить-граф-json-a64.mjs" invalid-region.fuma region.json > invalid-region.c 2> invalid-region.err; then exit 1; fi
+        grep -Fxq 'Error: право-записи' invalid-region.err
+        [[ ! -s invalid-region.c ]]
+    done
     literal_dir="$p/ограниченный-свифт-литерал"
     jq -e '[."случаи"[] | {"вход":(."входJSON"|fromjson)} +
         (."ожидается" | if .exit==0 then {"ожидание":."значение"} else {"отказ":."код"} end)]

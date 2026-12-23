@@ -74,6 +74,68 @@ function byteLiteral(bytes) {
   return 'text("' + literal + '", ' + bytes.length + ')';
 }
 
+// Как в ГрафJSON.раскрытьОбласти, право существует только при проверке графа.
+function lowerRegions(graph) {
+  const live = new Map(), rights = new Set(), ranges = [];
+  const check = valid => require(valid, 'право-записи');
+  const integer = x => typeof x === 'bigint' || Number.isSafeInteger(x);
+  const limit = (1n << 63n) - 1n;
+  const variable = x => Array.isArray(x) && x.length === 2 && x[0] === 'переменная' && typeof x[1] === 'string';
+  function readable(x) {
+    if (!rights.size || !x || typeof x !== 'object') return;
+    check(!variable(x) || !rights.has(x[1]));
+    Object.values(x).forEach(readable);
+  }
+  function take(ref) {
+    check(variable(ref) && live.has(ref[1]));
+    const region = live.get(ref[1]);
+    live.delete(ref[1]);
+    return region;
+  }
+  function lower(x, name) {
+    const op = Array.isArray(x) && x[0];
+    if (op === 'опубликовать-область') {
+      const {start, next, end, base} = take(x[1]);
+      check(x.length === 2 && next === end);
+      return base ? ['массив', ['сложить', base, start], x[1]] : x[1];
+    }
+    if (name !== undefined && op === 'область-записи') {
+      const [,start,size,base] = x;
+      check((x.length === 3 || x.length === 4 && variable(base)) &&
+        integer(start) && integer(size) && start >= 0 && size > 0);
+      readable(base);
+      const end = BigInt(start) + BigInt(size);
+      check(end <= limit && ranges.every(r => r.base?.[1] === base?.[1] &&
+        (end <= r.start || start >= r.end)));
+      const region = {start, next:BigInt(start), end, base};
+      ranges.push(region);
+      live.set(name,region);
+      rights.add(name);
+      return base ? ['без-элемента',['массив',['потребовать-диапазон',base,0,limit-end]],0] : ['массив'];
+    }
+    if (name !== undefined && op === 'дописать-байты') {
+      const [,ref,offset,...bytes] = x;
+      const region = take(ref);
+      check(integer(offset) && BigInt(offset) === region.next && bytes.length >= 1 &&
+        bytes.length <= 64 && region.next + BigInt(bytes.length) <= region.end);
+      const values = bytes.map(byte => {
+        readable(byte);
+        check(!integer(byte) || byte >= 0 && byte <= 255);
+        return ['потребовать-диапазон',byte,0,255];
+      });
+      live.set(name,{...region,next:region.next+BigInt(bytes.length)});
+      rights.add(name);
+      return ['соединить-массивы',ref,['массив',...values]];
+    }
+    readable(x);
+    return x;
+  }
+  const bindings = graph.переменные.map(b => ({...b,значение:lower(b.значение,b.имя)}));
+  const result = lower(graph.результат);
+  check(!live.size && (!rights.size || bindings.length <= 64));
+  return {...graph,переменные:bindings,результат:result};
+}
+
 class Emitter {
   calls = new Set();
   lines = [];
@@ -341,6 +403,7 @@ class Emitter {
     this.composition = schema === 'fuma.граф-JSON.2';
     require(graph?.схема === schema && graph.числа === 'целые64-без-дробей'
       && Array.isArray(graph.переменные) && Object.hasOwn(graph, 'результат'), 'Неподдерживаемая форма графа');
+    if (this.composition) graph = lowerRegions(graph);
     if (inputKind)
       this.line('if (' + mismatch('input', inputKind) + ') return graph_error(GRAPH_INPUT_TYPE_ERROR);');
     else this.line('(void)input;');
