@@ -89,19 +89,8 @@ done
 echo "FUMA: $cases проверок с публикацией"
 
 compile_stage добавить
-# Писатель передаёт только курсор и содержимое запрошенной ячейки.
-window="[$request,[8,9,10]"
-check "$window,9,[],$event]" "[1,10,[9,17,$ref,1,71]]"
-check "$window,8,$a,$event]" '[4,9,[]]'
-check "$window,8,[],$event]" '[3,9,[]]'
-check "$window,9,$a,$event]" '[3,9,[]]'
-check "$window,10,[],$event]" '[3,9,[]]'
-check "$window,8,$b,$event]" '[3,9,[]]'
-check "$window,9,[],[1,$ref,1,71]]" '[0,9,[]]'
-check "[$request,[8,10,10],10,[],$event]" '[2,10,[]]'
-check "[$request,[8,10,10],8,$a,$event]" '[4,10,[]]'
-check "$window,7,$a,$event]" '[3,9,[]]'
-check "[$request,[8,11,10],8,$a,$event]" '[3,11,[]]'
+append_cases 1
+append_cases 2
 for kind in 1 2; do
     archive=$(mktemp -d "$out/ячейки.XXXXXXXX")
     ref="[$kind,4120,7]"
@@ -212,22 +201,8 @@ done
 echo "FUMA: $cases проверок с обратной связью"
 
 compile_stage восстановить
-ref='[1,100,7]'
-request="[17,$ref,5]"
-first="[80,17,$ref,1,9223372036854775807]"
-second="[81,17,$ref,4,0]"
-check "[$request,[80,80,82],[$first]]" '[1,81,81]'
-check "[$request,[80,80,82],[]]" '[1,81,80]'
-check "[$request,[81,80,82],[]]" '[1,82,80]'
-check "[$request,[81,80,82],[$second]]" '[3,81,80]'
-check "[$request,[81,81,82],[$second]]" '[1,82,82]'
-check "[$request,[82,82,82],[]]" '[3,82,82]'
-check "[$request,[80,81,82],[]]" '[3,80,81]'
-check "[$request,[80,80,82],[$second]]" '[3,80,80]'
-check "[$request,[80,80,82],[$first,$second]]" '[3,80,80]'
-for bad in "80,18,$ref,1,71" "80,17,[1,100,8],1,71" "80,17,$ref,2,71" "80,17,$ref,1"; do
-    check "[$request,[80,80,82],[[$bad]]]" '[3,80,80]'
-done
+recovery_cases
+recovery_input
 echo "FUMA: $cases проверок восстановления"
 
 # Останавливаем только созданный стендом процесс писателя.
@@ -345,12 +320,7 @@ compile_stage согласовать
 prefix=$( { header; printf '%s\n' "$first"; } | digest)
 before="[81,$prefix]"
 after="[82,$trusted]"
-check "[$before,$after,$before]" '[0,81]'
-check "[$before,$after,$after]" '[1,82]'
-check "[$before,$after,[82,$prefix]]" '[3]'
-check "[$before,$before,$before]" '[3]'
-check "[$after,$before,$before]" '[3]'
-check "[[80,$prefix],$after,$after]" '[3]'
+receipt_cases "$prefix" "$trusted"
 for phase in до после; do
     archive=$(mktemp -d "$out/запись.XXXXXXXX")
     receiver=$(mktemp -d "$out/получатель.XXXXXXXX")

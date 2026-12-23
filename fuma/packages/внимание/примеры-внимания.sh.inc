@@ -1,11 +1,14 @@
-publication_cases() {
-    local kind=$1 a b request
-    # ref, event, empty, first и full затем нужны для проверки архива.
+publication_input() {
+    local kind=$1
     ref="[$kind,4120,7]"
     request="[17,$ref,5]"
     event="[0,$ref,1,71]"
     a="[8,17,$ref,1,71]"
     b="[9,17,$ref,4,72]"
+}
+publication_cases() {
+    local a b request
+    publication_input "$1"
     empty="[8,10,$request,[]]"
     first="[8,10,$request,[$a]]"
     full="[8,10,$request,[$a,$b]]"
@@ -55,4 +58,52 @@ invalid_threshold_cases() {
     for bad in '[]' '[[1,0],[2,0]]' '[[2,2],[2,0]]' '[[2,-1],[2,0]]' '[[2],[2,0]]' '[[2,1],[]]' '[[2,1],[2,0],[]]'; do
         check "$bad" '[]'
     done
+}
+append_cases() {
+    local ref request event a b window
+    publication_input "$1"
+    # Писатель передаёт только курсор и содержимое запрошенной ячейки.
+    window="[$request,[8,9,10]"
+    check "$window,9,[],$event]" "[1,10,[9,17,$ref,1,71]]"
+    check "$window,8,$a,$event]" '[4,9,[]]'
+    check "$window,8,[],$event]" '[3,9,[]]'
+    check "$window,9,$a,$event]" '[3,9,[]]'
+    check "$window,10,[],$event]" '[3,9,[]]'
+    check "$window,8,$b,$event]" '[3,9,[]]'
+    check "$window,9,[],[1,$ref,1,71]]" '[0,9,[]]'
+    check "[$request,[8,10,10],10,[],$event]" '[2,10,[]]'
+    check "[$request,[8,10,10],8,$a,$event]" '[4,10,[]]'
+    check "$window,7,$a,$event]" '[3,9,[]]'
+    check "[$request,[8,11,10],8,$a,$event]" '[3,11,[]]'
+}
+recovery_input() {
+    ref='[1,100,7]'
+    request="[17,$ref,5]"
+    first="[80,17,$ref,1,9223372036854775807]"
+    second="[81,17,$ref,4,0]"
+}
+recovery_cases() {
+    local bad ref request first second
+    recovery_input
+    check "[$request,[80,80,82],[$first]]" '[1,81,81]'
+    check "[$request,[80,80,82],[]]" '[1,81,80]'
+    check "[$request,[81,80,82],[]]" '[1,82,80]'
+    check "[$request,[81,80,82],[$second]]" '[3,81,80]'
+    check "[$request,[81,81,82],[$second]]" '[1,82,82]'
+    check "[$request,[82,82,82],[]]" '[3,82,82]'
+    check "[$request,[80,81,82],[]]" '[3,80,81]'
+    check "[$request,[80,80,82],[$second]]" '[3,80,80]'
+    check "[$request,[80,80,82],[$first,$second]]" '[3,80,80]'
+    for bad in "80,18,$ref,1,71" "80,17,[1,100,8],1,71" "80,17,$ref,2,71" "80,17,$ref,1"; do
+        check "[$request,[80,80,82],[[$bad]]]" '[3,80,80]'
+    done
+}
+receipt_cases() {
+    local prefix=$1 before="[81,$1]" after="[82,$2]"
+    check "[$before,$after,$before]" '[0,81]'
+    check "[$before,$after,$after]" '[1,82]'
+    check "[$before,$after,[82,$prefix]]" '[3]'
+    check "[$before,$before,$before]" '[3]'
+    check "[$after,$before,$before]" '[3]'
+    check "[[80,$prefix],$after,$after]" '[3]'
 }

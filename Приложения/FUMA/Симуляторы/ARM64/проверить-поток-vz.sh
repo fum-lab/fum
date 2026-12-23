@@ -703,6 +703,13 @@ JSON
         publication_cases 1
         publication_cases 2
         check_attention опубликовать 30
+        append_cases 1
+        append_cases 2
+        check_attention добавить 22
+        recovery_cases
+        check_attention восстановить 13
+        receipt_cases "$(jq -cn '[range(64)|48]')" "$(jq -cn '[range(64)|49]')"
+        check_attention согласовать 6
         range_cases
         check_attention диапазон 48
         threshold_cases 0
