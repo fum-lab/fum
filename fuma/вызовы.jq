@@ -347,8 +347,10 @@ def merge_array_rules:
   (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end);
 
 def nested_array($n;$i):
+  .fromInput as $source |
   ([{minimum:0},(.nested[]?|select(.outer==$n and .index==$i)|.rule)] |
-   merge_array_rules | del(.path,.kind)+{positions:{}});
+   merge_array_rules | del(.path,.kind)+{positions:{}}) +
+   (if $source==null then {} else {fromInput:($source+[{size:$n,index:$i}])} end);
 
 def check_input($rules;$declared):
   if ($declared|type)=="array" and $declared[0]=="варианты-массива" then
@@ -495,7 +497,8 @@ def infer_with($env;$strict;$functions):
     elif ($functions|has($key)|not) then error({operation:"вызвать",target:$key})
     else $functions[$key] as $fn | (.[4]|infer_kind($env;true)) as $actual |
       if ($actual|fits_interface($fn.arg)) then check_input($fn.rules;$actual) |
-        if $fn.body!=null and ($actual|all(..; .!="любое" and .!="с-длиной" and type!="object")) then
+        if $fn.body!=null and ($actual|
+          any(..|objects;has("fromInput")) or all(..; .!="любое" and .!="с-длиной" and type!="object")) then
           $fn.body | body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
           if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end
         else $fn.result end
@@ -922,6 +925,22 @@ def inferred_signature:
   inferred_environment as $initial |
   {requirements:input_requirements,result:closed_result($initial)};
 
+# Происхождение типа через выбор поля с запасным пустым массивом.
+# Отдельный анализ не даёт допуска вместо замкнутого результата.
+def dependent_signature:
+  def resolved:
+    if type=="array" and .[0]=="объект" then all(.[1][];resolved)
+    elif type=="array" then all(array_shapes[];resolved)
+    elif type=="object" then has("minimum") and has("fromInput")
+    else closed_kind end;
+  input_requirements as $rules | environment_for($rules) as $env |
+  if ($env."вход"|type)!="object" or ($env."вход"|has("minimum")|not)
+  then error("Нужен массив на входе") else . end |
+  compound_kind($env|."вход".fromInput=[]) as $result |
+  if ($result|any(..|objects;has("fromInput") and has("minimum"))) and ($result|resolved)
+  then {requirements:$rules,result:$result}
+  else error("Не установлено происхождение формы результата") end;
+
 def linked_audit:
   . as $doc |
   try (
@@ -1211,11 +1230,14 @@ def compound_session($p):
     check_bounds($case."вход") |
     if ($kind|accepts_result($case."ожидание"|data_kind("выход"))) then . else error("Неверный тип ожидания") end) |
   (if (."определения"|length)>0 then length_requirements else [] end) as $lengths |
+  (if $p|has("contract") then try dependent_signature.result catch null else null end) as $dependent |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
     else setpath($path;$edit[2]) end) |
   preserves_lengths($lengths) |
+  if $dependent!=null and (try dependent_signature.result catch null)!=$dependent
+  then error("Сменился источник формы результата") else . end |
   (if $before!=null then preserves_inputs($before) else . end) |
   if $general!=null and closed_result($general.env)!=$general.result
   then error("Сменился общий тип результата") else . end |
