@@ -1,3 +1,4 @@
+include "запись";
 # Проекция выражений. Параметр обозначает подстановку дерева без вычисления.
 def boundary: type=="array" and (.[0]=="путь" or .[0]=="переменная");
 def ports: if boundary then . elif type=="array" then .[]|ports else empty end;
@@ -67,7 +68,7 @@ def fold_sites:
 
 # Вход — текст всей редакции. При незавершённом вводе убираем старые места.
 def fold_snapshot:
-  (try {doc:fromjson} catch {}) |
+  . as $text | (try {doc:fromjson} catch (try {doc:($text|fuma_read)} catch {})) |
   if has("doc") then
     try ((.doc|fold_sites) as $sites | {"разобрано":true,"формы":$sites})
     catch {"разобрано":true,"формы":[],"ошибка":.}
