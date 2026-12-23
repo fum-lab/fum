@@ -186,17 +186,20 @@ class Emitter {
     }
     case 'массив':
       return this.collection('ARRAY', args.map(emit), args.length);
+    case 'упорядочить-множество-целых':
     case 'обойти-множество-целых': {
       require(this.composition, 'множество-тип');
-      arity(6);
+      const sorted = operation === 'упорядочить-множество-целых';
+      arity(sorted ? 2 : 6);
       const [set, order, initial, itemName, stateName, step] = args;
       require(Array.isArray(set) && set[0] === 'множество-целых', 'Нужен конструктор множества');
       require(set.length <= 65, 'Не более 64 аргументов множества');
       require(order === 'модуль-целого-затем-целое@1', 'Неизвестный порядок множества');
-      require(typeof itemName === 'string' && typeof stateName === 'string' && itemName !== stateName,
+      require(sorted || (typeof itemName === 'string' && typeof stateName === 'string' && itemName !== stateName),
         'Нужны разные имена элемента и состояния');
       const items = this.collection('ARRAY', set.slice(1).map(emit), set.length - 1);
       this.line('order_integer_set(&' + items + ');');
+      if (sorted) return items;
       const state = this.value(emit(initial));
       this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
       const i = fresh();
