@@ -17,10 +17,18 @@ check_cases() {
     check_rows < "$cases"
 }
 check_rows() {
+    local mode=${1:-общий} error
     jq -ec '.[]' | while IFS= read -r row; do
         input=$(jq -c '."вход"' <<< "$row")
         if jq -e 'has("отказ")' <<< "$row" >/dev/null; then
-            if run "$input" >/dev/null 2>&1; then echo "Принят $input" >&2; exit 1; fi
+            if error=$(printf '%s' "$input" | "$probe" исполнить --определение "$graph" --вход текст 2>&1); then
+                echo "Неожиданно принят вход для $graph" >&2
+                exit 1
+            fi
+            if [[ $mode == точный ]]; then
+                jq -se --arg code "$(jq -er '."отказ"' <<< "$row")" 'length==1 and .[0]."код"==$code' <<< "$error" >/dev/null ||
+                    { echo "Неожиданный отказ для $graph" >&2; exit 1; }
+            fi
         else
             check "$input" "$(jq -ce '."ожидание"' <<< "$row")"
         fi
@@ -33,10 +41,8 @@ check_cases статус 10 7
 echo 'HTTP FUMA 13/13'
 
 graph="$(dirname "$0")/границы.fuma"
-bash "$(dirname "$0")/примеры-границ.sh" | check_rows
-# Без разделителя адаптер не должен передавать графу неполный ответ.
-printf 'HTTP/1.1 200 OK\r\n' | jq -Rsc -f "$(dirname "$0")/границы.jq" | jq -se 'length==0' >/dev/null
-echo 'Границы HTTP 35/35'
+bash "$(dirname "$0")/примеры-границ.sh" | check_rows точный
+echo 'Границы HTTP 43/43'
 
 graph="$(dirname "$0")/заголовок.fuma"
 bash "$(dirname "$0")/примеры-заголовка.sh" | jq -c '.[]' | while IFS= read -r row; do

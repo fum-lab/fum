@@ -31,4 +31,9 @@ sample() {
     sample 'HTTP/1.1 200 OK\r\nX-1: а:б\r\nContent-Length:\t00013 \r\n\r\n1234567890123' '["HTTP/1.1 200 OK",["1234567890123"]]'
     sample 'HTTP/1.1 200 OK\r\nContent-Length: 000\r\n\r\n' '["HTTP/1.1 200 OK",[]]'
     sample 'HTTP/1.1 200 OK\r\nX-Test: 🙂\r\nContent-Length: 6\r\n\r\na\r\n\r\nb' '["HTTP/1.1 200 OK",["a\r","\r","b"]]'
-} | jq -se 'if length==34 and (map(select(has("отказ")))|length)==24 then . else error("Потерян пример HTTP") end'
+    for bad in '' 'HTTP/1.1 200 OK\r\n' 'HTTP/1.1 200 OK\r\n\r' 'HTTP/1.1 200 OK\n\nbody' 'HTTP/1.1 200 OK\n\r\nbody' 'HTTP/1.1 200 OK\r\nX: a\n\r\nbody' '\r\n\r\nbody'; do
+        sample "$bad" null
+    done
+    sample 'HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\n\r' '["HTTP/1.1 200 OK",["\r"]]'
+    sample 'HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\n\n\r\n' '["HTTP/1.1 200 OK",["","\r",""]]'
+} | jq -se 'if length==43 and (map(select(has("отказ")))|length)==31 then . else error("Потерян пример HTTP") end'
