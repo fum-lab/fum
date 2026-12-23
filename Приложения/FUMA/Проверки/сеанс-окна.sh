@@ -30,7 +30,28 @@ if (($#)); then
     cat >> "$window" <<'TCL'
 proc finishTest {} {
     if {[file exists [file join $::env(TMPDIR) finish]]} {stop; return}
-    after 100 finishTest
+    after 20 finishTest
+    if {!$::ready || $::busy || $::closing || [llength $::queue]} return
+    if {[info exists ::capture]} {
+        lassign $::capture path previous
+        if {$::count <= $previous} return
+        # Основная фаза курсора, только левая половина с текстом.
+        sheet write $path.next -format ppm -from 0 0 [expr {[image width sheet]/2}] [image height sheet]
+        file rename $path.next $path
+        unset ::capture
+    }
+    set command [file join $::env(TMPDIR) [pid].request]
+    if {![file exists $command]} return
+    set f [open $command r]
+    lassign [gets $f] name key
+    close $f
+    file delete $command
+    set ::capture [list [file join $::env(TMPDIR) $name.ppm] $::count]
+    if {$key ne "redraw"} {
+        keyboard 0 $key 0 $key
+        keyboard 1 $key 0 $key
+    }
+    request 0 0
 }
 after 60000 stop
 finishTest
@@ -64,15 +85,40 @@ TCL
         [[ $(ps -ww -p "$vm" -o args=) == *" -k $image -i $args -C fumos "* ]]
         selected="$front/$vm"
     }
+    frame() {
+        local target="$work/${selected%/*}.request"
+        printf '%s %s\n' "$1" "$2" > "$target.next"
+        mv "$target.next" "$target"
+        for ((tick=0;tick<150;tick++)); do
+            [[ ! -s $work/$1.ppm ]] || return 0
+            sleep 0.02
+        done
+        echo "Нет свежего кадра $1" >&2
+        return 1
+    }
     launch "$2"; first=$selected
+    frame beforeA redraw
+    frame typedA a
+    if cmp -s "$work/beforeA.ppm" "$work/typedA.ppm"; then exit 1; fi
     launch "$3"; second=$selected
     [[ $first != "$second" ]]
+    frame beforeB redraw
+    frame typedB b
+    if cmp -s "$work/beforeB.ppm" "$work/typedB.ppm"; then exit 1; fi
+    if cmp -s "$work/typedA.ppm" "$work/typedB.ppm"; then exit 1; fi
     launch "$3"; [[ $selected == "$second" ]]
+    frame repeatB redraw
+    cmp "$work/typedB.ppm" "$work/repeatB.ppm"
     launch "$2"; [[ $selected == "$first" ]]
+    frame resumedA redraw
+    cmp "$work/typedA.ppm" "$work/resumedA.ppm"
     launch "$3"; [[ $selected == "$second" ]]
+    frame resumedB redraw
+    cmp "$work/typedB.ppm" "$work/resumedB.ppm"
     sessions=("$work"/fum-fumos-*)
     [[ ${#sessions[@]} == 2 ]]
     echo "PASS смена образа FUMOS и возврат к обоим сеансам $first $second"
+    echo "PASS раздельное сохранение текстовых кадров FUMOS"
     exit 0
 fi
 changed() {
