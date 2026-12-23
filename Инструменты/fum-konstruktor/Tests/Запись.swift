@@ -2,6 +2,22 @@ import Foundation
 import Testing
 @testable import FUMConstructor
 
+@Test func контрактСнимка() throws {
+    let источник = try Data(contentsOf: URL(fileURLWithPath: "fuma/packages/внимание/допуск-связи.fuma"))
+    let план = try планКонтракта(источник)
+    #expect(try планКонтракта(Data(repeating: 32, count: 262144) + источник) == план)
+    #expect(throws: Отказ.self) { try планКонтракта(источник + источник) }
+    #expect(throws: Отказ.self) { try планКонтракта(Data()) }
+    let объект = try #require(JSONSerialization.jsonObject(with: план) as? [String: Any])
+    #expect(объект["preserveInputs"] as? Bool == true)
+    let шаги = try #require(объект["steps"] as? [[[Any]]])
+    #expect(шаги.count == 2)
+    #expect(шаги.first?.first?.first as? String == "контракт")
+    #expect(шаги.last?.first?.first as? String == "проверить")
+    let тип = try #require(шаги.last?.first?.last as? [String: Any])
+    #expect(тип["result"] as? String == "целое")
+}
+
 @Test func статическийПуть() throws {
     let проверка = Process()
     проверка.executableURL = URL(fileURLWithPath: "/usr/bin/jq")
