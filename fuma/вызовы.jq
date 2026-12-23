@@ -209,7 +209,7 @@ def infer_kind($env;$strict):
       if ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
       elif type=="object" and has("minimum") then
         if $i<0 or $i>=.minimum then error("Индекс вне гарантированной части входа")
-        else .positions[$i|tostring] end
+        else .positions[$i|tostring] // "любое" end
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
       elif $i<0 or $i>=(.[1]|length) then error("Индекс за границей массива")
       else .[1][$i] end)
@@ -411,7 +411,7 @@ def compound_kind: compound_kind({});
 # Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
 def inferred_environment:
   input_requirements as $rules |
-  if $rules==[] then {} else
+  if $rules==[] then {"вход":"любое"} else
     reduce $rules[] as $r ({};
       setpath(["вход"]+[$r.path[] | "positions",tostring];
         if $r.kind=="массив" then {minimum:$r.minimum,positions:{}} else $r.kind end))
@@ -419,7 +419,7 @@ def inferred_environment:
 
 def closed_result($initial):
   compound_kind($initial) |
-  if any(..;type=="object") then error("Не определена полная форма результата") else . end;
+  if any(..;type=="object" or .=="любое") then error("Не определена полная форма результата") else . end;
 
 def inferred_signature:
   inferred_environment as $initial |
@@ -441,9 +441,9 @@ def compound_session($p):
   def checked_kind:
     (if ($p|has("contract")) then check_input($initial."вход") else . end) | closed_result($initial);
   checked_kind as $kind |
-  if ($p|has("contract")|not) and ($initial|has("вход")) then
+  if ($p|has("contract")|not) then
     reduce $p.cases[] as $case (.;
-      check_input($case."вход"|data_kind) |
+      (if $initial."вход"=="любое" then . else check_input($case."вход"|data_kind) end) |
       if ($case."ожидание"|data_kind)!=$kind then error("Неверный тип ожидания") else . end)
   else . end |
   if ($p|has("contract")) and $kind!=$p.contract."выход" then error("Результат не соответствует контракту") else . end |
