@@ -666,6 +666,41 @@ JSON
     (cd "$p/горизонты" && printf '%s\n' *.fuma) | LC_ALL=C sort > horizons-all
     printf '%s\n' "${horizon_graphs[@]}" | LC_ALL=C sort | diff -u horizons-all -
     echo 'PASS horizons'
+    # Общие зависимости и примеры внимания.
+    (
+        attention="$p/внимание"
+        source "$attention/состав.sh.inc"
+        source "$attention/примеры-прогноза.sh.inc"
+        out="$d"
+        check() { printf '%s\t%s\n' "$1" "$2" >> attention.tsv; }
+        check_attention() {
+            attention_graph "$attention" "$1" > attention.fuma
+            graph_cases_tsv attention.tsv "$2" > attention.json
+            check_graph attention.fuma attention.json "attention-$1"
+            : > attention.tsv
+        }
+        : > attention.tsv
+        check '[[17,[1,4120,7],5],[8,10],[0,[1,4120,7],1,71]]' '[1,9,[8,17,[1,4120,7],1,71]]'
+        check '[[17,[1,4120,7],5],[8,10],[0,[],1,71]]' '[3,8,[]]'
+        check_attention ссылка 2
+        check '[7,[4,0],[8,2,0,10,11]]' '[8]'
+        check '[7,[4,0],[7,2,0,10,11]]' '[]'
+        check_attention допустить-пробу 2
+        check '[3,1,0,1,2,0,0]' '[3,1,0,0,1]'
+        check '[3,1,0,3,3,0,0]' '[3,1,0,0,0]'
+        check_attention путь-разделения 2
+        forecast_probe
+        check_attention выбрать-пробу 63
+        forecast_split
+        check_attention выбрать-разделение 263
+        forecast_transition
+        check_attention продолжить-прогноз 41
+        forecast_recovery
+        check_attention восстановить-прогноз 45
+        forecast_history
+        check_attention сверить-историю-прогноза 17
+    )
+    echo 'PASS attention'
     # Общие примеры хоста и гостя без запуска клиента.
     jq -e 'length==8 and all(.[]; has("ожидание"))' "$p/браузер/ответ.json" >/dev/null
     check_graph "$p/браузер/ответ.fuma" "$p/браузер/ответ.json" browser

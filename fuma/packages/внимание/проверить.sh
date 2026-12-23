@@ -59,53 +59,11 @@ other="[2,[0,1,[0,1]],[2,[97,99]]]"
 check "[[$owner,$selection,1],[80,81],[0,$selection,1,1]]" "[1,81,[80,$owner,$selection,1,1]]"
 check "[[$owner,$selection,1],[80,81],[0,$other,1,1]]" "[0,80,[]]"
 
+source "$here/состав.sh.inc"
+source "$here/примеры-прогноза.sh.inc"
 compile_stage() {
     graph="$out/$1.fuma"
-    local deps=("$here/отобрать.fuma")
-    if [[ $1 == использовать-резерв || $1 == направить-внимание ]]; then deps+=("$here/добавить.fuma"); fi
-    if [[ $1 == направить-внимание ]]; then deps+=("$here/использовать-резерв.fuma"); fi
-    if [[ $1 == согласовать ]]; then deps=("$here/подтвердить.fuma"); fi
-    if [[ $1 != диапазон && $1 != согласовать ]]; then deps+=("$here/диапазон.fuma" "$here/ссылка.fuma"); fi
-    if [[ $1 == пересмотреть-прогноз || $1 == продолжить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma"); fi
-    if [[ $1 == восстановить-прогноз ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma"); fi
-    local stage=$1
-    if [[ $stage == опубликовать-прогноз ]]; then stage=следующий-снимок-прогноза; fi
-    if [[ $1 == сверить-историю-прогноза || $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $stage == следующий-снимок-прогноза ]]; then deps=("$here/прогноз-встречи.fuma" "$here/продолжить-прогноз.fuma" "$here/восстановить-прогноз.fuma"); fi
-    if [[ $1 == прогноз-из-диапазона || $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $stage == следующий-снимок-прогноза ]]; then deps+=("$here/сверить-историю-прогноза.fuma"); fi
-    if [[ $1 == подтвердить-прогноз || $1 == согласовать-прогноз || $stage == следующий-снимок-прогноза ]]; then deps+=("$here/прогноз-из-диапазона.fuma" "$here/подтвердить.fuma"); fi
-    if [[ $1 == согласовать-прогноз || $stage == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать.fuma" "$here/подтвердить-прогноз.fuma"); fi
-    if [[ $stage == следующий-снимок-прогноза ]]; then deps+=("$here/согласовать-прогноз.fuma"); fi
-    if [[ $1 == опубликовать-прогноз ]]; then deps+=("$here/следующий-снимок-прогноза.fuma" "$here/отобрать.fuma" "$here/диапазон.fuma" "$here/ссылка.fuma" "$here/опубликовать.fuma"); fi
-    if [[ $1 == принять-из-источника ]]; then deps=("$here/выбрать-чтение.fuma" "$here/обновить-окно.fuma" "$here/принять-наблюдение.fuma"); fi
-    if [[ $1 == продолжить-различение ]]; then deps=("$here/восстановить-пару.fuma"); fi
-    if [[ $1 == принять-наблюдение ]]; then deps=("$here/выбрать-чтение.fuma" "$here/обновить-окно.fuma"); fi
-    if [[ $1 == обновить-окно ]]; then deps=("$here/выбрать-чтение.fuma"); fi
-    if [[ $1 == сверить-резерв ]]; then deps=("$here/выделить.fuma"); fi
-    if [[ $1 == сжать-разделение || $1 == итог-разделения || $1 == выбрать-разделение || $1 == порог-после-ответа || $1 == выбрать-пробу || $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then
-        deps=("$here/предел-обзора.fuma" "$here/допустить-пробу.fuma" "$here/сверить-прогнозы.fuma")
-        if [[ $1 == сжать-разделение || $1 == итог-разделения || $1 == выбрать-разделение || $1 == порог-после-ответа ]]; then
-            deps+=("$here/разделить-исходы.fuma" "$here/путь-разделения.fuma" "$here/выбрать-пробу.fuma")
-        fi
-        if [[ $1 == сжать-разделение || $1 == порог-после-ответа ]]; then deps+=("$here/выбрать-разделение.fuma"); fi
-        if [[ $1 == итог-разделения ]]; then deps+=("$here/итог-пробы.fuma"); fi
-        if [[ $1 == итог-пробы || $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then deps+=("$here/выбрать-пробу.fuma"); fi
-        if [[ $1 == выбор-после-пробы || $1 == канал-после-пробы ]]; then deps+=("$here/итог-пробы.fuma"); fi
-        if [[ $1 == канал-после-пробы ]]; then deps+=("$here/выбор-после-пробы.fuma" "$here/бит-внимания.fuma"); fi
-    fi
-    if [[ $1 == сжать-разделение ]]; then deps+=("$here/таблицы-разделения.fuma"); fi
-    if [[ $1 == прочитать-разделение ]]; then deps=("$here/таблицы-разделения.fuma"); fi
-    if [[ $1 == канал-разделения ]]; then deps=("$here/таблицы-разделения.fuma" "$here/прочитать-разделение.fuma" "$here/бит-внимания.fuma"); fi
-    if [[ $1 == публикация-разделения ]]; then
-        deps+=("$here/добавить.fuma" "$here/использовать-резерв.fuma" "$here/таблицы-разделения.fuma"
-               "$here/прочитать-разделение.fuma" "$here/бит-внимания.fuma" "$here/канал-разделения.fuma")
-    fi
-    if [[ $1 == сверить-возврат ]]; then deps=("$here/сверить-прогнозы.fuma"); fi
-    if [[ $1 == сверить-историю-возврата ]]; then deps=("$here/сверить-прогнозы.fuma" "$here/сверить-возврат.fuma"); fi
-    if [[ $1 == продолжить-два-чтения ]]; then deps=("$here/план-двух-чтений.fuma"); fi
-    jq -ces '.[0] + {"определения":(.[1:] | map({
-        "идентификатор":."идентификатор","версия":."версия",
-        "вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"}))}' \
-        "$here/$1.fuma" "${deps[@]}" > "$graph"
+    attention_graph "$here" "$1" > "$graph"
     out="$out/$1"
     compile_graph
 }
@@ -733,42 +691,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
 (
     cases=0
     compile_stage выбрать-пробу
-    first='[7,10,10,10]'
-    for open in 0 1; do
-        for a in 0 1 2 3 4; do
-            for b in 0 1 2 3 4; do
-                paths=()
-                expected='[]'
-                id=8
-                for state in "$a" "$b"; do
-                    case $state in
-                        0) paths+=("[$id,5,0,10,11]") ;;
-                        1) paths+=("[$id,2,1,10,11]") ;;
-                        2) paths+=("[$id,1,0,11,11]") ;;
-                        3) paths+=("[$id,2,0,10,11]") ;;
-                        4) paths+=("[$id,1,1,11,10]") ;;
-                    esac
-                    if [[ $expected == '[]' ]] && ((state == 4 || (state == 3 && open == 0))); then
-                        expected="[$id]"
-                    fi
-                    id=$((id+1))
-                done
-                check "[$first,[4,$open],${paths[0]},${paths[1]}]" "$expected"
-            done
-        done
-    done
-    good='[9,1,1,10,11]'
-    for prior in '[7,10,11,10]' '[7,10,11,11]' '[7,10,10,12]' '[7,10,10]' '[]'; do
-        check "[$prior,[4,0],[8,1,0,1,2],$good]" '[]'
-    done
-    check "[$first,[4,0],[7,1,0,1,2],$good]" '[9]'
-    check "[$first,[4,0],[9,1,0,1,2],$good]" '[]'
-    check "[$first,[4,2],[8,1,0,1,2],$good]" '[]'
-    check "[$first,[4,0],[],$good]" '[9]'
-    check "[$first,[4],[8,1,0,1,2],$good]" '[]'
-    check "[$first,[4,0],[8,-1,0,1,2],$good]" '[9]'
-    check "[$first,[4,0],[8,1,-1,1,2],$good]" '[9]'
-    check "[$first,[4,0],[8,1,0,1,2],$good,[]]" '[]'
+    forecast_probe
     snapshot="$out/проба.json"
     echo "[$first,[4,1],[8,2,0,1,2],$good]" > "$snapshot"
     chosen=$(step "$(cat "$snapshot")" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
@@ -784,26 +707,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
 (
     cases=0
     compile_stage выбрать-разделение
-    first='[2,1,1,1]'
-    for ((left=0; left<16; left++)); do
-        for ((right=0; right<16; right++)); do
-            masks=()
-            for ((i=0; i<4; i++)); do
-                masks+=("$(( ((left>>i)&1) + 2*((right>>i)&1) ))")
-            done
-            expected='[3]'
-            if ((left && right && !(left & right))); then expected='[1]'; fi
-            check "[$first,[2,0],[1,1,0,${masks[0]},${masks[1]},${masks[2]},${masks[3]}],[3,1,0,1,2,0,0]]" "$expected"
-        done
-    done
-    good='[3,1,0,1,2,0,0]'
-    check "[$first,[2,0],[1,2,0,1,2,0,0],$good]" '[3]'
-    check "[$first,[2,0],[3,1,0,3,3,0,0],$good]" '[]'
-    check "[$first,[2,0],[2,1,0,1,2,0,0],$good]" '[3]'
-    check "[$first,[2,0],[1,1,0,3,1,2,0],[]]" '[]'
-    check "[$first,[2,0],[],$good,[]]" '[]'
-    check "[[2,0,1,1],[2,0],[],$good]" '[]'
-    check '[]' '[]'
+    forecast_split
     echo "Выбор разделения: $cases"
 )
 (
@@ -2416,20 +2320,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
 (
     compile_stage продолжить-прогноз
     cases=0
-    table=0111101100100001
-    for ((i=0; i<16; i++)); do
-        b=$((i/4%2)); c=$((i/2%2)); d=$((i%2))
-        state="[$b,$c,$d,${table:i:1}]"
-        for bit in 0 1; do
-            j=$((2*i%16+bit))
-            check "[$state,$bit]" "[$c,$d,$bit,${table:j:1}]"
-        done
-    done
-    for bad in '[0,0,0,1]' '[0,1,0,0]' '[1,0,1,1]' '[1,1,1,0]' '[1,0,1,2]' '[0,0,2,0]' '[]'; do
-        check "[$bad,0]" '[]'
-    done
-    check '[[0,0,0,0],2]' '[]'
-    check '[]' '[]'
+    forecast_transition
     state="[0,0,0,0]"
     for bit in 1 1 0 0; do
         printf "%s\n" "$state" > "$out/состояние.json"
@@ -2444,27 +2335,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
 (
     compile_stage восстановить-прогноз
     cases=0
-    table=0111101100100001
-    for ((i=0; i<16; i++)); do
-        previous="[$((i/8)), $((i/4%2)), $((i/2%2)), ${table:i/2:1}]"
-        trusted="[$previous,$((i%2))]"
-        b=$((i/4%2)); c=$((i/2%2)); d=$((i%2))
-        printf '[%s,%s,%s,%s]\n' "$b" "$c" "$d" "${table:i:1}" > "$out/копия.json"
-        saved=$(cat "$out/копия.json")
-        for bit in 0 1; do
-            j=$((2*i%16+bit))
-            check "[$trusted,$saved,$bit]" "[$c,$d,$bit,${table:j:1}]"
-        done
-        # При разных крайних битах оба старых прогноза допустимы.
-        if [[ $b != "$d" ]]; then
-            check "[$trusted,[$b,$c,$d,$((1-${table:i:1}))],0]" '[]'
-        fi
-    done
-    check '[[[0,0,0,0],0],[1,1,1,1],1]' '[]'
-    check '[[[0,0,0,1],0],[0,0,0,0],1]' '[]'
-    check '[[[0,0,0,0],0],[0,0,0,0],2]' '[]'
-    check '[[],[],0]' '[]'
-    check '[]' '[]'
+    forecast_recovery
     echo "FUMA: $cases проверок восстановления прогноза"
 )
 
@@ -2472,27 +2343,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
 (
     compile_stage сверить-историю-прогноза
     cases=0
-    transition='[[0,0,0,0],1]'
-    anchor="[7,42,$transition]"
-    state='[0,0,1,1]'
-    printf '[%s,%s]\n' "$anchor" "$state" > "$out/снимок.json"
-    snapshot=$(cat "$out/снимок.json")
-    check "[$anchor,$snapshot,0]" '[0,1,0,1]'
-    check "[$anchor,$snapshot,1]" '[0,1,1,1]'
-    for foreign in "[8,42,$transition]" "[7,41,$transition]" "[7,43,$transition]"; do
-        check "[$foreign,[$foreign,$state],0]" "[0,1,0,1]"
-        check "[$anchor,[$foreign,$state],0]" "[]"
-    done
-    alternate="[7,42,[[0,0,0,0],0]]"
-    pair="[$alternate,[0,0,0,0]]"
-    check "[$alternate,$pair,0]" "[0,0,0,0]"
-    check "[$anchor,$pair,0]" "[]"
-    check "[$anchor,[$anchor,[0,0,1,0]],0]" '[]'
-    for invalid in "[-1,42,$transition]" "[7,-1,$transition]" '[7,42]' '[]'; do
-        check "[$invalid,[$invalid,$state],0]" '[]'
-    done
-    check "[$anchor,$snapshot,2]" '[]'
-    check '[]' '[]'
+    forecast_history
     echo "FUMA: $cases проверок истории прогноза"
 )
 
