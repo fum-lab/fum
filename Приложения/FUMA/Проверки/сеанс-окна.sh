@@ -33,11 +33,15 @@ proc finishTest {} {
     after 20 finishTest
     if {!$::ready || $::busy || $::closing || [llength $::queue]} return
     if {[info exists ::capture]} {
-        lassign $::capture path previous source
+        lassign $::capture path previous source size
+        if {$size ne "" && "[image width sheet]x[image height sheet]" ne $size} return
         if {$source eq "alternate" && !$::cached} return
         if {$::count <= $previous} return
-        # Обе фазы сравниваем только в левой половине с текстом.
-        $source write $path.next -format ppm -from 0 0 [expr {[image width sheet]/2}] [image height sheet]
+        # Сравниваем область текста слева в широком окне и сверху в узком.
+        set w [image width sheet]
+        set h [image height sheet]
+        if {$w > $h} {set w [expr {$w/2}]} else {set h [expr {$h/2}]}
+        $source write $path.next -format ppm -from 0 0 $w $h
         file rename $path.next $path
         unset ::capture
     }
@@ -53,6 +57,11 @@ proc finishTest {} {
         return
     }
     set ::capture [list $path $::count sheet]
+    if {[regexp {^[0-9]+x[0-9]+$} $key]} {
+        lappend ::capture $key
+        wm geometry . $key
+        return
+    }
     if {$key eq "reverse"} {
         request [expr {32768+353}] [expr {32768+180}]
         return
@@ -111,14 +120,15 @@ TCL
     }
     check_blink() {
         frame "$1-off" blink
-        # Эталон для окна 800×570. Ножка и загиб зеркальны на обратной строке.
+        # Ножка и загиб зеркальны на обратной строке.
         local status=0
         cmp -l "$work/$1.ppm" "$work/$1-off.ppm" > "$work/delta" || status=$?
         [[ $status == 1 ]] || return 1
         awk -v header="$(head -3 "$work/$1.ppm" | wc -c)" \
+            -v width="$(awk 'NR==2 {print $1; exit}' "$work/$1.ppm")" \
             -v x="$2" -v top="${3:-0}" -v direction="${4:-1}" '
             function point(dx,dy,  offset,c) {
-                offset=header+3*((top+dy)*400+x+direction*dx)
+                offset=header+3*((top+dy)*width+x+direction*dx)
                 for (c=1;c<=3;c++) expected[offset+c]=1
             }
             BEGIN {
@@ -137,11 +147,27 @@ TCL
         frame "$1-on" redraw
         cmp "$work/$1.ppm" "$work/$1-on.ppm"
     }
+    check_resize() {
+        local size name
+        for size in 640x480 400x640 960x570 800x570; do
+            name="$1-$size"
+            frame "$name" "$size"
+            check_blink "$name" "$2"
+        done
+        cmp "$work/$1.ppm" "$work/$name.ppm"
+        # У 800×570 и 400×640 одинаковая ширина текста. Сверяем
+        # общие 320 рядов RGB без трёх строк заголовка Tk PPM.
+        tail -n +4 "$work/$1.ppm" > "$work/wide.rgb"
+        tail -n +4 "$work/$1-400x640.ppm" > "$work/tall.rgb"
+        [[ $(wc -c < "$work/tall.rgb") -eq $((400*320*3)) ]] || return 1
+        head -c $((400*320*3)) "$work/wide.rgb" | cmp - "$work/tall.rgb"
+    }
     launch "$2"; first=$selected
     frame beforeA redraw
     check_blink beforeA 15
     frame typedA a
     check_blink typedA 30
+    check_resize typedA 30
     if cmp -s "$work/beforeA.ppm" "$work/typedA.ppm"; then exit 1; fi
     launch "$3"; second=$selected
     [[ $first != "$second" ]]
@@ -149,6 +175,7 @@ TCL
     check_blink beforeB 15
     frame typedB b
     check_blink typedB 32
+    check_resize typedB 32
     if cmp -s "$work/beforeB.ppm" "$work/typedB.ppm"; then exit 1; fi
     if cmp -s "$work/typedA.ppm" "$work/typedB.ppm"; then exit 1; fi
     launch "$3"; [[ $selected == "$second" ]]
@@ -187,6 +214,7 @@ TCL
     cold_boot "$2" A a
     cold_boot "$3" B b
     echo "PASS контур каретки на прямой и обратной строках в обоих образах"
+    echo "PASS смена размеров окна и возврат текстового кадра в обоих образах"
     echo "PASS смена образа FUMOS и возврат к обоим сеансам $first $second"
     echo "PASS раздельное сохранение текстовых кадров FUMOS"
     exit 0
