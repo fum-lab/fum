@@ -129,7 +129,11 @@ _start:
 #ifndef FUMA_VZ_STREAM_PAGES
 #define FUMA_VZ_STREAM_PAGES 1
 #endif
-#ifdef FUMA_HTTP_INPUT
+#ifdef FUMA_OBS_INPUT
+#if FUMA_VZ_STREAM_PAGES < 1 || FUMA_VZ_STREAM_PAGES > 64 || defined(FUMA_VZ_WRITE) || defined(FUMA_HTTP_INPUT) || defined(FUMA_VZ_SELECT_PAGE)
+#error "Expected a read-only observation segment of 1 to 64 pages"
+#endif
+#elif defined(FUMA_HTTP_INPUT)
 #if FUMA_VZ_STREAM_PAGES != 34 || !defined(FUMA_VZ_WRITE) || FUMA_VZ_WRITE_PAGE != 17
 #error "HTTP needs 17 input pages and 17 output pages"
 #endif
@@ -227,7 +231,7 @@ _start:
 #endif
     add x0, x0, #(4096 * FUMA_VZ_INPUT_PAGE)
     mov w1, #4096
-#elif defined(FUMA_HTTP_INPUT)
+#elif defined(FUMA_HTTP_INPUT) || defined(FUMA_OBS_INPUT)
     mov w1, #FUMA_VZ_STREAM_PAGES
     lsl w1, w1, #12
 #else

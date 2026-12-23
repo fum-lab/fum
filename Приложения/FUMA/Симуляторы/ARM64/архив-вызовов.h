@@ -3,7 +3,10 @@
 
 typedef struct { const uint8_t *p; uint32_t n; } ObsBytes;
 typedef struct { ObsBytes rest; uint8_t chain[32]; uint32_t seq; } ObsReader;
-enum { OBS_BYTES = 15*4096, OBS_VERSIONS = (OBS_BYTES-8)/(3*88) };
+#if !defined(FUMA_OBS_INPUT) || !defined(FUMA_VZ_STREAM) || defined(FUMA_VZ_WRITE)
+#error "Expected a read-only observation stream"
+#endif
+enum { OBS_BYTES = FUMA_VZ_STREAM_PAGES*4096, OBS_VERSIONS = (OBS_BYTES-8)/(3*88) };
 _Static_assert(OBS_VERSIONS <= 1000, "Version index exceeds three digits");
 typedef struct { uint8_t name[sizeof("версия:000:")-1+64]; unsigned start; int definition; } ObsVersion;
 static ObsVersion versions[OBS_VERSIONS];

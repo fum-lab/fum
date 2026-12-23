@@ -1002,7 +1002,7 @@ if (saveStream || guestPage) {
   source.push('#if defined(FUMA_VZ_STREAM)' + (guestPage ? ' && defined(FUMA_CAPTURE_PAGE)' : '') +
     '\n#define fuma_check_graph fuma_check_graph_write\n#endif');
 }
-const capacity = guestPage ? cases.length * 4096 : cases?.[0]?.снимокСвязей === 'FUMOBS01' ? 15 * 4096 : 4096;
+const capacity = guestPage ? cases.length * 4096 : cases?.[0]?.снимокСвязей === 'FUMOBS01' ? 'OBS_BYTES' : 4096;
 source.push('#ifdef FUMA_VZ_STREAM\nint fuma_check_graph(volatile int64_t *saved, uint32_t capacity) {\n' +
   (guestPage ? '#ifdef FUMA_REPLAY_OUTPUT\n    if (capacity != ' + (capacity + 4096) + ') return 2;\n#else\n' : '') +
   '    if (capacity != ' + capacity + ') return 2;\n' + (guestPage ? '#endif\n' : '') +

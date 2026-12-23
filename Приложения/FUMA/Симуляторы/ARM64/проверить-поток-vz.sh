@@ -1159,8 +1159,20 @@ JSON
         build archive-links
         check_readonly archive-links archive-links
         # Тот же граф на исходных кадрах FUMOBS01.
-        profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=15 -I "$root/Зависимости/libgit2/src/util/hash/rfc6234")
+        prepare_segment_disk() {
+            local bytes
+            bytes=$(wc -c < "$1")
+            ((bytes > 0 && bytes <= segment_capacity)) || return 1
+            cp "$1" "$2.raw"
+            truncate -s "$segment_capacity" "$2.raw"
+        }
         check_call_segment() {
+            local bytes pages
+            bytes=$(wc -c < "$1")
+            pages=$(((bytes+4095)/4096))
+            if ((pages < ${3:-1})); then pages=$3; fi
+            segment_capacity=$((pages*4096))
+            profile=(-DFUMA_VZ_STREAM -DFUMA_OBS_INPUT "-DFUMA_VZ_STREAM_PAGES=$pages" -I "$root/Зависимости/libgit2/src/util/hash/rfc6234")
             jq -n --slurpfile ref ref.json --slurpfile result causes.json '
               $ref[0] as $r | $result[0] as $expected |
               [{"вход":{"раздел":"причины","состояние":{"ревизия":$r."номер",
@@ -1170,21 +1182,20 @@ JSON
             node "$here/выпустить-граф-json-a64.mjs" "$p/история-версий/чтение-состояния.json" segment.json > graph.c
             compile_graph
             build "$2"
-            [[ $(wc -c < "$1") -le 61440 ]]
-            cp "$1" "$2.raw"
-            truncate -s 61440 "$2.raw"
+            prepare_segment_disk "$1" "$2"
             check_readonly "$2" "$2"
         }
-        check_call_segment original.fumobs segment
+        # Дополнительное место для повторной упаковки с тремя фрагментами.
+        check_call_segment original.fumobs segment 16
         build broken-segment -DFUMA_GRAPH_REJECTION=254
         # Целый префикс с верной цепочкой, но без последнего вызова.
         node -e 'const b=require("node:fs").readFileSync("original.fumobs");
           let i=8;
           for(let k=0;k<9;k++) i+=88+b.readUInt32BE(i+8)+b.readUInt32BE(i+12);
           process.stdout.write(b.subarray(0,i))' > prefix.raw
-        truncate -s 61440 prefix.raw
+        truncate -s "$segment_capacity" prefix.raw
         check_readonly prefix broken-segment
-        for offset in 0 16 64 640 61439; do
+        for offset in 0 16 64 640 "$((segment_capacity-1))"; do
             cp segment.raw broken.raw
             printf '\377' | dd of=broken.raw bs=1 seek="$offset" conv=notrunc 2>/dev/null
             check_readonly broken broken-segment
@@ -1205,9 +1216,7 @@ JSON
                 else
                     [[ $mode != целый ]]
                 fi
-                [[ $(wc -c < "$mode.fumobs") -le 61440 ]]
-                cp "$mode.fumobs" "$d/$mode.raw"
-                truncate -s 61440 "$d/$mode.raw"
+                prepare_segment_disk "$mode.fumobs" "$d/$mode"
                 (cd "$d" && check_readonly "$mode" "$image")
             done
         )
@@ -1229,6 +1238,26 @@ JSON
             "$cli" --история-вызовов причины "$long" "$d/ref.json" > causes.json
             jq -e '(."достигнуты"|length)==12 and ."недоступны"==[]' causes.json >/dev/null
             check_call_segment "$long/сегмент.fumobs" long-segment
+            # Крупная запись пересекает границу 16-битного счётчика байтов.
+            printf '%70000s' '' > wide.json
+            cat compare.json >> wide.json
+            "$cli" --история-вызовов вызвать "$long" "$d/wide.json" > ref.json
+            "$cli" --история-вызовов причины "$long" "$d/ref.json" > causes.json
+            jq -e '(."достигнуты"|length)==13 and ."недоступны"==[]' causes.json >/dev/null
+            size=$(wc -c < "$long/сегмент.fumobs")
+            ((size > 65536))
+            check_call_segment "$long/сегмент.fumobs" wide-segment
+            ((segment_capacity == (size+4095)/4096*4096))
+            check_call_segment "$long/сегмент.fumobs" max-segment 64
+            build wrong-size -DFUMA_GRAPH_REJECTION=4
+            check_readonly wide-segment wrong-size
+            for invalid in -DFUMA_VZ_STREAM_PAGES=65 -DFUMA_VZ_WRITE; do
+                if "$llvm/clang" --target=aarch64-none-elf -DFUMA_VZ_STREAM -DFUMA_OBS_INPUT "$invalid" \
+                    -c "$here/загрузка-графа-json-a64.S" -o rejected.o 2> invalid-profile.log; then
+                    exit 1
+                fi
+                grep -q 'Expected a read-only observation segment' invalid-profile.log
+            done
         )
     )
     # Конец проверки диска связей.
