@@ -1,4 +1,27 @@
 import Foundation
+import CryptoKit
+
+// Один приватный файл на действие. Неполная запись требует сверки.
+func однократно(_ журнал: URL, _ вход: [Data], _ действие: () throws -> Void) throws {
+    let части = вход.map { Data(SHA256.hash(data: $0)).base64EncodedString() }
+    let начало = try JSONEncoder().encode(["начало.1"] + части) + Data([10])
+    let конец = Data("[\"подтверждено\"]\n".utf8)
+    let fd = open(журнал.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+    if fd < 0 {
+        guard errno == EEXIST,
+              try FileManager.default.attributesOfItem(atPath: журнал.path)[.type] as? FileAttributeType == .typeRegular,
+              try Data(contentsOf: журнал) == начало + конец
+        else { throw Отказ("Нужна сверка операции и квитанции") }
+        return
+    }
+    let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    try файл.write(contentsOf: начало)
+    try файл.synchronize()
+    try действие()
+    try файл.write(contentsOf: конец)
+    try файл.synchronize()
+    try файл.close()
+}
 
 struct Отказ: Error, CustomStringConvertible {
     let description: String
@@ -56,8 +79,9 @@ private func выполнить(_ команда: String, _ параметры: 
 
     static func запуск(_ параметры: [String]) throws {
         guard (параметры.count == 4 && параметры[0] == "показать") ||
-              (параметры.count == 5 && параметры[0] == "записать")
-        else { throw Отказ("fum-konstruktor показать|записать путь.fuma снимок программа [проверенная-копия]") }
+              (параметры.count == 5 && параметры[0] == "записать") ||
+              (параметры.count == 6 && параметры[0] == "однократно")
+        else { throw Отказ("fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
         let файл = try цель(корень, путь)
@@ -66,6 +90,20 @@ private func выполнить(_ команда: String, _ параметры: 
               try выполнить("git", git + ["ls-files", "-z", "--error-unmatch", "--", путь]) == Data((путь+"\0").utf8)
         else { throw Отказ("Нужен отслеживаемый файл из корня дерева") }
         let снимок = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))
+        if параметры[0] == "однократно" {
+            let журнал = URL(fileURLWithPath: параметры[5]).standardizedFileURL
+            let папка = журнал.deletingLastPathComponent().resolvingSymlinksInPath()
+            guard папка.path != корень.path, !папка.path.hasPrefix(корень.path + "/"),
+                  журнал.pathExtension == "jsonl", UUID(uuidString: журнал.deletingPathExtension().lastPathComponent) != nil
+            else { throw Отказ("Нужен приватный путь UUID.jsonl вне дерева") }
+            let вход = try [Data(корень.path.utf8), Data(путь.utf8), снимок,
+                Data(contentsOf: URL(fileURLWithPath: параметры[3])),
+                Data(contentsOf: URL(fileURLWithPath: параметры[4]))]
+            try однократно(журнал, вход) {
+                try запуск(["записать"] + параметры[1...4])
+            }
+            return
+        }
         guard String(data: снимок, encoding: .utf8) != nil, try Data(contentsOf: файл) == снимок
         else { throw Отказ("Исходник отличается от снимка UTF-8") }
         let итог = try выполнить("jq", ["-L", корень.appendingPathComponent("fuma").path,

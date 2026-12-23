@@ -2,6 +2,20 @@ import Foundation
 import Testing
 @testable import FUMConstructor
 
+@Test func однократноеДействие() throws {
+    let журнал = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: журнал) }
+    let вход = [Data([1]), Data([2])]
+    var число = 0
+    try однократно(журнал, вход) { число += 1 }
+    try однократно(журнал, вход) { число += 1 }
+    #expect(throws: Error.self) { try однократно(журнал, вход.reversed()) { число += 1 } }
+    let данные = try Data(contentsOf: журнал)
+    try данные.prefix(through: #require(данные.firstIndex(of: 10))).write(to: журнал)
+    #expect(throws: Error.self) { try однократно(журнал, вход) { число += 1 } }
+    #expect(число == 1)
+}
+
 @Test func записьКопии() throws {
     let fm = FileManager.default
     let корень = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString).resolvingSymlinksInPath()
