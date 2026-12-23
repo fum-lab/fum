@@ -238,6 +238,7 @@ def infer_kind($env;$strict):
     if .==null or .==$k then .
     elif $k=="целое" and type=="object" and has("upper") then "целое"
     else error("Неверный тип аргумента") end;
+  . as $expr |
   if type=="number" then
     if floor==. and .>=-9007199254740991 and .<=9007199254740991 then "целое" else error("Неточное число") end
   elif type=="string" then "строка"
@@ -272,6 +273,15 @@ def infer_kind($env;$strict):
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
       elif $i<0 or $i>=(.[1]|length) then error("Индекс за границей массива")
       else .[1][$i] end)
+  elif $strict and (.[0]|IN("сумма","префиксные-суммы")) then
+    (arity(1)|.[1]|infer_kind($env;true)) as $items |
+    if ($items|type)!="array" or $items[0]!="массив" then error("Нужна точная форма массива для суммы")
+    else (reduce $items[1][] as $item (["целое"];
+      if $item=="пусто" then .+["пусто"]
+      elif $item=="целое" or ($item|bounded_integer) then .+[.[-1]]
+      else error("Неверный тип слагаемого") end)) as $prefix |
+      if .[0]=="сумма" then $prefix[-1] else ["массив",$prefix] end
+    end
   elif .[0]=="длина" then
     (arity(1)|.[1]|infer_kind($env;$strict)) as $k |
     if $k==null or ($k|has_length_kind) then "целое"
@@ -289,7 +299,11 @@ def infer_kind($env;$strict):
     (arity(.[0]|integer_arity)|.[1:]|map(infer_kind($env;$strict)|needs("целое"))) as $args |
     if .[0]=="меньше" then "логическое" elif all($args[];.=="целое") then "целое" else null end
   else null end |
-  if $strict and .==null then error("Не выведен тип вложенного выражения") else . end;
+  if $strict and .==null then
+    error({reason:"Не выведен тип вложенного выражения",
+           operation:(if ($expr|type)=="array" and ($expr[0]|type)=="string" then $expr[0] else null end),
+           form:($expr|type)})
+  else . end;
 
 def binding_kind($env): infer_kind($env;false);
 
@@ -331,7 +345,7 @@ def input_requirements:
      elif (.[0]|integer_arity)!=null then
        .[1:][]|constraints($env;"целое")
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
-     elif .[0]=="массив" or .[0]=="равно" then .[1:][]|constraints($env;null)
+     elif (.[0]|IN("массив","равно","сумма","префиксные-суммы")) then .[1:][]|constraints($env;null)
      else empty end);
   ."шаги"[0]."аргументы"."граф" |
   (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[]};
@@ -381,13 +395,16 @@ def data_kind($fields):
 def data_kind: data_kind(false);
 
 def compound_kind($initial):
+  def checked_expression($env;$name):
+    try infer_kind($env;true)
+    catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
   binding_catalog as $catalog | ({answer:$catalog}|constructor_order) as $order |
   ."шаги"[0]."аргументы"."граф" |
   (reduce ."переменные"[] as $v ($initial;
     if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
-    . as $env | ($v."значение"|infer_kind($env;true)) as $kind |
+    . as $env | ($v."значение"|checked_expression($env;$v."имя")) as $kind |
     .[$v."имя"]=(($v."значение"|integer_range($env)) // $kind))) as $env |
-  ."результат"|infer_kind($env;true);
+  ."результат"|checked_expression($env;null);
 
 def compound_kind: compound_kind({});
 
