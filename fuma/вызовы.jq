@@ -215,7 +215,10 @@ def accepts_result($actual):
 
 def infer_kind($env;$strict):
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
-  def needs($k): if .==null or .==$k then . else error("Неверный тип аргумента") end;
+  def needs($k):
+    if .==null or .==$k then .
+    elif $k=="целое" and type=="object" and has("upper") then "целое"
+    else error("Неверный тип аргумента") end;
   if type=="number" then
     if floor==. and .>=-9007199254740991 and .<=9007199254740991 then "целое" else error("Неточное число") end
   elif type=="string" then "строка"
@@ -232,6 +235,13 @@ def infer_kind($env;$strict):
       if ($i|type)=="string" then
         if type=="object" and has("fields") and (.positions|has($i)) then .positions[$i]
         else error("Не подтверждено поле "+$i) end
+      elif ($i|type)=="array" then
+        ($i|infer_kind($env;true)) as $index |
+        if ($index|type)!="object" or ($index|has("upper")|not) then error("Не доказан диапазон индекса")
+        elif type!="array" or .[0]!="массив" or $index.lower<0 or $index.upper>=(.[1]|length)
+        then error("Диапазон индекса выходит за таблицу")
+        else (.[1][$index.lower:($index.upper+1)]|unique) |
+          if length==1 then .[0] else error("Разные типы в диапазоне индекса") end end
       elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
       elif type=="object" and has("minimum") then
         if $i<0 or $i>=.minimum then error("Индекс вне гарантированной части входа")
@@ -399,7 +409,11 @@ def input_requirements:
        (origin($env) | select(.!=null) as $p | range(0;($p|length)) as $i |
          if ($p[$i]|type)=="string" then {path:$p[:$i],kind:"объект",fields:[$p[$i]]}
          else {path:$p[:$i],kind:"массив",minimum:($p[$i]+1)} end),
-       (.[1]|constraints($env;null))
+       (.[1]|constraints($env;null)),
+       (select(length==3 and (.[1]|type)=="array" and .[1][0]=="массив") |
+        (.[2]|origin($env)) as $key | select($key!=null) |
+        if (.[1]|length)<2 then error("Пустая таблица")
+        else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)}, (.[2]|constraints($env;null)) end)
      elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected))
      elif (.[0]|integer_arity)!=null then
        .[1:][]|constraints($env;"целое")
@@ -417,7 +431,14 @@ def input_requirements:
      then map(select(.kind!="с-длиной")) else . end) |
     if (map(.kind)|unique|length)>1 then error("Несовместимые требования к входу "+(.[0].path|tostring))
     elif .[0].kind=="объект" then (map(.fields[])|unique) as $keys | .[0]+{fields:$keys}
+    elif any(.[];has("upper")) then map(select(has("upper")))|min_by(.upper)
     else max_by(.minimum) end);
+
+def check_bounds($value):
+  reduce (input_requirements[]|select(has("upper"))) as $rule (.;
+    ($value|getpath($rule.path)) as $n |
+    if ($n|type)=="number" and ($n|floor)==$n and $n>=$rule.lower and $n<=$rule.upper
+    then . else error("Вход вне диапазона индекса") end);
 
 def check_input($declared):
   reduce input_requirements[] as $r (.;
@@ -460,6 +481,7 @@ def inferred_environment:
       setpath(["вход"]+[$r.path[] | "positions",tostring];
         if $r.kind=="массив" then {minimum:$r.minimum,positions:{}}
         elif $r.kind=="объект" then {fields:$r.fields,positions:($r.fields|map({key:.,value:"любое"})|from_entries)}
+        elif ($r|has("upper")) then {lower:$r.lower,upper:$r.upper}
         else $r.kind end))
   end;
 
@@ -490,6 +512,7 @@ def compound_session($p):
   if ($p|has("contract")) and $kind!=$p.contract."выход" then error("Результат не соответствует контракту") else . end |
   reduce $p.cases[] as $case (.;
     (if ($p|has("contract")) or $initial."вход"=="любое" then . else check_input($case."вход"|data_kind(true)) end) |
+    check_bounds($case."вход") |
     if ($kind|accepts_result($case."ожидание"|data_kind)) then . else error("Неверный тип ожидания") end) |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
