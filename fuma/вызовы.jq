@@ -138,3 +138,26 @@ def call_uses($p;$follow):
 
 def call_consumers($p): call_uses($p;false);
 def call_descendants($p): call_uses($p;true);
+
+# Именованная связка единственного шага. Исполнение проверяется отдельно.
+def binding_path($name):
+  if (."шаги"|length)!=1 or ($name|type)!="string" then error("Нужен один шаг и имя") else . end |
+  ["шаги",0,"аргументы","граф","переменные"] as $p |
+  [getpath($p)|to_entries[]|select(.value."имя"==$name)|.key] as $hits |
+  if ($hits|length)!=1 then error("Нужна единственная связка") else $p+[$hits[0],"значение"] end;
+
+def binding_inputs($name):
+  binding_path($name) as $p |
+  reduce (getpath($p[:-2])[:($p[-2]+1)]|reverse[]) as $v
+    ({refs:[$name],vars:[]};
+     if (.refs|index($v."имя"))!=null then
+       .refs=((.refs-[$v."имя"])+[$v."значение"|call_refs([])]|unique) |
+       .vars=[$v]+.vars else . end) | .vars;
+
+def preview_binding($saved;$edit):
+  if .!=$saved or type!="array" or length!=2 or (.[0]|type)!="string" or .[0]==""
+  then error("Сменился снимок") else .[1]|fromjson end |
+  if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
+  then error("Нужны имя и выражение") else . end |
+  binding_path($edit[0]) as $p |
+  if getpath($p)==$edit[1] then error("Нет изменения") else setpath($p;$edit[1]) end;
