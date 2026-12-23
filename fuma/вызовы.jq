@@ -278,6 +278,16 @@ def infer_kind($env;$strict):
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
       elif $i<0 or $i>=(.[1]|length) then error("Индекс за границей массива")
       else .[1][$i] end)
+  elif $strict and .[0]=="отобразить" then
+    (arity(3)|.[1]|infer_kind($env;true)) as $source |
+    .[2] as $name | .[3] as $body |
+    if ($name|type)!="string" then error("Связка отображения должна быть именем")
+    elif ($source|type)!="array" or $source[0]!="массив" then error("Нужна точная форма массива для отображения")
+    else
+      ($source[1]|if length==0 then ["любое"] else unique end) as $types |
+      ($types|map(. as $item | $body|infer_kind($env+{($name):$item};true))) as $results |
+      ["массив",($source[1]|map(. as $item | $results[($types|index([$item]))]))]
+    end
   elif $strict and (.[0]|IN("сумма","префиксные-суммы")) then
     (arity(1)|.[1]|infer_kind($env;true)) as $items |
     if ($items|type)!="array" or $items[0]!="массив" then error("Нужна точная форма массива для суммы")
@@ -350,6 +360,8 @@ def input_requirements:
      elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected))
      elif (.[0]|integer_arity)!=null then
        .[1:][]|constraints($env;"целое")
+     elif .[0]=="отобразить" and (.[2]|type)=="string" then
+       .[2] as $name | (.[1]|constraints($env;null)), (.[3]|constraints($env|del(.[$name]);null))
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
      elif (.[0]|IN("массив","равно","сумма","префиксные-суммы")) then .[1:][]|constraints($env;null)
      else empty end) end;
