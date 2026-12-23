@@ -173,7 +173,7 @@ static Value path_step(Value value, Value key, int optional, int *missing) {
     } else {
         return invalid();
     }
-    if (!optional) return invalid();
+    if (!optional) return graph_error(GRAPH_PATH_ERROR);
     *missing = 1;
     return (Value){0, 0, NIL};
 }
@@ -425,7 +425,7 @@ static Value binary(Value left, Value right, char operation) {
     if (operation != '<' && (left.kind == NIL || right.kind == NIL))
         return (Value){0, 0, NIL};
     if (left.kind != INT || right.kind != INT)
-        return invalid();
+        return graph_error(GRAPH_SCHEMA_ERROR);
     int64_t result;
     switch (operation) {
     case '<': return (Value){left.data < right.data, 0, BOOL};
