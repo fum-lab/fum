@@ -530,8 +530,9 @@ def environment_for($rules):
         elif ($r|has("upper")) then {lower:$r.lower,upper:$r.upper}
         else $r.kind end))
   end;
-def local_signatures:
-  def key: [."идентификатор",."версия"]|tojson;
+def definition_key: [."идентификатор",."версия"]|tojson;
+def definition_order:
+  def key: definition_key;
   key as $root | (."определения" // []) as $defs |
   if ($defs|type)!="array" or ($defs|length)>32 or
      ($defs|map(key)|unique|length)!=($defs|length) or any($defs[];
@@ -539,12 +540,18 @@ def local_signatures:
        (."версия"|type)!="number" or ."версия"<1 or ."версия">1000000 or
        (."версия"|floor)!=."версия" or ."граф"."схема"!="fuma.граф-JSON.2")
   then error("Некорректный набор определений") else . end |
-  {pending:$defs,done:{}} |
+  {pending:$defs,done:{},order:[]} |
   until(.pending==[];
     .done as $known |
     ([.pending[] | select(all(."граф"|..|arrays|select(.[0]=="вызвать");
       (.[2:4]|tojson) as $k | $known|has($k)))][0]) as $d |
-    if $d==null then error("Цикл или отсутствующая версия определения") else
+    if $d==null then error("Цикл или отсутствующая версия определения")
+    else .done[($d|key)]=true | .pending-=[$d] | .order+=[$d] end) | .order;
+
+def local_signatures:
+  def key: definition_key;
+  reduce definition_order[] as $d ({};
+      . as $known |
       ($d."вход"|interface_kind) as $arg | ($d."выход"|interface_kind) as $out |
       {"шаги":[{"аргументы":{"граф":$d."граф"}}]} as $doc |
       ($doc|graph_requirements(true;$known)) as $rules |
@@ -558,8 +565,7 @@ def local_signatures:
           elif $arg=="объект" then {fields:[],positions:{}}
           else $arg end)};$known)) as $result |
       if ($result|fits_interface($out)|not) then error("Неверный тип выхода определения "+($d|key))
-      else .done[($d|key)]={arg:$arg,result:$result,rules:$rules} | .pending-=[$d] end
-    end) | .done;
+      else .[($d|key)]={arg:$arg,result:$result,rules:$rules} end);
 
 def input_requirements($infer_sums): local_signatures as $known | graph_requirements($infer_sums;$known);
 def input_requirements: input_requirements(true);
@@ -590,6 +596,19 @@ def closed_result($initial):
 def inferred_signature:
   inferred_environment as $initial |
   {requirements:input_requirements,result:closed_result($initial)};
+
+def linked_audit:
+  . as $doc |
+  try (
+    (definition_order | map([."идентификатор",."версия"])) as $keys |
+    [call_paths as $p | $doc|getpath($p)|.[2:4]] as $calls |
+    ($calls-$keys|unique) as $missing |
+    if $missing!=[] then error({missing:$missing}) else
+      {definitions:$keys,calls:($calls|length)} +
+      (try {stage:"проверено",signature:inferred_signature}
+       catch {stage:"типизация",reason:.})
+    end)
+  catch {stage:"связывание",reason:.};
 
 def binding_edit($edit):
   if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"

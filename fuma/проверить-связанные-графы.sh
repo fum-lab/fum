@@ -1,0 +1,45 @@
+#!/bin/bash
+set -euo pipefail
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+root=$(cd "$(dirname "$0")/.." && pwd -P)
+cd "$root"
+attention=fuma/packages/внимание
+journal=fuma/packages/обратная-связь
+source "$attention/состав.sh.inc"
+
+# Состав проверки журнала из проверить.sh и ПримерЖурнала.swift.
+journal_graph() {
+    local src=$1
+    jq -cs '
+      def definition: {"идентификатор","версия","вход":"объект","выход":"массив",
+                       "граф":."шаги"[0]."аргументы"."граф"};
+      .[0] as $base | .[1] as $rule | .[2] as $selector | .[3] as $builder |
+      .[4] as $progress | $rule."определения" as $tests |
+      ($tests + (.[5:]|map(definition))) as $choice |
+      $base | ."определения"=(
+        if $base==$selector then $choice
+        elif $base==$builder then $choice+([$selector,$rule]|map(definition))
+        elif ."идентификатор"=="следующая-правка-журнала" then
+          $choice+([$selector,$rule,$builder,$progress]|map(definition))
+        elif $base==$progress or ."идентификатор"=="испытать-пример-журнала" then $tests
+        else error("Неизвестная сборка журнала") end)' "$src" "$journal"/{развить-журнал.json,выбрать-исправление-журнала.fuma,построить-правку-журнала.fuma,проверить-улучшение-журнала.fuma,предложить-исправления-журнала.fuma,исправить-адрес-журнала.fuma,исправить-хвост-журнала.fuma,снять-запрет-адреса.fuma}
+}
+
+git -C "$root" ls-files -z -- 'fuma/packages/*.fuma' |
+xargs -0 jq -r 'select((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2")
+  | select(any(..|arrays;.[0]=="вызвать")) | input_filename' |
+while IFS= read -r src; do
+    name=${src##*/}
+    case "$src" in
+      "$attention"/*) attention_graph "$attention" "${name%.fuma}" ;;
+      "$journal"/*) journal_graph "$src" ;;
+      *) cat "$src" ;;
+    esac | jq -L fuma -ces --arg src "$src" --slurpfile original "$src" '
+       include "вызовы";
+       if length!=1 or ($original|length)!=1 or
+          (.[0]|del(."определения"))!=($original[0]|del(."определения"))
+       then error("Изменён корень сборки "+$src) else
+         .[0] | {source:$src,root:[."идентификатор",."версия"]}+linked_audit end'
+done | jq -es '
+  if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
+  else {total:length,counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'
