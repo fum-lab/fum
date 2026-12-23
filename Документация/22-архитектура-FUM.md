@@ -3950,6 +3950,93 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Парные правки с навигацией по контракту.** В 51 из 171 графа с полной сигнатурой нашлась связка с двумя различными операндами сложения, умножения, равенства или побитового И. Задача — поменять их местами в первой подходящей связке. Текстовый эталон строится прямой заменой значения в JSON. Конструктор получает план контракта, запрашивает каталог, раскрывает входы кандидатов до первого подходящего, записывает команду и воспроизводит правку на исходном тексте в памяти. Во всех 51 случаях весь полученный граф структурно совпал с эталоном и сохранил сигнатуру. Файлы пакетов не перезаписывались.
+
+На 127e39ee «предел обзора» терял вывод при перестановке сторон равенства длины и числа. Теперь jq при анализе приводит обе формы к одной. В двух других графах первая пара была одинаковой, поэтому сценарий учитывает дополнительные запросы. Исходная и изменённая версии «предела обзора» прошли по 46 примеров FUMA в Apple VM. Остальные пары проверены структурно. Совпадение поведения произвольных выражений из перестановки не следует.
+
+| Обмен по сценарию | Токены o200k_base |
+|---|---:|
+| Файлы и точечные замены с именем, старым и новым выражениями | 43 565 |
+| Компактный JSON и те же замены | 34 640 |
+| План, запросы, каталог, входы и команда замены | 26 104 |
+| Дополнительно полный просмотр кандидата в обоих вариантах | 38 791 |
+
+Конструктор дешевле файлов в 51 паре и компактного JSON в 48. Снижение суммы на 40,1 % и 24,6 % соответственно. При одинаковом полном просмотре относительно файлов остаётся 21,2 %. Это модель обмена с сохранением состояния между командами. Измерены полезные данные сообщений, без служебной обвязки, общей постановки и отчёта. Команды и ответы конструктора для подсчёта сериализованы через JSON.stringify. Проверка графов выполняется до этой сериализации. Вызовов модели не было. Следующая проверка — стоимость и качество поиска места изменения при задании через поведение.
+
+```bash
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+set -eo pipefail
+counter=$(git -C "$PWD" show 041f5f2f664270d0865844d8346ff287524d5bab:Документация/22-архитектура-FUM.md|sed -n '1374,1402p'|sed '1s/^.*const fs=/const fs=/')
+git -C "$PWD" diff --quiet HEAD -- 'fuma/packages/*.fuma'
+git -C "$PWD" ls-files -z -- 'fuma/packages/*.fuma' |
+node -e 'const fs=require("fs");for(const f of fs.readFileSync(0,"utf8").split("\0").filter(Boolean))console.log(JSON.stringify([f,fs.readFileSync(f,"utf8")]))' |
+/usr/bin/jq -L fuma -c 'include "вызовы";
+ . as [$file,$raw] | ($raw|fromjson) as $g | $g |
+ select(try ((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2") catch false) |
+ (try inferred_signature catch null) as $sig | select($sig!=null) |
+ def hit: IN("сложить","умножить","равно","побитовое-и");
+ first(."шаги"[0]."аргументы"."граф"."переменные"[]? | select(."значение"|type=="array" and length==3 and (.[0]|hit) and .[1]!=.[2])) as $v |
+ ($v."значение"|[.[0],.[2],.[1]]) as $swap |
+ (."шаги"[0]."аргументы"."граф"."переменные"[]|select(."имя"==$v."имя")."значение")=$swap |
+ . as $reference |
+ try ($g | constructor_start | .program.preserveInputs=true |
+ constructor_step(["контракт"]) | constructor_step(["проверить",$sig]) | .program as $plan |
+ constructor_step(["каталог"]) | .answer as $catalog |
+ .trace=[] |
+ reduce ($catalog[]|select(."операция"|hit)|."имя") as $name (.;
+   if .found then . else constructor_step(["входы",$name]) |
+   .trace+=[["входы",$name],.answer] |
+   if (.answer[-1]."значение"|length==3 and .[1]!=.[2]) then .found=$name else . end end) |
+ .trace as $trace | .found as $n | .answer as $deps |
+ ($deps[-1]."значение"|["заменить",$n,[.[0],.[2],.[1]]]) as $cmd |
+ constructor_step($cmd) | .program as $edit |
+ ($raw|constructor_source($raw;$edit)) as $out |
+ if ($out|fromjson)!=$reference or ($reference|inferred_signature)!=$sig then error("Расхождение") else
+ [$file,$raw,($g|tojson),([$plan,["каталог"],$catalog]+$trace+[$cmd]),[$n,$v."значение",$swap],$out] end)
+ catch [$file,null,.]' |
+node -e "$counter
+$(cat <<'JS'
+const rows=fs.readFileSync(0,"utf8").trim().split("\n").map(x=>JSON.parse(x))
+const cost=x=>count(JSON.stringify(x)+"\n")
+const ok=rows.filter(x=>x[1]!==null).map(([file,raw,compact,trace,patch,out])=>{
+ const text=count(raw)+cost(patch), graph=trace.reduce((s,x)=>s+cost(x),0)
+ return [text,count(compact+"\n")+cost(patch),graph,count(out),cost(trace[0]),cost(trace[2]),graph-cost(trace[0])-cost(trace[1])-cost(trace[2])]
+})
+console.log(rows.length,ok.length,rows.filter(x=>x[1]===null))
+console.log(ok[0].map((_,i)=>ok.reduce((s,r)=>s+r[i],0)))
+console.log([0,1].map(i=>ok.filter(r=>r[2]<r[i]).length))
+JS
+)" 3< <(curl -fsS --max-time 30 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken)
+git -C "$PWD" diff --quiet HEAD -- 'fuma/packages/*.fuma'
+bash -eu -o pipefail <<'VM'
+root=$PWD
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+vz="$root/.fum-sdk/голая-машина-arm64/vz"
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/sum.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+h="$root/fuma/packages/внимание"
+source "$h/состав.sh.inc"
+source "$h/примеры-внимания.sh.inc"
+src="$h/предел-обзора.fuma"
+check() { printf '{"вход":%s,"ожидание":%s}\n' "$1" "$2"; }
+limit_cases | jq -s . > cases.json
+jq length cases.json
+jq -L "$root/fuma" -Rjse 'include "вызовы";
+ . as $raw | fromjson | constructor_start | .program.preserveInputs=true |
+ constructor_step(["заменить","полный",["равно",4,["длина",["переменная","вход"]]]]) |
+ .program as $p | $raw|constructor_source($raw;$p)' "$src" > swapped.fuma
+check_graph "$src" cases.json before
+check_graph swapped.fuma cases.json after
+VM
+```
+
 **Стоимость первого чтения через контракт.** На 51ad4a0d из 311 отдельных графов 171 дали полную сигнатуру и воспроизводимый план. Для них счётчик o200k_base из истории FUM дал 93 549 токенов файлов, 72 672 токена компактного JSON, 16 961 токен проверяемых планов и 11 139 токенов одних сигнатур. Суммарный выигрыш плана в 5,52 раза относительно файлов и в 4,28 раза относительно компактного JSON. Медианы отношений по графам 4,61 и 3,88. Для «допуска связи» соответственно 812, 441, 83 и 50 токенов. У «таблиц разделения» план длиннее файла, 994 против 856. В результате многократно повторён тип строки таблицы.
 
 Если на остальных 140 графах отдавать файл целиком, на одно чтение каждого из 311 графов потребуется 142 459 токенов вместо 219 047 (снижение на 34,96 %). Это расчёт для выбора представления до отправки ответа. Сравниваются разные по содержанию ответы. Пакетное измерение повторяет построение плана и его проверку в jq, без запуска CLI для каждого файла. Не учтены служебные сообщения, последующая навигация, правки и повторные запросы. Для вывода об эффективности редактирования нужен парный эксперимент с одинаковыми задачами и проверкой результата. Словарь проверяется по отпечатку до подсчёта, содержимое исходников обрабатывается локально.
@@ -7498,6 +7585,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 22:28:45 MSK -->
-<!-- content-sha256: sha256:e47609554bc31c784360cc1a84ba1b807b366396e006890dcd540386ed6c6f79 -->
+<!-- last-content-edit: 2026-12-23 22:31:58 MSK -->
+<!-- content-sha256: sha256:1de062cf95df112c3f7a15ce4eb45e128b5eeff264096c4120e98418db20067b -->
 <!-- FUM-MD-RECENCY:END -->
