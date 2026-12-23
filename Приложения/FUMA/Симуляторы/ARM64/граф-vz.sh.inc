@@ -19,11 +19,38 @@ build_http() {
     compile_graph || return 1
     build http
 }
-check_graph() {
+check_graph() (
     node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" "${@:4}" > graph.c || return 1
-    compile_graph || return 1
-    build "$3" || return 1
-    (set -o pipefail
-     timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$3.Image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')) || return 1
-    echo "PASS $3"
+    # Граф не получает указатель на диск. Только обёртка проверки меняет
+    # метку FQT1 на FQR1 и добавляет код возврата в старшие 32 бита.
+    cat >> graph.c <<'END' || return 1
+int fuma_check_graph_write(volatile int64_t *page, uint32_t capacity) {
+    if (capacity!=4096 || page[0]!=0x31545146) return 1;
+    for (unsigned i=1;i<512;i++) if (page[i]) return 1;
+    int status=fuma_check_graph();
+    page[0]=(int64_t)(((uint64_t)(uint32_t)status<<32) | 0x31525146);
+    return 0;
 }
+END
+    compile_graph || return 1
+    build "$3" -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE || return 1
+    local result status
+    result=$(mktemp "$d/result.XXXXXXXX") || return 1
+    trap 'rm -f "$result"' EXIT
+    printf FQT1 > "$result" || return 1
+    truncate -s 4096 "$result" || return 1
+    set -o pipefail
+    timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$3.Image" "$result" --запись |
+        cmp - <(printf 'FUMA:VZ:PSCI:OFF\n') || return 1
+    [[ $(wc -c < "$result") -eq 4096 ]] || return 1
+    head -c 4 "$result" | cmp -s - <(printf FQR1) || return 1
+    status=$(od -An -v -tu4 -j4 "$result" | awk '
+        { for (i=1;i<=NF;i++) if (++n==1) code=$i; else if ($i!=0) exit 1 }
+        END {if (n!=1023) exit 1; print code}
+    ') || return 1
+    if [[ $status != 0 ]]; then
+        echo "Ошибка графа $3, код $status" >&2
+        return 1
+    fi
+    echo "PASS $3"
+)

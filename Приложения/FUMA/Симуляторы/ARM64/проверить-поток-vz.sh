@@ -490,12 +490,26 @@ fi
         node() { [[ $fault != emit ]]; }
         compile_graph() { [[ $fault != compile ]]; }
         build() { [[ $fault != link ]]; }
-        timeout() { printf 'FUMA:VZ:PSCI:OFF\n'; [[ $fault != launch ]]; }
-        for fault in emit compile link launch; do
+        timeout() {
+            case $fault in
+                launch|damaged) printf FQR1 | dd of="$7" conv=notrunc 2>/dev/null ;;
+            esac
+            if [[ $fault == damaged ]]; then
+                printf x | dd of="$7" bs=1 seek=4095 conv=notrunc 2>/dev/null
+            fi
+            printf 'FUMA:VZ:PSCI:OFF\n'
+            [[ $fault != launch ]]
+        }
+        for fault in emit compile link launch missing damaged; do
             if check_graph input cases probe; then exit 1; fi
         done
     )
     p="$root/fuma/packages"
+    folds="$p/текстовый-буфер/бустрофедон.fuma"
+    check_graph "$folds" "$here/бустрофедон.json" folds
+    jq '.[14]."ожидание"[0][3]=8' "$here/бустрофедон.json" > wrong-fold.json
+    if check_graph "$folds" wrong-fold.json wrong-fold 2>wrong-fold.err; then exit 1; fi
+    grep -Fxq 'Ошибка графа wrong-fold, код 15' wrong-fold.err
     # Вложенные определения проверяются до запуска, типы значений — в госте.
     nested="$p/самопоставка-ядра-с-определениями/проверки/runtime"
     for i in 03 08 09; do
