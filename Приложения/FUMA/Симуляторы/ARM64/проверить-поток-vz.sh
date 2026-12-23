@@ -1582,6 +1582,9 @@ PROPERTIES
         "$contributions/стоимость-свойств.fuma" "$contributions/соединить-свойства.fuma" > composition.fuma
     jq 'map(."вход"=[11,13,."вход"[2]])' pairs.json > composition.json
     check_region composition.fuma composition.json property-composition
+    node "$here/выпустить-граф-json-a64.mjs" composition.fuma composition.json > graph.c
+    echo '#include "проверить-свойства.h"' >> graph.c
+    run_guest_check property-all check_all_properties
     jq -n '[[34,192,175,34],[34,237,160,128,34],[34,244,144,128,128,34],[34,240,159,34],[34,0,34],[]] |
         to_entries | map({"входJSON":.value,"отказ":(if .key<4 then "тип-входа" else "схема" end)}) + [{"входJSON":[34,240,159,152,128,34],"ожидание":"😀"}]' > bad-utf8.json
     check_graph identity.fuma bad-utf8.json graph-json-utf8
