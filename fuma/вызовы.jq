@@ -529,7 +529,23 @@ def infer_with($env;$strict;$functions):
     else error("Нет длины у аргумента") end
   elif .[0]=="если" then
     (arity(3)|.[1]|infer_kind($env;$strict)|needs("логическое")) as $condition |
-    if $strict and guarded_array and ($env[.[2][1][1]]|type)=="object" then
+    (if $strict and (.[1]|type)=="array" and .[1][0]=="равно" and
+        (.[1][1]|type)=="array" and .[1][1][0]=="длина"
+     then .[1][1]|integer_range($env) else null end) as $length |
+    if $strict and guarded_shape!=null and
+       ((.[2]|infer_kind($env;true)) as $actual |
+        ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length)!=.[1][2])
+    then .[3]|infer_kind($env;true)
+    elif $length.lengthOf!=null and $length.upper==0 and
+         (.[1][2]|type)=="number" and .[1][2]>0 and .[1][2]<9007199254740991
+    then
+      # Проверяем индексы даже в недостижимой ветви. Её условный
+      # тип элемента не участвует в выводе результата.
+      .[1][2] as $n |
+      ($env|.[$length.lengthOf]={minimum:$n,positions:{},element:"целое"}) as $hypothesis |
+      (.[2]|infer_kind($hypothesis;true)) as $checked |
+      .[3]|infer_kind($env;true)
+    elif $strict and guarded_array and ($env[.[2][1][1]]|type)=="object" then
       .[1][2] as $n | .[2][2] as $i | $env[.[2][1][1]] as $source |
       if any($source.shapes[]?; length==$n and .[$i]=="массив") then
         ($source|nested_array($n;$i)) as $child |
