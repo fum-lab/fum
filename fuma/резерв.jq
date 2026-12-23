@@ -57,3 +57,18 @@ def reserve_cells($input_value):
      else .cost += $r.cost end) |
   .env as $env | [.peak,.cost+($g."результат"|estimate($env)|.cost)]|max|bounded
 ;
+
+# Проверка размещает эталон после вызова и сбрасывает указатель между примерами.
+def fixture_cells($rows):
+  if (."шаги"|length)!=1 or ."шаги"[0]."оператор"!="вычислить-JSON"
+     or ($rows|type)!="array" or ($rows|length)==0
+  then error("Нужны примеры одного графа") else . end |
+  ."шаги"[0]."аргументы"."граф" as $g |
+  [1, ($rows[] |
+    if keys!=["вход","ожидание"] or
+       (."ожидание"|any(..; type!="array" and type!="number"))
+    then error("Неизвестный формат проверки") else . end |
+    ."вход" as $x |
+    ($g|reserve_cells($x)) + ([."ожидание"|..|arrays|length]|add//0)
+  )] | max | select(.<=32768)
+;

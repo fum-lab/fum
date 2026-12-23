@@ -20,7 +20,16 @@ build_http() {
     build http
 }
 check_graph() (
-    node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" "${@:4}" > graph.c || return 1
+    local limit
+    # Специальные режимы и прежнее ядро сохраняют собственный резерв.
+    : > graph.c || return 1
+    if [[ $# == 3 && "$kernel_dir" == "$here" ]] &&
+        limit=$(jq -er -L "$root/fuma" --slurpfile cases "$2" '
+          include "резерв"; try fixture_cells($cases[0]) catch empty
+        ' "$1") && [[ "$limit" =~ ^[1-9][0-9]*$ ]]; then
+        printf '#define FUMA_GRAPH_CELL_LIMIT %s\n' "$limit" > graph.c || return 1
+    fi
+    node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" "${@:4}" >> graph.c || return 1
     run_guest_check "$3" fuma_check_graph
 )
 run_guest_check() (
