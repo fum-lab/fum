@@ -360,6 +360,9 @@ class Emitter {
     case 'разделить-неотрицательные-вниз':
       arity(2);
       return this.value('divide_nonnegative(' + args.map(emit).join(', ') + ')');
+    case 'разбить-диапазон-после-замены':
+      arity(5);
+      return this.value('split_after_replace(' + args.map(emit).join(', ') + ')');
     case 'разбить-перед-и-после':
       arity(3);
       return this.value('split_markers(' + args.map(emit).join(', ') + ')');

@@ -1057,6 +1057,40 @@ static inline Value editor_replacement(Value joined, uint32_t position, uint32_t
     return result;
 }
 
+static inline Value split_after_replace(Value from, Value to, Value start, Value end, Value length) {
+    if (from.kind != INT || to.kind != INT || start.kind != INT || end.kind != INT || length.kind != INT)
+        return graph_error(GRAPH_SCHEMA_ERROR);
+    if (from.data < 0 || to.data < from.data || start.data < 0 || end.data < start.data ||
+        length.data < 0 || length.data > INT64_MAX - start.data)
+        return graph_error(GRAPH_REQUIRED_RANGE_ERROR);
+
+    int64_t inserted_end = start.data + length.data;
+    int64_t lo[] = {from.data, from.data > start.data ? from.data : start.data,
+                    from.data > inserted_end ? from.data : inserted_end};
+    int64_t hi[] = {to.data < start.data ? to.data : start.data,
+                    to.data < inserted_end ? to.data : inserted_end, to.data};
+    if (lo[2] < to.data && to.data - inserted_end > INT64_MAX - end.data)
+        return graph_error(GRAPH_REQUIRED_RANGE_ERROR);
+
+    Value parts = reserve(ARRAY, (lo[0] < hi[0]) + (lo[1] < hi[1]) + (lo[2] < hi[2]));
+    if (parts.kind == INVALID) return parts;
+    uint32_t next = (uint32_t)parts.data;
+    for (int i = 0; i < 3; ++i) {
+        if (lo[i] >= hi[i]) continue;
+        Value part = reserve(OBJECT, 3);
+        if (part.kind == INVALID) return part;
+        cells[next++] = part;
+        cells[part.data] = text("начало", sizeof("начало") - 1);
+        cells[part.data + 1] = (Value){lo[i], 0, INT};
+        cells[part.data + 2] = text("конец", sizeof("конец") - 1);
+        cells[part.data + 3] = (Value){hi[i], 0, INT};
+        cells[part.data + 4] = text("началоДоЗамены", sizeof("началоДоЗамены") - 1);
+        cells[part.data + 5] = i == 1 ? (Value){0, 0, NIL}
+            : (Value){i == 0 ? lo[i] : end.data + (lo[i] - inserted_end), 0, INT};
+    }
+    return parts;
+}
+
 static inline Value ldml_replace(Value value, Value start, Value end, Value insert, Value selection, int edit) {
     if (start.kind != INT || end.kind != INT)
         return invalid();
