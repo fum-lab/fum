@@ -117,12 +117,12 @@ private func выполнить(_ команда: String, _ параметры: 
 
     static func запуск(_ параметры: [String]) throws {
         let повтор = параметры.first == "воспроизвести"
-        guard (параметры.count == 5 && (повтор || параметры[0] == "программа")) ||
+        guard (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
               (параметры.count == 3 && параметры[0] == "прочитать") ||
               (параметры.count == 4 && параметры[0] == "показать") ||
               (параметры.count == 5 && параметры[0] == "записать") ||
               (параметры.count == 6 && параметры[0] == "однократно")
-        else { throw Отказ("fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия шаги.jsonl или fum-konstruktor прочитать путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
+        else { throw Отказ("fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
         func исходник() throws -> URL {
@@ -160,16 +160,18 @@ private func выполнить(_ команда: String, _ параметры: 
             }
         }
         if повтор || параметры[0] == "программа" {
-            let описание = URL(fileURLWithPath: параметры[4])
+            let описание = URL(fileURLWithPath: параметры[параметры.count - 1])
             let строки = try Data(contentsOf: описание).split(separator: 10, omittingEmptySubsequences: false)
             guard строки.count > 1, строки.last?.isEmpty == true else { throw Отказ("Нужны строки JSONL с LF") }
             enum Шаг {
                 case чтение(UUID)
-                case запись(UUID, UUID)
-                case проверка(UUID, UUID)
+                case запись(UUID, UUID, Int)
+                case проверка(UUID, UUID, Int)
             }
             var план = [Шаг]()
             var номера = Set<UUID>()
+            var доступные = Set<UUID>()
+            var пара = 0
             var запись: UUID?
             func место(_ номер: UUID) throws -> URL {
                 try адрес(описание.deletingLastPathComponent().appendingPathComponent(номер.uuidString + ".jsonl").path)
@@ -181,35 +183,46 @@ private func выполнить(_ команда: String, _ параметры: 
                 _ = try место(номер)
                 switch (поля[0], поля.count, запись) {
                 case ("прочитать", 2, nil):
+                    доступные.insert(номер)
                     план.append(.чтение(номер))
-                case ("однократно", 3, nil):
-                    guard let источник = UUID(uuidString: поля[2]), номера.contains(источник)
-                    else { throw Отказ("Запись требует предшествующего чтения") }
+                case ("однократно", 3, _):
+                    guard let источник = UUID(uuidString: поля[2]), доступные.contains(источник)
+                    else { throw Отказ("Нужно чтение после последней записи") }
+                    доступные.removeAll()
+                    пара += 2
+                    guard пара + 1 < параметры.count - 1 else { throw Отказ("Нет пары плана и копии") }
+                    for имя in параметры[пара...пара+1] {
+                        _ = try Data(contentsOf: URL(fileURLWithPath: имя))
+                    }
                     запись = номер
-                    план.append(.запись(номер, источник))
+                    план.append(.запись(номер, источник, пара))
                 case ("прочитать", 3, let предок?):
                     guard UUID(uuidString: поля[2]) == предок else { throw Отказ("Нужна ссылка на запись") }
-                    план.append(.проверка(номер, предок))
+                    доступные.insert(номер)
+                    план.append(.проверка(номер, предок, пара + 1))
                 default: throw Отказ("Недопустимый шаг программы")
                 }
                 номера.insert(номер)
             }
+            guard max(2, пара) == параметры.count - 3 else { throw Отказ("Лишняя пара плана и копии") }
             var снимки = [UUID: Data]()
             for шаг in план {
                 switch шаг {
                 case .чтение(let номер):
                     снимки[номер] = try прочитать(место(номер))
-                case .запись(let номер, let источник):
+                case .запись(let номер, let источник, let индекс):
                     guard let данные = снимки[источник] else { throw Отказ("Нет снимка") }
                     try применить(место(номер), место(источник).appendingPathExtension("data").path,
-                                 данные, параметры[2], параметры[3], [Data(источник.uuidString.utf8)])
-                case .проверка(let номер, let предок):
-                    let эталон = try Data(contentsOf: URL(fileURLWithPath: параметры[3]))
+                                 данные, параметры[индекс], параметры[индекс + 1], [Data(источник.uuidString.utf8)])
+                    снимки.removeAll()
+                case .проверка(let номер, let предок, let индекс):
+                    let эталон = try Data(contentsOf: URL(fileURLWithPath: параметры[индекс]))
                     let данные = try исполнить(место(номер), [Data(корень.path.utf8), Data(путь.utf8),
                         Data(предок.uuidString.utf8), эталон], чтение: true, повтор: повтор) {
                         try Data(contentsOf: исходник())
                     }
                     guard данные == эталон else { throw Отказ("Наблюдение расходится с проверенной копией") }
+                    снимки[номер] = данные
                 }
             }
             return

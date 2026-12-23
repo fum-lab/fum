@@ -3940,6 +3940,64 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Несколько записей одного исходника.** Перед путём программы CLI получает пары плана и проверенной копии в порядке записей. Каждая запись закрывает доступ к прежним снимкам для следующих записей. Продолжение требует наблюдения последнего результата. Структура ссылок и доступность файлов пар проверяются до исполнения, содержание плана проверяется на его шаге. Уже подтверждённые операции при последующей ошибке остаются в силе. Сохраняются условия одного писателя и неизменных файлов входа.
+
+Прежде вторая пара отклонялась при разборе команды. В опыте первую запись выполнили отдельно, затем расширили программу. Ссылка на первоначальное чтение отклонена до создания второй квитанции. С верной ссылкой получено PASS_CHAIN. После возврата старого содержимого воспроизведение обеих записей его сохранило. Для повторения заменить следующий блок от назначения r до PASS_FLOW
+
+```bash
+ r=$(uuidgen)
+ w=$(uuidgen)
+ printf '["прочитать","%s"]\n["однократно","%s","%s"]\n' "$r" "$w" "$r" > ../flow.jsonl
+ flow() { "$tool" программа "$src" ../multi-plan.json ../preview.fuma ../flow.jsonl; }
+ after=$(uuidgen)
+ cp ../flow.jsonl ../base
+ printf '["прочитать","%s","%s"]\n' "$after" "$r" >> ../flow.jsonl
+ if flow; then exit 1; fi
+ test ! -e "../$r.jsonl"
+ cmp "$src" ../old.fuma
+ cp ../base ../flow.jsonl
+ printf '["прочитать","%s","%s"]\n' "$after" "$w" >> ../flow.jsonl
+ flow
+ cmp "../$after.jsonl.data" ../preview.fuma
+ cmp "$src" ../preview.fuma
+ jq -L "$root/fuma" 'include "вызовы"; constructor_start |
+ (.doc|binding_inputs("длинаСсылки")|last."значение") as $n |
+ constructor_step(["заменить","длинаСсылки",["сложить",$n,0]]) | .program' "$src" > ../next.json
+ "$tool" показать "$src" ../preview.fuma ../next.json > ../next.fuma
+ second=$(uuidgen)
+ final=$(uuidgen)
+ printf '["однократно","%s","%s"]\n["прочитать","%s","%s"]\n' "$second" "$after" "$final" "$second" >> ../flow.jsonl
+ chain() { "$tool" "$1" "$src" ../multi-plan.json ../preview.fuma ../next.json ../next.fuma ../flow.jsonl; }
+ cp ../flow.jsonl ../valid
+ sed "4s/$after/$r/" ../valid > ../flow.jsonl
+ if chain программа; then exit 1; fi
+ test ! -e "../$second.jsonl"
+ cmp "$src" ../preview.fuma
+ mv ../valid ../flow.jsonl
+ chain программа
+ cmp "$src" ../next.fuma
+ cmp "../$final.jsonl.data" ../next.fuma
+ cp ../old.fuma "$src"
+ chain воспроизвести
+ cmp "$src" ../old.fuma
+ echo PASS_CHAIN
+ head -3 ../flow.jsonl > ../prefix
+ mv ../prefix ../flow.jsonl
+ replay() { "$tool" воспроизвести "$src" ../multi-plan.json ../preview.fuma ../flow.jsonl; }
+ replay
+ mv "../$w.jsonl" ../hold
+ if replay; then exit 1; fi
+ test ! -e "../$w.jsonl"
+ mv ../hold "../$w.jsonl"
+ cmp "$src" ../old.fuma
+ printf X >> "../$r.jsonl.data"
+ if flow; then exit 1; fi
+ cmp "$src" ../old.fuma
+ echo PASS_FLOW
+```
+
+После выхода из подоболочки выполнено check_graph next.fuma tests.json second. В FUMOS на Apple VM получено PASS second.
+
 **Проверки после записи.** Конструктор принимает несколько чтений одного исходника, до одной записи по выбранному чтению и несколько чтений со ссылкой на эту запись. Для каждого зависимого чтения сохраняются собственное наблюдение и привязка к номеру записи и проверенной копии. При расхождении программа останавливается без отмены уже выполненной записи. Воспроизведение сверяет сохранённые наблюдения. Проверка структуры всех строк и уникальности UUID предшествует исполнению. Порядок задаётся строками. Разбор пока в Swift, допуск каждого действия в FUMA. Граф связать-шаги предназначен для выбора и восстановления бита и напрямую этот формат не принимает.
 
 Прежний CLI отказал на третьей строке. Теперь ошибочная ссылка на чтение вместо записи отклонена до первого журнала. Прошли опыты с одним и двумя наблюдениями и воспроизведением двухстрочного начала. Для второго опыта заменить следующий блок от назначения r до PASS_FLOW
@@ -5753,6 +5811,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 20:06:37 MSK -->
-<!-- content-sha256: sha256:22b82195a26ff25cef0728d66d24ba738629c3cae821d513afeef7bd6e61d3e4 -->
+<!-- last-content-edit: 2026-12-23 20:09:15 MSK -->
+<!-- content-sha256: sha256:346cea156ce097e62ec6b42c8fdf2d2da5faf372d2967f0b472c67d3178dc304 -->
 <!-- FUM-MD-RECENCY:END -->
