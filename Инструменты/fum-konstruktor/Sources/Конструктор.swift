@@ -129,7 +129,7 @@ private func выполнить(_ команда: String, _ параметры: 
         else { throw Отказ("fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
-        func исходник() throws -> URL {
+        func исходник(_ путь: String) throws -> URL {
             let файл = try цель(корень, путь)
             let git = ["-C", корень.path, "--literal-pathspecs"]
             guard try выполнить("git", git + ["rev-parse", "--show-prefix"]) == Data([10]),
@@ -145,16 +145,16 @@ private func выполнить(_ команда: String, _ параметры: 
             else { throw Отказ("Нужен приватный путь UUID.jsonl вне дерева") }
             return журнал
         }
-        func прочитать(_ журнал: URL) throws -> Data {
+        func прочитать(_ журнал: URL, _ путь: String) throws -> Data {
             try исполнить(журнал, [Data(корень.path.utf8), Data(путь.utf8)], чтение: true, повтор: повтор) {
-                try Data(contentsOf: исходник())
+                try Data(contentsOf: исходник(путь))
             }
         }
         if параметры[0] == "прочитать" {
-            try FileHandle.standardOutput.write(contentsOf: прочитать(адрес(параметры[2])))
+            try FileHandle.standardOutput.write(contentsOf: прочитать(адрес(параметры[2]), путь))
             return
         }
-        func применить(_ журнал: URL, _ имя: String, _ снимок: Data, _ план: String,
+        func применить(_ путь: String, _ журнал: URL, _ имя: String, _ снимок: Data, _ план: String,
                        _ проверка: String, _ связи: [Data]) throws {
             let вход = try [Data(корень.path.utf8), Data(путь.utf8), снимок,
                 Data(contentsOf: URL(fileURLWithPath: план)),
@@ -172,74 +172,90 @@ private func выполнить(_ команда: String, _ параметры: 
                 case запись(UUID, UUID, Int)
                 case проверка(UUID, UUID, Int)
             }
-            var план = [Шаг]()
+            let список = путь.hasPrefix("[")
+            let пути = список ? try JSONDecoder().decode([String].self, from: Data(путь.utf8)) : [путь]
+            guard !пути.isEmpty, Set(пути).count == пути.count else { throw Отказ("Нужны разные пути") }
+            var план = [(String, Шаг)]()
             var номера = [UUID: Int]()
+            var владельцы = [UUID: Int]()
             var связи = [[Int]]()
             var пара = 0
-            var запись = 0
+            var записи = [Int: (строка: Int, копия: Int)]()
             func место(_ номер: UUID) throws -> URL {
                 try адрес(описание.deletingLastPathComponent().appendingPathComponent(номер.uuidString + ".jsonl").path)
             }
             for строка in строки.dropLast() {
-                let поля = try JSONDecoder().decode([String].self, from: строка)
+                var поля = try JSONDecoder().decode([String].self, from: строка)
+                var файл = 0
+                if список {
+                    guard let ключ = поля.first, let i = Int(ключ), String(i) == ключ, пути.indices.contains(i)
+                    else { throw Отказ("Нет исходника с таким номером") }
+                    файл = i
+                    поля.removeFirst()
+                }
                 guard (2...3).contains(поля.count), let номер = UUID(uuidString: поля[1])
                 else { throw Отказ("Нужен номер действия") }
                 _ = try место(номер)
                 let индекс = план.count + 1
                 let источник = поля.count == 3 ? UUID(uuidString: поля[2]) : nil
-                let ссылка = поля.count == 2 ? 0 : (источник.flatMap { номера[$0] } ?? -1)
+                let ссылка = поля.count == 2 ? 0 : (источник.flatMap { владельцы[$0] == файл ? номера[$0] : nil } ?? -1)
                 let первое = номера[номер] ?? индекс
-                связи.append([поля[0] == "прочитать" ? 0 : 1, индекс, первое, ссылка, запись])
+                связи.append([поля[0] == "прочитать" ? 0 : 1, индекс, первое, ссылка, записи[файл]?.строка ?? 0])
                 switch (поля[0], поля.count, источник) {
                 case ("прочитать", 2, _):
-                    план.append(.чтение(номер))
+                    план.append((пути[файл], .чтение(номер)))
                 case ("однократно", 3, let источник?):
                     пара += 2
                     guard пара + 1 < параметры.count - 1 else { throw Отказ("Нет пары плана и копии") }
                     for имя in параметры[пара...пара+1] {
                         _ = try Data(contentsOf: URL(fileURLWithPath: имя))
                     }
-                    запись = индекс
-                    план.append(.запись(номер, источник, пара))
+                    записи[файл] = (индекс, пара + 1)
+                    план.append((пути[файл], .запись(номер, источник, пара)))
                 case ("прочитать", 3, let предок?):
-                    план.append(.проверка(номер, предок, пара + 1))
+                    guard let копия = записи[файл]?.копия else { throw Отказ("Нет записи исходника") }
+                    план.append((пути[файл], .проверка(номер, предок, копия)))
                 default: throw Отказ("Недопустимый шаг программы")
                 }
                 номера[номер] = первое
+                владельцы[номер] = файл
             }
             guard max(2, пара) == параметры.count - 3 else { throw Отказ("Лишняя пара плана и копии") }
             for начало in stride(from: 0, to: связи.count, by: 32) {
                 let пакет = связи[начало...].prefix(32)
                 try допускГрафа("--связи", "допуск-связи", JSONEncoder().encode(Array(пакет)))
             }
-            var снимки = [UUID: Data]()
-            for шаг in план {
+            if список && !повтор {
+                for имя in пути { _ = try исходник(имя) }
+            }
+            var снимки = [String: [UUID: Data]]()
+            for (путь, шаг) in план {
                 switch шаг {
                 case .чтение(let номер):
-                    снимки[номер] = try прочитать(место(номер))
+                    снимки[путь, default: [:]][номер] = try прочитать(место(номер), путь)
                 case .запись(let номер, let источник, let индекс):
-                    guard let данные = снимки[источник] else { throw Отказ("Нет снимка") }
-                    try применить(место(номер), место(источник).appendingPathExtension("data").path,
+                    guard let данные = снимки[путь]?[источник] else { throw Отказ("Нет снимка") }
+                    try применить(путь, место(номер), место(источник).appendingPathExtension("data").path,
                                  данные, параметры[индекс], параметры[индекс + 1], [Data(источник.uuidString.utf8)])
-                    снимки.removeAll()
+                    снимки[путь] = nil
                 case .проверка(let номер, let предок, let индекс):
                     let эталон = try Data(contentsOf: URL(fileURLWithPath: параметры[индекс]))
                     let данные = try исполнить(место(номер), [Data(корень.path.utf8), Data(путь.utf8),
                         Data(предок.uuidString.utf8), эталон], чтение: true, повтор: повтор) {
-                        try Data(contentsOf: исходник())
+                        try Data(contentsOf: исходник(путь))
                     }
                     guard данные == эталон else { throw Отказ("Наблюдение расходится с проверенной копией") }
-                    снимки[номер] = данные
+                    снимки[путь, default: [:]][номер] = данные
                 }
             }
             return
         }
         let снимок = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))
         if параметры[0] == "однократно" {
-            try применить(адрес(параметры[5]), параметры[2], снимок, параметры[3], параметры[4], [])
+            try применить(путь, адрес(параметры[5]), параметры[2], снимок, параметры[3], параметры[4], [])
             return
         }
-        let файл = try исходник()
+        let файл = try исходник(путь)
         guard String(data: снимок, encoding: .utf8) != nil, try Data(contentsOf: файл) == снимок
         else { throw Отказ("Исходник отличается от снимка UTF-8") }
         let итог = try выполнить("jq", ["-L", корень.appendingPathComponent("fuma").path,
