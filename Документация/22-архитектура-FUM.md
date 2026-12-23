@@ -3940,6 +3940,32 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Типы вложенных выражений составной правки.** В первом варианте итоговый тип длины скрывал неизвестный тип аргумента. Даже вычисление длины числа в неисполненной ветке проходило проверку. Теперь infer_kind в строгом режиме требует известного типа каждого подвыражения из поддерживаемого подмножества. Для массива учитываются число, порядок и типы элементов рекурсивно. Это консервативное ограничение. Например, динамический путь без сведений о входе и ветви с массивами разной длины отклоняются. Обычная одиночная замена сохраняет частичный режим. Переполнение и соответствие смыслу задачи из вывода типов не следуют.
+
+Вставить перед первым вызовом показать в следующем опыте. До исправления получено MISSED, после PASS_HIDDEN и PASS_COMPOUND. Прежняя проверка восьми одиночных замен также прошла.
+
+```bash
+jq '.compound[1][2][3]=["длина",["если",["истина"],1,"текст"]]' ../plan > ../hidden
+if "$tool" показать "$src" ../old ../hidden > ../candidate; then echo MISSED; exit 1; fi
+test ! -s ../candidate
+cmp "$src" ../old
+echo PASS_HIDDEN
+```
+
+Отдельно из корня проверены вложенные массивы, длина и отказы при неизвестных операциях и несовместимых ветвях
+
+```bash
+jq -en -L fuma 'include "вызовы";
+ def kind: infer_kind({};true);
+ (["массив",1,["массив",["истина"]]]|kind) as $a |
+ ($a==["массив",["целое",["массив",["логическое"]]]]) and
+ (["массив",1,["массив",0]]|kind!=$a) and
+ (["длина",["массив",1,["ложь"]]]|kind=="целое") and
+ all((["массив",["переменная","нет"]],["длина",["если",["истина"],1,"x"]],
+ ["равно",["неизвестно"],0],["если",["истина"],["массив",1],["массив","x"]]);
+ try (kind|false) catch true)'
+```
+
 **Составное действие над одним исходником.** «Yesli izmeneniye trebuyet izmeneniya srazu v neskoljkikh mestakh, to mozhno togda pisatj sostavnoye dejstviye, kotoraya srazu dayot praviljnyij rezuljtat — sobirayusjhuyusya celevuyu programmu, ili dejstviye ne prokhodit.
 
 Po suti myi ogranichivayem chislo vozmozhnyikh nepraviljnyikh dejstvij po izmeneniyu koda otnositeljno nizkourovnego posimvoljnogo izmeneniya v tekstovom redaktore.»
@@ -5966,6 +5992,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 20:27:34 MSK -->
-<!-- content-sha256: sha256:bebe6817eb61dbf651daf8a1fdde7910a8c10a48553622e22a722e13da0bb7e9 -->
+<!-- last-content-edit: 2026-12-23 20:29:40 MSK -->
+<!-- content-sha256: sha256:b956325d48d46c8d42473b47541cfbe758bc4a6bc64d7d96984d091570434347 -->
 <!-- FUM-MD-RECENCY:END -->

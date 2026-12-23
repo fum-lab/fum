@@ -184,7 +184,7 @@ def binding_inputs($name):
        .vars=[$v]+.vars else . end) | .vars;
 
 # Частичный вывод для выражений графа. null означает отсутствие сведений.
-def binding_kind($env):
+def infer_kind($env;$strict):
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k): if .==null or .==$k then . else error("Неверный тип аргумента") end;
   if type=="number" then
@@ -194,20 +194,24 @@ def binding_kind($env):
   elif .[0]=="переменная" then arity(1)|$env[.[1]]
   elif .[0]=="ложь" or .[0]=="истина" then arity(0)|"логическое"
   elif .[0]=="null" then arity(0)|"пусто"
-  elif .[0]=="массив" then (.[1:]|map(binding_kind($env))) as $children | "массив"
+  elif .[0]=="массив" then (.[1:]|map(infer_kind($env;$strict))) as $children |
+    if $strict then ["массив",$children] else "массив" end
   elif .[0]=="длина" then
-    (arity(1)|.[1]|binding_kind($env)) as $k |
-    if $k==null or $k=="строка" or $k=="массив" or $k=="объект" then "целое"
+    (arity(1)|.[1]|infer_kind($env;$strict)) as $k |
+    if $k==null or $k=="строка" or $k=="массив" or $k=="объект" or ($k|type)=="array" then "целое"
     else error("Нет длины у аргумента") end
   elif .[0]=="если" then
-    (arity(3)|.[1]|binding_kind($env)|needs("логическое")) as $condition |
-    (.[2]|binding_kind($env)) as $a | (.[3]|binding_kind($env)) as $b |
+    (arity(3)|.[1]|infer_kind($env;$strict)|needs("логическое")) as $condition |
+    (.[2]|infer_kind($env;$strict)) as $a | (.[3]|infer_kind($env;$strict)) as $b |
     if $a==$b then $a else null end
-  elif .[0]=="равно" then (arity(2)|.[1:]|map(binding_kind($env))) as $args | "логическое"
+  elif .[0]=="равно" then (arity(2)|.[1:]|map(infer_kind($env;$strict))) as $args | "логическое"
   elif .[0]=="меньше" or .[0]=="сложить" or .[0]=="вычесть" or .[0]=="умножить" then
-    (arity(2)|.[1:]|map(binding_kind($env)|needs("целое"))) as $args |
+    (arity(2)|.[1:]|map(infer_kind($env;$strict)|needs("целое"))) as $args |
     if .[0]=="меньше" then "логическое" elif $args==["целое","целое"] then "целое" else null end
-  else null end;
+  else null end |
+  if $strict and .==null then error("Не выведен тип вложенного выражения") else . end;
+
+def binding_kind($env): infer_kind($env;false);
 
 def binding_types($p;$next):
   (reduce getpath($p[:-2])[:$p[-2]][] as $v ({};
@@ -335,10 +339,8 @@ def compound_kind:
   binding_catalog as $catalog | ({answer:$catalog}|constructor_order) as $order |
   ."шаги"[0]."аргументы"."граф" |
   (reduce ."переменные"[] as $v ({};
-    . as $env | ($v."значение"|binding_kind($env)) as $k |
-    if $k==null then error("Не выведен тип связки") else .[$v."имя"]=$k end)) as $env |
-  (."результат"|binding_kind($env)) |
-  if .==null then error("Не выведен тип результата") else . end;
+    . as $env | .[$v."имя"]=($v."значение"|infer_kind($env;true)))) as $env |
+  ."результат"|infer_kind($env;true);
 
 def compound_session($p):
   if ($p|keys)!=["cases","compound","target"] or $p.target!=[."идентификатор",."версия"] or
