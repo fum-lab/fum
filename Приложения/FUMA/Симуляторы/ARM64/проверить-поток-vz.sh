@@ -1546,11 +1546,11 @@ JSON
 const fs = require('node:fs');
 const edges = [[0,1],[0,2],[1,2],[0,3],[1,3],[2,3]];
 const select = (list,mask) => list.filter((_,i)=>mask & (1<<i));
-function direct(n,links) {
+function direct(n,links,last=1) {
     const rows = Array.from({length:n===8?16:4},()=>[Infinity,Infinity]);
     for (let x=0;x<2**n;x++) {
         const bits = Array.from({length:n},(_,i)=>(x>>i)&1);
-        const row = rows[n===12 ? bits[0]+2*bits[9] : n===8 ? (x&3)|((x>>2)&12) : x&3];
+        const row = rows[n===8 ? (x&3)|((x>>2)&12) : bits[0]+2*bits[last]];
         const parity = bits.reduce((a,b)=>a^b);
         const cost = links.filter(([a,b])=>bits[a]!==bits[b]).length;
         row[parity] = Math.min(row[parity],cost);
@@ -1611,6 +1611,56 @@ for(let m=0;m<32768;m++) {
 if(six.size!==59) throw Error('Классы шести точек');
 for(const a of six.values()) for(const b of six.values()) for(const link of [0,1])
     reductions.push({вход:[a,b,link],ожидание:series(a,b,link)});
+const oddTables=[];
+const witnesses=[];
+const triangle=edges.slice(0,3);
+for(const size of [3,4]) {
+    const observed=[];
+    for(const mask of [0,1,4,2,5,7]) {
+        const links=[];
+        let left=direct(3,triangle);
+        for(let i=0;i<size;i++) {
+            const block=select(triangle,i===size-1?mask:7);
+            links.push(...block.map(([a,b])=>[a+3*i,b+3*i]));
+            if(i) links.push([3*i-2,3*i]);
+            if(i && i<size-1) left=series(left,direct(3,block),1);
+        }
+        const full=direct(3*size,links,3*size-2);
+        observed.push([full[0][1],...full[2]]);
+        witnesses.push({вход:[left,direct(3,select(triangle,mask)),1,(size-1)%2,1],ожидание:full});
+    }
+    if(key(observed)!==key([[0,0,0],[0,1,1],[1,0,1],[1,1,0],[1,1,1],[2,1,1]]))
+        throw Error('Представители шести классов');
+}
+fs.writeFileSync('odd.json',key(witnesses));
+for(const n of [3,5]) {
+    const all=sixEdges.slice(0,n*(n-1)/2);
+    const seed=new Map();
+    for(let m=0;m<2**all.length;m++) {
+        const t=direct(n,select(all,m));
+        seed.set(key(t),t);
+    }
+    if(seed.size!==(n===3?8:50)) throw Error('Классы нечётных звеньев');
+    oddTables.push(...seed.values());
+    for(const links of [[1],[0,1]]) {
+        let current=seed;
+        const sets=[];
+        for(let length=2;length<=5;length++) {
+            const next=new Map();
+            for(const a of current.values()) for(const b of seed.values()) for(const d of links) {
+                const t=series(a,b,d);
+                next.set(key(t),t);
+            }
+            if(length>=3 && next.size!==6) throw Error('Классы нечётной цепочки');
+            sets[length]=[...next.keys()].sort().join(';');
+            current=next;
+        }
+        if(sets[3]!==sets[5] || sets[3]===sets[4]) throw Error('Чередование таблиц');
+    }
+}
+const mixed=[...oddTables.map(t=>[t,1]),...seeds.map(g=>[g.ожидание,0])];
+for(const [a,i] of mixed) for(const [b,j] of mixed) for(const link of [0,1])
+    reductions.push({вход:[a,b,link,i,j],ожидание:series(a,b,link)});
 fs.writeFileSync('reductions.json',JSON.stringify(reductions));
 fs.writeFileSync('examples.json',JSON.stringify(examples));
 for(const [alphabet,links,count] of [
@@ -1634,7 +1684,7 @@ for(const masks of [[11,13,63],[0,63,0],[7,38,19],[63,63,63],[13,11,0]]) {
         const links=masks.flatMap((m,i)=>select(edges,m).map(([a,b])=>[a+4*i,b+4*i]));
         if(first) links.push([1,4]);
         if(second) links.push([5,8]);
-        triples.push({вход:[...masks,first,second],ожидание:direct(12,links)});
+        triples.push({вход:[...masks,first,second],ожидание:direct(12,links,9)});
     }
 }
 fs.writeFileSync('triples.json',JSON.stringify(triples));
@@ -1660,6 +1710,7 @@ PROPERTIES
         ."шаги"[0]."аргументы"."граф"."результат" |= ["вызвать","края","оставить-крайние-контакты",1,.]' \
         composition.fuma "$contributions/оставить-крайние-контакты.fuma" > ends.fuma
     check_region ends.fuma examples.json property-new-classes
+    check_region "$contributions/свести-цепочку.fuma" odd.json property-odd
     jq '.[0:2] | map({"входJSON":(."вход"|tojson),"ожидание"})' reductions.json > reduce-first.json
     node "$here/выпустить-граф-json-a64.mjs" "$contributions/свести-цепочку.fuma" reduce-first.json > graph.c
     # Один цикл вместо развёртки всех копий проверки компилятором.
@@ -1672,7 +1723,7 @@ REDUCE
     jq -r '.[] | [."вход",."ожидание"] | tojson | @json + ","' reductions.json >> graph.c
     cat >> graph.c <<'REDUCE'
     };
-    _Static_assert(sizeof(rows)/sizeof(rows[0]) == 1250 + 6962, "chain cases");
+    _Static_assert(sizeof(rows)/sizeof(rows[0]) == 1250 + 6962 + 2*77*77, "chain cases");
     for (unsigned i=0; i<sizeof(rows)/sizeof(rows[0]); ++i) {
         cursor = failed = 0;
         unsigned n=0;
