@@ -213,6 +213,25 @@ def accepts_result($actual):
       all(range(0;length); . as $i | $shape[$i]|accepts_result($actual[1][$i])))
   else false end;
 
+def bounded_integer: type=="object" and has("lower") and has("upper");
+
+# Выражение уже проверено. Границы действуют при успешном вычислении.
+def integer_range($env):
+  if type!="array" then null
+  elif .[0]=="переменная" then $env[.[1]] | if bounded_integer then . else null end
+  elif .[0]=="потребовать-диапазон" and (.[2]|type)=="number" and (.[3]|type)=="number" then
+    if .[2]>.[3] then error("Пустой диапазон") else {lower:.[2],upper:.[3]} end
+  else null end;
+
+def branch_environment($env;$yes):
+  if type=="array" and .[0]=="меньше" and (.[1]|type)=="array" and .[1][0]=="переменная"
+     and (.[2]|type)=="number" and ($env[.[1][1]]|bounded_integer) then
+    .[1][1] as $name | .[2] as $limit | $env[$name] as $r |
+    if $limit<=$r.lower or $limit>$r.upper then $env
+    elif $yes then $env | .[$name].upper=($limit-1)
+    else $env | .[$name].lower=$limit end
+  else $env end;
+
 def infer_kind($env;$strict):
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k):
@@ -223,7 +242,7 @@ def infer_kind($env;$strict):
     if floor==. and .>=-9007199254740991 and .<=9007199254740991 then "целое" else error("Неточное число") end
   elif type=="string" then "строка"
   elif type!="array" then null
-  elif .[0]=="переменная" then arity(1)|$env[.[1]]
+  elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer then "целое" else . end
   elif .[0]=="ложь" or .[0]=="истина" then arity(0)|"логическое"
   elif .[0]=="null" then arity(0)|"пусто"
   elif .[0]=="массив" then (.[1:]|map(infer_kind($env;$strict))) as $children |
@@ -236,8 +255,9 @@ def infer_kind($env;$strict):
         if type=="object" and has("fields") and (.positions|has($i)) then .positions[$i]
         else error("Не подтверждено поле "+$i) end
       elif ($i|type)=="array" then
-        ($i|infer_kind($env;true)) as $index |
-        if ($index|type)!="object" or ($index|has("upper")|not) then error("Не доказан диапазон индекса")
+        ($i|infer_kind($env;true)) as $kind |
+        (($i|integer_range($env)) // $kind) as $index |
+        if ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
         elif type!="array" or .[0]!="массив" or $index.lower<0 or $index.upper>=(.[1]|length)
         then error("Диапазон индекса выходит за таблицу")
         else (.[1][$index.lower:($index.upper+1)]|unique) |
@@ -258,7 +278,9 @@ def infer_kind($env;$strict):
     else error("Нет длины у аргумента") end
   elif .[0]=="если" then
     (arity(3)|.[1]|infer_kind($env;$strict)|needs("логическое")) as $condition |
-    (.[2]|infer_kind($env;$strict)) as $a | (.[3]|infer_kind($env;$strict)) as $b |
+    (.[1]|branch_environment($env;true)) as $yes |
+    (.[1]|branch_environment($env;false)) as $no |
+    (.[2]|infer_kind($yes;$strict)) as $a | (.[3]|infer_kind($no;$strict)) as $b |
     if $a==$b then $a
     elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays
     else null end
@@ -300,11 +322,11 @@ def input_requirements:
        (origin($env) | select(.!=null) as $p | range(0;($p|length)) as $i |
          if ($p[$i]|type)=="string" then {path:$p[:$i],kind:"объект",fields:[$p[$i]]}
          else {path:$p[:$i],kind:"массив",minimum:($p[$i]+1)} end),
-       (.[1]|constraints($env;null)),
+       (.[1]|constraints($env;null)), (.[2:][]|constraints($env;null)),
        (select(length==3 and (.[1]|type)=="array" and .[1][0]=="массив") |
         (.[2]|origin($env)) as $key | select($key!=null) |
         if (.[1]|length)<2 then error("Пустая таблица")
-        else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)}, (.[2]|constraints($env;null)) end)
+        else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)} end)
      elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected))
      elif (.[0]|integer_arity)!=null then
        .[1:][]|constraints($env;"целое")
@@ -363,7 +385,8 @@ def compound_kind($initial):
   ."шаги"[0]."аргументы"."граф" |
   (reduce ."переменные"[] as $v ($initial;
     if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
-    . as $env | .[$v."имя"]=($v."значение"|infer_kind($env;true)))) as $env |
+    . as $env | ($v."значение"|infer_kind($env;true)) as $kind |
+    .[$v."имя"]=(($v."значение"|integer_range($env)) // $kind))) as $env |
   ."результат"|infer_kind($env;true);
 
 def compound_kind: compound_kind({});
