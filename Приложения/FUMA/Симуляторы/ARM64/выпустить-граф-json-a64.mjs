@@ -412,7 +412,8 @@ class Emitter {
       return this.value('join_text(' + separator + ', ' + items + ')');
     }
     case 'соединить-массивы':
-      require(args.length > 0, 'Ожидались массивы для соединения');
+      require(args.length <= 64, 'Не более 64 аргументов соединения массивов');
+      if (!args.length) return this.collection('ARRAY', [], 0);
       return this.value('concat((Value[]){' + args.map(emit).join(', ') + '}, ' + args.length + ')');
     case 'вызвать': {
       require(this.composition, 'граф');

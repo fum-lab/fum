@@ -1450,6 +1450,35 @@ JSON
         {"входJSON":"[\"é\",\"e\\u0301\",\"\\u00e9\",\"é\",{\"a\":1,\"b\":2},{\"b\":2,\"a\":1},true,1,null,false,0]","ожидание":[0,1,0,1,4,4,6,7,8,9,10]},
         (("{}","null","1","false","\"a\"") | {"входJSON":.,"отказ":"схема"})]' > group.json
     check_region group.fuma group.json group-key
+    jq '["переменная","вход"] as $x |
+        ."шаги"[0]."аргументы"."граф"."результат"=["массив",
+            ["без-элемента",["путь",$x,0],["путь",$x,1]],["путь",$x,0]]' identity.fuma > remove-at.fuma
+    jq -n '[[null,{"a":[1]},false] as $a |
+        {"вход":[$a,0],"ожидание":[[{"a":[1]},false],$a]},
+        {"вход":[$a,1],"ожидание":[[null,false],$a]},
+        {"вход":[$a,2],"ожидание":[[null,{"a":[1]}],$a]},
+        ([$a,-1],[$a,3],[[],0] | {"вход":.,"отказ":"путь-JSON"}),
+        ((null,false,1,"",{}) | {"вход":[.,0],"отказ":"схема"}),
+        ((null,false,"1",{},[]) | {"вход":[$a,.],"отказ":"схема"})]' > remove-at.json
+    check_region remove-at.fuma remove-at.json remove-at
+    jq '["переменная","вход"] as $x |
+        ."шаги"[0]."аргументы"."граф"."результат"=["соединить-массивы",["путь",$x,0],["путь",$x,1],["путь",$x,2]]' identity.fuma > concat.fuma
+    jq -n '[{"вход":[[1],[],[null,[2]]],"ожидание":[1,null,[2]]},
+        (range(3) as $i | (null,false,1,"",{}) as $bad |
+            {"вход":([[1],[2],[3]] | .[$i]=$bad),"отказ":"схема"})]' > concat.json
+    check_region concat.fuma concat.json concat-types
+    jq '."шаги"[0]."аргументы"."граф"."результат"=["массив",["соединить-массивы"],
+        (["соединить-массивы"] + [range(64) | ["массив",.]])]' identity.fuma > concat-bounds.fuma
+    jq -n '[{"вход":null,"ожидание":[[],[range(64)]]}]' > concat-bounds.json
+    check_region concat-bounds.fuma concat-bounds.json concat-bounds
+    jq '."шаги"[0]."аргументы"."граф"."результат" |= (.[2] + [["массив"]])' concat-bounds.fuma > concat-over.fuma
+    if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
+        if printf null | "$FUMA_MESH_PROBE" исполнить --определение concat-over.fuma --вход текст > concat-host.out 2> concat-host.err; then exit 1; fi
+        jq -e '."код"=="граф"' concat-host.err >/dev/null
+    fi
+    if node "$here/выпустить-граф-json-a64.mjs" concat-over.fuma concat-bounds.json > concat-over.c 2> concat-over.err; then exit 1; fi
+    grep -Fxq 'Error: Не более 64 аргументов соединения массивов' concat-over.err
+    [[ ! -s concat-over.c ]]
     jq -n '[[34,192,175,34],[34,237,160,128,34],[34,244,144,128,128,34],[34,240,159,34],[34,0,34],[]] |
         to_entries | map({"входJSON":.value,"отказ":(if .key<4 then "тип-входа" else "схема" end)}) + [{"входJSON":[34,240,159,152,128,34],"ожидание":"😀"}]' > bad-utf8.json
     check_graph identity.fuma bad-utf8.json graph-json-utf8

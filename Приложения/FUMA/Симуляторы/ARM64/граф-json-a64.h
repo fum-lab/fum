@@ -184,7 +184,7 @@ static inline Value path(Value value, Value key, int optional) {
 }
 
 static inline Value without_item(Value items, Value index) {
-    if (items.kind != ARRAY || index.kind != INT) return invalid();
+    if (items.kind != ARRAY || index.kind != INT) return graph_error(GRAPH_SCHEMA_ERROR);
     if (index.data < 0 || index.data >= items.count) return graph_error(GRAPH_PATH_ERROR);
     Value result = reserve(ARRAY, items.count - 1);
     if (result.kind == INVALID) return result;
@@ -575,7 +575,8 @@ static inline Value scan_sum(Value input, int prefixes) {
 static inline Value concat(const Value *arrays, uint32_t count) {
     uint32_t length = 0;
     for (uint32_t i = 0; i < count; ++i) {
-        if (arrays[i].kind != ARRAY || arrays[i].count > CELL_LIMIT - length)
+        if (arrays[i].kind != ARRAY) return graph_error(GRAPH_SCHEMA_ERROR);
+        if (arrays[i].count > CELL_LIMIT - length)
             return invalid();
         length += arrays[i].count;
     }
