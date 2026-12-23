@@ -633,8 +633,17 @@ def graph_requirements($infer_sums;$known):
   def wrap_member($m):
     {path:$m.path,kind:"массив",minimum:0,nested:[{outer:$m.outer,index:$m.index,rule:.}]} |
     if $m.parent==null then . else .path=[] | wrap_member($m.parent) end;
-  def member_calls($guards;$members):
-    def argument: if type=="array" and .[0]=="переменная" then $members[.[1]] else member($guards) end;
+  def argument($guards;$members):
+    if type=="array" and .[0]=="переменная" then $members[.[1]] else member($guards) end;
+  def member_calls($guards;$members;$tuples):
+    def transfer($rule):
+      argument($guards;$members) as $m |
+      if $m!=null then $rule | wrap_member($m)
+      elif type=="array" and .[0]=="переменная" and $tuples[.[1]]!=null then
+        $tuples[.[1]] as $items |
+        $rule.nested[]? | select(.outer==($items|length)) |
+        $items[.index] as $child | select($child!=null) | .rule | wrap_member($child)
+      else empty end;
     recurse(if type=="array" and .[0]=="если" then .[2:4][] else empty end) |
     arrays | select(.[0]=="вызвать") |
     $known[.[2:4]|tojson].rules[]? as $rule | select($rule.kind=="массив") |
@@ -645,11 +654,11 @@ def graph_requirements($infer_sums;$known):
        elif ($rule.path|length)==1 and ($rule.path[0]|type)=="number" and $rule.minimum==0 then
          {index:$rule.path[0],rule:($rule|.path=[])}
        else empty end) |
-      ($arg[.index+1]|argument) as $m | select($m!=null) | .rule | wrap_member($m)
+      . as $entry | $arg[$entry.index+1] | transfer($entry.rule)
     elif type=="array" and .[0]=="переменная" and ($rule.path|length)==1 and $rule.minimum==0 then
       (["путь",.,$rule.path[0]]|member($guards)) as $m |
       select($m!=null) | $rule | .path=[] | wrap_member($m)
-    else argument as $m | select($m!=null and $rule.path==[] and $rule.minimum==0) | $rule | wrap_member($m) end;
+    else select($rule.path==[] and $rule.minimum==0) | transfer($rule) end;
   def origin($env):
     if type!="array" then null
     elif .[0]=="переменная" then $env[.[1]]
@@ -709,7 +718,7 @@ def graph_requirements($infer_sums;$known):
      else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
   grouped_reads | (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
-  (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{}};
+  (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{},tuples:{}};
     .env as $env |
     .items+=[$v."значение"|constraints($env;null)] |
     $v."значение" as $x | ($x|guarded_shape) as $shape |
@@ -737,10 +746,15 @@ def graph_requirements($infer_sums;$known):
           (if any($shape[];.=="массив") then {shapes:[$shape]} else {whenLength:[($shape|length)]} end)) | wrap_member($m)]
       else . end
     elif ($x|type)=="array" and $x[0]=="вызвать" then
-      .guards as $guards | .members as $members | .items+=[$x|member_calls($guards;$members)]
+      .guards as $guards | .members as $members | .tuples as $tuples | .items+=[$x|member_calls($guards;$members;$tuples)]
     else .guards as $guards | .members[$v."имя"]=($x|member($guards)) end |
+    # Сохраняем происхождение позиций на момент сборки именованного массива.
+    .guards as $guards | .members as $members |
+    if ($x|type)=="array" and $x[0]=="массив" then
+      .tuples[$v."имя"]=($x[1:]|map(argument($guards;$members)))
+    else del(.tuples[$v."имя"]) end |
     .env[$v."имя"]=($v."значение"|origin($env)))) as $state |
-  ($state.items+[."результат"|constraints($state.env;null),member_calls($state.guards;$state.members)]) |
+  ($state.items+[."результат"|constraints($state.env;null),member_calls($state.guards;$state.members;$state.tuples)]) |
   group_by(.path) | map(
     (if any(.[];.kind!="с-длиной") and all(.[];.kind|has_length_kind)
      then map(select(.kind!="с-длиной")) else . end) |
