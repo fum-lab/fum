@@ -10,11 +10,13 @@ func однократно(_ журнал: URL, _ вход: [Data], _ дейст�
     if fd < 0 {
         guard errno == EEXIST,
               try FileManager.default.attributesOfItem(atPath: журнал.path)[.type] as? FileAttributeType == .typeRegular,
-              try Data(contentsOf: журнал) == начало + конец
+              try FileManager.default.attributesOfItem(atPath: журнал.path)[.size] as? Int == начало.count + конец.count
         else { throw Отказ("Нужна сверка операции и квитанции") }
+        try допуск(0, начало + конец, Data(contentsOf: журнал))
         return
     }
     let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    try допуск(1, начало + конец, Data())
     try файл.write(contentsOf: начало)
     try файл.synchronize()
     try действие()
@@ -55,12 +57,27 @@ func записать(_ корень: URL, _ путь: String, _ снимок: D
     guard try Data(contentsOf: файл) == итог else { throw Отказ("Не подтверждена запись") }
 }
 
-private func выполнить(_ команда: String, _ параметры: [String]) throws -> Data {
+private func допуск(_ новый: Int, _ эталон: Data, _ журнал: Data) throws {
+    let запрос = try JSONSerialization.data(withJSONObject: [новый, Array(эталон), Array(журнал)] as [Any])
+    let граф = URL(fileURLWithPath: "fuma/packages/внимание/допуск-действия.fuma").path
+    guard запрос.count <= 4096,
+          try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
+            "--допуск", граф], запрос) == Data("PASS admission\n".utf8)
+    else { throw Отказ("Нет допуска FUMOS") }
+}
+
+private func выполнить(_ команда: String, _ параметры: [String], _ вход: Data? = nil) throws -> Data {
     let процесс = Process()
-    процесс.executableURL = URL(fileURLWithPath: "/usr/bin/" + команда)
+    процесс.executableURL = URL(fileURLWithPath: команда == "bash" ? "/bin/bash" : "/usr/bin/" + команда)
     процесс.arguments = параметры
     let канал = Pipe()
     процесс.standardOutput = канал
+    let ввод = Pipe()
+    if let вход {
+        процесс.standardInput = ввод
+        try ввод.fileHandleForWriting.write(contentsOf: вход)
+        try ввод.fileHandleForWriting.close()
+    }
     try процесс.run()
     let вывод = канал.fileHandleForReading.readDataToEndOfFile()
     процесс.waitUntilExit()
