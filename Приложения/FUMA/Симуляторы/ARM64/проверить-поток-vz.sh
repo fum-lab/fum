@@ -1342,6 +1342,27 @@ JSON
             jq -e '([."достигнуты"[] | split(":")[1]]==["0","1","4"]) and ."недоступны"==[]' causes.json >/dev/null
             jq '."достигнуты" | {(.[2]):[.[1]]}' causes.json > branch-parents.json
             check_call_segment "$sample/сегмент.fumobs" branch-segment 1 branch-parents.json
+            cp undo.fumobs "$sample/сегмент.fumobs"
+            check_call_segment "$sample/сегмент.fumobs" stale-root 1 branch-parents.json "" 254
+            cp original-call.json ref.json
+            history_call причины "$d/ref.json" > causes.json
+            jq -e '([."достигнуты"[] | split(":")[1]]==["0","1","2"]) and ."недоступны"==[]' causes.json >/dev/null
+            check_call_segment "$sample/сегмент.fumobs" after-undo 1
+            for mode in selected preferred wrong; do
+                cp "$mode.fumobs" "$sample/сегмент.fumobs"
+                if [[ $mode == preferred ]]; then cp branch.json ref.json; else cp original-call.json ref.json; fi
+                if [[ $mode == wrong ]]; then
+                    if history_call причины "$d/ref.json" > invalid.json 2> invalid.log; then exit 1; fi
+                    cp selected-causes.json causes.json
+                    check_call_segment "$sample/сегмент.fumobs" wrong-redo 1 selected-parents.json "" 254
+                    continue
+                fi
+                history_call причины "$d/ref.json" > causes.json
+                jq -e --slurpfile ref ref.json '([."достигнуты"[] | split(":")[1]|tonumber]==[0,1,$ref[0]."номер"]) and ."недоступны"==[]' causes.json >/dev/null
+                cp causes.json "$mode-causes.json"
+                jq '."достигнуты" | {(.[2]):[.[1]]}' causes.json > "$mode-parents.json"
+                check_call_segment "$sample/сегмент.fumobs" "$mode-redo" 1 "$mode-parents.json"
+            done
         )
     )
     # Конец проверки диска связей.

@@ -107,6 +107,23 @@ if (reference === '--ветвь') {
   const ref = append(4,call);
   writeFileSync('branch.fumobs',fragmented(records),{flag:'wx'});
   writeFileSync('branch.json',JSON.stringify(ref),{flag:'wx'});
+  append(5,{команда:'отменить',решение:{добавить:false,из:4,исход:'отменено',куда:1,
+    продолжение:{потомок:4,родитель:1}}});
+  for (const [mode, child, explicit] of [['selected',2,true],['preferred',4,false],['wrong',2,false]]) {
+    append(6,{...(explicit ? {ветвь:child} : {}),команда:'повторить',
+      решение:{добавить:false,из:1,исход:'повторено',куда:child,продолжение:{потомок:child,родитель:1}}});
+    writeFileSync(mode+'.fumobs',fragmented(records),{flag:'wx'});
+    if (explicit) {
+      call.решение.из = call.решение.продолжение.родитель = call.снимок.вызов._0.предшественник = child;
+      call.решение.куда = call.решение.продолжение.потомок = 7;
+      append(7,call);
+      append(8,{команда:'отменить',решение:{добавить:false,из:7,исход:'отменено',куда:child,
+        продолжение:{потомок:7,родитель:child}}});
+      writeFileSync('undo.fumobs',fragmented(records),{flag:'wx'});
+      records.splice(7);
+    }
+    records.pop();
+  }
   process.exit(0);
 }
 const root = resolve(json(readFileSync(reference)));

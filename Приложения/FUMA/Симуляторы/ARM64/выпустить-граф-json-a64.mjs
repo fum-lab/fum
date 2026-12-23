@@ -738,7 +738,7 @@ function dependencyInput(row, index) {
       const program = row.программаПреобразования;
       require(program === undefined || typeof program === 'string', 'Нужны байты программы преобразования');
       const allowed = program === undefined ? '(Value){0,0,NIL}' : symbol(program);
-      test.line('if (!obs_open((const uint8_t *)saved, capacity, ' + allowed + ') || !same_text(obs_name(version_count-1), ' + symbol(target.корень) + ')) return 254;');
+      test.line('if (!obs_open((const uint8_t *)saved, capacity, ' + allowed + ') || !same_text(obs_name(selected_version), ' + symbol(target.корень) + ')) return 254;');
       test.line('uint32_t width = OBS_PARENT_LIMIT;');
     } else {
       test.line('Value page = text((const void *)saved, capacity), empty = {0, 0, NIL};');

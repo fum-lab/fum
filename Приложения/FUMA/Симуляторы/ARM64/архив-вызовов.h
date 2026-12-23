@@ -1,4 +1,4 @@
-// Записи сохранения и отмены. На каждую нужны хотя бы три кадра по 88 байтов без данных.
+// На каждую запись нужны хотя бы три кадра по 88 байтов без данных.
 #include "sha224-256.c"
 
 typedef struct { const uint8_t *p; uint32_t n; } ObsBytes;
@@ -8,7 +8,7 @@ typedef struct { const volatile uint8_t *page; unsigned pos; uint8_t prefix[24],
 #endif
 enum { OBS_BYTES = FUMA_VZ_STREAM_PAGES*4096, OBS_VERSIONS = (OBS_BYTES-8)/(3*88) };
 _Static_assert(OBS_VERSIONS <= 10000, "Version index exceeds four digits");
-typedef struct { uint8_t name[sizeof("версия:0000:")-1+64]; unsigned start, parent; int definition, source, refused; } ObsVersion;
+typedef struct { uint8_t name[sizeof("версия:0000:")-1+64]; unsigned start, parent, preferred; int definition, source, refused; } ObsVersion;
 enum { OBS_PARENT_LIMIT = 3 };
 static ObsVersion versions[OBS_VERSIONS];
 static unsigned version_count, selected_version;
@@ -104,8 +104,8 @@ static int obs_string(ObsBytes *b) {
     }
     return 0;
 }
-static int obs_reference(ObsBytes *b, unsigned i, int *out) {
-    if (!OBS(b,"{\"номер\":") || !b->n || *b->p<'1' || *b->p>'9') return 0;
+static unsigned obs_previous(ObsBytes *b, unsigned i) {
+    if (!b->n || *b->p<'1' || *b->p>'9') return 0;
     unsigned d=0;
     while (b->n && *b->p>='0' && *b->p<='9') {
         d=d*10+(*b->p-'0');
@@ -113,7 +113,12 @@ static int obs_reference(ObsBytes *b, unsigned i, int *out) {
         ++b->p;
         --b->n;
     }
-    if (!OBS(b,",\"хэшЗаписи\":\"") ||
+    return versions[d].definition == -2 ? 0 : d;
+}
+static int obs_reference(ObsBytes *b, unsigned i, int *out) {
+    if (!OBS(b,"{\"номер\":")) return 0;
+    unsigned d=obs_previous(b,i);
+    if (!d || !OBS(b,",\"хэшЗаписи\":\"") ||
         !obs_take(b,versions[d].name+sizeof(versions[d].name)-64,64) || !OBS(b,"\"}")) return 0;
     *out=(int)d;
     return 1;
@@ -200,6 +205,25 @@ static int obs_origin(ObsBytes *b, unsigned i, Value allowed) {
 
 static int obs_record(ObsBytes b, unsigned i, Value allowed) {
     unsigned parent = selected_version;
+    versions[i].preferred = 0;
+    if (i) {
+        ObsBytes step = b;
+        unsigned child = versions[parent].preferred;
+        if (OBS(&step,"{\"ветвь\":")) {
+            child = obs_previous(&step,i);
+            if (!child || !OBS(&step,",")) return 0;
+        } else if (!OBS(&step,"{")) return 0;
+        if (OBS(&step,"\"команда\":\"повторить\",\"решение\":{\"добавить\":false,\"из\":")) {
+            if (!child || versions[child].parent!=parent || !obs_number(&step,parent) ||
+                !OBS(&step,",\"исход\":\"повторено\",\"куда\":") || !obs_number(&step,child) ||
+                !OBS(&step,",\"продолжение\":{\"потомок\":") || !obs_number(&step,child) ||
+                !OBS(&step,",\"родитель\":") || !obs_number(&step,parent) ||
+                !OBS(&step,"}}}") || step.n) return 0;
+            versions[i].definition = -2;
+            selected_version = versions[parent].preferred = child;
+            return 1;
+        }
+    }
     if (i && OBS(&b,"{\"команда\":\"отменить\",\"решение\":{\"добавить\":false,\"из\":")) {
         if (!parent || !obs_number(&b,parent) ||
             !OBS(&b,",\"исход\":\"отменено\",\"куда\":") || !obs_number(&b,versions[parent].parent) ||
@@ -209,9 +233,11 @@ static int obs_record(ObsBytes b, unsigned i, Value allowed) {
         // Отмена занимает номер записи, но не создаёт адресуемую версию.
         versions[i].definition = -2;
         selected_version = versions[parent].parent;
+        versions[selected_version].preferred = parent;
         return 1;
     }
     versions[i].parent = parent;
+    if (i) versions[parent].preferred = i;
     selected_version = i;
     versions[i].definition = -1;
     versions[i].source = -1;
@@ -293,7 +319,7 @@ static int obs_open(const uint8_t *p, unsigned n, Value allowed) {
         if (!obs_take(&h,hex,64) || !OBS(&h,"\"}") || h.n || !obs_record(data,i,allowed)) return 0;
         ++version_count;
     }
-    return kind==0 && version_count != 0 && selected_version==version_count-1;
+    return kind==0 && version_count != 0;
 }
 static Value obs_name(unsigned i) {
     const ObsVersion *v = &versions[i];
