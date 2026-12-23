@@ -434,14 +434,16 @@ def input_requirements:
     elif any(.[];has("upper")) then map(select(has("upper")))|min_by(.upper)
     else max_by(.minimum) end);
 
-def check_bounds($value):
-  reduce (input_requirements[]|select(has("upper"))) as $rule (.;
+def check_bounds($rules;$value):
+  reduce ($rules[]|select(has("upper"))) as $rule (.;
     ($value|getpath($rule.path)) as $n |
     if ($n|type)=="number" and ($n|floor)==$n and $n>=$rule.lower and $n<=$rule.upper
     then . else error("Вход вне диапазона индекса") end);
 
-def check_input($declared):
-  reduce input_requirements[] as $r (.;
+def check_bounds($value): check_bounds(input_requirements;$value);
+
+def check_input($rules;$declared):
+  reduce $rules[] as $r (.;
     (reduce $r.path[] as $i ($declared;
        if type=="array" and ($i|type)=="number" then .[1][$i]
        elif type=="object" and ($i|type)=="string" then .positions[$i] else null end)) as $actual |
@@ -451,6 +453,8 @@ def check_input($declared):
         elif $r.kind=="с-длиной" then ($actual|has_length_kind)
         else $actual==$r.kind end) then .
     else error("Контракт нарушает требование "+($r|tostring)) end);
+
+def check_input($declared): check_input(input_requirements;$declared);
 
 def data_kind($fields):
   if type=="array" then ["массив",map(data_kind($fields))]
@@ -492,6 +496,16 @@ def closed_result($initial):
 def inferred_signature:
   inferred_environment as $initial |
   {requirements:input_requirements,result:closed_result($initial)};
+
+def check_admission($cases):
+  inferred_signature as $sig |
+  if $sig.result!="целое" or ($cases|type)!="array" or ($cases|length)==0
+  then error("Нужен целочисленный граф допуска и непустой пакет") else . end |
+  reduce range(0;($cases|length)) as $i (.;
+    $cases[$i]."вход" as $value |
+    try (check_input($sig.requirements;($value|data_kind(true))) |
+         check_bounds($sig.requirements;$value))
+    catch error("Вход допуска №"+(($i+1)|tostring)+": "+.));
 
 def compound_session($p):
   if ($p|del(.contract)|keys)!=["cases","compound","target"] or $p.target!=[."идентификатор",."версия"] or

@@ -36,13 +36,18 @@ if [[ ${1-} == --допуск || ${1-} == --связи || ${1-} == --соста�
         jq -es 'if length==1 and (.[0]|length)>0 then
             .[0] | map({"вход":.,"ожидание":1})
             else error("Нет связей") end' > admission.json
-        check_graph "$2" admission.json admission
-        exit
+    else
+        jq -es 'if length==1 and (.[0]|length)==3 then
+            [{"вход":.[0],"ожидание":(if .[0][0]==1 then 1 else 2 end)}]
+            else error("Нужен один запрос допуска") end' > admission.json
     fi
-    jq -es 'if length==1 and (.[0]|length)==3 then
-        [{"вход":.[0],"ожидание":(if .[0][0]==1 then 1 else 2 end)}]
-        else error("Нужен один запрос допуска") end' > admission.json
-    check_graph "$2" admission.json admission
+    cp "$2" admission.fuma
+    jq -es -L "$root/fuma" --slurpfile batch admission.json '
+        include "вызовы";
+        if length!=1 then error("Нужен один граф допуска")
+        else .[0] | check_admission($batch[0]) | true end
+    ' admission.fuma >/dev/null
+    check_graph admission.fuma admission.json admission
     exit
 fi
 if [[ ${1-} == --образ-http ]]; then
