@@ -202,8 +202,12 @@ def array_shapes:
 
 def join_arrays:
   [ .[]|array_shapes ] | unique | sort_by(length) |
-  .[-1] as $long |
-  if all(.[]; .==$long[:length]) then ["варианты-массива",.]
+  . as $shapes |
+  if all(range(0; (.[-1]|length)); . as $i |
+    [$shapes[] | select(length>$i) | .[$i]] | unique |
+    length==1 or (all(.[]; type=="array" and (.[0]|IN("массив","варианты-массива"))) and
+      (join_arrays | type=="array")))
+  then ["варианты-массива",$shapes]
   else error("Разные типы общей позиции ветвей") end;
 
 def accepts_result($actual):
@@ -364,7 +368,7 @@ def infer_with($env;$strict;$functions):
         else .positions[$i|tostring] // .element // "любое" end
       elif type=="array" and .[0]=="варианты-массива" then
         if $i<0 or $i>=(.[1][0]|length) then error("Индекс доступен не во всех ветвях")
-        else .[1][0][$i] end
+        else [array_shapes | .[$i]] | unique | if length==1 then .[0] else join_arrays end end
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
       elif $i<0 or $i>=(.[1]|length) then error("Индекс за границей массива")
       else .[1][$i] end)
