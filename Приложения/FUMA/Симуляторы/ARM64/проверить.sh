@@ -6094,7 +6094,7 @@ case "${1:-}" in
         build_probe
         bash "$source_dir/сравнить-swift-arm64.sh" "$probe" "$output/vz" "$output" "$llvm_bin"
         ;;
-    --vz-длинный-leap|--vz-граф|--vz-строки-fumos|--vz-поток-нормализации|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii|--vz-подпись-ldml)
+    --vz-редактор-с-аккордом|--vz-длинный-leap|--vz-граф|--vz-строки-fumos|--vz-поток-нормализации|--vz-вложенный-массив-ucd|--vz-свёртка-ucd-ascii|--vz-поле-ldml-ascii|--vz-подпись-ldml)
         string_profile=()
         editor_flags=()
         editor_link=()
@@ -6113,19 +6113,32 @@ case "${1:-}" in
         [[ ${lld##*/} != lld ]] || linker+=(-flavor gnu)
         build_vz
         scratch=$(mktemp -d "$output/utf8-graph.XXXXXXXX")
-        if [[ $1 == --vz-длинный-leap ]]; then
+        if [[ $1 == --vz-длинный-leap || $1 == --vz-редактор-с-аккордом ]]; then
             graph_options=()
             source "$repo/fuma/packages/правила-unicode/профиль-редактора.sh"
             string_profile=("${graph_options[@]}")
-            bash "$repo/fuma/packages/три-исполнителя/RISC-V/проверить-длинный-leap.sh" "$scratch/leap" --подготовить
-            definition="$scratch/leap/граф.json"
-            cp "$scratch/leap/входы.json" "$scratch/эталоны.json"
-            cp "$scratch/leap/подмена.json" "$scratch/контроль.json"
+            if [[ $1 == --vz-редактор-с-аккордом ]]; then
+                definition="$scratch/граф.json"
+                bash "$repo/fuma/packages/три-исполнителя/подготовить-граф-аккорда.sh" > "$definition"
+                bash "$repo/fuma/packages/три-исполнителя/подготовить-эталоны-клавиш.sh" \
+                    "$repo/fuma/packages/текстовый-буфер/эталоны-редактора-с-аккордом.json" | jq -s . > "$scratch/эталоны.json"
+                rejection=3
+                jq -e 'select(length==6 and (.[2]."ожидание"."память"."текст" | contains("\n"))) |
+                    .[2]."ожидание"."память"."текст" |= sub("\n";" ")' "$scratch/эталоны.json" > "$scratch/контроль.json"
+                label='редактор с аккордом'
+            else
+                bash "$repo/fuma/packages/три-исполнителя/RISC-V/проверить-длинный-leap.sh" "$scratch/leap" --подготовить
+                definition="$scratch/leap/граф.json"
+                cp "$scratch/leap/входы.json" "$scratch/эталоны.json"
+                cp "$scratch/leap/подмена.json" "$scratch/контроль.json"
+                label=LEAP
+                rejection=1
+            fi
             build_editor_ucd "$scratch"
             editor_flags+=(-mstrict-align -ffunction-sections -fdata-sections)
             editor_boot=(-DFUMA_EDITOR_PIE)
             editor_link=(-pie --no-dynamic-linker --gc-sections "$scratch/графемы.o" "$scratch/байты.o")
-            message="Apple VM — LEAP, $(jq length "$scratch/эталоны.json") примеров и контроль подмены"
+            message="Apple VM — $label, $(jq length "$scratch/эталоны.json") примеров и контроль подмены"
         elif [[ $1 == --vz-граф ]]; then
             definition=$2
             cp "$3" "$scratch/эталоны.json"
@@ -6226,8 +6239,8 @@ case "${1:-}" in
             message='Apple VM: UTF-8-граф прошёл 25 эталонов, подмена скаляра отклонена'
         fi
         for variant in эталоны контроль; do
-            if [[ $1 == --vz-длинный-leap && $variant == контроль ]]; then
-                editor_boot+=(-DFUMA_GRAPH_REJECTION=1)
+            if [[ -n ${editor_boot[0]:-} && $variant == контроль ]]; then
+                editor_boot+=("-DFUMA_GRAPH_REJECTION=$rejection")
             fi
             "$llvm_bin/clang" --target=aarch64-none-elf ${editor_boot[@]+"${editor_boot[@]}"} -c "$source_dir/загрузка-графа-json-a64.S" -o "$scratch/boot.o"
             stem="$scratch/$variant"
@@ -6239,7 +6252,7 @@ case "${1:-}" in
                 "$scratch/boot.o" "$stem.o" ${editor_link[@]+"${editor_link[@]}"} -o "$stem.elf"
             [[ -z $("$llvm_bin/llvm-nm" --undefined-only "$stem.elf") ]]
             relocations=$("$llvm_bin/llvm-readelf" --relocations "$stem.elf")
-            if [[ $1 == --vz-длинный-leap ]]; then
+            if [[ -n ${editor_boot[0]:-} ]]; then
                 awk '/R_AARCH64_/ {++n; if ($3!="R_AARCH64_RELATIVE") bad=1} END {exit (n==0 || bad)}' <<< "$relocations"
             else
                 [[ "$relocations" != *R_AARCH64_* ]]
@@ -6251,7 +6264,7 @@ case "${1:-}" in
         done
         bounded "$output/vz" --проверить-arm64 "$scratch/эталоны.Image" |
             cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-        if [[ $1 == --vz-длинный-leap ]]; then
+        if [[ -n ${editor_boot[0]:-} ]]; then
             bounded "$output/vz" --проверить-arm64 "$scratch/контроль.Image" |
                 cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
         else
