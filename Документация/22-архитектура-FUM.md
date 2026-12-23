@@ -3950,6 +3950,72 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Связанные графы итога и выбора после пробы.** Требования к отдельным позициям проверенного массива переносятся через вызов с переменной в качестве аргумента. Прежде терялось требование двух целых в позиции 1 плана при длине 2. При выборе между двумя массивами сохраняем общие гарантии для одинаковых длин. Сравнение варианта массива с пустым массивом уточняет доступность позиции 0. Оператор «сверить-прогнозы» может вернуть пустой массив. В FUMA перед чтением итога теперь явно возвращается пустой ответ в этом случае. Достижимость данного случая при совпавшем назначении не установлена. Без проверки конструктор отклоняет чтение.
+
+Полный вывод прошли 17 из 46 связанных графов вместо 15. В FUMOS на Apple VM проверены 90 примеров итога и 14 выбора. Проверены типы всех входов и ожидаемых результатов, подмена числа строкой в каждом из четырёх массивов плана и удаление проверки итога.
+
+```bash
+bash -eu -o pipefail <<'VM'
+root=$PWD
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+vz="$root/.fum-sdk/голая-машина-arm64/vz"
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/sum.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+h="$root/fuma/packages/внимание"
+source "$h/состав.sh.inc"
+source "$h/примеры-внимания.sh.inc"
+out=$d
+attention_graph "$h" итог-пробы > linked.fuma
+check() { printf '{"вход":%s,"ожидание":%s}\n' "$1" "$2"; }
+probe_result_cases | jq -s . > cases.json
+grep -q 9007199254740993 cases.json
+jq length cases.json
+check_graph linked.fuma cases.json probe
+jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ . as $g | inferred_signature as $sig |
+ def ok: data_kind as $arg|try ($g|check_input($sig.requirements;$arg)|true) catch false;
+ all($cases[0][]; (."вход"|ok) and (."ожидание"|data_kind as $k|$sig.result|accepts_result($k))) and
+ all(range(0;4); . as $i | ($cases[0][1]."вход"|.[1][$i][0]="x"|ok|not)) and
+ (."шаги"[0]."аргументы"."граф"."результат"[3][3][3][2]|=.[3] |
+ try (inferred_signature|false) catch .=="Индекс доступен не во всех ветвях")' linked.fuma
+VM
+bash -eu -o pipefail <<'VM'
+root=$PWD
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+vz="$root/.fum-sdk/голая-машина-arm64/vz"
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/sum.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+h="$root/fuma/packages/внимание"
+source "$h/состав.sh.inc"
+source "$h/примеры-внимания.sh.inc"
+out=$d
+attention_graph "$h" выбор-после-пробы > linked.fuma
+check() { printf '{"вход":%s,"ожидание":%s}\n' "$1" "$2"; }
+probe_choice_cases | jq -s . > cases.json
+
+jq length cases.json
+check_graph linked.fuma cases.json probe
+jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ . as $g | inferred_signature as $sig |
+ def ok: data_kind as $arg|try ($g|check_input($sig.requirements;$arg)|true) catch false;
+ all($cases[0][]; (."вход"|ok) and (."ожидание"|data_kind as $k|$sig.result|accepts_result($k)))' linked.fuma
+VM
+```
+
 **Порядок сторон равенства вектора длин.** На `dfdb7eb4` перестановка сторон в двух сравнениях «наблюдать-ссылку» сохраняла результат исполнения 25 примеров в FUMOS на Apple VM, но скрывала разбиение от конструктора. Правка с безусловным чтением четвёртого поля ошибочно проходила при проверке диапазона. Теперь общий разбор сравнения в jq возвращает вектор констант для обеих ориентаций. Его используют вывод требований и выбор по точному входу. На 25 примерах совпали разбиения и все точные типы, опасная правка отклонена по [0,1] в ветви [3,3]. Чужая переменная, строка, отрицательное и дробное значения не распознаются как константный вектор длин.
 
 ```bash
@@ -7882,6 +7948,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 22:49:20 MSK -->
-<!-- content-sha256: sha256:13e793184cd654cc76ed9c9e97690c43ae3fe1a8f2f76415cbc229fcf9ae4e7f -->
+<!-- last-content-edit: 2026-12-23 22:52:31 MSK -->
+<!-- content-sha256: sha256:a812d48e9e855c23e32b55bd3c600d92171120d080dabfd524b095f076928a31 -->
 <!-- FUM-MD-RECENCY:END -->

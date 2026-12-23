@@ -267,6 +267,13 @@ def length_equality:
      (.[1]|type)=="number" and (.[2]|type)=="array" and .[2][0]=="длина"
   then [.[0],.[2],.[1]] else . end;
 def branch_environment($env;$yes):
+  if type=="array" and length==3 and .[0]=="равно" and
+     (.[1]==["массив"] or .[2]==["массив"]) then
+    (if .[1]==["массив"] then .[2] else .[1] end) as $v |
+    if ($v|type)=="array" and $v[0]=="переменная" and
+       ($env[$v[1]]|type)=="array" and $env[$v[1]][0]=="варианты-массива"
+    then ["равно",["длина",$v],0] else . end
+  else . end |
   length_equality |
   if type=="array" and .[0]=="равно" and (.[2]|type)=="number" and
      (.[2]|floor)==.[2] then
@@ -555,6 +562,9 @@ def infer_with($env;$strict;$functions):
       else null end
     elif $strict and $a==["массив",[]] and ($b|type)=="object" and ($b|has("columns")) then $b
     elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays
+    elif $strict and all([$a,$b][];type=="object" and has("minimum") and has("whenLength")) then
+      {minimum:([$a.minimum,$b.minimum]|min),positions:{},
+       whenLength:($a.whenLength-($a.whenLength-$b.whenLength))}
     elif $strict and ($a|type)=="object" and ($a|has("minimum")) and ($b|type)=="array" and $b[0]=="массив" then common_prefix($a;$b)
     elif $strict and ($b|type)=="object" and ($b|has("minimum")) and ($a|type)=="array" and $a[0]=="массив" then common_prefix($b;$a)
     else null end end
@@ -636,6 +646,9 @@ def graph_requirements($infer_sums;$known):
          {index:$rule.path[0],rule:($rule|.path=[])}
        else empty end) |
       ($arg[.index+1]|argument) as $m | select($m!=null) | .rule | wrap_member($m)
+    elif type=="array" and .[0]=="переменная" and ($rule.path|length)==1 and $rule.minimum==0 then
+      (["путь",.,$rule.path[0]]|member($guards)) as $m |
+      select($m!=null) | $rule | .path=[] | wrap_member($m)
     else argument as $m | select($m!=null and $rule.path==[] and $rule.minimum==0) | $rule | wrap_member($m) end;
   def origin($env):
     if type!="array" then null
