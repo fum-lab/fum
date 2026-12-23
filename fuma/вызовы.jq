@@ -273,7 +273,10 @@ def branch_environment($env;$yes):
     .[2] as $n | (.[1]|integer_range($env)) as $r |
     (if (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|type)=="array" and
         .[1][1][0]=="переменная" then .[1][1][1] else null end) as $name |
-    if $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].whenLength[]?;.==$n) then
+    (if (.[1]|type)=="array" and .[1][0]=="переменная" then $env[.[1][1]] else null end) as $code |
+    if ($code|type)=="object" and $code.tagOf!=null and (($code.tag==$n)!=$yes) then
+      $env | .[$code.tagOf]=$code.other
+    elif $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].whenLength[]?;.==$n) then
       $env | .[$name]={minimum:$n,positions:{},element:"целое",whenLength:[$n]}
     elif $name!=null and ($env[$name]|type)=="array" and $env[$name][0]=="варианты-массива" then
       ($env[$name][1]|map(select((length==$n)==$yes))) as $kept |
@@ -393,10 +396,27 @@ def body_kind($initial; evaluate):
     try ({expr:.,env:$env}|evaluate)
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
   (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
-  (reduce ."переменные"[] as $v ($initial;
+  (reduce ."переменные"[] as $v ({scope:$initial,guards:{}};
     if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
-    . as $env | ($v."значение"|checked_expression($env;$v."имя")) as $kind |
-    .[$v."имя"]=(($v."значение"|integer_range($env)) // ($v."значение"|tail_info($defs)) // $kind))) as $env |
+    .scope as $env | $v."имя" as $name | $v."значение" as $e |
+    ($e|checked_expression($env;$name)) as $kind |
+    .scope |= with_entries(if (.value|type)=="object" and .value.tagOf==$name then .value="целое" else . end) |
+    del(.guards[$name]) |
+    # Исключение литерального ответа оставляет все варианты другой ветви.
+    if ($kind|type)=="array" and $kind[0]=="варианты-массива" and ($e|type)=="array" and $e[0]=="если" then
+      (if ($e[2]|type)=="array" and $e[2][0]=="массив" then 2 else 3 end) as $i |
+      if ($e[$i]|type)=="array" and $e[$i][0]=="массив" and ($e[$i][1]|type)=="number" and
+         ($e[$i][1]|fabs)<9007199254740991 then
+        ($e[1]|branch_environment($env;$i==3)) as $otherEnv |
+        ($e[5-$i]|checked_expression($otherEnv;$name)) as $other |
+        if ($other|type)=="array" and ($other[0]|IN("массив","варианты-массива"))
+        then .guards[$name]={tagOf:$name,tag:$e[$i][1],other:$other} else . end
+      else . end
+    else . end |
+    (if $kind=="целое" and ($e|type)=="array" and ($e|length)==3 and $e[0]=="путь" and
+        $e[2]==0 and ($e[1]|type)=="array" and $e[1][0]=="переменная"
+     then .guards[$e[1][1]] else null end) as $guard |
+    .scope[$name]=($guard // ($e|integer_range($env)) // ($e|tail_info($defs)) // $kind)) | .scope) as $env |
   ."результат"|checked_expression($env;null);
 
 def exact_int64_literal:
@@ -420,7 +440,7 @@ def infer_with($env;$strict;$functions):
   elif type=="string" then "строка"
   elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
   elif type!="array" then null
-  elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer or (type=="object" and has("tailOf")) then "целое" else . end
+  elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer or (type=="object" and (has("tailOf") or has("tagOf"))) then "целое" else . end
   elif .[0]=="ложь" or .[0]=="истина" then arity(0)|"логическое"
   elif .[0]=="null" then arity(0)|"пусто"
   elif .[0]=="массив" then (.[1:]|map(infer_kind($env;$strict))) as $children |
@@ -470,7 +490,7 @@ def infer_with($env;$strict;$functions):
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
     .[2] as $name | .[3] as $body |
-    ($env|with_entries(if (.value|type)=="object" and .value.tailOf==$name then .value="целое" else . end)) as $env |
+    ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name) then .value="целое" else . end)) as $env |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")
     elif ($source|type)=="object" and ($source|has("element")) then
       {element:($body|infer_kind($env+{($name):$source.element};true))}
