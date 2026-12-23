@@ -1661,6 +1661,20 @@ for(const n of [3,5]) {
 const mixed=[...oddTables.map(t=>[t,1]),...seeds.map(g=>[g.ожидание,0])];
 for(const [a,i] of mixed) for(const [b,j] of mixed) for(const link of [0,1])
     reductions.push({вход:[a,b,link,i,j],ожидание:series(a,b,link)});
+// Замыкание без передачи размера, включая повторное применение результата.
+const combined=new Map([...oddTables,...seeds.map(g=>g.ожидание),...six.values()].map(t=>[key(t),t]));
+if(combined.size!==105) throw Error('Исходные таблицы разных размеров');
+const initial=[...combined.values()];
+for(const a of initial) for(const b of initial) for(const d of [0,1]) {
+    const table=series(a,b,d);
+    combined.set(key(table),table);
+}
+if(combined.size!==125) throw Error('Смешанные цепочки');
+for(const a of combined.values()) for(const b of combined.values()) for(const d of [0,1]) {
+    const table=series(a,b,d);
+    if(!combined.has(key(table))) throw Error('Незамкнутая смешанная цепочка');
+    reductions.push({вход:[a,b,d],ожидание:table});
+}
 fs.writeFileSync('reductions.json',JSON.stringify(reductions));
 fs.writeFileSync('examples.json',JSON.stringify(examples));
 for(const [alphabet,links,count] of [
@@ -1711,6 +1725,10 @@ PROPERTIES
         composition.fuma "$contributions/оставить-крайние-контакты.fuma" > ends.fuma
     check_region ends.fuma examples.json property-new-classes
     check_region "$contributions/свести-цепочку.fuma" odd.json property-odd
+    jq 'map(."вход" |= .[:3])' odd.json > implicit.json
+    check_region "$contributions/свести-цепочку.fuma" implicit.json property-implicit
+    jq '[.[5] | ."вход"[3]=1 | del(."ожидание") | ."отказ"="диапазон-JSON"]' odd.json > contradictory.json
+    check_region "$contributions/свести-цепочку.fuma" contradictory.json property-contradiction
     jq '.[0:2] | map({"входJSON":(."вход"|tojson),"ожидание"})' reductions.json > reduce-first.json
     node "$here/выпустить-граф-json-a64.mjs" "$contributions/свести-цепочку.fuma" reduce-first.json > graph.c
     # Один цикл вместо развёртки всех копий проверки компилятором.
@@ -1723,7 +1741,7 @@ REDUCE
     jq -r '.[] | [."вход",."ожидание"] | tojson | @json + ","' reductions.json >> graph.c
     cat >> graph.c <<'REDUCE'
     };
-    _Static_assert(sizeof(rows)/sizeof(rows[0]) == 1250 + 6962 + 2*77*77, "chain cases");
+    _Static_assert(sizeof(rows)/sizeof(rows[0]) == 1250 + 6962 + 2*77*77 + 2*125*125, "chain cases");
     for (unsigned i=0; i<sizeof(rows)/sizeof(rows[0]); ++i) {
         cursor = failed = 0;
         unsigned n=0;
@@ -1749,6 +1767,15 @@ REDUCE
                else pair(group(0);pair(group(1);group(2);4);3) end)' \
             ends.fuma > triple.fuma
         check_region triple.fuma triples.json "property-triple-$side"
+        jq -s '.[1] as $op | .[0] |
+            ."определения" |= (map(select(."идентификатор"=="стоимость-свойств")) +
+                [($op | {"идентификатор","версия","вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})]) |
+            ."шаги"[0]."аргументы"."граф"."результат" |= walk(
+                if type=="array" and .[0]=="вызвать" and .[2]=="оставить-крайние-контакты"
+                then ["вызвать",.[1],$op."идентификатор",$op."версия",
+                    (.[4][4] | .[3]=["разделить-точно",.[3],4])]
+                else . end)' triple.fuma "$contributions/свести-цепочку.fuma" > reduced.fuma
+        check_region reduced.fuma triples.json "property-repeated-$side"
     done
     jq -n '[[34,192,175,34],[34,237,160,128,34],[34,244,144,128,128,34],[34,240,159,34],[34,0,34],[]] |
         to_entries | map({"входJSON":.value,"отказ":(if .key<4 then "тип-входа" else "схема" end)}) + [{"входJSON":[34,240,159,152,128,34],"ожидание":"😀"}]' > bad-utf8.json
