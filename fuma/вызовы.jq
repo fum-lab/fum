@@ -285,6 +285,9 @@ def branch_environment($env;$yes):
       $env | .[$code.tagOf]=$code.other
     elif $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].whenLength[]?;.==$n) then
       $env | .[$name]={minimum:$n,positions:{},element:"целое",whenLength:[$n]}
+    elif $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].columns[]?;.size==$n) then
+      $env | .[$name].minimum=$n |
+      reduce ($env[$name].columns[]|select(.size==$n)) as $c (.; .[$name].positions[$c.index|tostring]="целое")
     elif $name!=null and ($env[$name]|type)=="array" and $env[$name][0]=="варианты-массива" then
       ($env[$name][1]|map(select((length==$n)==$yes))) as $kept |
       if ($kept|length)==0 then $env
@@ -335,7 +338,8 @@ def fits_interface($kind):
   else .==$kind end;
 
 def merge_array_rules:
-  (max_by(.minimum)|del(.whenLength,.shapes,.nested,.suffix)) +
+  (max_by(.minimum)|del(.whenLength,.shapes,.nested,.suffix,.columns)) +
+  (if any(.[];has("columns")) then {columns:([.[].columns[]?]|unique)} else {} end) +
   (if any(.[];has("suffix")) then {suffix:([.[].suffix[]?]|unique)} else {} end) +
   (if any(.[];has("nested")) then {nested:([.[].nested[]?]|unique)} else {} end) +
   (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
@@ -363,9 +367,11 @@ def check_input($rules;$declared):
           ($r.element==null or $actual.element==$r.element) and
           (($r.shapes//[])-($actual.shapes//[])==[]) and (($r.whenLength//[])-($actual.whenLength//[])==[]) and
           (($r.nested//[])-($actual.nested//[])==[]) and
+          (($r.columns//[])-($actual.columns//[])==[]) and
           (($r.suffix//[])-($actual.suffix//[])==[])
         elif $r.kind=="массив" then ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length)>=$r.minimum
           and ($r.element==null or all($actual[1][];.==$r.element))
+          and all($r.columns[]?; . as $c | ($actual[1]|length)!=$c.size or $actual[1][$c.index]=="целое")
           and all($r.suffix[]?; . as $s |
             ($actual[1]|length)<$s.window or
             ($actual[1][-1-$s.back] | type=="array" and (.[0]|IN("массив","варианты-массива")) and
@@ -598,6 +604,22 @@ def constructor_order:
 # Только для вывода типов. Полный набор чтений под общим условием
 # равносилен чтениям из выбранного массива с запасными значениями.
 def grouped_reads:
+  # Подстановка длины только при однозначных именах без затенения.
+  ([..|arrays|select(.[0]=="отобразить")|.[2]] + (."переменные"|map(."имя")|group_by(.)|map(select(length>1)|.[0]))) as $shadow |
+  ([."переменные"[] | ."значение" as $v | select(($v|type)=="array" and ($v[1]|type)=="array" and
+     $v==["длина",["переменная",$v[1][1]]] and ([$v[1][1],."имя"]-$shadow|length)==2) |
+     {key:."имя",value:$v}]|from_entries) as $lengths |
+  def expand_lengths($known):
+    if $known=={} then . else walk(if type=="array" and length==3 and .[0]=="равно" then
+      .[1:] |= map(if type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string"
+                   then $known[.[1]] // . else . end)
+      else . end) end;
+  (if $lengths=={} then . else
+    (reduce ."переменные"[] as $v ({known:{},vars:[]};
+      .known as $known | .vars+=[$v|."значение"|=expand_lengths($known)] |
+      $v."имя" as $key | if $lengths[$key]!=null then .known[$key]=$lengths[$key] else . end)) as $state |
+    ."переменные"=$state.vars | ."результат"|=expand_lengths($state.known)
+  end) |
   # Канонизируем лишь сравнение длины с числовым литералом в копии для анализа.
   walk(length_equality) |
   ."переменные" as $vars |
@@ -635,6 +657,18 @@ def graph_requirements($infer_sums;$known):
     if $m.parent==null then . else .path=[] | wrap_member($m.parent) end;
   def argument($guards;$members):
     if type=="array" and .[0]=="переменная" then $members[.[1]] else member($guards) end;
+  def member_columns($members):
+    recurse(if type=="array" and .[0]=="если" then .[2:4][] else empty end) |
+    arrays | select(.[0]=="если" and (.[1]|type)=="array" and (.[1][1]|type)=="array" and
+      (.[1][1][1]|type)=="array") |
+    .[1][1][1] as $v | .[1][2] as $n |
+    select($v[0]=="переменная" and .[1]==["равно",["длина",$v],$n] and
+      ($n|type)=="number" and $n>0 and $n<9007199254740991 and ($n|floor)==$n) |
+    $members[$v[1]] as $m | select($m!=null) |
+    .[2] | recurse(if type=="array" and .[0]=="если" then .[1:][] else empty end) |
+    arrays | select(.[0]=="меньше") | .[1:][] | arrays |
+    select(.==["путь",$v,.[2]] and (.[2]|type)=="number" and .[2]>=0 and .[2]<$n and (.[2]|floor)==.[2]) |
+    {path:[],kind:"массив",minimum:0,columns:[{size:$n,index:.[2]}]} | wrap_member($m);
   def member_calls($guards;$members;$tuples):
     def transfer($rule):
       argument($guards;$members) as $m |
@@ -722,6 +756,7 @@ def graph_requirements($infer_sums;$known):
     .env as $env |
     .items+=[$v."значение"|constraints($env;null)] |
     $v."значение" as $x | ($x|guarded_shape) as $shape |
+    .members as $current | .items+=[$x|member_columns($current)] |
     if ($x|guarded_array) and .members[$x[2][1][1]]!=null then
       .members[$x[2][1][1]] as $m |
       .members[$v."имя"]={path:$m.path,outer:$x[1][2],index:$x[2][2],parent:$m}
@@ -895,7 +930,7 @@ def preserves_rules($before;$after):
     elif .kind=="массив" then
       . as $old | .minimum>=$next.minimum and
       ($next.element==null or $next.element==.element) and
-      all(["shapes","nested","whenLength","suffix"][];
+      all(["shapes","nested","whenLength","suffix","columns"][];
         . as $key | (($next[$key]//[])-($old[$key]//[]))==[])
     else false end;
   reduce $after[] as $next (.;
