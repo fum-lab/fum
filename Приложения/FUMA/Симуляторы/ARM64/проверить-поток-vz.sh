@@ -1471,8 +1471,16 @@ for (const offset of [0,5,8,8191]) {
     fs.writeFileSync('bad'+offset+'.expected', bad);
 }
 JS
-    for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1; do
-        timeout -s KILL 8 "$vz" --проверить-arm64 "$d/translator.Image" "$d/$sample.disk" --запись |
+    # Один запуск на семь запросов, включая повреждённый конверт между ответами.
+    batch=(swift0 duplicate utf8 bad8191 depth suffix swift1)
+    for part in disk expected; do
+        for sample in "${batch[@]}"; do cat "$sample.$part"; done > "batch.$part"
+    done
+    build translator-batch -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE -DFUMA_VZ_STREAM_PAGES=$((${#batch[@]} * 2))
+    for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1 batch; do
+        image=translator
+        if [[ $sample == batch ]]; then image=translator-batch; fi
+        timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$image.Image" "$d/$sample.disk" --запись |
             cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
         cmp "$sample.disk" "$sample.expected"
         echo "PASS translator-disk-$sample"
