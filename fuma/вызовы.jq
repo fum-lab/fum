@@ -421,6 +421,30 @@ def constructor_order:
     else .+[$row."имя"] end);
 
 # Для составной замены наружу выходит только тип результата всего графа.
+# Только для вывода типов. Полный набор чтений под общим условием
+# равносилен чтениям из выбранного массива с запасными значениями.
+def grouped_reads:
+  ."переменные" as $vars |
+  ([$vars[] | ."значение" as $v |
+    select(($v|type)=="array" and $v[0]=="равно" and ($v[2]|type)=="number" and
+           ($v[1]|type)=="array" and ($v[1][1]|type)=="array" and $v[1][1][0]=="переменная" and
+           $v==["равно",["длина",$v[1][1]],$v[2]]) |
+    {key:."имя",value:$v}] | from_entries) as $guards |
+  if $guards=={} then . else
+    ([$vars[] | ."значение" as $v |
+      select(($v|type)=="array" and $v[0]=="если" and ($v[1]|type)=="array" and
+             $v[1][0]=="переменная" and ($v[2]|type)=="array" and ($v[3]|type)=="number") |
+      $guards[$v[1][1]] as $g | select($g!=null and
+        $v==["если",["переменная",$v[1][1]],["путь",$g[1][1],$v[2][2]],$v[3]]) |
+      {name:."имя",guard:$g,index:$v[2][2],fallback:$v[3]}] |
+      group_by(.guard) | map(sort_by(.index) | .[0].guard[2] as $n |
+        select(length==$n and map(.index)==[range(length)]) |
+        (["массив"]+map(.fallback)) as $fallback |
+        .[] | {key:.name,value:["путь",["если",.guard,.guard[1][1],$fallback],.index]}) |
+      from_entries) as $reads |
+    ."переменные" |= map(."имя" as $k | if $reads|has($k) then ."значение"=$reads[$k] else . end)
+  end;
+
 def graph_requirements($infer_sums;$known):
   def origin($env):
     if type!="array" then null
@@ -434,6 +458,9 @@ def graph_requirements($infer_sums;$known):
     if $base!=null then $rule | .path=$base+.path
     elif type=="array" and .[0]=="массив" and ($rule.path[0]|type)=="number"
     then .[$rule.path[0]+1]|project($env;$rule|.path|=.[1:])
+    elif type=="array" and .[0]=="массив" and $rule.path==[] and $rule.kind=="массив" then
+      (length-1) as $n | select($rule.element=="целое" or any($rule.whenLength[]?;.==$n)) |
+      .[1:][] | project($env;{path:[],kind:"целое"})
     else empty end;
   def constraints($env;$expected):
     if type=="object" then .[]|constraints($env;null) else
@@ -474,7 +501,7 @@ def graph_requirements($infer_sums;$known):
      elif (.[0]|IN("массив","равно","префиксные-суммы")) then .[1:][]|constraints($env;null)
      else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
-  (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[]};
+  grouped_reads | (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[]};
     .env as $env |
     .items+=[$v."значение"|constraints($env;null)] |
     .env[$v."имя"]=($v."значение"|origin($env)))) as $state |
@@ -514,7 +541,7 @@ def graph_kind($initial;$functions):
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
   binding_catalog as $catalog | ({answer:$catalog}|constructor_order) as $order |
   ."шаги"[0]."аргументы"."граф" |
-  (reduce ."переменные"[] as $v ($initial;
+  grouped_reads | (reduce ."переменные"[] as $v ($initial;
     if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
     . as $env | ($v."значение"|checked_expression($env;$v."имя")) as $kind |
     .[$v."имя"]=(($v."значение"|integer_range($env)) // $kind))) as $env |
@@ -548,10 +575,14 @@ def definition_order:
     if $d==null then error("Цикл или отсутствующая версия определения")
     else .done[($d|key)]=true | .pending-=[$d] | .order+=[$d] end) | .order;
 
+def located_failure($doc):
+  (if type=="object" then . else {reason:.} end) |
+  .definition //= [$doc."идентификатор",$doc."версия"];
+
 def local_signatures:
   def key: definition_key;
   reduce definition_order[] as $d ({};
-      . as $known |
+      . as $known | try (
       ($d."вход"|interface_kind) as $arg | ($d."выход"|interface_kind) as $out |
       {"шаги":[{"аргументы":{"граф":$d."граф"}}]} as $doc |
       ($doc|graph_requirements(true;$known)) as $rules |
@@ -565,7 +596,8 @@ def local_signatures:
           elif $arg=="объект" then {fields:[],positions:{}}
           else $arg end)};$known)) as $result |
       if ($result|fits_interface($out)|not) then error("Неверный тип выхода определения "+($d|key))
-      else .[($d|key)]={arg:$arg,result:$result,rules:$rules} end);
+      else .[($d|key)]={arg:$arg,result:$result,rules:$rules} end)
+      catch error(located_failure($d)));
 
 def input_requirements($infer_sums): local_signatures as $known | graph_requirements($infer_sums;$known);
 def input_requirements: input_requirements(true);
@@ -606,7 +638,7 @@ def linked_audit:
     if $missing!=[] then error({missing:$missing}) else
       {definitions:$keys,calls:($calls|length)} +
       (try {stage:"проверено",signature:inferred_signature}
-       catch {stage:"типизация",reason:.})
+       catch {stage:"типизация",reason:located_failure($doc)})
     end)
   catch {stage:"связывание",reason:.};
 
