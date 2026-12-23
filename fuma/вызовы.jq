@@ -184,6 +184,12 @@ def binding_inputs($name):
        .vars=[$v]+.vars else . end) | .vars;
 
 # Частичный вывод для выражений графа. null означает отсутствие сведений.
+def integer_arity:
+  if .=="потребовать-диапазон" then 3
+  elif IN("меньше","сложить","вычесть","умножить","разделить-точно",
+          "разделить-неотрицательные-вниз","побитовое-и","побитовое-или","побитовое-исключающее-или")
+  then 2 else null end;
+
 def infer_kind($env;$strict):
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k): if .==null or .==$k then . else error("Неверный тип аргумента") end;
@@ -213,9 +219,9 @@ def infer_kind($env;$strict):
     (.[2]|infer_kind($env;$strict)) as $a | (.[3]|infer_kind($env;$strict)) as $b |
     if $a==$b then $a else null end
   elif .[0]=="равно" then (arity(2)|.[1:]|map(infer_kind($env;$strict))) as $args | "логическое"
-  elif .[0]=="меньше" or .[0]=="сложить" or .[0]=="вычесть" or .[0]=="умножить" then
-    (arity(2)|.[1:]|map(infer_kind($env;$strict)|needs("целое"))) as $args |
-    if .[0]=="меньше" then "логическое" elif $args==["целое","целое"] then "целое" else null end
+  elif (.[0]|integer_arity)!=null then
+    (arity(.[0]|integer_arity)|.[1:]|map(infer_kind($env;$strict)|needs("целое"))) as $args |
+    if .[0]=="меньше" then "логическое" elif all($args[];.=="целое") then "целое" else null end
   else null end |
   if $strict and .==null then error("Не выведен тип вложенного выражения") else . end;
 
@@ -360,7 +366,7 @@ def input_requirements:
          {path:$p[:$i],kind:"массив",minimum:($p[$i]+1)}),
        (.[1]|constraints($env;null))
      elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected))
-     elif (.[0] as $op | ["сложить","вычесть","умножить","меньше"]|index($op))!=null then
+     elif (.[0]|integer_arity)!=null then
        .[1:][]|constraints($env;"целое")
      elif .[0]=="массив" or .[0]=="длина" or .[0]=="равно" then .[1:][]|constraints($env;null)
      else empty end);
