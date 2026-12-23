@@ -1140,6 +1140,36 @@ JSON
         jq -e '[.[] | select(."ожидание" and ."вход"."результат"[1]==["переменная","вход"]) |
             ."вход"."результат"[0]="вычесть" | ."ожидание"[3]=81] | select(length==5)' ../sum-bytes.json > fused.json
         (cd "$d" && check_region graph-chain/fused.fuma graph-chain/fused.json fused-code)
+        if [[ -n ${FUMA_SWIFTC:-} ]]; then (
+            repo=$root source_dir=$here llvm_bin=$llvm output=$PWD
+            # Профиль Embedded Swift использует собственный ld.lld.
+            unset FUMA_LLD
+            source "$source_dir/профиль-интерпретатора.sh.inc"
+            "$FUMA_MESH_PROBE" исполнить --определение chain.fuma --вход текст < add.graph |
+                jq -erj '."результат"."значение"' > expected.graph
+            jq -e --slurpfile ref fuse.out '.==$ref[0]' expected.graph >/dev/null
+            size=$(wc -c < expected.graph | tr -d ' ')
+            ((size>0 && size<=65536))
+            cases="$output/chain.S"
+            {
+                printf '.quad .LchainProgram\n.word %d,%d,0,%d\n' "$(wc -c < chain.fuma)" "$(wc -c < add.graph)" "$size"
+                printf '.incbin "%s/add.graph"\n.incbin "%s/expected.graph"\n.balign 8\n' "$output" "$output"
+                for i in 0 1 2 3 4; do
+                    jq -cj ".[$i].\"вход\"" fused.json > "operand-$i"
+                    jq -cj ".[$i].\"ожидание\"" fused.json > "bytes-$i"
+                    printf '.quad .LbuiltGraph\n.word %d,%d,0,%d\n' "$size" "$(wc -c < "operand-$i")" "$(wc -c < "bytes-$i")"
+                    printf '.incbin "%s/operand-%d"\n.incbin "%s/bytes-%d"\n.balign 8\n' "$output" "$i" "$output" "$i"
+                done
+                printf '.LchainProgram:\n.incbin "%s/chain.fuma"\n' "$output"
+                printf '.section .bss.probe,"aw",%%nobits\n.balign 16\n.LbuiltGraph: .space %d\n' "$size"
+            } > "$cases"
+            "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
+                "${guest_args[@]}" -DFUMA_VZ_EVALUATOR_SUITE -DFUMA_GUEST_COUNT=6 "-DFUMA_CHAIN_SIZE=$size" \
+                "-DFUMA_GUEST_CASES=\"$cases\"" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
+            source "$output/link.sh"
+            timeout -s KILL 15 "$output/vz" --проверить-arm64 "$image" | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+            echo 'PASS sub-chain-runtime'
+        ); fi
         jq -cj '[.,.]' reduce-next.out > same.graph
         graph_case continuation "$feedback/сверить-продолжение.fuma" same.graph
         for plan in страницы-программы разделить-страницы; do extract_graph "$feedback/$plan.fuma"; echo; done | jq -scj . > plan.graph

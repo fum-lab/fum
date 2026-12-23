@@ -240,6 +240,11 @@
 .LstateProgramEnd:
     .text
 #endif
+#ifdef FUMA_CHAIN_SIZE
+#define WORK_MIB 8
+#else
+#define WORK_MIB 1
+#endif
 #ifdef FUMA_VZ_EVALUATOR_SUITE
 .LevaluateSuite:
 #if defined(FUMA_CYCLE_GRAPH) || defined(FUMA_CYCLE_DISK)
@@ -257,7 +262,7 @@
     add x23, x2, x3
     adrp x4, workspace
     add x4, x4, :lo12:workspace
-    mov x5, #(1 << 20)
+    mov x5, #(WORK_MIB << 20)
     adrp x6, eval_buffer
     add x6, x6, :lo12:eval_buffer
     mov x7, #(1 << 16)
@@ -271,6 +276,21 @@
     mov x2, x22
     bl memcmp
     cbnz w0, .Lfailure
+#ifdef FUMA_CHAIN_SIZE
+    // Сохраняем граф из первого ответа до повторного использования буфера.
+    cmp x25, #FUMA_GUEST_COUNT
+    b.ne 1f
+    mov x9, #FUMA_CHAIN_SIZE
+    cmp x21, x9
+    b.ne .Lfailure
+    adrp x0, .LbuiltGraph
+    add x0, x0, :lo12:.LbuiltGraph
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    mov x2, x22
+    bl memcpy
+1:
+#endif
     add x19, x23, x22
     add x19, x19, #7
     and x19, x19, #-8
@@ -312,7 +332,7 @@ permanent: .space 1048576
 workspace: .space 1048576 - 16384
 .LloadWindow: .space 16384
 #else
-workspace: .space 1048576
+workspace: .space (WORK_MIB << 20)
 #endif
 eval_buffer:
 #ifdef FUMA_VZ_EVALUATOR_SUITE
