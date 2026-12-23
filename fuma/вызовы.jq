@@ -849,20 +849,22 @@ def preserves_inputs($before):
     if any($before[]; .path==$next.path and implies($next)) then .
     else error("Усилено требование к входу "+($next.path|tostring)) end);
 
-def binding_edit($edit):
+def binding_edit($edit;$strict):
   if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
   then error("Нужны имя и выражение") else . end |
   binding_path($edit[0]) as $p |
   if getpath($p)==$edit[1] then error("Нет изменения")
   else
     (try (input_requirements as $rules | environment_for($rules) as $env |
-      {env:$env,rules:$rules,result:closed_result($env)}) catch null) as $before |
+      {env:$env,rules:$rules,result:closed_result($env)}) catch if $strict then error(.) else null end) as $before |
     binding_types($p;$edit[1]) | setpath($p;$edit[1]) |
     if $before==null then .
     elif (preserves_inputs($before.rules)|closed_result($before.env))!=$before.result then error("Сменился тип результата")
     elif inferred_signature.result!=$before.result then error("Потерян вывод типа результата")
     else . end
   end;
+
+def binding_edit($edit): binding_edit($edit;false);
 
 def preview_binding($saved;$edit):
   if .!=$saved or type!="array" or length!=2 or (.[0]|type)!="string" or .[0]==""
@@ -896,6 +898,7 @@ def constructor_step($cmd):
   if ($cmd|type)!="array" then error("Нужна команда") else . end |
   .doc as $d | (if $cmd[0]=="проверить" then $cmd[1] else constructor_name($cmd[1]) end) as $n |
   if $cmd==["каталог"] then .answer=($d|binding_catalog)
+  elif $cmd==["контракт"] then .answer=($d|inferred_signature)
   elif ($cmd|length)==2 and $cmd[0]=="проверить" then
     if (.program.steps|length)==0 or .answer!=$n then error("Ответ не совпал с ожиданием") else . end
   elif ($cmd|length==2 or length==3) and $cmd[0]=="выбрать" then
@@ -911,7 +914,8 @@ def constructor_step($cmd):
   elif ($cmd|length)==2 and $cmd[0]=="влияние" then .answer=($d|binding_impact($n))
   elif ($cmd|length)==3 and $cmd[0]=="заменить" then
     ($d|binding_inputs($n)|map([."имя",."значение"])) as $before |
-    .doc |= binding_edit([$n,$cmd[2]]) |
+    (.program.preserveInputs==true) as $strict |
+    .doc |= binding_edit([$n,$cmd[2]];$strict) |
     (.doc|binding_catalog) as $catalog |
     (.doc|binding_inputs($n)|map([."имя",."значение"])) as $after |
     (reduce $after[] as $row (["вход"];
@@ -923,6 +927,10 @@ def constructor_step($cmd):
 
 def constructor_replay($program):
   constructor_start |
+  if ($program|has("preserveInputs")) then
+    if $program.preserveInputs!=true then error("Неверный режим сохранения входа")
+    else .program.preserveInputs=true end
+  else . end |
   if .program.target!=$program.target or ($program.steps|type)!="array"
   then error("Другая программа или версия") else . end |
   reduce $program.steps[] as $step (.;
