@@ -1181,6 +1181,12 @@ JSON
                 "ожидание":{"ревизия":$r."номер","статус":"доступно","значение":$expected}}]' > segment.json
             node "$here/выпустить-граф-json-a64.mjs" "$p/история-версий/чтение-состояния.json" segment.json > graph.c
             compile_graph
+            # Загрузчик этого профиля не исправляет абсолютные указатели.
+            "$llvm/llvm-readelf" -r graph.o > segment-relocations.txt
+            if grep -q 'R_AARCH64_ABS' segment-relocations.txt; then
+                cat segment-relocations.txt >&2
+                exit 1
+            fi
             build "$2"
             prepare_segment_disk "$1" "$2"
             check_readonly "$2" "$2"
@@ -1248,16 +1254,28 @@ JSON
             ((size > 65536))
             check_call_segment "$long/сегмент.fumobs" wide-segment
             ((segment_capacity == (size+4095)/4096*4096))
-            check_call_segment "$long/сегмент.fumobs" max-segment 64
+            check_call_segment "$long/сегмент.fumobs" max-segment 256
             build wrong-size -DFUMA_GRAPH_REJECTION=4
             check_readonly wide-segment wrong-size
-            for invalid in -DFUMA_VZ_STREAM_PAGES=65 -DFUMA_VZ_WRITE; do
+            for invalid in -DFUMA_VZ_STREAM_PAGES=257 -DFUMA_VZ_WRITE; do
                 if "$llvm/clang" --target=aarch64-none-elf -DFUMA_VZ_STREAM -DFUMA_OBS_INPUT "$invalid" \
                     -c "$here/загрузка-графа-json-a64.S" -o rejected.o 2> invalid-profile.log; then
                     exit 1
                 fi
                 grep -q 'Expected a read-only observation segment' invalid-profile.log
             done
+            for i in {1..3}; do
+                "$cli" --история-вызовов вызвать "$long" "$d/wide.json" > ref.json
+            done
+            "$cli" --история-вызовов причины "$long" "$d/ref.json" > causes.json
+            jq -e '(."достигнуты"|length)==16 and ."недоступны"==[]' causes.json >/dev/null
+            size=$(wc -c < "$long/сегмент.fumobs")
+            ((size > 262144))
+            check_call_segment "$long/сегмент.fumobs" paged-segment
+            build broken-paged -DFUMA_GRAPH_REJECTION=254
+            cp paged-segment.raw late.raw
+            printf '\377' | dd of=late.raw bs=1 seek=270000 conv=notrunc 2>/dev/null
+            check_readonly late broken-paged
         )
     )
     # Конец проверки диска связей.

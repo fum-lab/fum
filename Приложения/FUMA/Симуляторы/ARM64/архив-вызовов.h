@@ -2,13 +2,13 @@
 #include "sha224-256.c"
 
 typedef struct { const uint8_t *p; uint32_t n; } ObsBytes;
-typedef struct { ObsBytes rest; uint8_t chain[32]; uint32_t seq; } ObsReader;
+typedef struct { const volatile uint8_t *page; unsigned pos; uint8_t prefix[24], chain[32]; uint32_t seq; } ObsReader;
 #if !defined(FUMA_OBS_INPUT) || !defined(FUMA_VZ_STREAM) || defined(FUMA_VZ_WRITE)
 #error "Expected a read-only observation stream"
 #endif
 enum { OBS_BYTES = FUMA_VZ_STREAM_PAGES*4096, OBS_VERSIONS = (OBS_BYTES-8)/(3*88) };
-_Static_assert(OBS_VERSIONS <= 1000, "Version index exceeds three digits");
-typedef struct { uint8_t name[sizeof("версия:000:")-1+64]; unsigned start; int definition; } ObsVersion;
+_Static_assert(OBS_VERSIONS <= 10000, "Version index exceeds four digits");
+typedef struct { uint8_t name[sizeof("версия:0000:")-1+64]; unsigned start; int definition; } ObsVersion;
 static ObsVersion versions[OBS_VERSIONS];
 static unsigned version_count;
 
@@ -32,25 +32,60 @@ static int obs_hash(const uint8_t *p, unsigned n, uint8_t *out) {
     SHA256Context ctx;
     return !SHA256Reset(&ctx) && !SHA256Input(&ctx,p,n) && !SHA256Result(&ctx,out);
 }
-static int obs_frame(ObsReader *r, unsigned kind, ObsBytes *header, ObsBytes *payload) {
-    ObsBytes *b = &r->rest;
-    const uint8_t *p = b->p;
-    if (b->n < 88 || !OBS(b,"OBS1") || obs_be(p+4) != kind<<24 ||
-        obs_be(p+16) || obs_be(p+20) != r->seq++) return 0;
-    unsigned h = obs_be(p+8), n = obs_be(p+12);
-    if (h > b->n-84 || n > b->n-84-h || (kind==2 ? !n : n!=0)) return 0;
-    uint8_t digest[32];
-    b->p += 20;
-    b->n -= 20;
-    if (!obs_hash(p,24,digest) || !obs_take(b,digest,32)) return 0;
+extern int fuma_obs_read_page(uint32_t index);
+
+// Первая страница уже получена загрузчиком. Указатели внутрь неё не сохраняются.
+static int obs_read(ObsReader *r, uint8_t *out, unsigned size) {
+    if (size > OBS_BYTES-r->pos) return 0;
+    while (size) {
+        unsigned offset = r->pos % 4096;
+        if (!offset && r->pos && fuma_obs_read_page(r->pos/4096)) return 0;
+        unsigned take = 4096-offset;
+        if (take>size) take=size;
+        for (unsigned j=0; j<take; ++j) *out++=r->page[offset+j];
+        r->pos += take;
+        size -= take;
+    }
+    return 1;
+}
+
+// Смотрим вид следующего кадра один раз, даже если его префикс пересекает страницу.
+static int obs_next(ObsReader *r) {
+    if (r->pos==OBS_BYTES) return 0;
+    if (!obs_read(r,r->prefix,1)) return -1;
+    if (!r->prefix[0]) {
+        while (r->pos<OBS_BYTES)
+            if (!obs_read(r,r->prefix,1) || r->prefix[0]) return -1;
+        return 0;
+    }
+    if (!obs_read(r,r->prefix+1,23)) return -1;
+    ObsBytes tag = {r->prefix,4};
+    unsigned kind = r->prefix[4];
+    if (!OBS(&tag,"OBS1") || kind<1 || kind>3 || obs_be(r->prefix+4)!=(kind<<24) || obs_be(r->prefix+16) ||
+        obs_be(r->prefix+20)!=r->seq++) return -1;
+    return (int)kind;
+}
+
+static uint8_t record_bytes[256*1024];
+static int obs_frame(ObsReader *r, unsigned kind, ObsBytes *header, ObsBytes *record) {
+    static uint8_t metadata[4096];
+    const uint8_t *p=r->prefix;
+    unsigned h=obs_be(p+8), n=obs_be(p+12);
+    if (p[4]!=kind || h>sizeof(metadata) || (kind==2 ? !n : n!=0) ||
+        n>sizeof(record_bytes)-record->n) return 0;
+    uint8_t digest[32], stored[32];
+    uint8_t *part=record_bytes+record->n;
+    if (!obs_read(r,stored,32) || !obs_hash(p,24,digest) ||
+        !same_text(text(stored,32),text(digest,32)) ||
+        !obs_read(r,metadata,h) || !obs_read(r,part,n) || !obs_read(r,stored,32)) return 0;
     SHA256Context ctx;
     if (SHA256Reset(&ctx) || SHA256Input(&ctx,r->chain,32) || SHA256Input(&ctx,p,24) ||
-        SHA256Input(&ctx,b->p,h+n) || SHA256Result(&ctx,r->chain)) return 0;
-    *header = (ObsBytes){b->p,h};
-    *payload = (ObsBytes){b->p+h,n};
-    b->p += h+n;
-    b->n -= h+n;
-    return obs_take(b,r->chain,32);
+        SHA256Input(&ctx,metadata,h) || (n && SHA256Input(&ctx,part,n)) ||
+        SHA256Result(&ctx,r->chain) || !same_text(text(stored,32),text(r->chain,32))) return 0;
+    *header=(ObsBytes){metadata,h};
+    record->p=record_bytes;
+    record->n+=n;
+    return 1;
 }
 
 static int obs_string(ObsBytes *b) {
@@ -95,47 +130,40 @@ static int obs_record(ObsBytes b, unsigned i) {
     return 1;
 }
 
-// Сборка одной версии. Однофрагментный объект читается из исходного сегмента.
 static int obs_payload(ObsReader *r, ObsBytes *data, unsigned *count) {
-    static uint8_t joined[OBS_BYTES];
     *count = 0;
-    while (r->rest.n >= 5 && r->rest.p[4] == 2) {
-        ObsBytes h, part;
-        if (!obs_frame(r,2,&h,&part) || !OBS(&h,"{\"номер\":") ||
+    int kind;
+    while ((kind=obs_next(r))==2) {
+        ObsBytes h;
+        unsigned offset=data->n;
+        if (!obs_frame(r,2,&h,data) || !OBS(&h,"{\"номер\":") ||
             !obs_number(&h,*count) || !OBS(&h,",\"смещение\":") ||
-            !obs_number(&h,data->n) || !OBS(&h,"}") || h.n ||
-            part.n > sizeof(joined)-data->n) return 0;
-        if (!*count) {
-            *data = part;
-        } else {
-            if (*count == 1) {
-                for (unsigned j=0; j<data->n; ++j) joined[j]=data->p[j];
-                data->p = joined;
-            }
-            for (unsigned j=0; j<part.n; ++j) joined[data->n+j]=part.p[j];
-            data->n += part.n;
-        }
+            !obs_number(&h,offset) || !OBS(&h,"}") || h.n) return 0;
         ++*count;
     }
-    return *count != 0;
+    return kind==3 && *count!=0;
 }
 
 static int obs_open(const uint8_t *p, unsigned n) {
     ObsReader r;
-    r.rest = (ObsBytes){p,n};
+    if (n!=OBS_BYTES) return 0;
+    r.page=p;
+    r.pos=8;
+    ObsBytes magic={p,8};
     r.seq = version_count = 0;
-    if (!OBS(&r.rest,"FUMOBS01") || !obs_hash(p,8,r.chain)) return 0;
-    while (r.rest.n && *r.rest.p) {
+    if (!OBS(&magic,"FUMOBS01") || !obs_hash(p,8,r.chain)) return 0;
+    int kind;
+    while ((kind=obs_next(&r))==1) {
         unsigned i = version_count;
-        ObsBytes h, unused, data = {0,0};
+        ObsBytes h, data = {0,0};
         unsigned count;
-        if (i>=OBS_VERSIONS || !obs_frame(&r,1,&h,&unused) ||
+        if (i>=OBS_VERSIONS || !obs_frame(&r,1,&h,&data) ||
             !OBS(&h,"{\"версияСхемы\":1,\"время\":\"порядок-") || !obs_number(&h,i) ||
             !OBS(&h,"\",\"идентификатор\":\"версия-") || !obs_number(&h,i) ||
             !OBS(&h,"\",\"источник\":\"история-версий-FUMA\",\"спецификация\":") || !obs_string(&h) ||
             !(i ? OBS(&h,",\"тип\":\"fum.переход-истории\"}") : OBS(&h,",\"тип\":\"fum.основание-истории\"}")) || h.n ||
             !obs_payload(&r,&data,&count) ||
-            !obs_frame(&r,3,&h,&unused) || !OBS(&h,"{\"размер\":") || !obs_number(&h,data.n) ||
+            !obs_frame(&r,3,&h,&data) || !OBS(&h,"{\"размер\":") || !obs_number(&h,data.n) ||
             !OBS(&h,",\"фрагменты\":") || !obs_number(&h,count) || !OBS(&h,",\"хэш\":\"")) return 0;
         uint8_t digest[32], *name = versions[i].name;
         if (!obs_hash(data.p,data.n,digest)) return 0;
@@ -155,8 +183,7 @@ static int obs_open(const uint8_t *p, unsigned n) {
         if (!obs_take(&h,hex,64) || !OBS(&h,"\"}") || h.n || !obs_record(data,i)) return 0;
         ++version_count;
     }
-    for (unsigned j=0; j<r.rest.n; ++j) if (r.rest.p[j]) return 0;
-    return version_count != 0;
+    return kind==0 && version_count != 0;
 }
 static Value obs_name(unsigned i) {
     const ObsVersion *v = &versions[i];

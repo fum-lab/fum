@@ -130,8 +130,8 @@ _start:
 #define FUMA_VZ_STREAM_PAGES 1
 #endif
 #ifdef FUMA_OBS_INPUT
-#if FUMA_VZ_STREAM_PAGES < 1 || FUMA_VZ_STREAM_PAGES > 64 || defined(FUMA_VZ_WRITE) || defined(FUMA_HTTP_INPUT) || defined(FUMA_VZ_SELECT_PAGE)
-#error "Expected a read-only observation segment of 1 to 64 pages"
+#if FUMA_VZ_STREAM_PAGES < 1 || FUMA_VZ_STREAM_PAGES > 256 || defined(FUMA_VZ_WRITE) || defined(FUMA_HTTP_INPUT) || defined(FUMA_VZ_SELECT_PAGE)
+#error "Expected a read-only observation segment of 1 to 256 pages"
 #endif
 #elif defined(FUMA_HTTP_INPUT)
 #if FUMA_VZ_STREAM_PAGES != 34 || !defined(FUMA_VZ_WRITE) || FUMA_VZ_WRITE_PAGE != 17
@@ -417,6 +417,12 @@ _start:
 #endif
 #endif
 #endif
+#if defined(FUMA_OBS_INPUT) && !defined(FUMA_GRAPH_REJECTION)
+    adr x10, .Lused
+    ldrh w11, [x10, #2]
+    cmp w11, #FUMA_VZ_STREAM_PAGES
+    b.ne .Lfailure
+#endif
     movz x0, #8
     movk x0, #0x8400, lsl #16
     hvc #0
@@ -425,6 +431,28 @@ _start:
     wfe
     b .Lwait
 #ifdef FUMA_VZ_STREAM
+#ifdef FUMA_OBS_INPUT
+    .balign 8
+.LobsNotify:
+    .quad 0
+    .global fuma_obs_read_page
+fuma_obs_read_page:
+    cmp w0, #FUMA_VZ_STREAM_PAGES
+    b.hs .LblockError
+    adr x10, .Lrequest
+    ubfiz x11, x0, #3, #32
+    str x11, [x10, #8]
+    adr x10, .LrequestStatus
+    mov w11, #255
+    strb w11, [x10]
+    adr x10, .Lavail
+    ldrh w12, [x10, #2]
+    add w12, w12, #1
+    mov w13, #4097
+    adr x10, .LobsNotify
+    ldr x16, [x10]
+    b .LsubmitBlock
+#endif
 #include "virtio-blk.S.inc"
 #if defined(FUMA_VZ_SELECT_PAGE) && !defined(FUMA_VZ_SINGLE_STEP)
     .balign 4096

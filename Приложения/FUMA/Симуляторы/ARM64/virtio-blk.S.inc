@@ -1,7 +1,11 @@
 #if defined(FUMA_A64_SHEET_JOURNAL) || defined(FUMA_A64_UCD_DISK) || defined(FUMA_VZ_REPLAY_PAIR)
 #define FUMA_BLK_BUFFER_BYTES 4096
 #elif defined(FUMA_VZ_STREAM)
+#ifdef FUMA_OBS_INPUT
+#define FUMA_BLK_BUFFER_BYTES 4096
+#else
 #define FUMA_BLK_BUFFER_BYTES (4096 * FUMA_VZ_STREAM_PAGES)
+#endif
 #endif
 #ifdef FUMA_SESSION_ARCHIVE
 #if !defined(FUMA_SESSION_PAGE) || !defined(FUMA_TEST_PAGE_CACHED) || !defined(FUMA_VZ_PAGE_PAGING) || defined(FUMA_VZ_REQUEST_SECTOR)
@@ -335,7 +339,13 @@
     b.ne .LblockError
 #ifdef FUMA_VZ_STREAM
     // Поток занимает устройство целиком. Не принимаем совпадение одного префикса.
+#ifdef FUMA_OBS_INPUT
+    cmp w13, #(FUMA_VZ_STREAM_PAGES * 8)
+    adr x10, .LobsNotify
+    str x16, [x10]
+#else
     cmp w13, #(FUMA_BLK_BUFFER_BYTES / 512)
+#endif
     b.eq .LstreamCapacityOK
     mov w0, #4
     ret
