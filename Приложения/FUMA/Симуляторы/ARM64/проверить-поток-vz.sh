@@ -1523,7 +1523,7 @@ const poll = setInterval(() => {
     } finally { fs.closeSync(fd); }
     if (inject) { resume = Date.now()+100; return; }
     if (++sent === requests.length) clearInterval(poll);
-}, 10);
+}, loop ? 150 : 10);
 vm.on('close', code => {
     clearInterval(poll);
     if (code !== 0 || output !== 'FUMA:VZ:PSCI:OFF\n' || sent !== requests.length ||
@@ -1531,6 +1531,27 @@ vm.on('close', code => {
     console.log('PASS translator-disk-'+mode);
 });
 JS
+    done
+    # При исчезновении хоста ответ остаётся доступен, пока хост не начал новую публикацию.
+    cp swift0.disk idle.disk
+    cp swift0.expected idle.expected
+    # Сбой после сброса метки и записи только начала следующего тела.
+    cp idle.expected partial.disk
+    dd if=/dev/zero of=partial.disk bs=4 count=1 conv=notrunc 2>/dev/null
+    dd if=swift1.disk of=partial.disk bs=4 skip=1 seek=1 count=32 conv=notrunc 2>/dev/null
+    cp partial.disk partial.expected
+    for sample in idle partial recovered; do
+        if [[ $sample == recovered ]]; then
+            # Хост восстанавливает всё тело из сохранённого запроса и последней публикует метку.
+            cp partial.disk recovered.disk
+            dd if=swift1.disk of=recovered.disk bs=4 skip=1 seek=1 conv=notrunc 2>/dev/null
+            dd if=swift1.disk of=recovered.disk bs=4 count=1 conv=notrunc 2>/dev/null
+            cp swift1.expected recovered.expected
+        fi
+        timeout -s KILL 8 "$vz" --проверить-arm64 "$d/translator-loop.Image" "$d/$sample.disk" --запись |
+            cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+        cmp "$sample.disk" "$sample.expected"
+        echo "PASS translator-disk-$sample"
     done
     for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1 batch; do
         image=translator

@@ -156,6 +156,10 @@ _start:
 #endif
     // x24 — номер сектора. Каждый запрос занимает 16 секторов по 512 байт.
     mov x24, #0
+.LtranslatorStartWait:
+    // Секунда без нового запроса. Время вычисления и FLUSH в ожидание не входит.
+    mrs x21, cntvct_el0
+    mrs x22, cntfrq_el0
 .LtranslatorPoll:
     adr x0, .Lsector
     mov w1, #512
@@ -173,6 +177,10 @@ _start:
     cbnz w10, .LtranslatorReady
 #endif
 .LtranslatorWait:
+    mrs x10, cntvct_el0
+    sub x10, x10, x21
+    cmp x10, x22
+    b.hs .LtranslatorDone
     bl .LpollDelay
     b .LtranslatorPoll
 .LtranslatorReady:
@@ -196,11 +204,11 @@ _start:
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
 #ifdef FUMA_VZ_TRANSLATOR_LOOP
-    b .LtranslatorPoll
+    b .LtranslatorStartWait
 #else
     add x24, x24, #16
     cmp x24, #(8 * FUMA_VZ_STREAM_PAGES)
-    b.lo .LtranslatorPoll
+    b.lo .LtranslatorStartWait
     b .LtranslatorDone
 #endif
 #endif
