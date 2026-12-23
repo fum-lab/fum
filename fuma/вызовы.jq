@@ -262,7 +262,12 @@ def tail_offset:
   type=="array" and length==3 and .[0]=="вычесть" and (.[1]|type)=="array" and .[1][0]=="переменная" and
   (.[2]|type)=="number" and (.[2]|floor)==.[2] and .[2]>=0;
 
+def length_equality:
+  if type=="array" and length==3 and .[0]=="равно" and
+     (.[1]|type)=="number" and (.[2]|type)=="array" and .[2][0]=="длина"
+  then [.[0],.[2],.[1]] else . end;
 def branch_environment($env;$yes):
+  length_equality |
   if type=="array" and .[0]=="равно" and (.[2]|type)=="number" and
      (.[2]|floor)==.[2] then
     .[2] as $n | (.[1]|integer_range($env)) as $r |
@@ -564,9 +569,7 @@ def constructor_order:
 # равносилен чтениям из выбранного массива с запасными значениями.
 def grouped_reads:
   # Канонизируем лишь сравнение длины с числовым литералом в копии для анализа.
-  walk(if type=="array" and length==3 and .[0]=="равно" and
-          (.[1]|type)=="number" and (.[2]|type)=="array" and .[2][0]=="длина"
-       then [.[0],.[2],.[1]] else . end) |
+  walk(length_equality) |
   ."переменные" as $vars |
   ([$vars[] | ."значение" as $v |
     select(($v|type)=="array" and $v[0]=="равно" and ($v[2]|type)=="number" and
