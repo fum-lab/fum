@@ -1253,6 +1253,18 @@ JSON
          elif .exit==1 then {"отказ":(.stderr|fromjson|."код")}
          else error("Неизвестный исход") end)] | select(length==9)' "$join_dir/ожидания.json" > join.json
     check_graph "$join_dir/определение.json" join.json translator-join
+    jq -es '.[1] as $e | .[2] as $l | .[0] | ."определения" +=
+        [($e | {"идентификатор","версия","вход":"объект","выход":"строка","граф":."шаги"[0]."аргументы"."граф"}), $l."определения"[]]' \
+        "$join_dir/программа-swift.json" "$join_dir/выражение-swift.json" "$literal_dir/литерал-из-скаляров.json" > program.fuma
+    cat > program-body.json <<'JSON'
+[
+    {"вид":"вход","тело":"вход"},
+    {"вид":"строка","значение":"A😀","тело":"try машина.строка(\"\\u{000041}\\u{01f600}\")"}
+]
+JSON
+    jq '[.[] | {"вход":{"последовательность":[(del(."тело") + {"номер":0})],"результат":0,"определения":[]},
+        "ожидание":("import FUMStructuringOperatorMemory\nfunc выполнитьГраф(_ вход: String, пределы: ПределыИсполнения = .init()) throws -> String {\n  try МашинаГрафаSwift.исполнить(вход, пределы: пределы) { машина, вход in\n    let элементы: [ЗначениеГрафаJSON] = []\n    func узел0(_ элементы: [ЗначениеГрафаJSON]) throws -> ЗначениеГрафаJSON { try машина.узел { " + ."тело" + " } }\n    return try узел0(элементы)\n  }\n}\n")}]' program-body.json > program.json
+    check_graph program.fuma program.json translator-program
     # Вставляем исходный JSON без округления границ Int64 в jq.
     jq -er '[."случаи"[] | select(."имя"!="дробь") |
         "{\"вход\":" + ."входJSON" + "," +
