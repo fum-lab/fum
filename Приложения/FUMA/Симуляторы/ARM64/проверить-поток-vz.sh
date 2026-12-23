@@ -553,12 +553,30 @@ fi
         check_graph "$p/горизонты/$1.fuma" "$2" "$3"
         horizon_graphs+=("$1.fuma")
     }
-    check_horizon() {
+    graph_cases_tsv() {
         # Сохраняем исходные цифры Int64 даже на сборках jq без десятичной арифметики.
-        jq -Rsr --argjson count "$3" 'split("\n")|map(select(length>0)|split("\t")|
+        jq -Rsr --argjson count "$2" 'split("\n")|map(select(length>0)|split("\t")|
             if length==2 and all(.[]; fromjson|true) then "{\"вход\":"+.[0]+",\"ожидание\":"+.[1]+"}"
             else error("Ожидались две колонки JSON") end)|
-            if length==$count then "["+join(",")+"]" else error("Изменилось число примеров") end' "$p/горизонты/$2.tsv" > "$4.json"
+            if length==$count then "["+join(",")+"]" else error("Изменилось число примеров") end' "$1"
+    }
+    graph_cases_tsv "$p/обратная-связь/операция-страницы.tsv" 6 > page-operation.json
+    check_graph "$p/обратная-связь/операция-страницы.fuma" page-operation.json page-operation
+    jq -n '[range(2) as $changed | range(2) as $failed | range(2) as $main | range(2) as $enabled | range(2) as $installed |
+        ([$changed,$failed]|max) as $build |
+        {"вход":[$changed,$failed,$main,$enabled,$installed],"ожидание":[$failed,$build,$build*$main*$enabled*$installed]}] +
+        [([], [0,1,1,1], [2,0,1,1,1], [1,0,1,1,false], [0,0,0,0,0,1]) | {"вход":.,"отказ":"диапазон-JSON"}]' > build-policy.json
+    check_graph "$p/fiksaciya-git/сборка-редактора.json" build-policy.json build-policy
+    jq '."шаги"[0]."аргументы"."граф" |= (."переменные"=[] | ."результат"=["массив",
+        (("побитовое-или","побитовое-исключающее-или") as $op |
+         [$op,["путь",["переменная","вход"],0],["путь",["переменная","вход"],1]])])' \
+        "$p/обратная-связь/операция-страницы.fuma" > bitwise.fuma
+    jq -n '[{"вход":[-2,3],"ожидание":[-1,-3]},
+        {"вход":[null,0],"ожидание":[null,null]},
+        {"вход":[null,false],"отказ":"тип-JSON"},{"вход":["0",null],"отказ":"тип-JSON"}]' > bitwise.json
+    check_graph bitwise.fuma bitwise.json bitwise
+    check_horizon() {
+        graph_cases_tsv "$p/горизонты/$2.tsv" "$3" > "$4.json"
         run_horizon "$1" "$4.json" "$4"
     }
     jq '."шаги"[0]."аргументы"."граф" |= (."переменные"=[] | ."результат"=["вычесть",["переменная","вход"],"опора"])' \

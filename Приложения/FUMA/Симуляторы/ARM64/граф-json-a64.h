@@ -18,7 +18,7 @@ static int failed;
 enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
        GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR, GRAPH_MISSING_KEY_ERROR,
        GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR,
-       GRAPH_EDITOR_TEXT_ERROR, GRAPH_LINE_ERROR, GRAPH_PATH_ERROR };
+       GRAPH_EDITOR_TEXT_ERROR, GRAPH_LINE_ERROR, GRAPH_PATH_ERROR, GRAPH_TYPE_ERROR };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -247,6 +247,9 @@ static inline Value decimal_text(Value value) {
 static Value binary(Value left, Value right, char operation) {
     if (operation == '=')
         return (Value){equal(left, right), 0, BOOL};
+    if (operation != '<' && ((left.kind != INT && left.kind != NIL) ||
+                             (right.kind != INT && right.kind != NIL)))
+        return graph_error(GRAPH_TYPE_ERROR);
     if (operation != '<' && (left.kind == NIL || right.kind == NIL))
         return (Value){0, 0, NIL};
     if (left.kind != INT || right.kind != INT)
@@ -255,6 +258,8 @@ static Value binary(Value left, Value right, char operation) {
     switch (operation) {
     case '<': return (Value){left.data < right.data, 0, BOOL};
     case '&': return (Value){left.data & right.data, 0, INT};
+    case '|': return (Value){left.data | right.data, 0, INT};
+    case '^': return (Value){left.data ^ right.data, 0, INT};
     case '+':
         if (!__builtin_add_overflow(left.data, right.data, &result))
             return (Value){result, 0, INT};

@@ -30,6 +30,7 @@ if (kernelLimits && !Array.isArray(cases)) throw new Error('Для предел�
 const stringProfile = editor ? 'editor' :
   (ldml || ['--профиль-подписи-ldml','--растр-окна'].includes(process.argv[4]) ? 'ldml' : 'ascii');
 const binary = new Map([
+  ['побитовое-или', '|'], ['побитовое-исключающее-или', '^'],
   ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'], ['вычесть', '-'],
 ]);
 const names = new Map();
@@ -38,6 +39,7 @@ const kinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY'], ['
   ['строка', 'TEXT'], ['логическое', 'BOOL'], ['null', 'NIL'], ['JSON', 'JSON']]);
 const mismatch = (value, kind) => kind === 'JSON' ? value + '.kind > OBJECT' : value + '.kind != ' + kind;
 const fixtureErrors = new Map([
+  ['тип-JSON', 'GRAPH_TYPE_ERROR'],
   ['путь-JSON', 'GRAPH_PATH_ERROR'],
   ['значение', 'GRAPH_VALUE_ERROR'],
   ['раскладка-строк', 'GRAPH_LINE_ERROR'],
