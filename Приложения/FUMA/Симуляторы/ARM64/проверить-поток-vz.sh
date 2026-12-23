@@ -1443,6 +1443,31 @@ JSON
     jq 'map({"входJSON":(."вход"|tojson)} + (if has("отказ") then {"отказ":."отказ"} else {"ожидание":."ожидание"} end))' \
         too-deep.json > raw-depth.json
     check_graph "$join_dir/разметка.json" raw-depth.json translator-raw-depth
+    # Один и тот же документ проверяем как данные в обеих машинах.
+    jq --slurpfile cases raw-program.json '
+        . as $definition | [range(2;5) as $i |
+        ($definition | ."определения"=[] |
+         ."шаги"[0]."аргументы"."граф"=($cases[0][$i]."входJSON"|fromjson)) as $full |
+        {"входJSON":($full|tojson)} + (if $i==2 then {"ожидание":$full} else {"отказ":"предел-структуры"} end)]' \
+        source.fuma > wrapped.json
+    check_graph identity.fuma wrapped.json translator-definition-depth
+    if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
+        for index in 2 3 4; do
+            jq -j --argjson i "$index" '.[$i]."входJSON"' raw-program.json |
+                "$FUMA_MESH_PROBE" исполнить --определение source.fuma --вход текст |
+                jq -j '."результат"."значение"|fromjson' > host-source.txt
+            jq -j --argjson i "$index" '.[$i]."ожидание"' raw-program.json | cmp - host-source.txt
+            jq -j --argjson i "$index" '.[$i-2]."входJSON"' wrapped.json > full.input
+            if "$FUMA_MESH_PROBE" исполнить --определение identity.fuma --вход текст < full.input > full.out 2> full.err; then
+                [[ $index == 2 ]]
+                jq -e --slurpfile full full.input '(."результат"."значение"|fromjson)==$full[0]' full.out >/dev/null
+            else
+                [[ $index != 2 ]]
+                jq -e '."код"=="предел-структуры"' full.err >/dev/null
+            fi
+            echo "PASS translator-same-input-$index"
+        done
+    fi
     node "$here/выпустить-граф-json-a64.mjs" source.fuma --диск-транслятора > graph.c
     compile_graph
     build translator -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE -DFUMA_VZ_STREAM_PAGES=2
