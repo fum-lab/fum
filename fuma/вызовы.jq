@@ -1001,47 +1001,72 @@ def constructor_selected($program;$number;$request;$answer):
   (constructor_replay($program | .steps[$number-1][0][1]."имя"=$name)) |
   {doc,answer,selected:$name};
 
-# Только для точного входа. Пропущенные части конструктора остаются
-# неизвестными, а длина берётся исключительно у доказанного массива.
-def specialize_lengths($arg):
-  def project_type($base):
+def direct_calls:
+  [..|arrays|select(.[0]=="вызвать")|.[2:4]] as $calls |
+  ."шаги"[0]."аргументы"."граф" as $root |
+  ($root."переменные"[]."значение",$root."результат") |
+  recurse(if type=="array" and .[0]=="если" then .[2:4][] else empty end) |
+  arrays | select(.[0]=="вызвать") | .[2:4] as $key |
+  select(([$calls[]|select(.==$key)]|length)==1);
+
+def project_type($base):
     if type!="array" then null
     elif .==["переменная","вход"] then $base
     elif .[0]=="массив" then ["массив",(.[1:]|map(project_type($base)))]
     elif .[0]=="путь" and length>=3 then
       reduce .[2:][] as $i ((.[1]|project_type($base));
-        if type=="array" and .[0]=="массив" and ($i|type)=="number" and
+        if type=="object" and has("origin") and ($i|type)=="number" and
+           $i>=0 and $i<9007199254740991 and ($i|floor)==$i then .origin+=[$i]
+        elif type=="array" and .[0]=="массив" and ($i|type)=="number" and
            $i>=0 and $i< (.[1]|length) and ($i|floor)==$i then .[1][$i] else null end)
     else null end;
-  def choose($name;$sizes):
-    if type=="array" and length==4 and .[0]=="если" and
+def length_test($name):
+    type=="array" and length==4 and .[0]=="если" and
        (.[1]|type)=="array" and (.[1]|length)==3 and .[1][0]=="равно" and
        .[1][1]==["переменная",$name] and (.[1][2]|type)=="array" and
-       .[1][2][0]=="массив" and all(.[1][2][1:][];type=="number" and .>=0 and .<9007199254740991 and floor==.)
+       .[1][2][0]=="массив" and all(.[1][2][1:][];type=="number" and .>=0 and .<9007199254740991 and floor==.);
+
+def length_vectors:
+  ."переменные" as $vars | $vars[] as $v | $v."значение" as $e |
+  select(($e|type)=="array" and $e[0]=="массив" and ($e|length)>1 and
+         all($e[1:][];type=="array" and length==2 and .[0]=="длина") and
+         ([$vars[]|select(."имя"==$v."имя")]|length)==1) | $v;
+
+# Разбиение по одному вектору. Остальные условия сохраняются в каждой ветви.
+def length_requirements:
+  def split($name;$excluded):
+    if length_test($name) then .[1][2][1:] as $sizes |
+      (if ($excluded|index([$sizes]))==null then {equal:$sizes,expr:.[2]} else empty end),
+      (.[3]|split($name;$excluded+[$sizes]))
+    else {except:$excluded,expr:.} end;
+  local_signatures as $checked | . as $doc |
+  [direct_calls as $call | ($call[4]|project_type({origin:[]})) as $base |
+   ."определения" | to_entries[] | select([.value."идентификатор",.value."версия"]==$call[2:4]) |
+   .key as $index | .value."граф" | length_vectors as $v |
+   select(."результат"|length_test($v."имя")) |
+   ($v."значение"[1:]|map(.[1]|project_type($base))) as $types |
+   select(all($types[];type=="object" and has("origin"))) |
+   {target:$call[2:4],paths:($types|map(.origin)),branches:[
+     ."результат"|split($v."имя";[]) | . as $b |
+     del(.expr)+{requirements:($doc|."определения"[$index]."граф"."результат"=$b.expr|input_requirements)}
+   ]}];
+
+def specialize_lengths($arg):
+  def choose($name;$sizes):
+    if length_test($name)
     then (if .[1][2][1:]==$sizes then .[2] else .[3] end)|choose($name;$sizes)
     else . end;
   def specialize($actual):
-    ."переменные" as $vars |
-    reduce $vars[] as $v (.;
+    reduce length_vectors as $v (.;
       $v."значение" as $e |
-      if ($e|type)=="array" and $e[0]=="массив" and ($e|length)>1 and
-         all($e[1:][];type=="array" and length==2 and .[0]=="длина") and
-         ([$vars[]|select(."имя"==$v."имя")]|length)==1 then
         ($e[1:]|map(.[1]|project_type($actual))) as $types |
         if all($types[];type=="array" and .[0]=="массив") then
           ."результат" |= choose($v."имя";($types|map(.[1]|length)))
-        else . end
-      else . end);
+        else . end);
   # Один прямой вызов без затенения входа. Общие определения не меняем.
-  [..|arrays|select(.[0]=="вызвать")|.[2:4]] as $calls |
-  ."шаги"[0]."аргументы"."граф" as $root |
-  reduce (($root."переменные"[]."значение",$root."результат") |
-    recurse(if type=="array" and .[0]=="если" then .[2:4][] else empty end) |
-    arrays | select(.[0]=="вызвать")) as $call (.;
-      if ([$calls[]|select(.==$call[2:4])]|length)==1 then
+  reduce direct_calls as $call (.;
         ($call[4]|project_type($arg)) as $actual |
-        (."определения"[]? | select([."идентификатор",."версия"]==$call[2:4])."граф") |= specialize($actual)
-      else . end);
+        (."определения"[]? | select([."идентификатор",."версия"]==$call[2:4])."граф") |= specialize($actual));
 
 def exact_result($arg):
   local_signatures as $checked |
