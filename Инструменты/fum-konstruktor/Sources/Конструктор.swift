@@ -80,10 +80,14 @@ func записать(_ корень: URL, _ путь: String, _ снимок: D
 
 private func допуск(_ новый: Int, _ эталон: Data, _ журнал: Data) throws {
     let запрос = try JSONSerialization.data(withJSONObject: [новый, Array(эталон), Array(журнал)] as [Any])
-    let граф = URL(fileURLWithPath: "fuma/packages/внимание/допуск-действия.fuma").path
+    try допускГрафа("--допуск", "допуск-действия", запрос)
+}
+
+private func допускГрафа(_ режим: String, _ имя: String, _ запрос: Data) throws {
+    let граф = URL(fileURLWithPath: "fuma/packages/внимание/" + имя + ".fuma").path
     guard запрос.count <= 4096,
           try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
-            "--допуск", граф], запрос) == Data("PASS admission\n".utf8)
+            режим, граф], запрос) == Data("PASS admission\n".utf8)
     else { throw Отказ("Нет допуска FUMOS") }
 }
 
@@ -169,42 +173,45 @@ private func выполнить(_ команда: String, _ параметры: 
                 case проверка(UUID, UUID, Int)
             }
             var план = [Шаг]()
-            var номера = Set<UUID>()
-            var доступные = Set<UUID>()
+            var номера = [UUID: Int]()
+            var связи = [[Int]]()
             var пара = 0
-            var запись: UUID?
+            var запись = 0
             func место(_ номер: UUID) throws -> URL {
                 try адрес(описание.deletingLastPathComponent().appendingPathComponent(номер.uuidString + ".jsonl").path)
             }
             for строка in строки.dropLast() {
                 let поля = try JSONDecoder().decode([String].self, from: строка)
-                guard (2...3).contains(поля.count), let номер = UUID(uuidString: поля[1]),
-                      !номера.contains(номер) else { throw Отказ("Нужен уникальный номер действия") }
+                guard (2...3).contains(поля.count), let номер = UUID(uuidString: поля[1])
+                else { throw Отказ("Нужен номер действия") }
                 _ = try место(номер)
-                switch (поля[0], поля.count, запись) {
-                case ("прочитать", 2, nil):
-                    доступные.insert(номер)
+                let индекс = план.count + 1
+                let источник = поля.count == 3 ? UUID(uuidString: поля[2]) : nil
+                let ссылка = поля.count == 2 ? 0 : (источник.flatMap { номера[$0] } ?? -1)
+                let первое = номера[номер] ?? индекс
+                связи.append([поля[0] == "прочитать" ? 0 : 1, индекс, первое, ссылка, запись])
+                switch (поля[0], поля.count, источник) {
+                case ("прочитать", 2, _):
                     план.append(.чтение(номер))
-                case ("однократно", 3, _):
-                    guard let источник = UUID(uuidString: поля[2]), доступные.contains(источник)
-                    else { throw Отказ("Нужно чтение после последней записи") }
-                    доступные.removeAll()
+                case ("однократно", 3, let источник?):
                     пара += 2
                     guard пара + 1 < параметры.count - 1 else { throw Отказ("Нет пары плана и копии") }
                     for имя in параметры[пара...пара+1] {
                         _ = try Data(contentsOf: URL(fileURLWithPath: имя))
                     }
-                    запись = номер
+                    запись = индекс
                     план.append(.запись(номер, источник, пара))
                 case ("прочитать", 3, let предок?):
-                    guard UUID(uuidString: поля[2]) == предок else { throw Отказ("Нужна ссылка на запись") }
-                    доступные.insert(номер)
                     план.append(.проверка(номер, предок, пара + 1))
                 default: throw Отказ("Недопустимый шаг программы")
                 }
-                номера.insert(номер)
+                номера[номер] = первое
             }
             guard max(2, пара) == параметры.count - 3 else { throw Отказ("Лишняя пара плана и копии") }
+            for начало in stride(from: 0, to: связи.count, by: 32) {
+                let пакет = связи[начало...].prefix(32)
+                try допускГрафа("--связи", "допуск-связи", JSONEncoder().encode(Array(пакет)))
+            }
             var снимки = [UUID: Data]()
             for шаг in план {
                 switch шаг {

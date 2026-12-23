@@ -20,12 +20,19 @@ jq '.[5:6]' "$here/перелистнуть.json" > save.json
 jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 profile=(-DFUMA_VZ_STREAM)
 source "$here/граф-vz.sh.inc"
-if [[ ${1-} == --допуск ]]; then
+if [[ ${1-} == --допуск || ${1-} == --связи ]]; then
     if [[ -z ${FUMA_LLD:-} && ! -x ${link[0]} ]]; then
         link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu)
     fi
     [[ $# == 2 && $2 == /* && -f $2 ]] || exit 2
     profile=()
+    if [[ $1 == --связи ]]; then
+        jq -es 'if length==1 and (.[0]|length)>0 then
+            .[0] | map({"вход":.,"ожидание":1})
+            else error("Нет связей") end' > admission.json
+        check_graph "$2" admission.json admission
+        exit
+    fi
     jq -es 'if length==1 and (.[0]|length)==3 then
         [{"вход":.[0],"ожидание":(if .[0][0]==1 then 1 else 2 end)}]
         else error("Нужен один запрос допуска") end' > admission.json
