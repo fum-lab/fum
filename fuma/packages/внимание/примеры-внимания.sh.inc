@@ -980,3 +980,109 @@ two_read_plan_cases() {
     for ((pool=0; pool<128; pool++)); do check "[$pool]" "${plans[pool]}"; done
     for bad in '[]' '[0,1]' '[-1]' '[128]' '[9223372036854775807]'; do check "$bad" '[]'; done
 }
+
+selection_cases() {
+    local kind ref request
+    for kind in 1 2; do
+        ref="[$kind,4120,7]"
+        request="[17,$ref,5]"
+        check "[$request,[8,10],[0,$ref,1,71]]" "[1,9,[8,17,$ref,1,71]]"
+        check "[$request,[9,10],[0,$ref,4,72]]" "[1,10,[9,17,$ref,4,72]]"
+        check "[$request,[10,10],[0,$ref,4,73]]" '[2,10,[]]'
+        check "[$request,[8,10],[0,$ref,2,71]]" '[0,8,[]]'
+        check "[$request,[8,10],[0,$ref,2]]" '[0,8,[]]'
+        check "[$request,[8,10],[0,$ref,0,71]]" '[0,8,[]]'
+        check "[$request,[8,10],[0,$ref,-9223372036854775808,71]]" '[0,8,[]]'
+        check "[[17,$ref,-1],[8,10],[0,$ref,1,71]]" '[3,8,[]]'
+        check "[$request,[-1,10],[0,$ref,1,71]]" '[3,-1,[]]'
+        check "[[18,$ref,1],[9,10],[0,$ref,1,71]]" "[1,10,[9,18,$ref,1,71]]"
+        check "[$request,[8,10],[0,[],1,71]]" '[0,8,[]]'
+        check "[$request,[8,10],[0,$ref,3,71]]" '[0,8,[]]'
+        check "[$request,[8,10],[1,$ref,1,71]]" '[0,8,[]]'
+        check "[$request,[8,10],[0,[$kind,4120,8],1,71]]" '[0,8,[]]'
+        check "[$request,[8,10],[0,[$kind,4121,7],1,71]]" '[0,8,[]]'
+        check "[$request,[8,10],[0,[$((3-kind)),4120,7],1,71]]" '[0,8,[]]'
+        check "[[17,$ref,0],[8,10],[0,$ref,1,71]]" '[0,8,[]]'
+        check "[$request,[8,7],[0,$ref,1,71]]" '[3,8,[]]'
+        check "[$request,[9223372036854775807,9223372036854775807],[0,$ref,1,71]]" '[2,9223372036854775807,[]]'
+    done
+}
+
+limit_cases() {
+    local open distance wait_cost limit expected invalid
+    for open in 0 1; do
+        for distance in 0 1 2 3 4 5; do
+            for wait_cost in 0 1 2; do
+                limit=$((4-open))
+                expected=0
+                if ((distance <= limit)); then expected=1; fi
+                if ((2*distance+wait_cost <= limit)); then expected=2; fi
+                check "[4,$distance,$wait_cost,$open]" "[$expected]"
+            done
+        done
+    done
+    check '[9223372036854775807,9223372036854775807,0,0]' '[1]'
+    check '[9223372036854775807,4611686018427387903,1,0]' '[2]'
+    check '[0,0,0,0]' '[2]'
+    for invalid in '[]' '[4,1,0]' '[4,1,0,0,1]' '[-1,0,0,0]' '[1,-1,0,0]' '[1,0,-1,0]' '[1,0,0,2]'; do
+        check "$invalid" '[]'
+    done
+}
+
+compare_forecasts_cases() {
+    check "[81,90,90,90]" "[3]"
+    check "[81,[90,0],[90,1],[90,0]]" "[1]"
+    check "[81,[90,0],[90,1],[90,1]]" "[2]"
+    check "[81,[90,0],[90,1],[90,2]]" "[0]"
+}
+
+two_observations_cases() {
+    local a b budget timing i
+    for a in 0 1 2 3; do
+        for b in 0 1 2 3; do
+            for budget in 0 1 2 3 4 5 6; do
+                timing=0
+                if (( a <= budget && b <= budget )); then timing=2; fi
+                if (( a + b <= budget )); then timing=3; fi
+                check "[$budget,$a,$b,7,7,7]" "[$timing,1]"
+            done
+        done
+    done
+    check '[4,2,2,7,7,8]' '[3,0]'
+    check '[2,2,2,7,8,7]' '[2,0]'
+    check '[1,2,2,7,8,8]' '[0,0]'
+    check '[4,2,2,7,8,8]' '[3,0]'
+    check '[9223372036854775807,9223372036854775807,1,7,7,7]' '[2,1]'
+    check '[9223372036854775807,1,9223372036854775806,7,7,7]' '[3,1]'
+    check '[4,2,2,9007199254740993,9007199254740992,9007199254740993]' '[3,0]'
+    check '[]' '[]'
+    check '[4,2,2,7,7]' '[]'
+    check '[4,2,2,7,7,7,7]' '[]'
+    for i in 0 1 2 3 4 5; do
+        check "$(jq -cn --argjson i "$i" '[4,2,2,7,7,7] | .[$i] = -1')" '[]'
+    done
+}
+
+divide_cases() {
+    local left right masks i expected bad
+    # Независимо перебираем два множества ответов, включая пустые.
+    for ((left=0; left<16; left++)); do
+        for ((right=0; right<16; right++)); do
+            masks=()
+            for ((i=0; i<4; i++)); do
+                masks+=("$(( ((left>>i)&1) + 2*((right>>i)&1) ))")
+            done
+            if ((left==0 || right==0)); then
+                expected='[]'
+            elif ((left & right)); then
+                expected='[0]'
+            else
+                expected='[1]'
+            fi
+            check "[${masks[0]},${masks[1]},${masks[2]},${masks[3]}]" "$expected"
+        done
+    done
+    for bad in '[]' '[1,2,0]' '[1,2,0,0,0]' '[1,2,-1,0]' '[4,1,2,3]' '[1,2,0,9223372036854775807]'; do
+        check "$bad" '[]'
+    done
+}

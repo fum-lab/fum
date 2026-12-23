@@ -825,6 +825,16 @@ JSON
         check_standalone границы-чтения 43
         two_read_plan_cases
         check_standalone план-двух-чтений 133
+        selection_cases
+        check_standalone отобрать 38
+        limit_cases
+        check_standalone предел-обзора 46
+        compare_forecasts_cases
+        check_standalone сверить-прогнозы 4
+        two_observations_cases
+        check_standalone два-наблюдения 128
+        divide_cases
+        check_standalone разделить-исходы 262
         [[ ! -s attention.tsv ]]
     )
     echo 'PASS attention'
