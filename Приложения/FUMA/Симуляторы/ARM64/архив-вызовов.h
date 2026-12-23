@@ -254,6 +254,11 @@ static int obs_record(ObsBytes b, unsigned i, Value allowed) {
     int d;
     if (versions[i].source>=0 || !OBS(&b,"\"вызов\":{\"_0\":{\"вход\":") || !obs_input(&b,i) ||
         !OBS(&b,",\"определение\":") || !obs_reference(&b,i,&d) || versions[d].definition!=-1) return 0;
+    // У каждого сохранения номер родителя строго меньше номера версии.
+    // Определение может быть дальним предком, но не соседней ветвью.
+    unsigned ancestor = parent;
+    while (ancestor > (unsigned)d) ancestor = versions[ancestor].parent;
+    if (ancestor != (unsigned)d) return 0;
     if (OBS(&b,",\"отказ\":{")) {
         if (!OBS(&b,"\"код\":") || !obs_string(&b) || !OBS(&b,",\"пояснение\":") ||
             !obs_string(&b) || !OBS(&b,"}")) return 0;

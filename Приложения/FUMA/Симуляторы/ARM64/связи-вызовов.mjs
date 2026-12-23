@@ -107,6 +107,9 @@ if (reference === '--ветвь') {
   const ref = append(4,call);
   writeFileSync('branch.fumobs',fragmented(records),{flag:'wx'});
   writeFileSync('branch.json',JSON.stringify(ref),{flag:'wx'});
+  append(5,{команда:'повторить',решение:{добавить:false,из:4,исход:'нет-продолжения',куда:4}});
+  writeFileSync('noop.fumobs',fragmented(records),{flag:'wx'});
+  records.pop();
   append(5,{команда:'отменить',решение:{добавить:false,из:4,исход:'отменено',куда:1,
     продолжение:{потомок:4,родитель:1}}});
   for (const [mode, child, explicit] of [['selected',2,true],['preferred',4,false],['wrong',2,false]]) {
@@ -122,6 +125,22 @@ if (reference === '--ветвь') {
       writeFileSync('undo.fumobs',fragmented(records),{flag:'wx'});
       records.splice(7);
     }
+    records.pop();
+  }
+  // Отмена определения 1 до основания. У двух одинаковых определений разные адреса.
+  append(6,{команда:'отменить',решение:{добавить:false,из:1,исход:'отменено',куда:0,
+    продолжение:{потомок:1,родитель:0}}});
+  const definition = json(records[1].raw);
+  definition.решение.куда = definition.решение.продолжение.потомок = 7;
+  const local = append(7,definition);
+  const invocation = call.снимок.вызов._0;
+  call.решение.из = call.решение.продолжение.родитель = invocation.предшественник = 7;
+  call.решение.куда = call.решение.продолжение.потомок = 8;
+  for (const [mode, origin] of [['sibling',invocation.определение],['local',local]]) {
+    invocation.определение = origin;
+    const root = append(8,call);
+    writeFileSync(mode+'.json',JSON.stringify(root),{flag:'wx'});
+    writeFileSync(mode+'.fumobs',fragmented(records),{flag:'wx'});
     records.pop();
   }
   process.exit(0);

@@ -1342,6 +1342,9 @@ JSON
             jq -e '([."достигнуты"[] | split(":")[1]]==["0","1","4"]) and ."недоступны"==[]' causes.json >/dev/null
             jq '."достигнуты" | {(.[2]):[.[1]]}' causes.json > branch-parents.json
             check_call_segment "$sample/сегмент.fumobs" branch-segment 1 branch-parents.json
+            cp noop.fumobs "$sample/сегмент.fumobs"
+            if history_call причины "$d/ref.json" > invalid.json 2> invalid.log; then exit 1; fi
+            check_call_segment "$sample/сегмент.fumobs" noop 1 branch-parents.json "" 254
             cp undo.fumobs "$sample/сегмент.fumobs"
             check_call_segment "$sample/сегмент.fumobs" stale-root 1 branch-parents.json "" 254
             cp original-call.json ref.json
@@ -1363,6 +1366,17 @@ JSON
                 jq '."достигнуты" | {(.[2]):[.[1]]}' causes.json > "$mode-parents.json"
                 check_call_segment "$sample/сегмент.fumobs" "$mode-redo" 1 "$mode-parents.json"
             done
+            cp local.fumobs "$sample/сегмент.fumobs"
+            cp local.json ref.json
+            history_call причины "$d/ref.json" > causes.json
+            jq -e '([."достигнуты"[] | split(":")[1]]==["0","7","8"]) and ."недоступны"==[]' causes.json >/dev/null
+            check_call_segment "$sample/сегмент.fumobs" local-definition 1
+            cp sibling.fumobs "$sample/сегмент.fumobs"
+            cp sibling.json ref.json
+            if history_call причины "$d/ref.json" > invalid.json 2> invalid.log; then exit 1; fi
+            grep -q 'недоступноеОпределение' invalid.log
+            jq --slurpfile ref ref.json '{"версия:8:\($ref[0]."хэшЗаписи")":[."достигнуты"[1]]}' causes.json > sibling-parents.json
+            check_call_segment "$sample/сегмент.fumobs" sibling-definition 1 sibling-parents.json "" 254
         )
     )
     # Конец проверки диска связей.
