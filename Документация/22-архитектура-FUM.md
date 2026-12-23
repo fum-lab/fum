@@ -2939,6 +2939,58 @@ CHECK
 )" "$f"
 ```
 
+**Какие подмены полей замечает проверка.** Для вызова «предел-обзора» внутри «допустить-пробу» выбираем индексы четырёх аргументов из тех же массивов. В порядке аргументов доступны 2, 5, 5 и 2 позиции. Из 100 комбинаций исключаем исходную 0121. Варианты с несколькими заменами строим последовательным предпросмотром на копиях. Это проверка конкретной семьи ошибок, без изменения исходников операторов.
+
+На хосте два прежних примера различили 96 из 99 вариантов. Пропущены 0211, 0221 и 1221. В частности, замена пути паузой в 0221 прошла оба теста и в Apple VM. В [штатный набор](../Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh) добавлен один пример с открытой границей. При запасе 4, пути 2 и паузе 0 требуется 2 × 2 + 0 + 1 = 5. Поэтому ожидаем отказ в допуске, то есть пустой массив. Все три пропущенные копии дают [8]. Вариант 0221 со штатным ожиданием отклонён на третьем примере. Добавление минимально при сохранении прежних примеров и указанного семейства замен.
+
+Проверен адресный фрагмент набора на хосте и в FUMOS на Apple VM. На хосте для каждой копии останавливаемся при первом отличии. В госте отдельно подтверждены ответы оригинала и трёх ранее неразличимых копий. Для копий проверка caught сравнивает с ожидаемым ошибочным поведением.
+
+```sh
+set -eo pipefail
+f=Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh
+FUMA_MESH_PROBE="$PWD/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe" FUMA_LLD="$HOME/Library/Android/sdk/build-tools/36.0.0/lld" bash -c "$(sed -n '1,22p;59p' "$f")
+profile=()
+p=\$root/fuma/packages
+$(sed -n '/^    check_region_host() {/,/^    }/p; /^    check_region() {/,/^    }/p' "$f")
+$(sed -n '/^    graph_cases_tsv() {/,/^    }/p; /^        attention="\$p\/внимание"/,/^        : > attention.tsv$/p; /check .*\[7,\[4,0\],\[8,2,0,10,11\]\]/,/check_attention допустить-пробу /p' "$f")
+$(cat <<'CHECK'
+test "$(cat attention-ran)" = допустить-пробу
+check_region_host attention.fuma attention.json
+attention_graph "$p/внимание" допустить-пробу > before.fuma
+jq -L "$root/fuma" -cn --rawfile raw before.fuma '
+include "вызовы";
+["шаги",0,"аргументы","граф","переменные",6,"значение"] as $p |
+[0,1,2,1] as $orig |
+range(2) as $a |range(5) as $b |range(5) as $c |range(2) as $d |
+[$a,$b,$c,$d] as $v |select($v!=$orig) |
+reduce range(4) as $i ($raw;
+ if $v[$i]==$orig[$i] then . else
+ ["before.fuma",.] as $s|$s|preview_index($s;[$p,["предел-обзора",1],[$i+1,2],$orig[$i],$v[$i]])|tojson end) |
+ [($v|join("")),.]|@tsv' -r > changes.tsv
+test "$(wc -l < changes.tsv)" -eq 99
+jq -c '.[]' attention.json > cases.jsonl
+test "$(wc -l < cases.jsonl)" -eq 3
+jq '.[2]."ожидание"=[8]' attention.json > mutated.json
+: > survivors
+while IFS=$'\t' read -r label json; do
+ printf '%s' "$json" > variant.fuma
+ passed=0
+ while IFS= read -r row;do
+   actual=$(jq -cj '."вход"' <<< "$row"|"$FUMA_MESH_PROBE" исполнить --определение variant.fuma --вход текст|jq -ec '."результат"."значение"|fromjson')
+   if [[ "$passed" == 2 ]];then
+     echo "$label" >>survivors
+     check_graph variant.fuma mutated.json "caught-$label"
+   fi
+   if [[ "$actual" != "$(jq -c '."ожидание"' <<< "$row")" ]];then break;fi
+   passed=$((passed+1))
+ done < cases.jsonl
+ if [[ $passed == 3 ]];then echo "Пропуск $label";exit 1;fi
+done < changes.tsv
+diff -u <(printf '%s\n' 0211 0221 1221) survivors
+CHECK
+)" "$f"
+```
+
 **Сравнение запросов до проверки правки.** [Постановка](../Журнал/dialog-access-4734/отчёт.md). В 294 файлах на c5d2b9e8a извлечён 291 объект графа из шагов. Для группировки по первому полю элемента меняем индекс на 1. Повторяем после переименования локального «ответ» в «элемент». Структурный поиск ограничен непосредственными элементами массива результата. Текстовый поиск работает по полной короткой записи каждого графа.
 
 | Запрос | Исходное имя | После переименования | Добавка за пояснение | Итого с пояснением |
@@ -3990,6 +4042,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 16:31:40 MSK -->
-<!-- content-sha256: sha256:59123d1c6b15bbf1a5d2bd5e9e4b35437af43ac78e93576fa30a64ac8bbe2d3e -->
+<!-- last-content-edit: 2026-12-23 16:34:04 MSK -->
+<!-- content-sha256: sha256:33a96f0480a5594bf767813513306479d5cc6ee11508f7d23512a7c94932dc21 -->
 <!-- FUM-MD-RECENCY:END -->
