@@ -1030,6 +1030,34 @@ EOF
 ]
 JSON
     check_graph ordered.fuma ordered.json ordered
+    scalar_dir="$p/ядро-доступа-к-юникод-скаляру"
+    literal_dir="$p/ограниченный-свифт-литерал"
+    jq -e '[."случаи"[] | {"вход":(."входJSON"|fromjson)} +
+        (."ожидается" | if .exit==0 then {"ожидание":."значение"} else {"отказ":."код"} end)]
+        | select(length==11)' "$literal_dir/ожидания.json" > literals.json
+    check_graph "$literal_dir/определение.json" literals.json scalar-literal
+    # Вставляем исходный JSON без округления границ Int64 в jq.
+    jq -er '[."случаи"[] | select(."имя"!="дробь") |
+        "{\"вход\":" + ."входJSON" + "," +
+        (."ожидается" | if .exit==0 then {"ожидание":."значение"} else {"отказ":."код"} end | tojson | .[1:])]
+        | select(length==16) | "[" + join(",") + "]"' "$scalar_dir/ожидания.json" > scalar.json
+    check_graph "$scalar_dir/программа-проверки.json" scalar.json scalar-at
+    jq '."шаги"[0]."аргументы"."граф"."результат"=["длина",["переменная","вход"]]' \
+        "$scalar_dir/программа-проверки.json" > length.fuma
+    cat > length.json <<'JSON'
+[
+    {"вход":"e\u0301😀","ожидание":3},
+    {"вход":"é","ожидание":1},
+    {"вход":{"a":1,"b":2},"ожидание":2},
+    {"вход":[0,1,2],"ожидание":3},
+    {"вход":null,"отказ":"тип-JSON"}
+]
+JSON
+    check_graph length.fuma length.json scalar-length
+    jq -e '[."случаи"[] | select(."имя"=="дробь") | {"вход":(."входJSON"|fromjson),"ожидание":null}]
+        | select(length==1)' "$scalar_dir/ожидания.json" > fractional.json
+    if node "$here/выпустить-граф-json-a64.mjs" "$scalar_dir/программа-проверки.json" fractional.json > rejected.c 2> rejected.err; then exit 1; fi
+    [[ ! -s rejected.c ]] && grep -Fxq 'Error: Ожидалось точное целое JSON' rejected.err || exit 1
     jq -n '[{"вход":{"ширина":10,"длина":8,"толщина":2,"отверстия":[]},
         "ожидание":{"единица":"мм","вершины":[(0,2) as $z | (0,8) as $y | (0,10) as $x | [$x,$y,$z]],
         "треугольники":[[0,2,3],[0,3,1],[4,5,7],[4,7,6],[0,1,5],[0,5,4],
@@ -1288,7 +1316,9 @@ cmp path-reference.raw path.raw
 for boundary in 0 -1 1.5 3 null; do
     jq --argjson n "$boundary" '.[0]."послеСобытий"=$n' second.json > invalid.json
     if graph invalid --продолжить-поток "$timing" 2>invalid.log; then exit 1; fi
-    grep -Fq 'Недопустимая граница повтора потока' invalid.log
+    expected_error='Недопустимая граница повтора потока'
+    if [[ $boundary == 1.5 ]]; then expected_error='Ожидалось точное целое JSON'; fi
+    [[ ! -s graph.c ]] && grep -Fxq "Error: $expected_error" invalid.log || exit 1
 done
 echo "PASS invalid boundaries"
 

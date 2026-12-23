@@ -39,6 +39,9 @@ const kinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY'], ['
   ['строка', 'TEXT'], ['логическое', 'BOOL'], ['null', 'NIL'], ['JSON', 'JSON']]);
 const mismatch = (value, kind) => kind === 'JSON' ? value + '.kind > OBJECT' : value + '.kind != ' + kind;
 const fixtureErrors = new Map([
+  ['индекс', 'GRAPH_SCALAR_INDEX_ERROR'],
+  ['тип-целого', 'GRAPH_INTEGER_TYPE_ERROR'],
+  ['тип-строки', 'GRAPH_STRING_TYPE_ERROR'],
   ['тип-JSON', 'GRAPH_TYPE_ERROR'],
   ['путь-JSON', 'GRAPH_PATH_ERROR'],
   ['значение', 'GRAPH_VALUE_ERROR'],
@@ -181,8 +184,7 @@ class Emitter {
       return this.value('(Value){' + emit(args[0]) + '.kind != NIL, 0, BOOL}');
     case 'длина': {
       arity(1);
-      const value = emit(args[0]);
-      return this.value(value + '.kind == ARRAY ? (Value){' + value + '.count, 0, INT} : invalid()');
+      return this.value('graph_length(' + emit(args[0]) + ')');
     }
     case 'массив':
       return this.collection('ARRAY', args.map(emit), args.length);
@@ -266,6 +268,9 @@ class Emitter {
     case 'прочитать-скаляр-с-префиксом':
       arity(5);
       return this.value('read_prefixed_scalar(' + args.map(emit).join(', ') + ')');
+    case 'скаляр-строки':
+      arity(2);
+      return this.value('text_scalar_at(' + args.map(emit).join(', ') + ')');
     case 'скаляры-строки':
       arity(1);
       return this.value('text_scalars(' + emit(args[0]) + ')');
@@ -296,7 +301,9 @@ class Emitter {
       ].join(', ') + ')');
     }
     case 'соединить': {
-      const items = this.collection('ARRAY', args.map(emit), args.length);
+      const parts = args.map(emit);
+      for (const part of parts) this.line('if (' + part + '.kind != TEXT) graph_error(GRAPH_STRING_TYPE_ERROR);');
+      const items = this.collection('ARRAY', parts, args.length);
       return this.value('join_text(text("", 0), ' + items + ')');
     }
     case 'соединить-строки': {

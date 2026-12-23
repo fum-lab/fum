@@ -19,7 +19,8 @@ enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
        GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR, GRAPH_MISSING_KEY_ERROR,
        GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR,
        GRAPH_EDITOR_TEXT_ERROR, GRAPH_LINE_ERROR, GRAPH_PATH_ERROR, GRAPH_TYPE_ERROR,
-       GRAPH_SCHEMA_ERROR };
+       GRAPH_SCHEMA_ERROR, GRAPH_SCALAR_INDEX_ERROR, GRAPH_INTEGER_TYPE_ERROR,
+       GRAPH_STRING_TYPE_ERROR };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -88,6 +89,33 @@ static inline uint32_t utf8_scalar_width(const unsigned char *bytes, uint32_t le
         (first == 0xf0 && bytes[1] < 0x90) || (first == 0xf4 && bytes[1] >= 0x90))
         return 0;
     return width;
+}
+
+static inline Value graph_length(Value value) {
+    if (value.kind == ARRAY || value.kind == OBJECT) return (Value){value.count, 0, INT};
+    if (value.kind != TEXT) return graph_error(GRAPH_TYPE_ERROR);
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
+    uint32_t count = 0;
+    for (uint32_t at = 0; at < value.count; ++count) {
+        uint32_t width = utf8_scalar_width(bytes + at, value.count - at);
+        if (!width) return invalid();
+        at += width;
+    }
+    return (Value){count, 0, INT};
+}
+
+static inline Value text_scalar_at(Value value, Value index) {
+    if (value.kind != TEXT) return graph_error(GRAPH_STRING_TYPE_ERROR);
+    if (index.kind != INT) return graph_error(GRAPH_INTEGER_TYPE_ERROR);
+    if (index.data < 0 || index.data >= value.count) return graph_error(GRAPH_SCALAR_INDEX_ERROR);
+    const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
+    for (uint32_t at = 0; at < value.count;) {
+        uint32_t width = utf8_scalar_width(bytes + at, value.count - at);
+        if (!width) return invalid();
+        if (index.data-- == 0) return text(bytes + at, width);
+        at += width;
+    }
+    return graph_error(GRAPH_SCALAR_INDEX_ERROR);
 }
 
 static inline Value text_scalars(Value value) {
