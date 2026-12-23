@@ -1,6 +1,6 @@
 # Верхняя граница числа ячеек для проверенного числового графа ARM64.
 # Форма хранит максимальную длину массива на каждой глубине.
-def reserve_cells($input_value):
+def reserve_with_reference($input_value; $reference_cells):
   def join_shapes: transpose | map(max);
   def bounded:
     if . > 32768 then error("Превышен штатный резерв") else . end;
@@ -55,8 +55,13 @@ def reserve_cells($input_value):
      # Сумма восстанавливает указатель после чтения аргумента.
      if ($expr|type)=="array" and $expr[0]=="сумма" then .
      else .cost += $r.cost end) |
-  .env as $env | [.peak,.cost+($g."результат"|estimate($env)|.cost)]|max|bounded
+  .env as $env |
+  (.cost+($g."результат"|estimate($env)|.cost)) as $result_end |
+  # К моменту размещения эталона временные ячейки связок уже свободны.
+  [.peak, $result_end+$reference_cells] | max | bounded
 ;
+
+def reserve_cells($input_value): reserve_with_reference($input_value; 0);
 
 # Проверка размещает эталон после вызова и сбрасывает указатель между примерами.
 def fixture_cells($rows):
@@ -69,6 +74,7 @@ def fixture_cells($rows):
        (."ожидание"|any(..; type!="array" and type!="number"))
     then error("Неизвестный формат проверки") else . end |
     ."вход" as $x |
-    ($g|reserve_cells($x)) + ([."ожидание"|..|arrays|length]|add//0)
+    ([."ожидание"|..|arrays|length]|add//0) as $reference |
+    ($g|reserve_with_reference($x; $reference))
   )] | max | select(.<=32768)
 ;
