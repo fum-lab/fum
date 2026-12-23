@@ -126,19 +126,22 @@ def preview_call($saved;$command):
   if ($paths|length)!=1 then error("Нужен единственный вызов")
   else preview_index($saved;[$paths[0],$target,$rel,$old,$new]) end;
 
-# Прямые потребители результата вызова, присвоенного локальной переменной.
-def call_uses($p;$follow):
-  if $p[-3]!="переменные" or $p[-1]!="значение" or
-     (any(call_paths; .==$p)|not) then error("Нужен вызов в отдельной связке") else . end |
+# Обход от проверенного адреса связки. Имя null обозначает результат графа.
+def binding_uses_at($p;$follow):
   getpath($p[:-3]) as $g | $g."переменные" as $vars |
   $vars[$p[-2]]."имя" as $name |
   ([$vars[$p[-2]+1:][]|[."имя",."значение"]]+[[null,$g."результат"]]) |
   reduce .[] as $row ({active:{($name):true},uses:[]};
     .active as $seen |
     any($row[1]|call_refs([]); $seen[.]==true) as $hit |
-    if $hit then .uses+=[[$row[0],($row[1]|fuma_text)]] else . end |
+    if $hit then .uses+=[$row] else . end |
     if $row[0]!=null then .active[$row[0]]=($follow and $hit) else . end) |
   [$name,.uses];
+
+def call_uses($p;$follow):
+  if $p[-3]!="переменные" or $p[-1]!="значение" or
+     (any(call_paths; .==$p)|not) then error("Нужен вызов в отдельной связке") else . end |
+  binding_uses_at($p;$follow) | .[1][][1] |= fuma_text;
 
 def call_consumers($p): call_uses($p;false);
 def call_descendants($p): call_uses($p;true);
@@ -164,6 +167,13 @@ def binding_path($name):
   ["шаги",0,"аргументы","граф","переменные"] as $p |
   [getpath($p)|to_entries[]|select(.value."имя"==$name)|.key] as $hits |
   if ($hits|length)!=1 then error("Нужна единственная связка") else $p+[$hits[0],"значение"] end;
+
+def binding_impact($name):
+  binding_catalog as $catalog |
+  binding_path($name) as $p |
+  (binding_uses_at($p;true) | .[1] | map(.[0])) as $uses |
+  {"прямые":[$catalog[]|select(."ссылки"|index($name))|."имя"],
+   "зависимые":($uses - [null]),"результат":($uses|index(null)!=null)};
 
 def binding_inputs($name):
   binding_path($name) as $p |
