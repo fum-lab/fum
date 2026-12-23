@@ -868,6 +868,11 @@ def located_failure($doc):
   (if type=="object" then . else {reason:.} end) |
   .definition //= [$doc."идентификатор",$doc."версия"];
 
+def closed_kind:
+  if type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
+  elif type=="array" then all(array_shapes[];closed_kind)
+  else type=="string" and .!="любое" and .!="с-длиной" end;
+
 def local_signatures:
   def key: definition_key;
   reduce definition_order[] as $d ({};
@@ -886,7 +891,7 @@ def local_signatures:
           else $arg end)};$known)) as $result |
       if ($result|fits_interface($out)|not) then error("Неверный тип выхода определения "+($d|key))
       else .[($d|key)]=({arg:$arg,result:$result,rules:$rules} +
-        (if ($result|any(..; .=="любое" or .=="с-длиной")) then
+        (if ($result|closed_kind|not) then
            {body:($d."граф"|grouped_reads),out:$out}
          else {} end)) end)
       catch error(located_failure($d)));
@@ -910,12 +915,8 @@ def compound_kind: compound_kind({});
 def inferred_environment: input_requirements as $rules | environment_for($rules);
 
 def closed_result($initial):
-  def closed:
-    if type=="array" and .[0]=="объект" then all(.[1][];closed)
-    elif type=="array" then all(array_shapes[];closed)
-    else type=="string" and .!="любое" and .!="с-длиной" end;
   compound_kind($initial) |
-  if closed then . else error("Не определена полная форма результата") end;
+  if closed_kind then . else error("Не определена полная форма результата") end;
 
 def inferred_signature:
   inferred_environment as $initial |
