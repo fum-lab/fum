@@ -366,7 +366,7 @@ static inline Value dependency_closure(Value roots, Value table) {
 }
 
 static inline Value first_equal_indices(Value items) {
-    if (items.kind != ARRAY) return invalid();
+    if (items.kind != ARRAY) return graph_error(GRAPH_SCHEMA_ERROR);
     Value result = reserve(ARRAY, items.count);
     if (result.kind == INVALID) return result;
     for (uint32_t i = 0; i < items.count; ++i) {

@@ -1050,7 +1050,8 @@ JSON
         local row
         if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
             jq -c '.[]' "$2" | while IFS= read -r row; do
-                if jq -cj '."вход"' <<< "$row" | "$FUMA_MESH_PROBE" исполнить --определение "$1" --вход текст > region-out.json 2> region-err.json; then
+                if jq -j 'if has("входJSON") then ."входJSON" else (."вход"|tojson) end' <<< "$row" |
+                    "$FUMA_MESH_PROBE" исполнить --определение "$1" --вход текст > region-out.json 2> region-err.json; then
                     jq -e --argjson row "$row" '($row|has("ожидание")) and (."результат"."значение"|fromjson)==$row."ожидание"' region-out.json >/dev/null
                 else
                     jq -e --argjson row "$row" '($row|has("отказ")) and ."код"==$row."отказ"' region-err.json >/dev/null
@@ -1440,26 +1441,15 @@ JSON
     jq -n '[("{\"é\":1,\"e\\u0301\":2}","{\"й\":1,\"и\\u0306\":2}","{\"각\":1,\"각\":2}","{\"a\\u0315\\u0300\":1,\"à\\u0315\":2}") | {"входJSON":.,"отказ":"повтор-поля"}]' > keys.json
     jq '. + [{"входJSON":"{\"ﬁ\":1,\"fi\":2,\"e\\u0301\":{\"é\":3}}","ожидание":{"ﬁ":1,"fi":2,"é":{"é":3}}},
         {"входJSON":"{\"a\\u0301\\u0300\":1,\"a\\u0300\\u0301\":2}","ожидание":{"á̀":1,"à́":2}}]' keys.json > unicode-keys.json
-    check_graph identity.fuma unicode-keys.json canonical-keys
+    check_region identity.fuma unicode-keys.json canonical-keys
     jq '."шаги"[0]."аргументы"."граф"."результат"=["массив",["путь-или-null",["переменная","вход"],"é"],["путь-или-null",["переменная","вход"],"e\u0301"]]' identity.fuma > lookup.fuma
     jq -n '[{"входJSON":"{\"e\\u0301\":7}","ожидание":[null,7]},{"входJSON":"{\"é\":8}","ожидание":[8,null]}]' > lookup.json
-    if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
-        for i in 0 1; do
-            jq -j ".[$i].\"входJSON\"" lookup.json |
-                "$FUMA_MESH_PROBE" исполнить --определение lookup.fuma --вход текст |
-                jq -e --argjson expected "$(jq ".[$i].\"ожидание\"" lookup.json)" ' (."результат"."значение"|fromjson) == $expected' >/dev/null
-        done
-    fi
-    check_graph lookup.fuma lookup.json lookup-key
-    if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
-        jq -c '.[]' unicode-keys.json | while IFS= read -r row; do
-            if jq -j '."входJSON"' <<< "$row" | "$FUMA_MESH_PROBE" исполнить --определение identity.fuma --вход текст > key.out 2> key.err; then
-                jq -e --argjson row "$row" '(."результат"."значение"|fromjson)==$row."ожидание"' key.out >/dev/null
-            else
-                jq -e --argjson row "$row" '."код"=="повтор-поля" and ."код"==$row."отказ"' key.err >/dev/null
-            fi
-        done
-    fi
+    check_region lookup.fuma lookup.json lookup-key
+    jq '."шаги"[0]."аргументы"."граф"."результат"=["индекс-равных",["переменная","вход"]]' identity.fuma > group.fuma
+    jq -n '[{"входJSON":"[{\"é\":1},{\"e\\u0301\":1},{\"\\u00e9\":1},{\"é\":1}]","ожидание":[0,1,0,1]},
+        {"входJSON":"[\"é\",\"e\\u0301\",\"\\u00e9\",\"é\",{\"a\":1,\"b\":2},{\"b\":2,\"a\":1},true,1,null,false,0]","ожидание":[0,1,0,1,4,4,6,7,8,9,10]},
+        (("{}","null","1","false","\"a\"") | {"входJSON":.,"отказ":"схема"})]' > group.json
+    check_region group.fuma group.json group-key
     jq -n '[[34,192,175,34],[34,237,160,128,34],[34,244,144,128,128,34],[34,240,159,34],[34,0,34],[]] |
         to_entries | map({"входJSON":.value,"отказ":(if .key<4 then "тип-входа" else "схема" end)}) + [{"входJSON":[34,240,159,152,128,34],"ожидание":"😀"}]' > bad-utf8.json
     check_graph identity.fuma bad-utf8.json graph-json-utf8
