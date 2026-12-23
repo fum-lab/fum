@@ -629,6 +629,21 @@ full:
     return invalid();
 }
 
+static inline unsigned hex_digit(unsigned c) {
+    return c >= '0' && c <= '9' ? c - '0' :
+        c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : 16;
+}
+
+static inline unsigned write_scalar(unsigned char *out, uint32_t code) {
+    unsigned n = code < 128 ? 1 : code < 2048 ? 2 : code < 65536 ? 3 : 4;
+    for (unsigned j = n - 1; j; --j) {
+        out[j] = 128 | (code & 63);
+        code >>= 6;
+    }
+    out[0] = (n == 1 ? 0 : n == 2 ? 192 : n == 3 ? 224 : 240) | code;
+    return n;
+}
+
 static inline Value read_prefixed_scalar(Value source, Value prefixes, Value end, Value map, Value fallback) {
     if (source.kind != TEXT || prefixes.kind != ARRAY || end.kind != INT || fallback.kind != TEXT)
         return invalid();
@@ -651,8 +666,7 @@ static inline Value read_prefixed_scalar(Value source, Value prefixes, Value end
     uint32_t first = at, code = 0;
     while (at < source.count) {
         unsigned c = bytes[at];
-        unsigned digit = c >= '0' && c <= '9' ? c - '0' :
-            c >= 'A' && c <= 'F' ? c - 'A' + 10 : c >= 'a' && c <= 'f' ? c - 'a' + 10 : 16;
+        unsigned digit = hex_digit(c);
         if (digit >= base) break;
         code = code * base + digit;
         if (code > 0x110000) code = 0x110000;
@@ -667,13 +681,7 @@ static inline Value read_prefixed_scalar(Value source, Value prefixes, Value end
         if (missing) {
             if (cursor == CELL_LIMIT) return invalid();
             unsigned char *out = (unsigned char *)&cells[cursor++];
-            unsigned n = code < 128 ? 1 : code < 2048 ? 2 : code < 65536 ? 3 : 4;
-            for (unsigned j = n - 1; j; --j) {
-                out[j] = 128 | (code & 63);
-                code >>= 6;
-            }
-            out[0] = (n == 1 ? 0 : n == 2 ? 192 : n == 3 ? 224 : 240) | code;
-            symbol = text(out, n);
+            symbol = text(out, write_scalar(out, code));
         }
         if (symbol.kind != TEXT) return invalid();
     }

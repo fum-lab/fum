@@ -156,13 +156,24 @@ code=0
 output=$(printf '1\nnull\ntrue\n1\nnull\n' | "$probe" исполнить-сеанс "$(dirname "$0")/заголовок.fuma" 0 4 2>/dev/null) || code=$?
 [[ $code != 0 && $output == '[0,[]]' ]] || exit 1
 echo 'Сеанс HTML 2/2'
-bash "$sessions" | jq -ce 'if length==12 then .[] else error("Потерян пример сеанса") end' |
+session_input() {
+    if jq -e '."байтыСеанса"' <<< "$1" >/dev/null; then
+        local escaped
+        escaped=$(jq -r '[."вход"[2][][] | "\\0\((./64)|floor)\((./8|floor)%8)\(.%8)"]|join("")' <<< "$1")
+        printf '%b' "$escaped"
+    else
+        jq -c '."вход"[2][][]' <<< "$1"
+    fi
+}
+{ bash "$sessions"; bash "$(dirname "$0")/примеры-байтов.sh"; } |
+jq -sce 'if map(length)==[12,19] then .[][] else error("Потерян пример сеанса") end' |
 while IFS= read -r row; do
     jq -e '."вход"[:2]==[0,4]' <<< "$row" >/dev/null
     code=0
-    output=$(jq -c '."вход"[2][][]' <<< "$row" |
+    output=$(session_input "$row" |
         "$probe" исполнить-сеанс "$(dirname "$0")/заголовок.fuma" 0 4 2>/dev/null) || code=$?
     actual=$(printf '%s' "$output" | jq -cs --argjson code "$code" '[$code==0,.]')
     [[ $actual == "$(jq -ce '."ожидание"' <<< "$row")" ]] || { echo "$actual != $row" >&2; exit 1; }
 done
 echo 'Границы сеанса HTML 12/12'
+echo 'Байты сеанса HTML 19/19'

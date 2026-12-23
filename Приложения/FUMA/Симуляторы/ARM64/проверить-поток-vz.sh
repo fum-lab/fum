@@ -510,6 +510,9 @@ fi
     bash "$p/браузер/примеры-сеанса.sh" > session.json
     jq -e 'length==12 and (map(select(."ожидание"[0]==false))|length)==7' session.json >/dev/null
     check_graph "$p/браузер/заголовок.fuma" session.json session
+    bash "$p/браузер/примеры-байтов.sh" > session-bytes.json
+    jq -e 'length==19 and (map(select(."ожидание"[0]==false))|length)==10' session-bytes.json >/dev/null
+    check_graph "$p/браузер/заголовок.fuma" session-bytes.json session-bytes
     # У заголовка уже упорядоченные индексы. Отдельно проверяем знаки, повторы и типы.
     jq '."шаги"[0]."аргументы"."граф" |= (
         ."результат"=["обойти-множество-целых",["множество-целых",2,-1,0,-2,1,-1,["путь",["переменная","вход"],0]],

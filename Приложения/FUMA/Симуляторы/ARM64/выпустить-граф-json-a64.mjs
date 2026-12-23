@@ -41,7 +41,10 @@ const require = (condition, message) => {
 
 function symbol(value) {
   require(typeof value === 'string', 'Имя должно быть строкой');
-  const bytes = Buffer.from(value, 'utf8');
+  return byteLiteral(Buffer.from(value, 'utf8'));
+}
+
+function byteLiteral(bytes) {
   const literal = Array.from(bytes, byte => '\\' + byte.toString(8).padStart(3, '0')).join('');
   return 'text("' + literal + '", ' + bytes.length + ')';
 }
@@ -294,6 +297,8 @@ const source = [];
 let emittedLineTurn = false;
 if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
 source.push('#include "граф-json-a64.h"');
+if (Array.isArray(cases) && cases.some(row => row?.байтыСеанса))
+  source.push('#include "сеанс-jsonl.h"');
 function emitProgram(program, entry, nestedOnly = false) {
   require(program?.схема === 'fum.определение-оператора.2' && program.шаги?.length === 1
     && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0
@@ -655,6 +660,21 @@ cases.forEach((row, index) => {
   test.block('', () => {
     test.line('cursor = 0;');
     test.line('failed = 0;');
+    if (Object.hasOwn(row, 'байтыСеанса')) {
+      require(row.байтыСеанса === true && !refuses && Object.keys(row).length === 3 &&
+        Array.isArray(row.вход) && row.вход.length === 3 && Array.isArray(row.вход[2]),
+        'Нужны порции байтов сеанса');
+      const chunks = row.вход[2].map(bytes => {
+        require(Array.isArray(bytes) && bytes.every(x => Number.isInteger(x) && x >= 0 && x <= 255),
+          'Ожидались байты сеанса');
+        return test.value(byteLiteral(bytes));
+      });
+      const input = test.collection('ARRAY', [test.data(row.вход[0]), test.data(row.вход[1]),
+        test.collection('ARRAY', chunks, chunks.length)], 3);
+      const expected = test.data(row.ожидание);
+      test.line('if (!check_byte_session(' + input + ', ' + expected + ', graph_main)) return ' + (index + 1) + ';');
+      return;
+    }
     if (guestPage) {
       test.line('#if defined(FUMA_CAPTURE_PAGE) == defined(FUMA_REPLAY_PAGE)');
       test.line('#error invalid_page_mode');
