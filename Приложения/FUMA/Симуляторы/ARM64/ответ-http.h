@@ -57,17 +57,63 @@ static int http_ranges(Value result, const unsigned char *p, uint32_t length, ui
     return 0;
 }
 
+// Контекст содержит две пары адресов, внимание и запрошенный номер строки.
+static int http_observe(Value result, const uint32_t *context, uint32_t *out) {
+    Value status = http_status(cells[result.data]);
+    if (failed || status.kind != INT) return 1;
+    Value input = reserve(ARRAY, 6);
+    if (failed) return 1;
+    for (unsigned i = 0; i < 2; ++i) {
+        Value pair = reserve(ARRAY, 2);
+        if (failed) return 1;
+        cells[input.data + i] = pair;
+        for (unsigned j = 0; j < 2; ++j)
+            cells[pair.data + j] = (Value){context[2*i+j], 0, INT};
+    }
+    Value body = cells[result.data + 1];
+    cells[input.data + 2] = status;
+    cells[input.data + 3] = (Value){context[4], 0, INT};
+    cells[input.data + 4] = (Value){context[5], 0, INT};
+    cells[input.data + 5] = body;
+    Value answer = http_answer(input);
+    if (failed || answer.kind != ARRAY || answer.count != 2) return 1;
+    Value action = cells[answer.data], row = cells[answer.data + 1];
+    if (action.kind != INT || row.kind != ARRAY || (row.count && row.count != 5)) return 1;
+    out[5] = status.data;
+    out[6] = action.data;
+    out[7] = row.count;
+    if (!row.count) return 0;
+    for (unsigned i = 0; i < 4; ++i) {
+        Value field = cells[row.data + i];
+        if (field.kind != INT || (uint64_t)field.data > UINT32_MAX) return 1;
+        out[8+i] = field.data;
+    }
+    uint32_t index = out[11], start = out[3];
+    Value line = cells[row.data + 4];
+    if (index >= body.count || line.kind != TEXT || !same_text(line, cells[body.data + index])) return 1;
+    for (uint32_t i = 0; i < index; ++i) start += cells[body.data + i].count + 1;
+    out[12] = start;
+    out[13] = line.count;
+    return 0;
+}
+
 int fuma_check_graph_write(unsigned char *disk, uint32_t size) {
     if (size != 18 * 4096) return 1;
     uint32_t *header = (uint32_t *)disk, *out = (uint32_t *)(disk + 17 * 4096);
     uint32_t length = header[1];
-    if (header[0] != 0x31494846 || length > 65537) return 1;
-    for (uint32_t i = 8 + length; i < size; ++i) if (disk[i]) return 1;
+    int observe = header[0] == 0x32494846;
+    if ((!observe && header[0] != 0x31494846) || length > 65537) return 1;
+    for (uint32_t i = 8 + length; i < 17 * 4096 - (observe ? 24u : 0u); ++i) if (disk[i]) return 1;
+    for (uint32_t i = 17 * 4096; i < size; ++i) if (disk[i]) return 1;
     cursor = failed = 0;
     Value input = http_lines(disk + 8, length);
     Value result = failed ? invalid() : graph_main(input);
     if (!failed && http_ranges(result, disk + 8, length, out)) return 1;
+    if (!failed && observe && http_observe(result, out - 6, out)) {
+        if (!failed) return 1;
+        for (unsigned i = 2; i < 14; ++i) out[i] = 0;
+    }
     out[1] = failed;
-    out[0] = 0x314f4846;
+    out[0] = observe ? 0x324f4846 : 0x314f4846;
     return 0;
 }

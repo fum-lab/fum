@@ -16,10 +16,11 @@ execute() {
     "$probe" исполнить --определение "$dir/$1.fuma" --вход текст |
         jq -ce '."результат"."значение"|fromjson'
 }
+platform=$(uname -s)
 frame_response() {
-    if [[ $(uname -s) == Darwin ]]; then
+    if [[ $platform == Darwin ]]; then
         FUMA_LLD=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"} \
-            bash "$dir/../../../Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh" --ответ-http
+            bash "$dir/../../../Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh" --ответ-http --наблюдение
     else
         jq -Rsec -f "$dir/границы.jq" | execute границы
     fi
@@ -33,14 +34,22 @@ else
             -quiet -verify_return_error -verify_hostname example.com -servername example.com -connect example.com:443 |
         head -c 65537 | frame_response)
 fi
-status=$(printf '%s' "$reply" | jq -c '.[0]' | execute статус)
+if [[ $platform == Darwin ]]; then
+    status=$(jq -er '.[0]' <<< "$reply")
+else
+    status=$(printf '%s' "$reply" | jq -c '.[0]' | execute статус)
+fi
 if [[ ${3-} == --заголовок ]]; then
     [[ "$status" == 200 ]] || exit 1
     record=$(printf '%s' "$reply" | jq -c '.[1]' | bash "$dir/заголовок.sh" "$probe" |
         jq -ce 'select(length==1 and (.[0]|type)=="string") | [1,1,200,"title",.[0]]')
 else
-record=$(printf '%s' "$reply" | jq -c --argjson code "$status" '[[1,1],[1,1],$code,1,0,.[1]]' |
-    execute ответ | jq -ce 'select(.[0]==1)|.[1]|select(.[0:4]==[1,1,200,0] and (.[4]|type)=="string")')
+    if [[ $platform == Darwin ]]; then
+        answer=$(jq -ce '.[2]' <<< "$reply")
+    else
+        answer=$(printf '%s' "$reply" | jq -c --argjson code "$status" '[[1,1],[1,1],$code,1,0,.[1]]' | execute ответ)
+    fi
+    record=$(jq -ce 'select(.[0]==1)|.[1]|select(.[0:4]==[1,1,200,0] and (.[4]|type)=="string")' <<< "$answer")
 fi
 set -C
 printf '%s\n' "$record" > "$file"

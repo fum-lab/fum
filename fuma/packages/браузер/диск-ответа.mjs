@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import { request, response } from './канал-ответа.mjs';
 
 const page = 4096;
-function example(number, bytes, code, result) {
-  const disk = request(bytes);
+function example(number, bytes, code, result, context, expected) {
+  const disk = request(bytes, context);
   const original = Buffer.from(disk);
   const name = 'http-' + number;
   writeFileSync(name + '.raw', disk, { flag: 'wx' });
   const reply = disk.subarray(17 * page);
-  reply.write('FHO1');
+  reply.write(context ? 'FHO2' : 'FHO1');
   reply.writeUInt32LE(code, 4);
   if (!code) {
     const status = Buffer.from(result[0]);
@@ -21,7 +21,16 @@ function example(number, bytes, code, result) {
     reply.writeUInt32LE(status.length, 8);
     reply.writeUInt32LE(offset, 12);
     reply.writeUInt32LE(body.length, 16);
-    assert.deepEqual(response(original, disk), result);
+    if (context) {
+      const [statusCode, [action, record]] = expected;
+      const words = [statusCode, action, record.length, ...record.slice(0, 4)];
+      if (record.length) {
+        const start = offset + result[1].slice(0, record[3]).reduce((n, s) => n + Buffer.byteLength(s) + 1, 0);
+        words.push(start, Buffer.byteLength(record[4]));
+      }
+      words.forEach((value, i) => reply.writeUInt32LE(value, 20 + i * 4));
+      assert.deepEqual(response(original, disk), [statusCode, result[1], expected[1]]);
+    } else assert.deepEqual(response(original, disk), result);
   } else assert.throws(() => response(original, disk), { message: 'Отказ FUMOS HTTP ' + code });
   writeFileSync(name + '.expected', disk, { flag: 'wx' });
 }
@@ -34,3 +43,22 @@ for (const [i, row] of rows.entries()) {
   example(i, Buffer.from(row.вход), row.отказ ? 7 : 0, row.ожидание);
 }
 example('utf8', Buffer.concat([Buffer.from('HTTP/1.1 200 OK\r\n\r\n'), Buffer.from([0xf0, 0x9f])]), 1);
+
+const fixtures = name => JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8'));
+const answers = fixtures('ответ');
+assert.equal(answers.length, 8);
+for (const [i, row] of answers.entries()) {
+  const [wanted, received, code, attention, index, lines] = row.вход;
+  const status = 'HTTP/1.1 ' + code + ' Test';
+  example('answer-' + i, Buffer.from(status + '\r\n\r\n' + lines.join('\n')), 0,
+    [status, lines], [...wanted, ...received, attention, index], [code, row.ожидание]);
+}
+const statuses = fixtures('статус');
+assert.equal(statuses.length, 10);
+for (const [i, row] of statuses.entries()) {
+  const status = row.вход, code = row.ожидание;
+  const error = row.отказ ? {'значение': 1, 'диапазон-JSON': 7}[row.отказ] : 0;
+  assert.notEqual(error, undefined);
+  example('status-' + i, Buffer.from(status + '\r\n\r\n'), error,
+    [status, []], [1,1,1,1,1,0], [code, [({200:1,302:2,404:3})[code], []]]);
+}

@@ -4,10 +4,14 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 const output = 17 * 4096;
-export function request(bytes) {
+export function request(bytes, context) {
   if (bytes.length > 65537) throw new Error('Превышен размер входа HTTP');
   const disk = Buffer.alloc(output + 4096);
-  disk.write('FHI1');
+  disk.write(context ? 'FHI2' : 'FHI1');
+  if (context) {
+    if (context.length !== 6 || !context.every(Number.isSafeInteger)) throw new Error('Нет контекста ответа');
+    context.forEach((value, i) => disk.writeUInt32LE(value, output - 24 + 4 * i));
+  }
   disk.writeUInt32LE(bytes.length, 4);
   bytes.copy(disk, 8);
   return disk;
@@ -17,7 +21,8 @@ export function response(before, after) {
   if (after.length !== before.length || !after.subarray(0, output).equals(before.subarray(0, output)))
     throw new Error('Изменён вход HTTP');
   const page = after.subarray(output);
-  if (!page.subarray(0, 4).equals(Buffer.from('FHO1')) || page.subarray(20).some(x => x))
+  const observe = before.subarray(0, 4).equals(Buffer.from('FHI2'));
+  if (!page.subarray(0, 4).equals(Buffer.from(observe ? 'FHO2' : 'FHO1')) || page.subarray(observe ? 56 : 20).some(x => x))
     throw new Error('Некорректная страница результата HTTP');
   const code = page.readUInt32LE(4);
   if (code) throw new Error('Отказ FUMOS HTTP ' + code);
@@ -26,11 +31,21 @@ export function response(before, after) {
   if (!status || status > offset || offset + length !== size)
     throw new Error('Недопустимый срез HTTP');
   const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-  return [utf8.decode(before.subarray(8, 8 + status)),
-    length ? utf8.decode(before.subarray(8 + offset, 8 + size)).split('\n') : []];
+  const lines = length ? utf8.decode(before.subarray(8 + offset, 8 + size)).split('\n') : [];
+  if (!observe) return [utf8.decode(before.subarray(8, 8 + status)), lines];
+  const [http, action, count, id, seq, saved, index, start, n] =
+    Array.from({length: 9}, (_, i) => page.readUInt32LE(20 + 4 * i));
+  if (http < 100 || http > 599 || action > 3) throw new Error('Неизвестный результат HTTP');
+  if (!count && !page.subarray(32).some(x => x)) return [http, lines, [action, []]];
+  if (count !== 5 || saved !== http || start < offset || start + n > size ||
+      id !== before.readUInt32LE(output - 24) || seq !== before.readUInt32LE(output - 20) ||
+      index !== before.readUInt32LE(output - 4)) throw new Error('Неверная запись ответа');
+  const value = utf8.decode(before.subarray(8 + start, 8 + start + n));
+  if (lines[index] !== value) throw new Error('Подменена строка ответа');
+  return [http, lines, [action, [id, seq, saved, index, value]]];
 }
 
-function run(vz, image) {
+function run(vz, image, mode) {
   const bytes = Buffer.alloc(65537);
   let length = 0;
   while (length < bytes.length) {
@@ -38,7 +53,7 @@ function run(vz, image) {
     if (!n) break;
     length += n;
   }
-  const disk = request(bytes.subarray(0, length));
+  const disk = request(bytes.subarray(0, length), mode ? [1,1,1,1,1,0] : undefined);
   const root = mkdtempSync(join(tmpdir(), 'fum-http-'));
   const path = join(root, 'reply.raw');
   try {
@@ -56,7 +71,8 @@ function run(vz, image) {
 
 if (import.meta.main) {
   try {
-    if (process.argv.length !== 4) throw new Error('Укажите vz и образ FUMOS');
+    if (process.argv.length !== 4 && !(process.argv.length === 5 && process.argv[4] === '--наблюдение'))
+      throw new Error('Укажите vz и образ FUMOS');
     process.stdout.write(JSON.stringify(run(...process.argv.slice(2))) + '\n');
   } catch (error) {
     console.error(error.message);

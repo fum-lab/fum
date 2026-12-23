@@ -21,9 +21,10 @@ jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 profile=(-DFUMA_VZ_STREAM)
 source "$here/граф-vz.sh.inc"
 if [[ ${1-} == --ответ-http ]]; then
-    [[ $# == 1 ]] || exit 2
+    [[ $# == 1 || ( $# == 2 && $2 == --наблюдение ) ]] || exit 2
+    shift
     build_http
-    node "$root/fuma/packages/браузер/канал-ответа.mjs" "$vz" "$d/http.Image"
+    node "$root/fuma/packages/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" "$@"
     exit
 fi
 graph() {
@@ -513,6 +514,18 @@ fi
             node "$p/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" > bad.out 2> bad.err; then exit 1; fi
         [[ ! -s bad.out ]] && grep -Fxq 'Отказ FUMOS HTTP 7' bad.err || exit 1
         echo 'PASS http-stdin'
+        printf 'HTTP/1.1 200 OK\r\nContent-Length: 7\r\n\r\nё\n🙂' |
+            node "$p/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" --наблюдение |
+            jq -se '.==[[200,["ё","🙂"],[1,[1,1,200,0,"ё"]]]]' >/dev/null
+        echo 'PASS http-observation'
+        # При чтении готового ответа на macOS хостовый исполнитель не нужен.
+        printf 'HTTP/1.1 200 OK\r\nContent-Length: 7\r\n\r\nё\n🙂' |
+            bash "$p/браузер/пример.sh" /usr/bin/false "$d/http-record.json" --из-потока
+        jq -se '.==[[1,1,200,0,"ё"]]' http-record.json >/dev/null
+        if printf 'HTTP/1.1 404 Missing\r\n\r\nhidden' |
+            bash "$p/браузер/пример.sh" /usr/bin/false "$d/http-hidden.json" --из-потока; then exit 1; fi
+        [[ ! -e http-hidden.json ]]
+        echo 'PASS http-client'
     )
     jq '.[0]."ожидание"=201' "$p/браузер/статус.json" > wrong-status.json
     node "$here/выпустить-граф-json-a64.mjs" "$p/браузер/статус.fuma" wrong-status.json > graph.c
