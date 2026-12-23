@@ -1547,10 +1547,10 @@ const fs = require('node:fs');
 const edges = [[0,1],[0,2],[1,2],[0,3],[1,3],[2,3]];
 const select = (list,mask) => list.filter((_,i)=>mask & (1<<i));
 function direct(n,links) {
-    const rows = Array.from({length:n===4?4:16},()=>[Infinity,Infinity]);
+    const rows = Array.from({length:n===8?16:4},()=>[Infinity,Infinity]);
     for (let x=0;x<2**n;x++) {
         const bits = Array.from({length:n},(_,i)=>(x>>i)&1);
-        const row = rows[(x&3)|((x>>2)&12)];
+        const row = rows[n===12 ? bits[0]+2*bits[9] : (x&3)|((x>>2)&12)];
         const parity = bits.reduce((a,b)=>a^b);
         const cost = links.filter(([a,b])=>bits[a]!==bits[b]).length;
         row[parity] = Math.min(row[parity],cost);
@@ -1568,6 +1568,56 @@ for(let m=0;m<16;m++) {
     pairs.push({вход:[groups[left].ожидание,groups[right].ожидание,m],ожидание:direct(8,links)});
 }
 fs.writeFileSync('pairs.json',JSON.stringify(pairs));
+// Одна граница цепочки: B слева и A справа либо свободны, либо равны.
+function series(left,right,link) {
+    const out=Array.from({length:4},()=>[Infinity,Infinity]);
+    for(let i=0;i<4;i++) for(let j=0;j<4;j++) {
+        const row=out[(i&1)|(j&2)];
+        const cut=link*((i>>1)^(j&1));
+        for(let p=0;p<2;p++) for(let q=0;q<2;q++)
+            row[p^q]=Math.min(row[p^q],left[i][p]+right[j][q]+cut);
+    }
+    return out;
+}
+const key=JSON.stringify;
+const classes=new Map(groups.map(g=>[key(g.ожидание),g]));
+const seeds=[...classes.values()], examples=[];
+for(const a of seeds) for(const b of seeds) for(const link of [0,1]) {
+    const links=[...select(edges,a.вход),...select(edges,b.вход).map(([i,j])=>[i+4,j+4])];
+    if(link) links.push([1,4]);
+    const full=direct(8,links);
+    const table=[0,1,8,9].map(i=>[0,1].map(p=>Math.min(...[0,2,4,6].map(d=>full[i+d][p]))));
+    if(key(table)!==key(series(a.ожидание,b.ожидание,link))) throw Error('Разрез цепочки');
+    if(!classes.has(key(table))) {
+        classes.set(key(table),{ожидание:table});
+        examples.push({вход:[a.вход,b.вход,4*link],ожидание:table});
+    }
+}
+if(classes.size!==25) throw Error('Классы цепочек');
+for(const a of classes.values()) for(const b of classes.values()) for(const link of [0,1])
+    if(!classes.has(key(series(a.ожидание,b.ожидание,link)))) throw Error('Незамкнутая таблица');
+fs.writeFileSync('examples.json',JSON.stringify(examples));
+for(const [links,count] of [[[0,1],13],[[1],11]]) {
+    function extend(tables) {
+        const next=new Set();
+        for(const t of tables) for(const b of seeds) for(const link of links)
+            next.add(key(series(JSON.parse(t),b.ожидание,link)));
+        return next;
+    }
+    const two=extend(seeds.map(g=>key(g.ожидание))), three=extend(two);
+    if(two.size!==count || three.size!==count || [...two].some(t=>!three.has(t)))
+        throw Error('Изменился набор при добавлении звена');
+}
+const triples=[];
+for(const masks of [[11,13,63],[0,63,0],[7,38,19],[63,63,63],[13,11,0]]) {
+    for(const first of [0,4]) for(const second of [0,4]) {
+        const links=masks.flatMap((m,i)=>select(edges,m).map(([a,b])=>[a+4*i,b+4*i]));
+        if(first) links.push([1,4]);
+        if(second) links.push([5,8]);
+        triples.push({вход:[...masks,first,second],ожидание:direct(12,links)});
+    }
+}
+fs.writeFileSync('triples.json',JSON.stringify(triples));
 PROPERTIES
     check_region "$contributions/стоимость-свойств.fuma" properties.json properties
     check_region "$contributions/соединить-свойства.fuma" pairs.json property-pairs
@@ -1585,6 +1635,24 @@ PROPERTIES
     node "$here/выпустить-граф-json-a64.mjs" composition.fuma composition.json > graph.c
     echo '#include "проверить-свойства.h"' >> graph.c
     run_guest_check property-all check_all_properties
+    jq -s '.[1] as $op | .[0] | ."идентификатор"="края-пары" |
+        ."определения" += [($op | {"идентификатор","версия","вход":"массив","выход":"массив","граф":."шаги"[0]."аргументы"."граф"})] |
+        ."шаги"[0]."аргументы"."граф"."результат" |= ["вызвать","края","оставить-крайние-контакты",1,.]' \
+        composition.fuma "$contributions/оставить-крайние-контакты.fuma" > ends.fuma
+    check_region ends.fuma examples.json property-new-classes
+    for side in left right; do
+        jq -s --arg side "$side" '
+            def arg($i): ["путь",["переменная","вход"],$i];
+            def group($i): ["вызвать","группа-\($i)","стоимость-свойств",1,arg($i)];
+            def pair($a;$b;$i): ["вызвать","края-\($i)","оставить-крайние-контакты",1,
+                ["вызвать","пара-\($i)","соединить-свойства",1,["массив",$a,$b,arg($i)]]];
+            .[0] | ."идентификатор"="три-группы" |
+            ."шаги"[0]."аргументы"."граф"."результат" =
+              (if $side=="left" then pair(pair(group(0);group(1);3);group(2);4)
+               else pair(group(0);pair(group(1);group(2);4);3) end)' \
+            ends.fuma > triple.fuma
+        check_region triple.fuma triples.json "property-triple-$side"
+    done
     jq -n '[[34,192,175,34],[34,237,160,128,34],[34,244,144,128,128,34],[34,240,159,34],[34,0,34],[]] |
         to_entries | map({"входJSON":.value,"отказ":(if .key<4 then "тип-входа" else "схема" end)}) + [{"входJSON":[34,240,159,152,128,34],"ожидание":"😀"}]' > bad-utf8.json
     check_graph identity.fuma bad-utf8.json graph-json-utf8
