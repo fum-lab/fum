@@ -1396,7 +1396,10 @@ JSON
         [{"вход":.[1][0]."вход","ожидание":functionText([literal("000061"),literal("000062"),apply("соединить";[0,1]),null,
             literal("00003a"),"значение3",literal("000063"),apply("массив";[5,6]),apply("соединить-строки";[4,7]),null,
             "значение9","значение3",apply("соединить";[10,11])])},
-         {"вход":.[2][1]."вход","ожидание":functionText([literal("000078")]+[range(15)|apply("в-строку";[.])])}]' program.json bound.json deep.json > bound-program.json
+         {"вход":.[2][1]."вход","ожидание":functionText([literal("000078")]+[range(15)|apply("в-строку";[.])])},
+         ((11,12,15) as $n |
+          {"вход":(.[2][1]."вход" | ."результат"=(reduce range($n) as $i ("x";["массив",.]))),
+           "ожидание":functionText([literal("000078")]+[range($n)|apply("массив";[.])])})]' program.json bound.json deep.json > bound-program.json
     check_graph source.fuma bound-program.json translator-bound-program
     jq '.[0]."вход" as $g | [
         {"вход":($g | ."результат"=(reduce range(15) as $i (["истина"]; ["не-null",.]))),"отказ":"предел-структуры"},
@@ -1461,7 +1464,7 @@ function sample(name, input, output, status = 0) {
 }
 require('./raw-program.json').forEach((row,i) => sample('swift'+i,row.входJSON,row.ожидание));
 const identity = require('./source.json')[0];
-sample('swift2',JSON.stringify(identity.вход),identity.ожидание);
+sample('swift5',JSON.stringify(identity.вход),identity.ожидание);
 sample('duplicate','{"a":1,"a":2}','',20);
 sample('utf8',[34,192,175,34],'',2);
 sample('depth',require('./raw-depth.json')[0].входJSON,'',19);
@@ -1593,7 +1596,7 @@ JS
         cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
     cmp mixed-response.disk mixed-response.expected
     echo "PASS translator-disk-mixed-response"
-    for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1 swift2 batch; do
+    for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1 swift2 swift3 swift4 swift5 batch; do
         image=translator
         if [[ $sample == batch ]]; then image=translator-batch; fi
         timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$image.Image" "$d/$sample.disk" --запись |
@@ -1606,7 +1609,7 @@ JS
         compiler="$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh"
         printf '%s\n' '["null","0","{\"a\":1}","\"😀\"","[]","{"]' > arguments.json
         jq -s '.[0]+[.[1][0]]' bound-program.json source.json > functions.json
-        for index in 0 1 2; do
+        for index in 0 1 2 3 4 5; do
             sample=swift$index
             jq -j --argjson i "$index" '.[$i]."ожидание"' functions.json > expected.txt
             node - "$sample.disk" > guest.txt <<'JS'
@@ -1618,7 +1621,18 @@ JS
             "$d/$sample/граф" < arguments.json > compiled.json
             jq --slurpfile cases functions.json --argjson i "$index" '."определения"=[] |
                 ."шаги"[0]."аргументы"."граф" = $cases[0][$i]."вход"' source.fuma > "$sample.fuma"
-            if [[ $index == 1 ]]; then
+            if [[ $index == 2 || $index == 3 || $index == 4 ]]; then
+                levels=(11 12 15)
+                jq -e --argjson n "${levels[index-2]}" '
+                    (reduce range($n) as $i ("x";[.])|tojson) as $nested |
+                    . == ([range(5)|$nested]+["\"схема\""])' compiled.json >/dev/null
+            fi
+            if [[ $index == 3 || $index == 4 ]]; then
+                if bash "$compiler" "$modules" "$d/native$index" "$d/$sample.fuma" 2> native.err; then exit 1; fi
+                grep -q '^предел-структуры:' native.err
+                if printf null | "$FUMA_MESH_PROBE" исполнить --определение "$sample.fuma" --вход текст > out.json 2> err.json; then exit 1; fi
+                jq -e '."код"=="предел-структуры"' err.json >/dev/null
+            elif [[ $index == 1 ]]; then
                 # Обёртка определения превышает предел глубины. В готовой функции «в-строку» получает строку.
                 if bash "$compiler" "$modules" "$d/native$index" "$d/$sample.fuma" 2> native.err; then exit 1; fi
                 grep -q '^предел-структуры:' native.err
