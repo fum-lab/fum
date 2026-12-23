@@ -23,6 +23,69 @@ xcrun clang -O0 -Werror -I "$here" -Dfuma_check_graph=check_drag -c "$tmp/при
 xcrun clang -O0 -Werror -I "$tmp/приём" -I "$here" "$tmp/drag.o" -x c - -o "$tmp/folds" <<'FOLDS'
 #include <stdio.h>
 #include "graph.c"
+// Четыре слова по 1…4 знака, три разделителя, поле 1…10 знаков.
+// Эталон перебирает все окончания слов, включая точное попадание в край.
+static int check_words(unsigned code, unsigned breaks, int width, unsigned scale) {
+    cursor=failed=0;
+    unsigned n=0;
+    char chars[19];
+    for (unsigned i=0;i<4;i++) {
+        if (i) chars[n++]=(breaks & (1u<<(i-1))) ? '\n' : ' ';
+        unsigned length=1+((code>>(2*i))&3);
+        while (length--) chars[n++]='a';
+    }
+    unsigned advance[19];
+    Value steps=reserve(ARRAY,n), spaces=reserve(ARRAY,n);
+    if (failed) return 1;
+    for (unsigned i=0;i<n;i++) {
+        advance[i]=scale==1 ? 1 : (chars[i]==' ' ? 500 : 1250);
+        cells[steps.data+i]=chars[i]=='\n' ? (Value){0,0,NIL} : (Value){advance[i],0,INT};
+        cells[spaces.data+i]=(Value){chars[i]==' ',0,BOOL};
+    }
+#define FIELD(s) text(s,sizeof(s)-1)
+    Value fields[]={FIELD("продвижения"),steps,FIELD("пробелы"),spaces,
+                    FIELD("ширина"),{width,0,INT},FIELD("масштаб"),{scale,0,INT}};
+#undef FIELD
+    Value input=reserve(OBJECT,4);
+    if (failed) return 1;
+    for (unsigned i=0;i<8;i++) cells[input.data+i]=fields[i];
+    Value lines=graph_main(input);
+    if (failed || lines.kind!=ARRAY) return 1;
+    int x=0, dir=1;
+    unsigned start=0, row=0;
+    while (start<n) {
+        unsigned room=dir>0 ? width-x : x;
+        unsigned end=start, used=0, prefix=start;
+        for (unsigned i=start;i<n;i++) {
+            if (chars[i]=='\n' || used+advance[i]>room*scale) break;
+            used+=advance[i];
+            prefix=i+1;
+            if (i+1==n || chars[i+1]!='a') end=i+1;
+        }
+        // Берём префикс длинного слова, но хотя бы одну графему.
+        if (end==start) end=prefix>start ? prefix : start+1;
+        if (end<=start || end>n || row>=lines.count) return 1;
+        unsigned ink=0;
+        for (unsigned j=start;j<end;j++) ink+=advance[j];
+        int next=x+dir*(int)(ink/scale>room ? room : ink/scale);
+        if (end<n && chars[end]==' ') end++;
+        int expected[]={start,end,x,next,dir};
+        Value line=cells[lines.data+row++];
+        if (line.kind!=ARRAY || line.count!=5) return 1;
+        for (unsigned i=0;i<5;i++) {
+            Value actual=cells[line.data+i];
+            if (actual.kind!=INT || actual.data!=expected[i]) {
+                fprintf(stderr,"Масштаб %u, строка %u, поле %u: ожидалось %d, получено %lld\n",
+                        scale,row,i,expected[i],(long long)actual.data);
+                return 1;
+            }
+        }
+        start=end;
+        if (start<n && chars[start]=='\n') { start++; x=0; dir=1; }
+        else { x=next; dir=-dir; }
+    }
+    return row!=lines.count;
+}
 static int check_folds(unsigned width) {
     unsigned char strip[520*40];
     unsigned next=0, rows=0;
@@ -62,6 +125,14 @@ static int check_folds(unsigned width) {
     return 1;
 }
 int main(void) {
+    for (unsigned code=0;code<256;code++)
+        for (unsigned breaks=0;breaks<8;breaks++)
+            for (int width=1;width<=10;width++)
+                if (check_words(code,breaks,width,1) || check_words(code,breaks,width,1000)) {
+                    fprintf(stderr,"Слова %u, разрывы %u, ширина %d\n",code,breaks,width);
+                    return 1;
+                }
+    puts("PASS 40960 раскладок четырёх слов FUMA");
     for (unsigned w=240; w<=520; w+=8) if (check_folds(w)) return 1;
     return check_folds(401);
 }
