@@ -2,11 +2,11 @@ import Foundation
 import CryptoKit
 
 // Один приватный файл на действие. Неполная запись требует сверки.
-func однократно(_ журнал: URL, _ вход: [Data], _ действие: () throws -> Void) throws {
-    _ = try исполнить(журнал, вход, чтение: false) { try действие(); return Data() }
+func однократно(_ журнал: URL, _ вход: [Data], повтор: Bool = false, _ действие: () throws -> Void) throws {
+    _ = try исполнить(журнал, вход, чтение: false, повтор: повтор) { try действие(); return Data() }
 }
 
-private func исполнить(_ журнал: URL, _ вход: [Data], чтение: Bool, _ действие: () throws -> Data) throws -> Data {
+private func исполнить(_ журнал: URL, _ вход: [Data], чтение: Bool, повтор: Bool, _ действие: () throws -> Data) throws -> Data {
     let копия = журнал.appendingPathExtension("data")
     func подтверждение(_ данные: Data) throws -> Data {
         let поля = чтение ? ["прочитано.1", Data(SHA256.hash(data: данные)).base64EncodedString()] : ["подтверждено"]
@@ -14,9 +14,9 @@ private func исполнить(_ журнал: URL, _ вход: [Data], чте�
     }
     let части = вход.map { Data(SHA256.hash(data: $0)).base64EncodedString() }
     let начало = try JSONEncoder().encode([чтение ? "чтение.1" : "начало.1"] + части) + Data([10])
-    let fd = open(журнал.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+    let fd = повтор ? -1 : open(журнал.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
     if fd < 0 {
-        guard errno == EEXIST,
+        guard повтор || errno == EEXIST,
               try FileManager.default.attributesOfItem(atPath: журнал.path)[.type] as? FileAttributeType == .typeRegular,
               try !чтение || (FileManager.default.attributesOfItem(atPath: копия.path)[.type] as? FileAttributeType == .typeRegular)
         else { throw Отказ("Нужна сверка операции и квитанции") }
@@ -116,11 +116,13 @@ private func выполнить(_ команда: String, _ параметры: 
     }
 
     static func запуск(_ параметры: [String]) throws {
-        guard (параметры.count == 3 && параметры[0] == "прочитать") ||
+        let повтор = параметры.first == "воспроизвести"
+        guard (параметры.count == 5 && (повтор || параметры[0] == "программа")) ||
+              (параметры.count == 3 && параметры[0] == "прочитать") ||
               (параметры.count == 4 && параметры[0] == "показать") ||
               (параметры.count == 5 && параметры[0] == "записать") ||
               (параметры.count == 6 && параметры[0] == "однократно")
-        else { throw Отказ("fum-konstruktor прочитать путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
+        else { throw Отказ("fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия шаги.jsonl или fum-konstruktor прочитать путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
         func исходник() throws -> URL {
@@ -139,25 +141,47 @@ private func выполнить(_ команда: String, _ параметры: 
             else { throw Отказ("Нужен приватный путь UUID.jsonl вне дерева") }
             return журнал
         }
-        if параметры[0] == "прочитать" {
-            let данные = try исполнить(адрес(параметры[2]), [Data(корень.path.utf8), Data(путь.utf8)], чтение: true) {
+        func прочитать(_ журнал: URL) throws -> Data {
+            try исполнить(журнал, [Data(корень.path.utf8), Data(путь.utf8)], чтение: true, повтор: повтор) {
                 try Data(contentsOf: исходник())
             }
-            try FileHandle.standardOutput.write(contentsOf: данные)
+        }
+        if параметры[0] == "прочитать" {
+            try FileHandle.standardOutput.write(contentsOf: прочитать(адрес(параметры[2])))
+            return
+        }
+        func применить(_ журнал: URL, _ имя: String, _ снимок: Data, _ план: String,
+                       _ проверка: String, _ связи: [Data]) throws {
+            let вход = try [Data(корень.path.utf8), Data(путь.utf8), снимок,
+                Data(contentsOf: URL(fileURLWithPath: план)),
+                Data(contentsOf: URL(fileURLWithPath: проверка))]
+            try однократно(журнал, вход + связи, повтор: повтор) {
+                try запуск(["записать", путь, имя, план, проверка])
+            }
+        }
+        if повтор || параметры[0] == "программа" {
+            let описание = URL(fileURLWithPath: параметры[4])
+            let строки = try Data(contentsOf: описание).split(separator: 10, omittingEmptySubsequences: false)
+            guard строки.count == 3, строки[2].isEmpty else { throw Отказ("Нужны две строки JSONL") }
+            let шаги = try строки.prefix(2).map { try JSONDecoder().decode([String].self, from: $0) }
+            guard шаги[0].count == 2, шаги[0][0] == "прочитать",
+                  шаги[1].count == 3, шаги[1][0] == "однократно", шаги[1][2] == шаги[0][1],
+                  let a = UUID(uuidString: шаги[0][1]), let b = UUID(uuidString: шаги[1][1]), a != b
+            else { throw Отказ("Нужна ссылка записи на отдельное чтение") }
+            func место(_ номер: UUID) throws -> URL {
+                try адрес(описание.deletingLastPathComponent().appendingPathComponent(номер.uuidString + ".jsonl").path)
+            }
+            let чтение = try место(a), запись = try место(b)
+            try применить(запись, чтение.appendingPathExtension("data").path, прочитать(чтение),
+                         параметры[2], параметры[3], [Data(a.uuidString.utf8)])
+            return
+        }
+        let снимок = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))
+        if параметры[0] == "однократно" {
+            try применить(адрес(параметры[5]), параметры[2], снимок, параметры[3], параметры[4], [])
             return
         }
         let файл = try исходник()
-        let снимок = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))
-        if параметры[0] == "однократно" {
-            let журнал = try адрес(параметры[5])
-            let вход = try [Data(корень.path.utf8), Data(путь.utf8), снимок,
-                Data(contentsOf: URL(fileURLWithPath: параметры[3])),
-                Data(contentsOf: URL(fileURLWithPath: параметры[4]))]
-            try однократно(журнал, вход) {
-                try запуск(["записать"] + параметры[1...4])
-            }
-            return
-        }
         guard String(data: снимок, encoding: .utf8) != nil, try Data(contentsOf: файл) == снимок
         else { throw Отказ("Исходник отличается от снимка UTF-8") }
         let итог = try выполнить("jq", ["-L", корень.appendingPathComponent("fuma").path,
