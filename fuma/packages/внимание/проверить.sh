@@ -123,20 +123,7 @@ append_out=$out
 graph="$here/выделить.fuma"
 out="$out/выделение"
 compile_graph
-check '[8,12,8,2,17]' '[1,10,[17,8,10]]'
-check '[10,12,8,2,18]' '[3,10,[]]'
-check '[10,12,10,2,18]' '[1,12,[18,10,12]]'
-check '[12,12,12,1,18]' '[2,12,[]]'
-check '[8,12,8,5,17]' '[2,8,[]]'
-check '[8,12,9,1,17]' '[3,8,[]]'
-check '[8,12,8,0,17]' '[3,8,[]]'
-check '[8,12,8,-1,17]' '[3,8,[]]'
-check '[8,12,8,1,0]' '[3,8,[]]'
-check '[-1,12,-1,1,17]' '[3,-1,[]]'
-check '[8,-9223372036854775808,8,1,17]' '[3,8,[]]'
-check '[9223372036854775806,9223372036854775807,9223372036854775806,2,17]' '[2,9223372036854775806,[]]'
-check '[9223372036854775806,9223372036854775807,9223372036854775806,1,17]' \
-    '[1,9223372036854775807,[17,9223372036854775806,9223372036854775807]]'
+allocation_cases
 
 # Два предложения на один свободный хвост. Публикуем в обоих порядках.
 for winner in 17 18; do
@@ -704,15 +691,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     graph="$here/ориентация-тройки.fuma"
     out="$out/ориентация"
     compile_graph
-    # Проверка ориентации
-    check '[0,0]' '[0,0]'
-    check '[5,0]' '[5,25]'
-    check '[4,3]' '[4,25]'
-    check '[0,5]' '[0,25]'
-    check '[-4,3]' '[-4,25]'
-    check '[-5,0]' '[-5,25]'
-    check '[0,-5]' '[0,25]'
-    # Конец ориентации
+    orientation_cases
     echo "FUMA: $cases проверок ориентации тройки"
 )
 
@@ -721,18 +700,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
     graph="$here/плоскость-и-время.fuma"
     out="$out/сигнатура"
     compile_graph
-    # Проверка сигнатуры
-    check '[2,5,0]' '[0,25,25]'
-    check '[3,5,0]' '[1,25,25]'
-    check '[5,5,0]' '[3,25,25]'
-    check '[4,5,0]' '[2,25,25]'
-    check '[4,4,3]' '[2,7,25]'
-    check '[4,3,3]' '[2,0,18]'
-    check '[4,3,4]' '[2,-7,25]'
-    check '[4,0,5]' '[2,-25,25]'
-    check '[4,-4,3]' '[2,7,25]'
-    check '[4,-5,0]' '[2,25,25]'
-    # Конец сигнатуры
+    signature_cases
     echo "FUMA: $cases проверок сигнатуры"
 )
 
@@ -1385,18 +1353,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         out="$out/разнести-источники"
         compile_graph
         cases=0
-        check '[3,8,8,8,8,8,8]' '[3]'
-        check '[1,2,4,2,2,4,2]' '[]'
-        check '[19,50,50,39,50,39,39]' '[3]'
-        check '[4611686018427387904,9223372036854775807,9223372036854775807,9223372036854775807,9223372036854775807,9223372036854775807,9223372036854775807]' '[]'
-        for bad in '[]' '[3,8,8,8,8,8]' '[3,8,8,8,8,8,8,8]' '[-1,8,8,8,8,8,8]' '[0,8,8,8,8,8,8]'; do
-            check "$bad" '[]'
-        done
-        for ((k=0; k<6; k++)); do
-            bounds=(8 8 8 8 8 8)
-            bounds[k]=6
-            check "[3,$(IFS=,; echo "${bounds[*]}")]" '[]'
-        done
+        separate_sources_cases
         echo "Граница размерности: $cases проверок"
     )
     (
@@ -1404,15 +1361,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         out="$out/вместимость-обзора"
         compile_graph
         cases=0
-        check '[6,12,1]' '[3,3]'
-        check '[6,14,1]' '[3,3]'
-        check '[6,15,1]' '[3,0]'
-        check '[6,14,0]' '[3,0]'
-        check '[6,15,0]' '[3,0]'
-        check '[4611686018427387903,9223372036854775807,1]' '[3,3]'
-        for bad in '[]' '[6,12]' '[6,12,2]' '[6,11,1]' '[6,16,1]' '[0,0,1]' '[-1,4,1]' '[6,-1,1]' '[4611686018427387904,9223372036854775807,1]'; do
-            check "$bad" '[]'
-        done
+        capacity_cases
         echo "Вместимость обзора: $cases проверок"
     )
     (
@@ -1420,26 +1369,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         out="$out/восстановить-пару"
         compile_graph
         cases=0
-        for a in 0 1 2; do
-            for b in 0 1 2; do
-                for c in 0 1 2; do
-                    expected='[]'
-                    matches=0
-                    for word in 000 011 101 110; do
-                        [[ $a == 2 || $a == "${word:0:1}" ]] || continue
-                        [[ $b == 2 || $b == "${word:1:1}" ]] || continue
-                        [[ $c == 2 || $c == "${word:2:1}" ]] || continue
-                        matches=$((matches+1))
-                        expected="[${word:0:1},${word:1:1}]"
-                    done
-                    if (( matches != 1 )); then expected='[]'; fi
-                    check "[$a,$b,$c]" "$expected"
-                done
-            done
-        done
-        for bad in '[]' '[0,1]' '[0,0,0,0]' '[3,1,1]' '[0,-1,1]' '[0,0,3]'; do
-            check "$bad" '[]'
-        done
+        recover_pair_cases
         echo "Два сигнала после стирания: $cases проверок"
     )
     (
@@ -1447,21 +1377,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         out="$out/размерность-метки"
         compile_graph
         cases=0
-        for ((s=1; s<=12; s++)); do
-            for ((e=0; e<=s; e++)); do
-                if (( 9*e < s )); then expected='[1]'
-                elif (( 2*e < s )); then expected='[2]'
-                elif (( 3*e < 2*s )); then expected='[3]'
-                else expected='[0]'
-                fi
-                check "[$s,$e]" "$expected"
-            done
-        done
-        check '[9223372036854775807,6148914691236517204]' '[3]'
-        check '[9223372036854775807,6148914691236517205]' '[0]'
-        for bad in '[]' '[0,0]' '[-1,0]' '[1,-1]' '[1,0,0]'; do
-            check "$bad" '[]'
-        done
+        dimension_cases
         echo "Размерность метки: $cases проверок"
     )
     (
@@ -1478,23 +1394,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         out="$out/совместное-чтение"
         compile_graph
         cases=0
-        for ((p=0; p<=10; p++)); do
-            for ((q=0; q<=10; q++)); do
-                expected='[]'
-                if (( (p-5)*(p-5)+(q-5)*(q-5) <= 25 )); then
-                    lo=11
-                    hi=-1
-                    for ((both=0; both<=10; both++)); do
-                        (( p>=both && q>=both && 10-p-q+both>=0 )) || continue
-                        if (( both < lo )); then lo=$both; fi
-                        hi=$both
-                    done
-                    expected="[$lo,$hi]"
-                fi
-                check "[$p,$q]" "$expected"
-            done
-        done
-        for bad in '[]' '[5]' '[5,5,5]' '[-1,5]' '[5,11]'; do check "$bad" '[]'; done
+        joint_read_cases
         local_axis_pair() {
             local graph="$here/переключить-каналы.fuma"
             step "$1" "$modules/FUMStructuringOperatorMemoryProbe" "$out/переключение/граф"
@@ -1504,11 +1404,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             out="$out/переключение"
             compile_graph
             cases=0
-            check '[1,1]' '[8,9]'
-            check '[-1,1]' '[2,1]'
-            check '[1,-1]' '[8,1]'
-            check '[-1,-1]' '[2,9]'
-            for bad in '[]' '[0,1]' '[1,0]' '[2,1]' '[1,1,1]'; do check "$bad" '[]'; done
+            switch_channels_cases
             echo "Переключение каналов: $cases проверок"
         )
         for seed in '[1,1]' '[-1,1]' '[1,-1]' '[-1,-1]'; do
@@ -1620,17 +1516,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         out="$out/границы-чтения"
         compile_graph
         cases=0
-        # Строки таблиц задают максимальный второй коэффициент при первом 0…5.
-        square=(5 4 3 2 1 0)
-        disk=(5 4 4 4 3 0)
-        for ((a=0; a<=5; a++)); do
-            for ((b=0; b<=5; b++)); do
-                check "[$a,$b]" "[$((b<=square[a])),$((b<=disk[a])),1]"
-            done
-        done
-        for bad in '[]' '[1]' '[1,2,3]' '[-1,0]' '[0,6]' '[9223372036854775807,0]' '[0,-9223372036854775808]'; do
-            check "$bad" '[]'
-        done
+        read_bounds_cases
         echo "Границы чтения: $cases"
     )
     (
@@ -1787,8 +1673,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         cases=0
         plans=()
         reading_plans
-        for ((pool=0; pool<128; pool++)); do check "[$pool]" "${plans[pool]}"; done
-        for bad in '[]' '[0,1]' '[-1]' '[128]' '[9223372036854775807]'; do check "$bad" '[]'; done
+        two_read_plan_cases
         echo "План двух чтений: ${counts[*]}, проверено $cases"
         compile_stage продолжить-два-чтения
         cases=0

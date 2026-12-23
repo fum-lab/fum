@@ -674,12 +674,15 @@ JSON
         source "$attention/примеры-внимания.sh.inc"
         out="$d"
         check() { printf '%s\t%s\n' "$1" "$2" >> attention.tsv; }
-        check_attention() {
-            attention_graph "$attention" "$1" > attention.fuma
+        run_attention() {
             graph_cases_tsv attention.tsv "$2" > attention.json
             check_graph attention.fuma attention.json "attention-$1"
-            printf '%s\n' "$1" >> attention-ran
             : > attention.tsv
+        }
+        check_attention() {
+            attention_graph "$attention" "$1" > attention.fuma
+            run_attention "$1" "$2"
+            printf '%s\n' "$1" >> attention-ran
         }
         : > attention-ran
         : > attention.tsv
@@ -795,6 +798,33 @@ JSON
             | input_filename | split("/")[-1] | rtrimstr(".fuma")' "$attention"/*.fuma |
             LC_ALL=C sort > attention-all
         LC_ALL=C sort attention-ran | diff -u attention-all -
+        # Самостоятельные графы исполняются без добавления определений.
+        check_standalone() {
+            cp "$attention/$1.fuma" attention.fuma
+            run_attention "$1" "$2"
+        }
+        allocation_cases
+        check_standalone выделить 13
+        orientation_cases
+        check_standalone ориентация-тройки 7
+        signature_cases
+        check_standalone плоскость-и-время 10
+        separate_sources_cases
+        check_standalone разнести-источники 15
+        capacity_cases
+        check_standalone вместимость-обзора 15
+        recover_pair_cases
+        check_standalone восстановить-пару 33
+        dimension_cases
+        check_standalone размерность-метки 97
+        joint_read_cases
+        check_standalone совместное-чтение 126
+        switch_channels_cases
+        check_standalone переключить-каналы 9
+        read_bounds_cases
+        check_standalone границы-чтения 43
+        two_read_plan_cases
+        check_standalone план-двух-чтений 133
         [[ ! -s attention.tsv ]]
     )
     echo 'PASS attention'
