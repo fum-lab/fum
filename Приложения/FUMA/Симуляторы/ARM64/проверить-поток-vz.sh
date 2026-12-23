@@ -548,13 +548,35 @@ fi
     check_graph count-eight.fuma nested-12.json nested-count-eight --пределы-самопоставки
     echo 'PASS nested-invalid'
     # Операции наблюдений на исходных примерах и границах формы.
-    check_horizon() {
-        jq -Rsc --argjson count "$3" 'split("\n")|map(select(length>0)|split("\t")|{"вход":(.[0]|fromjson),"ожидание":(.[1]|fromjson)})|
-            if length==$count then . else error("Изменилось число примеров") end' "$p/горизонты/$2.tsv" > "$4.json"
-        check_graph "$p/горизонты/$1.fuma" "$4.json" "$4"
+    horizon_graphs=()
+    run_horizon() {
+        check_graph "$p/горизонты/$1.fuma" "$2" "$3"
+        horizon_graphs+=("$1.fuma")
     }
-    check_horizon возврат-бита возврат-бита 12 bit-return
-    check_horizon сверить-показания показания 9 observations
+    check_horizon() {
+        # Сохраняем исходные цифры Int64 даже на сборках jq без десятичной арифметики.
+        jq -Rsr --argjson count "$3" 'split("\n")|map(select(length>0)|split("\t")|
+            if length==2 and all(.[]; fromjson|true) then "{\"вход\":"+.[0]+",\"ожидание\":"+.[1]+"}"
+            else error("Ожидались две колонки JSON") end)|
+            if length==$count then "["+join(",")+"]" else error("Изменилось число примеров") end' "$p/горизонты/$2.tsv" > "$4.json"
+        run_horizon "$1" "$4.json" "$4"
+    }
+    jq '."шаги"[0]."аргументы"."граф" |= (."переменные"=[] | ."результат"=["вычесть",["переменная","вход"],"опора"])' \
+        "$p/горизонты/баланс.fuma" > delta.template
+    for pair in '9223372036854775807 9223372036854775806 -1' '-9223372036854775808 -9223372036854775807 1'; do
+        read -r base input delta <<< "$pair"
+        sed "s/\"опора\"/$base/" delta.template > delta.fuma
+        printf '[{"вход":%s,"ожидание":%s}]\n' "$input" "$delta" > delta.json
+        check_graph delta.fuma delta.json "delta-$delta"
+    done
+    for outside in 9223372036854775808 -9223372036854775809; do
+        sed "s/\"опора\"/$outside/" delta.template > outside.fuma
+        if node "$here/выпустить-граф-json-a64.mjs" outside.fuma delta.json > rejected.c 2> rejected.err; then exit 1; fi
+        [[ ! -s rejected.c ]] && grep -Fxq 'Error: Целое вне диапазона Int64' rejected.err || exit 1
+    done
+    while read -r name table count <&3; do
+        check_horizon "$name" "$table" "$count" "horizon-$name"
+    done 3< "$p/горизонты/примеры.txt"
     jq '."шаги"[0]."аргументы"."граф" |= (."переменные"=[] | ."результат"=["путь-при-совпадении",["переменная","вход"],"a",0,"b"])' "$p/горизонты/баланс.fuma" > match.fuma
     jq -n '[{"вход":{"a":[{"b":false}]},"ожидание":false},
         (null,[],{},{"a":{}},{"a":[]},{"a":[[]]},{"a":[null]},{"a":[{}]} | {"вход":.,"ожидание":null})]' > match.json
@@ -572,8 +594,29 @@ fi
     jq -n '[{"вход":[],"ожидание":[]},
         {"вход":[[0,0,0,3],[0,0,0,9]],"ожидание":[range(27)|0]},
         {"вход":[[0,0,0,3],[0,0,1,9]],"ожидание":[range(27)|if .>=18 or .%9>=6 then 1 else 0 end]}]' > plans.json
-    check_graph "$p/горизонты/выбрать-наблюдения.fuma" plans.json observation-plans
-    check_horizon баланс баланс 10 balance
+    run_horizon выбрать-наблюдения plans.json observation-plans
+    jq -n '[[[3,-1],[2,-1],[1,-1],[0,-1]],0,0,0] as $base |
+        [[[3,-1],[2,9],[1,-1],[0,-1]],2,2,1] as $fixed |
+        [{"вход":[$base,[1,0,1],9],"ожидание":$fixed},
+         {"вход":[$fixed,[1,0,1],-1],"ожидание":[$fixed[0],9,3,0]}]' > refine.json
+    run_horizon уточнить-наблюдение refine.json refine
+    jq -n '[3,9,9,9,2,9,1,0] as $t |
+        [range(8) as $i | {"вход":[($i/4|floor),($i/2|floor)%2,$i%2],
+            "ожидание":[$t[$i],(if $t[$i]==9 then 2 else 3 end)]}]' > order.json
+    run_horizon проверить-порядок order.json order
+    jq -n --slurpfile cases order.json '
+        def branch($i;$a;$b): ["если",["равно",["потребовать-диапазон",["путь",["переменная","вход"],$i],0,1],0],$a,$b];
+        def leaf($i): ["массив"]+$cases[0][$i]."ожидание";
+        branch(1;branch(2;branch(0;leaf(0);leaf(4));leaf(1));branch(0;leaf(2);branch(2;leaf(6);leaf(7)))) as $tree |
+        [{"вход":[[],[]],"ожидание":[]},
+         {"вход":[[range(27)|if .==15 then 1 else 0 end],[$cases[0][]."ожидание"[0]]],
+          "ожидание":{"схема":"fum.определение-оператора.2","версия":1,"идентификатор":"синтез-наблюдения",
+           "правила":[],"определения":[],"шаги":[{"идентификатор":"ответ","оператор":"вычислить-JSON",
+           "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":$tree}}}]}}]' > builder.json
+    run_horizon построить-наблюдение builder.json builder
+    (cd "$p/горизонты" && printf '%s\n' *.fuma) | LC_ALL=C sort > horizons-all
+    printf '%s\n' "${horizon_graphs[@]}" | LC_ALL=C sort | diff -u horizons-all -
+    echo 'PASS horizons'
     # Общие примеры хоста и гостя без запуска клиента.
     jq -e 'length==8 and all(.[]; has("ожидание"))' "$p/браузер/ответ.json" >/dev/null
     check_graph "$p/браузер/ответ.fuma" "$p/браузер/ответ.json" browser

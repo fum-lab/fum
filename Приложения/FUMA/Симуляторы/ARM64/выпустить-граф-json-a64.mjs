@@ -4,7 +4,17 @@ import { gcb, incb } from '../../../../fuma/packages/правила-unicode/кл
 import { lazyPair } from '../../../../fuma/packages/правила-unicode/графы-нормализации.mjs';
 import { normalizationStream } from '../../../../fuma/packages/правила-unicode/поток-нормализации.mjs';
 
-const read = path => JSON.parse(readFileSync(path, 'utf8'));
+// Вне точного диапазона Number берём цифры из JSON до округления.
+const parse = text => JSON.parse(text, (_, value, context) => {
+  if (typeof value !== 'number' || Number.isSafeInteger(value)) return value;
+  if (!context?.source || !/^-?\d+$/.test(context.source))
+    throw new Error('Ожидалось точное целое JSON');
+  if (context.source.replace(/^-/, '').length > 19) throw new Error('Целое вне диапазона Int64');
+  const integer = BigInt(context.source);
+  if (BigInt.asIntN(64, integer) !== integer) throw new Error('Целое вне диапазона Int64');
+  return integer;
+});
+const read = path => parse(readFileSync(path, 'utf8'));
 const streaming = process.argv[3] === '--поток-ucd';
 const graphemeProperty = process.argv[3] === '--свойства-ucd-гостя';
 const ldml = process.argv[3] === '--поток-ldml';
@@ -90,7 +100,8 @@ class Emitter {
     if (node === null) return this.value('(Value){0, 0, NIL}');
     if (typeof node === 'boolean') return this.value('(Value){' + Number(node) + ', 0, BOOL}');
     if (typeof node === 'string') return this.value(symbol(node));
-    require(Number.isSafeInteger(node), 'Ожидалось целое в точном диапазоне генератора');
+    if (typeof node === 'bigint' && node === -(1n << 63n)) return this.value('(Value){INT64_MIN, 0, INT}');
+    require(typeof node === 'bigint' || Number.isSafeInteger(node), 'Ожидалось целое в точном диапазоне генератора');
     return this.value('(Value){INT64_C(' + node + '), 0, INT}');
   }
 
@@ -389,7 +400,7 @@ if (ldml) {
 
 // Разбор и привязка истории используют один снимок исходника.
 const programBytes = readFileSync(process.argv[2]);
-const program = JSON.parse(programBytes.toString('utf8'));
+const program = parse(programBytes.toString('utf8'));
 if (unixJournal) {
   emitProgram(program, "journal_next");
   emitProgram(read(new URL("../../../../fuma/packages/обратная-связь/исход-публикации.json", import.meta.url)), "publication_result");
