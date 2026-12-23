@@ -147,6 +147,9 @@ _start:
     cmp w0, #4
     b.eq .LgraphStatus
     cbnz w0, .Lfailure
+#if defined(FUMA_VZ_TRANSLATOR_LOOP) && (!defined(FUMA_VZ_TRANSLATOR_LIVE) || FUMA_VZ_STREAM_PAGES != 2)
+#error "Reusable translator requires one live pair of pages"
+#endif
 #ifdef FUMA_VZ_TRANSLATOR_LIVE
 #if !defined(FUMA_VZ_WRITE) || defined(FUMA_VZ_SELECT_PAGE) || defined(FUMA_VZ_WRITE_PAGE) || FUMA_VZ_STREAM_PAGES % 2
 #error "Live translation requires writable pairs of pages"
@@ -160,8 +163,16 @@ _start:
     bl .LreadPages
     cbnz w0, .Lfailure
     adr x0, .Lsector
+#ifdef FUMA_VZ_TRANSLATOR_LOOP
+    bl fuma_translator_command
+    mov w25, w0
+    adr x0, .Lsector
+    cbnz w25, .LtranslatorReady
+#else
     ldr w10, [x0]
     cbnz w10, .LtranslatorReady
+#endif
+.LtranslatorWait:
     bl .LpollDelay
     b .LtranslatorPoll
 .LtranslatorReady:
@@ -171,16 +182,27 @@ _start:
     bl .LreadPages
     cbnz w0, .Lfailure
     adr x0, .Lsector
+#ifdef FUMA_VZ_TRANSLATOR_LOOP
+    mov w1, w25
+    bl fuma_translator_exchange
+    cbz w0, .LtranslatorWait
+    tbnz w0, #31, .LtranslatorDone
+#else
     mov w1, #8192
     bl fuma_check_graph_write
     cbnz w0, .Lfailure
+#endif
     mov x0, x24
     bl .LwriteSnapshotSector
     cbnz w0, .Lfailure
+#ifdef FUMA_VZ_TRANSLATOR_LOOP
+    b .LtranslatorPoll
+#else
     add x24, x24, #16
     cmp x24, #(8 * FUMA_VZ_STREAM_PAGES)
     b.lo .LtranslatorPoll
     b .LtranslatorDone
+#endif
 #endif
 #ifdef FUMA_VZ_INBOX
 #ifdef FUMA_VZ_RECEIPTS

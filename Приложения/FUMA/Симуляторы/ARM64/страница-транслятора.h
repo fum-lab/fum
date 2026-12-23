@@ -27,6 +27,24 @@ static void translate_slot(volatile unsigned char *page) {
     page[2] = 'R';
 }
 
+// При опросе читается только первый сектор. Готовый ответ принадлежит хосту.
+unsigned fuma_translator_command(const volatile unsigned char *page) {
+    if (page[0] != 'F' || page[1] != 'J' || page[3] != '1') return 0;
+    unsigned tag = page[2];
+    return tag == 'Q' || tag == 'E' ? tag : 0;
+}
+
+// После повторного чтения всего конверта: ждать (0), записать (1), завершить (-1).
+int fuma_translator_exchange(volatile unsigned char *page, unsigned command) {
+    if (!command || fuma_translator_command(page) != command) return 0;
+    if (command == 'E') {
+        for (unsigned i = 4; i < TRANSLATOR_SLOT; ++i) if (page[i]) return 0;
+        return -1;
+    }
+    translate_slot(page);
+    return page[2] == 'R';
+}
+
 int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {
     if (!capacity || capacity % TRANSLATOR_SLOT) return 2;
     volatile unsigned char *disk = (volatile unsigned char *)saved;
