@@ -1109,6 +1109,15 @@ JSON
        {"вход":[[-1,1],[0,"а"]],"ожидание":[]},
        {"вход":[[-1,1],[1,"а"]],"ожидание":[]}]' > tree-form.json
     check_region "$p/свёртка/форма-дерева.fuma" tree-form.json tree-form
+    # Два минимума с разным выбором при равенстве и контрольный максимум.
+    jq -n '[range(-16;17) as $a | range(-16;17) as $b |
+        ([$a,$b]|min) as $lo | ([$a,$b]|max) as $hi |
+        {"вход":[$a,$b],"ожидание":[
+          [[$lo,([$a,$b]|rindex($lo))],[$lo,([$a,$b]|index($lo))],[$hi,([$a,$b]|index($hi))]],
+          (if $a==$b then [0,0,0] else [0,0,2] end),
+          (if $a==$b then [0,1,1] else [0,0,2] end)]}]' > observed.json
+    jq '[.[0],.[1],.[33],.[544],.[1088]]' observed.json > observed-sample.json
+    check_region "$p/свёртка/наблюдать-минимум.fuma" observed-sample.json observed-minimum
     jq -n '[([0,1,63,64,4095,4096][] as $n | (true,false) as $left |
         ["переменная","вход"] as $x |
         {"вход":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],
@@ -2191,6 +2200,7 @@ REDUCE
 REDUCE
     run_guest_check "$3" check_all_properties
     )
+    check_property_rows "$p/свёртка/наблюдать-минимум.fuma" observed.json observed-all 1089 160
     # Все границы между четырьмя позициями и все разбиения по равенству.
     node <<'FORM_ROWS'
 const rows = [];
