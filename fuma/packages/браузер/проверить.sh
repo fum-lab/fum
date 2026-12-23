@@ -149,9 +149,20 @@ echo 'Границы серии 4/4'
 session() {
     bash "$(dirname "$0")/заголовок.sh" "$probe" --сеанс
 }
-actual=$(printf '%s\n' '[["<script>"]]' '[["<title>A</title>"],["<!--"]]' '[["<title>B</title>"]]' | session)
+sessions="$(dirname "$0")/примеры-сеанса.sh"
+actual=$(bash "$sessions" --страницы | session)
 [[ $actual == $'[]\n["A"]\n[]\n["B"]' ]] || exit 1
 code=0
 output=$(printf '1\nnull\ntrue\n1\nnull\n' | "$probe" исполнить-сеанс "$(dirname "$0")/заголовок.fuma" 0 4 2>/dev/null) || code=$?
 [[ $code != 0 && $output == '[0,[]]' ]] || exit 1
 echo 'Сеанс HTML 2/2'
+bash "$sessions" | jq -ce 'if length==12 then .[] else error("Потерян пример сеанса") end' |
+while IFS= read -r row; do
+    jq -e '."вход"[:2]==[0,4]' <<< "$row" >/dev/null
+    code=0
+    output=$(jq -c '."вход"[2][][]' <<< "$row" |
+        "$probe" исполнить-сеанс "$(dirname "$0")/заголовок.fuma" 0 4 2>/dev/null) || code=$?
+    actual=$(printf '%s' "$output" | jq -cs --argjson code "$code" '[$code==0,.]')
+    [[ $actual == "$(jq -ce '."ожидание"' <<< "$row")" ]] || { echo "$actual != $row" >&2; exit 1; }
+done
+echo 'Границы сеанса HTML 12/12'

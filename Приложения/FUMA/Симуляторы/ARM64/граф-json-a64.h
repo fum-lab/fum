@@ -500,11 +500,7 @@ static inline Value run_document(Value state, Value stop, Value blocks, Value (*
     return result;
 }
 
-static inline Value run_blocks(Value input, Value (*step)(Value), int series) {
-    if (failed || input.kind != ARRAY || input.count != 3) return invalid();
-    Value start = cells[input.data], stop = cells[input.data + 1], records = cells[input.data + 2];
-    if (start.kind != INT || stop.kind != INT || records.kind != ARRAY) return invalid();
-    if (!series) return run_document(start, stop, records, step);
+static inline Value run_series(Value start, Value stop, Value records, Value (*step)(Value)) {
     if (!records.count) return invalid();
     Value count = cells[records.data];
     if (count.kind != INT || count.data < 1 || count.data > 1024) return invalid();
@@ -546,6 +542,63 @@ static inline Value run_blocks(Value input, Value (*step)(Value), int series) {
 reject:
     cursor = checkpoint;
     return invalid();
+}
+
+// Входные порции содержат целые записи. true завершает серию, null — документ.
+static inline Value run_session(Value start, Value stop, Value chunks, Value (*step)(Value)) {
+    uint32_t documents = 0, pending = 0, capacity = 0;
+    for (uint32_t i = 0; i < chunks.count; ++i) {
+        Value chunk = cells[chunks.data + i];
+        if (chunk.kind != ARRAY) return invalid();
+        for (uint32_t j = 0; j < chunk.count; ++j) {
+            Value record = cells[chunk.data + j];
+            if (record.kind == BOOL && record.data) pending = 0;
+            else {
+                if (pending == CELL_LIMIT) return invalid();
+                if (++pending > capacity) capacity = pending;
+                if (record.kind == NIL) ++documents;
+            }
+        }
+    }
+    Value result = reserve(ARRAY, 2);
+    Value output = reserve(ARRAY, documents);
+    Value records = reserve(ARRAY, capacity);
+    if (failed) return invalid();
+    output.count = records.count = 0;
+    int complete = 0;
+    for (uint32_t i = 0; i < chunks.count; ++i) {
+        Value chunk = cells[chunks.data + i];
+        for (uint32_t j = 0; j < chunk.count; ++j) {
+            Value record = cells[chunk.data + j];
+            if (record.kind != BOOL || !record.data) {
+                cells[records.data + records.count++] = record;
+                continue;
+            }
+            Value batch = run_series(start, stop, records, step);
+            if (failed) {
+                if (failed != GRAPH_VALUE_ERROR) return invalid();
+                failed = 0;
+                goto finish;
+            }
+            if (batch.count > documents - output.count) return invalid();
+            for (uint32_t k = 0; k < batch.count; ++k)
+                cells[output.data + output.count++] = cells[batch.data + k];
+            records.count = 0;
+        }
+    }
+    complete = records.count == 0;
+finish:
+    cells[result.data] = (Value){complete, 0, BOOL};
+    cells[result.data + 1] = output;
+    return result;
+}
+
+static inline Value run_blocks(Value input, Value (*step)(Value),
+                               Value (*run)(Value, Value, Value, Value (*)(Value))) {
+    if (failed || input.kind != ARRAY || input.count != 3) return invalid();
+    Value start = cells[input.data], stop = cells[input.data + 1], records = cells[input.data + 2];
+    if (start.kind != INT || stop.kind != INT || records.kind != ARRAY) return invalid();
+    return run(start, stop, records, step);
 }
 
 static inline Value split_markers(Value source, Value before, Value after) {

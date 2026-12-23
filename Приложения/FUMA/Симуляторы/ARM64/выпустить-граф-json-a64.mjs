@@ -631,10 +631,11 @@ if (guestPage) {
   }
 }
 cases.forEach((row, index) => {
-  const series = Object.hasOwn(row, 'серия');
-  const blocks = series || Object.hasOwn(row, 'блоки');
-  if (blocks) {
-    require((series ? row.серия : row.блоки) === true && Object.keys(row).length === 3 &&
+  const mode = ['блоки', 'серия', 'сеанс'].find(key => Object.hasOwn(row, key));
+  const series = mode === 'серия';
+  const runner = {блоки: 'run_document', серия: 'run_series', сеанс: 'run_session'}[mode];
+  if (mode) {
+    require(row[mode] === true && Object.keys(row).length === 3 &&
       !Object.hasOwn(row, 'поток') && !guestPage, 'Неверный пример потока блоков');
   }
   if (Object.hasOwn(row, 'послеСобытий')) {
@@ -760,7 +761,7 @@ cases.forEach((row, index) => {
       argument = array(array(address), pages, array(array(address, bytes)));
     }
     if (series && refuses) test.line('const uint32_t before_series = cursor;');
-    const result = test.value(blocks ? 'run_blocks(' + argument + ', graph_main, ' + Number(series) + ')'
+    const result = test.value(runner ? 'run_blocks(' + argument + ', graph_main, ' + runner + ')'
       : 'graph_main(' + argument + ')');
     if (series && refuses) test.line('if (cursor != before_series) return ' + (index + 1) + ';');
     if (replayMemory) {
