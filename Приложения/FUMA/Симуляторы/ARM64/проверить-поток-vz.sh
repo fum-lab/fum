@@ -1164,6 +1164,9 @@ JSON
                     printf '.incbin "%s/operand-%d"\n.incbin "%s/bytes-%d"\n.balign 8\n' "$output" "$i" "$output" "$i"
                 done
                 printf '.LchainProgram:\n.incbin "%s/chain.fuma"\n' "$output"
+                printf '.balign 4\n.LchainResults:\n'
+                jq -r '.[] | select(."ожидание") | (32768 - ."вход"."результат"[2]) | ".word \(.)"' fused.json
+                printf '.LchainResultsEnd:\n'
                 printf '.section .bss.probe,"aw",%%nobits\n.balign 16\n.LbuiltGraph: .space %d\n' "$size"
             } > "$cases"
             [[ $(grep -Fc '.quad .LbuiltGraph' "$cases") == "$count" ]] || {

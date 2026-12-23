@@ -254,6 +254,12 @@
     adrp x19, .Lcases
     add x19, x19, :lo12:.Lcases
     mov x25, #FUMA_GUEST_COUNT
+#ifdef FUMA_CHAIN_SIZE
+    adrp x26, .LchainResults
+    add x26, x26, :lo12:.LchainResults
+    adrp x27, .LchainResultsEnd
+    add x27, x27, :lo12:.LchainResultsEnd
+#endif
 .LnextEvaluation:
     ldr x0, [x19]
     ldp w1, w3, [x19, #8]
@@ -279,7 +285,7 @@
 #ifdef FUMA_CHAIN_SIZE
     // Сохраняем граф из первого ответа до повторного использования буфера.
     cmp x25, #FUMA_GUEST_COUNT
-    b.ne 1f
+    b.ne .LchainRun
     mov x9, #FUMA_CHAIN_SIZE
     cmp x21, x9
     b.ne .Lfailure
@@ -289,13 +295,48 @@
     add x1, x1, :lo12:eval_buffer
     mov x2, x22
     bl memcpy
-1:
+    b .LchainNext
+.LchainRun:
+    lsr x9, x21, #32
+    cbnz x9, .LchainNext
+    cmp x26, x27
+    b.hs .Lfailure
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    add x2, x1, x22
+#include "восемь-байтов-json.S.inc"
+    // Допускаем только SUB W0,W0,#imm12 и RET.
+    mov x8, x3
+    bfc x8, #10, #12
+    movz x9, #0x5100, lsl #16
+    movk x9, #0x03c0, lsl #32
+    movk x9, #0xd65f, lsl #48
+    cmp x8, x9
+    b.ne .Lfailure
+    adrp x10, .LchainCode
+    add x10, x10, :lo12:.LchainCode
+    str x3, [x10]
+    dc cvau, x10
+    dsb ish
+    ic ivau, x10
+    dsb ish
+    isb
+    mov w0, #32768
+    blr x10
+    ldr w9, [x26], #4
+    cmp w0, w9
+    b.ne .Lfailure
+.LchainNext:
 #endif
     add x19, x23, x22
     add x19, x19, #7
     and x19, x19, #-8
     subs x25, x25, #1
     b.ne .LnextEvaluation
+#ifdef FUMA_CHAIN_SIZE
+    cmp x26, x27
+    b.ne .Lfailure
+#endif
     b .Lstop
 
     .section .rodata.cases, "a"
@@ -325,6 +366,10 @@
     ret x25
 
 .section .bss.probe, "aw", %nobits
+#ifdef FUMA_CHAIN_SIZE
+.balign 4096
+.LchainCode: .space 4096
+#endif
 .balign 16
 permanent: .space 1048576
 #ifdef FUMA_VZ_LOAD_PROGRAM
