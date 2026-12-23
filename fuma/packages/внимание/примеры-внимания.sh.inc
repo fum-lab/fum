@@ -556,7 +556,19 @@ reference_windows() {
     local -a signatures=("[0]" "[1]" "[1]" "[1]" "[1]" "[0]" "[1]" "[1]" "[0]" "[0]" "[1]" "[0]" "[0]" "[0]" "[0]" "[1]")
     local -a actions
     window_actions
-    window_cases
+    "${1:-window_cases}"
+}
+meeting_cases() {
+    local i
+    for ((i=0; i<16; i++)); do
+        check "[$((i/8)),$((i/4%2)),$((i/2%2)),$((i%2))]" "${signatures[i]}"
+    done
+}
+choose_reading_cases() {
+    local state
+    for ((state=0; state<81; state++)); do
+        check "[$((state/27)),$((state/9%3)),$((state/3%3)),$((state%3))]" "[${actions[state]}]"
+    done
 }
 window_cases() {
     local state input
@@ -1063,6 +1075,59 @@ two_observations_cases() {
     done
 }
 
+weaken_boundary_cases() {
+    local a b expected bad
+    for ((a=0; a<=5; a++)); do
+        for ((b=0; b<=5; b++)); do
+            expected='[]'
+            if (( a*a+b*b <= 25 )); then expected='[25,25,25,25]'; fi
+            check "[$a,$b,0,0]" "$expected"
+        done
+    done
+    for bad in '[]' '[3,4,0]' '[-1,0,0,0]' '[0,6,0,0]' '[0,0,9223372036854775807,0]'; do check "$bad" '[]'; done
+}
+weaken_cases() {
+    local u v expected
+    weaken_boundary_cases
+    for ((u=-5; u<=5; u++)); do
+        for ((v=-5; v<=5; v++)); do
+            expected='[]'
+            if (( u*u+v*v <= 25 )); then
+                expected="[$((25+3*u+4*v)),$((25+3*u-4*v)),$((25-3*u+4*v)),$((25-3*u-4*v))]"
+            fi
+            check "[3,4,$u,$v]" "$expected"
+        done
+    done
+}
+three_channel_cases() {
+    local u v w expected
+    for ((u=-3; u<=3; u++)); do
+        for ((v=-3; v<=3; v++)); do
+            for ((w=-3; w<=3; w++)); do
+                expected='[]'
+                if (( u*u+v*v+w*w <= 9 )); then
+                    expected="[$((9+u+2*v+2*w)),$((9+u-2*v-2*w)),$((9-u+2*v-2*w)),$((9-u-2*v+2*w))]"
+                fi
+                check "[$u,$v,$w]" "$expected"
+            done
+        done
+    done
+}
+rotation_cases() {
+    local u v
+    for ((u=-5; u<=5; u++)); do
+        for ((v=-5; v<=5; v++)); do
+            check "[$u,$v]" "[$((u+v)),$((u-v)),$((2*u)),$((2*v))]"
+        done
+    done
+    rotation_invalid_cases
+}
+rotation_invalid_cases() {
+    local bad
+    for bad in '[]' '[0]' '[0,0,0]' '[6,0]' '[0,-6]' '[-9223372036854775808,0]' '[0,9223372036854775807]'; do
+        check "$bad" '[]'
+    done
+}
 divide_cases() {
     local left right masks i expected bad
     # Независимо перебираем два множества ответов, включая пустые.

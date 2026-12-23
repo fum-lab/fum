@@ -835,6 +835,16 @@ JSON
         check_standalone два-наблюдения 128
         divide_cases
         check_standalone разделить-исходы 262
+        reference_windows meeting_cases
+        check_standalone прогноз-встречи 16
+        reference_windows choose_reading_cases
+        check_standalone выбрать-чтение 81
+        weaken_cases
+        check_standalone ослабить-чтение 162
+        three_channel_cases
+        check_standalone три-канала 343
+        rotation_cases
+        check_standalone оборот-настройки 128
         [[ ! -s attention.tsv ]]
     )
     echo 'PASS attention'

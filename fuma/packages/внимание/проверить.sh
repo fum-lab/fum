@@ -1362,13 +1362,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         out="$out/ослабить-чтение"
         compile_graph
         cases=0
-        for ((a=0; a<=5; a++)); do
-            for ((b=0; b<=5; b++)); do
-                expected='[]'
-                if (( a*a+b*b <= 25 )); then expected='[25,25,25,25]'; fi
-                check "[$a,$b,0,0]" "$expected"
-            done
-        done
+        weaken_boundary_cases
         for ((u=-5; u<=5; u++)); do
             for ((v=-5; v<=5; v++)); do
                 result=$(step "[3,4,$u,$v]" "$modules/FUMStructuringOperatorMemoryProbe" "$out/граф")
@@ -1382,7 +1376,6 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 cases=$((cases+1))
             done
         done
-        for bad in '[]' '[3,4,0]' '[-1,0,0,0]' '[0,6,0,0]' '[0,0,9223372036854775807,0]'; do check "$bad" '[]'; done
         echo "Ослабление чтения: $cases проверок"
     )
     (
@@ -1474,9 +1467,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 cases=$((cases+1))
             done
         done
-        for bad in '[]' '[0]' '[0,0,0]' '[6,0]' '[0,-6]' '[-9223372036854775808,0]' '[0,9223372036854775807]'; do
-            check "$bad" '[]'
-        done
+        rotation_invalid_cases
         echo "Оборот настройки: $cases"
     )
     (
