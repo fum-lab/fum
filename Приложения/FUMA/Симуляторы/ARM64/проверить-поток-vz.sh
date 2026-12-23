@@ -1647,6 +1647,33 @@ for(let m=0;m<64;m++) for(let add=0;add<64;add++) {
     }
 }
 fs.writeFileSync('edits.json',JSON.stringify(edits));
+// Любая история правок для каждого ребра оставляет последнее действие.
+const policies=[];
+const observations=groups.map(g=>JSON.stringify(g.ожидание));
+for(let allowed=0;allowed<64;allowed++) {
+    const seen=new Map();
+    for(let m=0;m<64;m++) {
+        const answers=[];
+        for(let add=allowed;;add=(add-1)&allowed) {
+            for(let remove=0;remove<64;remove++) if(!(remove&add))
+                answers.push(observations[(m&~remove)|add]);
+            if(!add) break;
+        }
+        const signature=answers.join(',');
+        if(!seen.has(signature)) seen.set(signature,m);
+        const minimum=seen.get(signature);
+        if(minimum!==(m&representatives[m|allowed])) throw Error('Представитель при ограниченных добавлениях');
+        policies.push({вход:[m,allowed],ожидание:minimum});
+    }
+    const cross=allowed&30;
+    if(seen.size!==(cross===0?48:(cross&(cross-1))===0?60:64)) throw Error('Число состояний');
+    const keep=m=>policies[64*allowed+m].ожидание;
+    for(let m=0;m<64;m++) for(let bit=1;bit<64;bit*=2) {
+        if(keep(keep(m)&~bit)!==keep(m&~bit)) throw Error('Отзыв после свёртки');
+        if((allowed&bit) && keep(keep(m)|bit)!==keep(m|bit)) throw Error('Добавление после свёртки');
+    }
+}
+fs.writeFileSync('policies.json',JSON.stringify(policies));
 const pairs=[];
 for(let m=0;m<16;m++) {
     const left=11, right=13;
@@ -2057,6 +2084,10 @@ REDUCE
         [.[-1], (([-1,0,0],[0,64,0],[0,0,64])|{"вход":.,"отказ":"диапазон-JSON"})]' edits.json > edit-tests.json
     check_region edit.fuma edit-tests.json property-edit
     check_property_rows edit.fuma edits.json property-edits 50688
+    jq -f "$contributions/сохранить-связи.jq" "$contributions/отозвать-связи.fuma" > policy.fuma
+    jq '[.[2],.[130],.[258],.[-1], (([-1,0],[0,64])|{"вход":.,"отказ":"диапазон-JSON"})]' policies.json > policy-tests.json
+    check_region policy.fuma policy-tests.json property-policy
+    check_property_rows policy.fuma policies.json property-policies 4096
     for side in left right; do
         jq -s --arg side "$side" '
             def arg($i): ["путь",["переменная","вход"],$i];
