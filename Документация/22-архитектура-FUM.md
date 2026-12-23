@@ -1437,6 +1437,63 @@ jq -L fuma -c 'include "запись"; ."шаги"[0]."аргументы"."гр
 for(const s of ["a<b?a:b","Math.min(a,b)","([a,b])=>a<b?a:b","([a,b])=>{const r=[a<b?[a,0]:[b,1],b<a?[b,1]:[a,0],a<b?[b,1]:[a,0]];return [r,r.map(([v])=>r.findIndex(([x])=>v===x)),r.map(([v,i])=>r.findIndex(([x,j])=>v===x&&i===j))]}",...JSON.parse(fs.readFileSync(0,"utf8"))])console.log(count(s),s.slice(0,25))' 3< <(curl -fsS --max-time 30 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken)
 ```
 
+**Цена точного входа.** Стоимость функции JS выше относится к уже разобранной паре. Тот же код с условным выбором работает на паре BigInt без изменения тела. Для проверки границы взяли 12 целых, в том числе соседей 2^53 и крайние значения Int64. На всех 144 упорядоченных парах эталон совпал с хостовой FUMA, гостевым исполнением ARM64 на Apple VM и JS с двумя способами чтения BigInt из исходного JSON. Проверяли расширенный граф с двумя минимумами, максимумом и группировками.
+
+При обычном JSON.parse на [9007199254740992,9007199254740993] оба числа стали одинаковыми. Первый минимум сохранил численное значение, но выбрал второй аргумент. На всём наборе расходились 108 полных результатов, 49 значений первого минимума, 4 его позиции и 8 результатов группировки. Категории пересекаются. Это специально подобранные входы, частоту ошибок на обычных данных они не оценивают.
+
+| Вход JS | Минимум | Расширенная функция |
+|---|---:|---:|
+| Уже разобранная пара BigInt | 9 | 90 |
+| Строка JSON с парой целых в пределах Int64 | 36 | 118 |
+| То же с проверкой диапазона целых | 64 | 146 |
+
+Оценка o200k_base для JS на Node.js 26.15.1. В двух последних строках тело функции f и разбор parse подставлены без пробелов в `s=>(f)((parse)(s))`. Сами разборы занимают 22 и 49 токенов. Второй отклонил 2^63 и −2^63−1. Оба предполагают входную пару чисел в десятичной целой записи. Проверку формы входа и сериализацию ответа в цену не включали. Для FUMA ввод обеспечивает среда исполнения. При сравнении только алгоритмов следует использовать первую строку.
+
+Воспроизведение из корня с тем же окружением VZ. Входы и эталон передаются без промежуточного округления. Проверка гостя использует исходный JSON каждого входа.
+
+```zsh
+set -eo pipefail
+f=Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh
+FUMA_MESH_PROBE="$PWD/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe" FUMA_LLD="$HOME/Library/Android/sdk/build-tools/36.0.0/lld" bash -c "$(sed -n '1,22p;59p' "$f")
+profile=()
+p=\$root/fuma/packages
+$(cat <<'CHECK'
+node <<'NODE'
+const f=([a,b])=>{const r=[a<b?[a,0]:[b,1],b<a?[b,1]:[a,0],a<b?[b,1]:[a,0]];return [r,r.map(([v])=>r.findIndex(([x])=>v===x)),r.map(([v,i])=>r.findIndex(([x,j])=>v===x&&i===j))]}
+const src="fuma/packages/свёртка/наблюдать-минимум.fuma"
+const path=require("path").resolve("../..",src)
+const a=2n**53n, b=2n**63n
+const xs=[-b,-b+1n,-a-1n,-a,-1n,0n,1n,a-1n,a,a+1n,b-2n,b-1n]
+const exact=x=>JSON.stringify(x,(_,v)=>typeof v==="bigint"?JSON.rawJSON(String(v)):v)
+const rows=[]
+let wrong=0, wrongMin=0, wrongGroup=0, wrongPos=0
+for(const x of xs)for(const y of xs){
+  const pair=[x,y], input=exact(pair)
+  const lo=x<=y?x:y, hi=x>=y?x:y
+  const expected=[[ [lo,pair.lastIndexOf(lo)],[lo,pair.indexOf(lo)],[hi,pair.indexOf(hi)] ],
+    x===y?[0,0,0]:[0,0,2],x===y?[0,1,1]:[0,0,2]]
+  const js=f(JSON.parse(input))
+  if(exact(js)!==exact(expected)) wrong++
+  if(BigInt(js[0][0][0])!==lo) wrongMin++
+  if(exact(js.slice(1))!==exact(expected.slice(1))) wrongGroup++
+  if(js[0][0][1]!==expected[0][0][1]) wrongPos++
+  for(const parse of [s=>JSON.parse(s,(k,v,c)=>typeof v==="number"?BigInt(c.source):v),s=>JSON.parse(s,(k,v,c)=>{if(typeof v!=="number")return v;const n=BigInt(c.source);if(BigInt.asIntN(64,n)!==n)throw RangeError();return n})]){
+    require("assert").deepStrictEqual(parse(input),pair)
+    require("assert").deepStrictEqual(f(parse(input)),expected)
+  }
+  const out=require("child_process").execFileSync(process.env.FUMA_MESH_PROBE,
+    ["исполнить","--определение",path,"--вход","текст"],{input,encoding:"utf8"})
+  require("assert").strictEqual(JSON.parse(out).результат.значение,exact(expected))
+  rows.push({входJSON:input,ожидание:expected})
+}
+console.log(rows.length,{wrong,wrongMin,wrongGroup,wrongPos})
+require("fs").writeFileSync("exact.json",exact(rows))
+NODE
+check_graph "$p/свёртка/наблюдать-минимум.fuma" exact.json exact-min
+CHECK
+)" "$f"
+```
+
 **Выбор представления для одного файла.** На ревизии 69d02c09a измерены по отдельности все 294 определения. Для каждого проверено восстановление всех трёх коротких записей. Цена кандидата включает локальный словарь. При равной цене сохраняется первый вариант.
 
 | Вход | Без свёртки | fold_compact | fold | Минимум по файлам |
@@ -2458,6 +2515,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 14:38:34 MSK -->
-<!-- content-sha256: sha256:239d42cb4db7e4e16113987fad0b5079512f46c6779fac089034c0727e24a56b -->
+<!-- last-content-edit: 2026-12-23 14:40:25 MSK -->
+<!-- content-sha256: sha256:1322a1008f9c6578db0947c200752b6d16b44ef6677969fe2917f06c31acc154 -->
 <!-- FUM-MD-RECENCY:END -->
