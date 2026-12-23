@@ -2244,6 +2244,21 @@ REDUCE
     }
     check_deep_path 10
     check_deep_path 20
+    jq -s 'def arg($i): ["путь",["переменная","вход"],$i];
+      map({"идентификатор","версия","вход":(if ."идентификатор"=="стоимость-свойств" then "целое" else "массив" end),
+           "выход":"массив","граф":."шаги"[0]."аргументы"."граф"}) as $ops |
+      .[0] | ."идентификатор"="узел-дерева" | ."определения"=$ops |
+      ."шаги"[0]."аргументы"."граф" |= (."переменные"=[] |
+        ."результат"=["если",["равно",["длина",["переменная","вход"]],1],
+          ["вызвать","лист","стоимость-свойств",1,arg(0)],
+          ["вызвать","узел","свести-цепочку",3,["переменная","вход"]]])' \
+      "$contributions/стоимость-свойств.fuma" "$contributions/свести-цепочку.fuma" > tree.fuma
+    jq '.[0:2] | map(."вход"=[."вход"])' properties.json > tree-tests.json
+    node "$here/выпустить-граф-json-a64.mjs" tree.fuma tree-tests.json > graph.c
+    jq -r '"static const unsigned char expected_path[2][20][8] = " +
+      (map(."ожидание"|map(flatten))|tojson|gsub("\\[";"{")|gsub("\\]";"}")) + ";"' deep-20.json >> graph.c
+    echo '#include "проверить-дерево-сводок.h"' >> graph.c
+    run_guest_check property-tree check_all_properties
     for side in left right; do
         jq -s --arg side "$side" '
             def arg($i): ["путь",["переменная","вход"],$i];
