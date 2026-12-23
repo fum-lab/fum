@@ -183,11 +183,45 @@ def binding_inputs($name):
        .refs=((.refs-[$v."имя"])+[$v."значение"|call_refs([])]|unique) |
        .vars=[$v]+.vars else . end) | .vars;
 
+# Частичный вывод для выражений графа. null означает отсутствие сведений.
+def binding_kind($env):
+  def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
+  def needs($k): if .==null or .==$k then . else error("Неверный тип аргумента") end;
+  if type=="number" then
+    if floor==. and .>=-9007199254740991 and .<=9007199254740991 then "целое" else error("Неточное число") end
+  elif type=="string" then "строка"
+  elif type!="array" then null
+  elif .[0]=="переменная" then arity(1)|$env[.[1]]
+  elif .[0]=="ложь" or .[0]=="истина" then arity(0)|"логическое"
+  elif .[0]=="null" then arity(0)|"пусто"
+  elif .[0]=="массив" then (.[1:]|map(binding_kind($env))) as $children | "массив"
+  elif .[0]=="длина" then
+    (arity(1)|.[1]|binding_kind($env)) as $k |
+    if $k==null or $k=="строка" or $k=="массив" or $k=="объект" then "целое"
+    else error("Нет длины у аргумента") end
+  elif .[0]=="если" then
+    (arity(3)|.[1]|binding_kind($env)|needs("логическое")) as $condition |
+    (.[2]|binding_kind($env)) as $a | (.[3]|binding_kind($env)) as $b |
+    if $a==$b then $a else null end
+  elif .[0]=="равно" then (arity(2)|.[1:]|map(binding_kind($env))) as $args | "логическое"
+  elif .[0]=="меньше" or .[0]=="сложить" or .[0]=="вычесть" or .[0]=="умножить" then
+    (arity(2)|.[1:]|map(binding_kind($env)|needs("целое"))) as $args |
+    if .[0]=="меньше" then "логическое" elif $args==["целое","целое"] then "целое" else null end
+  else null end;
+
+def binding_types($p;$next):
+  (reduce getpath($p[:-2])[:$p[-2]][] as $v ({};
+    . as $env | .[$v."имя"]=(try ($v."значение"|binding_kind($env)) catch null))) as $env |
+  (try (getpath($p)|binding_kind($env)) catch null) as $old |
+  ($next|binding_kind($env)) as $new |
+  if $old!=null and $old!=$new then error("Не подтверждён тип связки: "+$old) else . end;
+
 def binding_edit($edit):
   if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
   then error("Нужны имя и выражение") else . end |
   binding_path($edit[0]) as $p |
-  if getpath($p)==$edit[1] then error("Нет изменения") else setpath($p;$edit[1]) end;
+  if getpath($p)==$edit[1] then error("Нет изменения")
+  else binding_types($p;$edit[1]) | setpath($p;$edit[1]) end;
 
 def preview_binding($saved;$edit):
   if .!=$saved or type!="array" or length!=2 or (.[0]|type)!="string" or .[0]==""
