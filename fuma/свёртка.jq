@@ -17,6 +17,37 @@ def unfold:
     else . end)
   else . end;
 def size: tojson|utf8bytelength;
+# Повторное использование уже вычисленных значений в корректном графе.
+# Подстановка идёт только вперёд. Под локальной привязкой исключаем
+# совпадение как с именем результата, так и с любым его операндом.
+def reuse_bindings:
+  def rewrite($known):
+    if type!="array" then .
+    elif $known[tojson]!=null then $known[tojson].ref
+    elif .[0]=="отобразить" and length==4 then
+      .[2] as $local | .[1] |= rewrite($known) |
+      .[3] |= rewrite($known|with_entries(select((.value.names|index($local))==null)))
+    elif (.[0] as $op|["массив","если","длина","равно","меньше","путь","побитовое-и",
+          "вычесть","сложить","умножить","разделить-неотрицательные-вниз","сумма"]|index($op))!=null
+    then [.[0]]+ (.[1:]|map(rewrite($known)))
+    else . end;
+  def reuse_graph:
+    ."переменные" as $vars |
+    if ."схема"!="fuma.граф-JSON.2" or ($vars|type)!="array" or
+       ($vars|map(."имя")|unique|length)!=($vars|length) then .
+    else
+      (reduce $vars[] as $v ({known:{},vars:[]};
+        .known as $k | $v."значение" as $expr |
+        .vars += [($v|."значение" |= rewrite($k))] |
+        ["переменная",$v."имя"] as $ref |
+        if ($expr|type)=="array" and ($ref|size)<($expr|size) and
+           all($expr|..|arrays; .[0] as $op |
+             ["переменная","путь","разделить-неотрицательные-вниз","вычесть","сложить","умножить","длина","меньше","равно"]|index($op)!=null)
+        then .known[($expr|tojson)]={ref:$ref,names:([$v."имя"]+[$expr|..|arrays|select(.[0]=="переменная")|.[1]])}
+        else . end)) as $r |
+      ."переменные"=$r.vars | ."результат" |= rewrite($r.known)
+    end;
+  if ."шаги"[0]."оператор"=="вычислить-JSON" then ."шаги"[0]."аргументы"."граф" |= reuse_graph else . end;
 def inside_call($path):
   . as $tree | any(range(1; $path|length); . as $n |
     $tree | getpath($path[:$n]) | type=="array" and .[0]=="@");
