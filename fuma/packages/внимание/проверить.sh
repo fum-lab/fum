@@ -1968,20 +1968,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
         full=$(cat "$out/$kind-13.json")
         first="[[7,12,[[0,0,0,0],1]],[0,0,1,1]]"
         last="[[7,13,[[0,0,1,1],0]],[0,1,0,1]]"
-        check "[7,$request,$middle,$first,0]" '[0,1,0,1]'
-        check "[7,$request,$full,$last,1]" '[1,0,1,0]'
-        check "[7,$request,$full,$first,0]" '[]'
-        check "[7,$request,$early,$first,0]" '[]'
-        check "[8,$request,$full,$last,1]" '[]'
-        check "[7,[17,[$kind,4120,8],1],$full,$last,1]" '[]'
-        check "[7,$request,${full/8,15/8,13},$last,1]" '[]'
-        for change in ".[3][1][0]=42" ".[3][4][1]=18" ".[3][3][2][2]=8" ".[3][5][3]=4" ".[3][2][4]=2"; do
-            damaged=$(printf "%s" "$full" | jq -ce "$change")
-            check "[7,$request,$damaged,$last,1]" "[]"
-        done
-        # Старый согласованный снимок и изменение за пределами окна.
-        prefix=$(printf '%s' "$full" | jq -ce '.[3][0][4]=1')
-        check "[7,$request,$prefix,$last,1]" '[1,0,1,0]'
+        forecast_range_cases
         graph=$confirmed_graph
         old=$(cat "$confirmed_out/$kind-12.receipt")
         current=$(cat "$confirmed_out/$kind-13.receipt")
@@ -1990,14 +1977,7 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
             measured=$(forecast_digest 7 "$2") || exit 1
             out=$confirmed_out check "[$1,$measured,[7,$request,$2,$3,1]]" "$4"
         }
-        verify_forecast "$current" "$full" "$last" '[1,0,1,0]'
-        verify_forecast "$old" "$middle" "$first" '[0,1,1,1]'
-        verify_forecast "$current" "$middle" "$first" '[]'
-        verify_forecast "$old" "$full" "$last" '[]'
-        verify_forecast "$current" "$prefix" "$last" '[]'
-        verify_forecast "${current/14,/13,}" "$full" "$last" '[]'
-        verify_forecast '[14,[]]' "$full" "$last" '[]'
-        out=$confirmed_out check '[]' '[]'
+        out=$confirmed_out forecast_confirmation_cases
         graph=$recovery_graph
         for phase in до после; do
             receiver=$(mktemp -d "$recovery_out/получатель.XXXXXXXX")
@@ -2034,25 +2014,11 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 observed="[14,$(forecast_digest 7 "$restored")]"
                 operation="$base,$pending,$observed,[7,$request,$restored,$last,1]"
                 committed=$(cat "$receiver/14")
-                out=$recovery_out check "[$operation,[$committed]]" '[4,[1,0,1,0]]'
-                out=$recovery_out check "[$operation,[$base]]" '[3]'
-                out=$recovery_out check "[$operation,[[]]]" '[3]'
-                out=$recovery_out check "[$operation,[$committed,$committed]]" '[3]'
-                out=$recovery_out check "[$base,$pending,$base,[7,$request,$middle,$first,1],[$committed]]" '[3]'
-                out=$recovery_out check "[$base,$pending,$observed,[7,$request,$restored,$first,1],[$committed]]" '[3]'
+                out=$recovery_out forecast_commit_cases
                 cmp "$receiver/14" "$confirmed_out/$kind-13.receipt"
                 replay=$(step "[$operation,[$committed]]" "$modules/FUMStructuringOperatorMemoryProbe" "$recovery_out/граф")
                 expected='[[7,14,[[0,1,0,1],1]],[1,0,1,0]]'
-                graph=$advance_graph out=$advance_out check "[${last/7,13/8,13},1,$replay]" "[]"
-                graph=$advance_graph out=$advance_out check "[$operation,[]]" "$expected"
-                graph=$advance_graph out=$advance_out check "[$operation,[$base]]" "[]"
-                graph=$advance_graph out=$advance_out check "[$base,$pending,$observed,[7,$request,$restored,${last/7,13/8,13},1],[$committed]]" "[]"
-                graph=$advance_graph out=$advance_out check "[$base,$pending,$observed,[7,$request,$restored,${last/7,13/7,12},1],[$committed]]" "[]"
-                graph=$advance_graph out=$advance_out check "[$last,1,[1,[1,0,1,0]]]" "[]"
-                for denied in '[0]' '[3]' '[4,[0,0,0,0]]' '[1,[]]'; do
-                    graph=$advance_graph out=$advance_out check "[$last,1,$denied]" '[]'
-                done
-                graph=$advance_graph out=$advance_out check "[${last/7,13/7,9223372036854775806},1,$replay]" '[]'
+                graph=$advance_graph out=$advance_out forecast_advance_cases
                 next_snapshot=$(graph=$advance_graph step "[$operation,[$committed]]" "$modules/FUMStructuringOperatorMemoryProbe" "$advance_out/граф")
                 [[ $next_snapshot == "$expected" ]] || exit 1
                 event="[0,$ref,1,1]"
@@ -2061,12 +2027,9 @@ echo "FUMA: $cases проверок с прерыванием до подтве�
                 extended=$(printf '%s' "$publication" | jq -ce 'select(.[0]==1)|.[1]')
                 zero_range=$(printf "%s" "$extended" | jq -ce ".[3][-1][4]=0")
                 zero_snapshot="[[7,14,[[0,1,0,1],0]],[1,0,0,1]]"
-                graph=$joint_graph out=$joint_out check "[$base,$pending,$observed,[7,$request,$restored,$last,0],[$committed]]" "[$zero_snapshot,$zero_range]"
                 joint=$(graph=$joint_graph step "[$operation,[$committed]]" "$modules/FUMStructuringOperatorMemoryProbe" "$joint_out/граф")
                 [[ $joint == "[$next_snapshot,$extended]" ]] || exit 1
-                graph=$joint_graph out=$joint_out check "[$operation,[$committed],$event]" "[]"
-                graph=$joint_graph out=$joint_out check "[$operation,[$base]]" "[]"
-                graph=$joint_graph out=$joint_out check "[$operation,[]]" "$joint"
+                graph=$joint_graph out=$joint_out forecast_joint_cases
                 next_snapshot=$(printf "%s" "$joint" | jq -ce ".[0]")
                 extended=$(printf "%s" "$joint" | jq -ce ".[1]")
                 graph=$publisher out=${binary%/*} check "[$extended,$next_address,$event]" "[4,$extended]"

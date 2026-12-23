@@ -612,3 +612,109 @@ source_cases() {
     check '[[1,0,0],[0,[0,0,0,2],5],[0,3,1]]' '[]'
     check '[[1,0,0],[0,[0,0,0,2],5],[[1,0,0],0,4,1]]' '[]'
 }
+forecast_range_cases() {
+    local change damaged
+    check "[7,$request,$middle,$first,0]" '[0,1,0,1]'
+    check "[7,$request,$full,$last,1]" '[1,0,1,0]'
+    check "[7,$request,$full,$first,0]" '[]'
+    check "[7,$request,$early,$first,0]" '[]'
+    check "[8,$request,$full,$last,1]" '[]'
+    check "[7,[17,[$kind,4120,8],1],$full,$last,1]" '[]'
+    check "[7,$request,${full/8,15/8,13},$last,1]" '[]'
+    for change in ".[3][1][0]=42" ".[3][4][1]=18" ".[3][3][2][2]=8" ".[3][5][3]=4" ".[3][2][4]=2"; do
+        damaged=$(printf "%s" "$full" | jq -ce "$change")
+        check "[7,$request,$damaged,$last,1]" "[]"
+    done
+    # Старый согласованный снимок и изменение за пределами окна.
+    prefix=$(printf '%s' "$full" | jq -ce '.[3][0][4]=1')
+    check "[7,$request,$prefix,$last,1]" '[1,0,1,0]'
+}
+forecast_confirmation_cases() {
+    verify_forecast "$current" "$full" "$last" '[1,0,1,0]'
+    verify_forecast "$old" "$middle" "$first" '[0,1,1,1]'
+    verify_forecast "$current" "$middle" "$first" '[]'
+    verify_forecast "$old" "$full" "$last" '[]'
+    verify_forecast "$current" "$prefix" "$last" '[]'
+    verify_forecast "${current/14,/13,}" "$full" "$last" '[]'
+    verify_forecast '[14,[]]' "$full" "$last" '[]'
+    check '[]' '[]'
+}
+forecast_commit_cases() {
+    check "[$operation,[$committed]]" '[4,[1,0,1,0]]'
+    check "[$operation,[$base]]" '[3]'
+    check "[$operation,[[]]]" '[3]'
+    check "[$operation,[$committed,$committed]]" '[3]'
+    check "[$base,$pending,$base,[7,$request,$middle,$first,1],[$committed]]" '[3]'
+    check "[$base,$pending,$observed,[7,$request,$restored,$first,1],[$committed]]" '[3]'
+}
+forecast_advance_cases() {
+    local denied
+    check "[${last/7,13/8,13},1,$replay]" "[]"
+    check "[$operation,[]]" "$expected"
+    check "[$operation,[$base]]" "[]"
+    check "[$base,$pending,$observed,[7,$request,$restored,${last/7,13/8,13},1],[$committed]]" "[]"
+    check "[$base,$pending,$observed,[7,$request,$restored,${last/7,13/7,12},1],[$committed]]" "[]"
+    check "[$last,1,[1,[1,0,1,0]]]" "[]"
+    for denied in '[0]' '[3]' '[4,[0,0,0,0]]' '[1,[]]'; do
+        check "[$last,1,$denied]" '[]'
+    done
+    check "[${last/7,13/7,9223372036854775806},1,$replay]" '[]'
+}
+forecast_joint_cases() {
+    check "[$base,$pending,$observed,[7,$request,$restored,$last,0],[$committed]]" "[$zero_snapshot,$zero_range]"
+    check "[$operation,[$committed],$event]" "[]"
+    check "[$operation,[$base]]" "[]"
+    check "[$operation,[]]" "$joint"
+}
+# Эталонные записи без файлового писателя. Три разных отпечатка по 64 байта.
+forecast_snapshot_cases() {
+    local stage=$1 kind ref request records address bit early middle full prefix first last
+    local old current base pending observed committed restored operation replay expected
+    local event zero_snapshot zero_range joint prior_hash full_hash changed_hash
+    prior_hash=$(jq -cn '[range(64)|48]')
+    full_hash=$(jq -cn '[range(64)|49]')
+    changed_hash=$(jq -cn '[range(64)|50]')
+    for kind in 1 2; do
+        ref="[$kind,4120,7]"
+        request="[17,$ref,1]"
+        records=
+        for address in 8 9 10 11 12 13; do
+            bit=$((address == 12))
+            records="${records:+$records,}[$address,17,$ref,1,$bit]"
+            case $address in
+                11) early="[8,15,$request,[$records]]" ;;
+                12) middle="[8,15,$request,[$records]]" ;;
+                13) full="[8,15,$request,[$records]]" ;;
+            esac
+        done
+        first='[[7,12,[[0,0,0,0],1]],[0,0,1,1]]'
+        last='[[7,13,[[0,0,1,1],0]],[0,1,0,1]]'
+        old="[13,$prior_hash]"
+        current="[14,$full_hash]"
+        base=$old; pending=$current; observed=$current; committed=$current; restored=$full
+        operation="$base,$pending,$observed,[7,$request,$restored,$last,1]"
+        replay='[4,[1,0,1,0]]'
+        expected='[[7,14,[[0,1,0,1],1]],[1,0,1,0]]'
+        case $stage in
+            прогноз-из-диапазона) forecast_range_cases ;;
+            подтвердить-прогноз)
+                prefix=$(jq -c '.[3][0][4]=1' <<< "$full")
+                forecast_confirmation_cases ;;
+            согласовать-прогноз)
+                check "[$base,$pending,$base,[7,$request,$middle,$first,1]]" '[0]'
+                check "[$operation,[]]" '[1,[1,0,1,0]]'
+                forecast_commit_cases ;;
+            следующий-снимок-прогноза)
+                check "[$operation,[$committed]]" "$expected"
+                forecast_advance_cases ;;
+            опубликовать-прогноз)
+                event="[0,$ref,1,1]"
+                zero_snapshot='[[7,14,[[0,1,0,1],0]],[1,0,0,1]]'
+                zero_range="[8,15,$request,[$records,[14,17,$ref,1,0]]]"
+                joint="[$expected,[8,15,$request,[$records,[14,17,$ref,1,1]]]]"
+                check "[$operation,[$committed]]" "$joint"
+                forecast_joint_cases ;;
+            *) return 1 ;;
+        esac
+    done
+}

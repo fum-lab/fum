@@ -760,6 +760,26 @@ JSON
         check_attention принять-наблюдение 15
         source_cases
         check_attention принять-из-источника 25
+        verify_forecast() {
+            local measured
+            case $2 in
+                "$middle") measured=$prior_hash ;;
+                "$full") measured=$full_hash ;;
+                "$prefix") measured=$changed_hash ;;
+                *) return 1 ;;
+            esac
+            check "[$1,$measured,[7,$request,$2,$3,1]]" "$4"
+        }
+        forecast_snapshot_cases прогноз-из-диапазона
+        check_attention прогноз-из-диапазона 26
+        forecast_snapshot_cases подтвердить-прогноз
+        check_attention подтвердить-прогноз 16
+        forecast_snapshot_cases согласовать-прогноз
+        check_attention согласовать-прогноз 16
+        forecast_snapshot_cases следующий-снимок-прогноза
+        check_attention следующий-снимок-прогноза 24
+        forecast_snapshot_cases опубликовать-прогноз
+        check_attention опубликовать-прогноз 10
     )
     echo 'PASS attention'
     # Общие примеры хоста и гостя без запуска клиента.
