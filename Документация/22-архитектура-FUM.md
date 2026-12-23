@@ -2991,6 +2991,78 @@ CHECK
 )" "$f"
 ```
 
+**Автоматический выбор дополнительной проверки.** [Оператор](../fuma/packages/внимание/выбрать-проверку.fuma) получает число подмен и строки наблюдений. В каждой строке сначала записано ожидание, затем ответы всех подмен. Если ожидание встречается ровно один раз, пример выявляет каждую подмену. Результат — массив с индексом первой такой строки от нуля. При отсутствии решения, неположительном числе подмен или несовпадении ширины возвращается пустой массив. Предполагаются целое число в пределах размера матрицы и строки-массивы.
+
+Из 99 подмен первые две проверки пропустили три. Хост породил шесть соседних входов, меняя одно поле на единицу, и рассчитал ожидания по условию «дважды путь плюс пауза и флаг не превышают бюджет» при фиксированных остальных данных. Три примера выявили все пропуски. FUMA выбрала второй, с бюджетом 3 вместо 4. Для него исходный граф вернул пустой массив, каждая подмена — [8]. В обратном порядке выбран третий пример, при единственном неразличающем — ни одного. Выбор зависит от порядка. Это проверка конечного семейства, без доказательства полноты для других ошибок.
+
+До реализации получен missing-selector. Вложенная проверка ширины превысила глубину 16, её вынесли в отдельную переменную. На хосте и в FUMOS на Apple VM прошли 64 пары масок совпадения и шесть граничных случаев, затем проверка выбора на фактических ответах. Перебор 99 подмен выполняет хост, гостю передаются три оставшихся графа и исходный. Воспроизведение из корня при тех же зависимостях ARM64.
+
+```sh
+set -eo pipefail
+f=Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh
+FUMA_MESH_PROBE="$PWD/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe" FUMA_LLD="$HOME/Library/Android/sdk/build-tools/36.0.0/lld" bash -c "$(sed -n '1,22p;59p' "$f")
+profile=()
+p=\$root/fuma/packages
+$(sed -n '/^    check_region_host() {/,/^    }/p; /^    check_region() {/,/^    }/p' "$f")
+$(sed -n '/^    graph_cases_tsv() {/,/^    }/p; /^        attention="\$p\/внимание"/,/^        : > attention.tsv$/p; /check .*\[7,\[4,0\],\[8,2,0,10,11\]\]/,/check_attention допустить-пробу /p' "$f")
+$(cat <<'CHECK'
+test "$(cat attention-ran)" = допустить-пробу
+check_region_host attention.fuma attention.json
+attention_graph "$p/внимание" допустить-пробу > before.fuma
+jq -L "$root/fuma" -cn --rawfile raw before.fuma '
+include "вызовы";
+["шаги",0,"аргументы","граф","переменные",6,"значение"] as $p |
+[0,1,2,1] as $orig |
+range(2) as $a |range(5) as $b |range(5) as $c |range(2) as $d |
+[$a,$b,$c,$d] as $v |select($v!=$orig) |
+reduce range(4) as $i ($raw;
+ if $v[$i]==$orig[$i] then . else
+ ["before.fuma",.] as $s|$s|preview_index($s;[$p,["предел-обзора",1],[$i+1,2],$orig[$i],$v[$i]])|tojson end) |
+ [($v|join("")),.]|@tsv' -r > changes.tsv
+test "$(wc -l < changes.tsv)" -eq 99
+src="$p/внимание/выбрать-проверку.fuma"
+jq -n '
+ [range(8) as $a|range(8) as $b|
+ def row($m): [[8]]+([1,2,4]|map(if (. as $x|($m/$x|floor)%2)==1 then [] else [8] end));
+ {"вход":[3,[row($a),row($b)]],"ожидание":(if $a==7 then [0] elif $b==7 then [1] else [] end)}]+
+ [([], [0,[[0,[]]]], [1,[]], [2,[[0,1]]], [1,[[0,1,2]]], [1,[[0,1],[]]]) as $v | {"вход":$v,"ожидание":[]}]' > unit.json
+test -f "$src" || { echo missing-selector;exit 1; }
+check_region "$src" unit.json selector
+jq -c '.[:2][]' attention.json > cases.jsonl
+: > survivors
+while IFS=$'\t' read -r label json; do
+ printf '%s' "$json" > variant.fuma
+ passed=0
+ while IFS= read -r row;do
+   actual=$(jq -cj '."вход"' <<< "$row"|"$FUMA_MESH_PROBE" исполнить --определение variant.fuma --вход текст|jq -ec '."результат"."значение"|fromjson')
+   if [[ "$actual" != "$(jq -c '."ожидание"' <<< "$row")" ]];then break;fi
+   passed=$((passed+1))
+ done < cases.jsonl
+ if [[ $passed == 2 ]];then cp variant.fuma "$label.fuma";echo "$label" >>survivors;fi
+done < changes.tsv
+test "$(wc -l < survivors)" -eq 3
+jq -n '[range(4) as $j|(1,-1) as $d|([4,0,2,0]|.[$j]+=$d) as [$b,$f,$p,$t]|
+select([$b,$f,$p,$t]|min>=0)|select($f<=1)|
+{"вход":[7,[$b,$f],[8,$p,$t,10,11]],"ожидание":(if 2*$p+$t+$f<=$b then [8] else [] end)}]' > candidates.json
+check_region before.fuma candidates.json original
+jq -c '.[]' candidates.json > inputs
+: > columns
+while read -r label;do
+ while read -r row;do
+ jq -cj '."вход"' <<< "$row"|"$FUMA_MESH_PROBE" исполнить --определение "$label.fuma" --вход текст|jq -ec '."результат"."значение"|fromjson'
+ done < inputs > answers
+ jq -s '.' answers >> columns
+ jq --slurpfile a answers 'to_entries|map(. as $e|$e.value|."ожидание"=$a[$e.key])' candidates.json > measured.json
+ check_graph "$label.fuma" measured.json "test-$label"
+done < survivors
+jq --slurpfile cols columns 'to_entries|map(. as $e|[$e.value."ожидание"]+($cols|map(.[$e.key]))) as $rows|
+[$rows,($rows|reverse),[$rows[0]]]|map(. as $r|{"вход":[3,$r],"ожидание":([keys[] as $i|select($r[$i][1:]|index([$r[$i][0]])==null)|$i][:1])})' candidates.json > picked.json
+jq -c . picked.json
+check_region "$src" picked.json picked
+CHECK
+)" "$f"
+```
+
 **Сравнение запросов до проверки правки.** [Постановка](../Журнал/dialog-access-4734/отчёт.md). В 294 файлах на c5d2b9e8a извлечён 291 объект графа из шагов. Для группировки по первому полю элемента меняем индекс на 1. Повторяем после переименования локального «ответ» в «элемент». Структурный поиск ограничен непосредственными элементами массива результата. Текстовый поиск работает по полной короткой записи каждого графа.
 
 | Запрос | Исходное имя | После переименования | Добавка за пояснение | Итого с пояснением |
@@ -4042,6 +4114,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 16:34:04 MSK -->
-<!-- content-sha256: sha256:33a96f0480a5594bf767813513306479d5cc6ee11508f7d23512a7c94932dc21 -->
+<!-- last-content-edit: 2026-12-23 16:39:58 MSK -->
+<!-- content-sha256: sha256:29ebc23c0b1cfa024420b9cd9b57393667e237182fbcf0ff76730458e618c878 -->
 <!-- FUM-MD-RECENCY:END -->
