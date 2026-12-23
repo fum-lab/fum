@@ -1,0 +1,73 @@
+#!/bin/bash
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd -P)
+root=$(cd "$here/../../../.." && pwd -P)
+kernel_dir=$here
+
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/simulation.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+vz="$d/vz"
+xcrun swiftc -parse-as-library -swift-version 6 -strict-concurrency=complete -warnings-as-errors "$here/../VZ/Машина.swift" -o "$vz"
+codesign --force --sign - --entitlements "$here/../vz.plist" "$vz"
+
+# Обе версии получают бит последнего ответа. Кандидат меняет правило реакции.
+jq '."идентификатор"="реакция" | ."шаги"[0]."аргументы"."граф" |= (
+  ."переменные"=[{"имя":"ответ","значение":["побитовое-и",["переменная","вход"],1]},
+    {"имя":"выбор","значение":["переменная","ответ"]}] |
+  ."результат"=["массив",["переменная","выбор"]])' \
+  "$root/fuma/packages/внимание/обновить-окно.fuma" > live.fuma
+jq -e -L "$root/fuma" 'include "вызовы";
+  binding_edit(["выбор",["вычесть",1,["переменная","ответ"]]];true)' live.fuma > trial.fuma
+
+compile_rule() {
+    local name=$1
+    printf '[{"вход":1,"ожидание":[%s]}]\n' "$2" > cases.json
+    printf '#define FUMA_GRAPH_CELL_LIMIT 64\n#define fuma_check_graph check_%s\n' "$name" > graph.c
+    node "$here/выпустить-граф-json-a64.mjs" "$name.fuma" cases.json >> graph.c
+    cat >> graph.c <<END
+
+int64_t run_$name(int64_t snapshot) {
+    cursor = failed = 0;
+    Value result = graph_main((Value){snapshot,0,INT});
+    if (failed || result.kind != ARRAY || result.count != 1 ||
+        result.data < 0 || result.data >= cursor) return -1;
+    Value answer = cells[result.data];
+    return answer.kind == INT ? answer.data : -1;
+}
+END
+    compile_graph
+    mv graph.o "$name.o"
+}
+jq '."идентификатор"="согласование" |
+  ."шаги"[0]."аргументы"."граф"."переменные"[1]."значение"=
+  ["если",["равно",["переменная","вход"],1],0,
+    ["если",["равно",["переменная","вход"],2],1,-1]]' live.fuma > merge.fuma
+compile_rule merge 0
+compile_rule live 1
+compile_rule trial 0
+
+simulate() {
+    "$llvm/clang" --target=aarch64-none-elf "$@" -c "$here/узел-дерева.S" -o boot.o
+    "$llvm/llvm-nm" boot.o | grep -q ' U run_live$' || { echo 'Нет вызова действующей версии' >&2; exit 1; }
+    "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o live.o trial.o merge.o -o graph.elf
+    "$llvm/llvm-objcopy" -O binary graph.elf graph.Image
+    truncate -s "$(od -An -tu8 -j16 -N8 graph.Image | tr -d '[:space:]')" graph.Image
+    "$vz" --проверить-arm64 "$d/graph.Image" --три-vcpu
+}
+simulate > result
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - result
+echo 'PASS simulation'
+simulate -DFUMA_BRANCH > result
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - result
+echo 'PASS branch'
+status=0
+simulate -DFUMA_DROP_FEEDBACK > result 2> error || status=$?
+[[ $status == 4 && ! -s result ]]
+printf 'FUMA:VZ:TIMEOUT\n' | cmp - error
+echo 'PASS negative'
