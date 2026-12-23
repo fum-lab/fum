@@ -6129,19 +6129,20 @@ case "${1:-}" in
                 if [[ $1 == --vz-цепочка-аккорда ]]; then
                     jq -ce -f "$repo/fuma/packages/три-исполнителя/цепочка-аккорда.jq" "$definition" > "$scratch/цепочка.json"
                     definition="$scratch/цепочка.json"
-                    for variant in эталоны контроль; do
-                        jq -e '.[0:4] | select((map(."вход"."раскладка") | unique | length)==1) |
-                            [{"вход": ((.[0]."вход" | del(."событие")) + {"события": map(."вход"."событие")}),
-                              "ожидание": map(."ожидание")}]' "$scratch/$variant.json" > "$scratch/ряд.json"
-                        mv "$scratch/ряд.json" "$scratch/$variant.json"
-                    done
-                    rejection=1
-                    label='цепочка аккорда из четырёх событий'
+                    jq -e -f "$repo/fuma/packages/три-исполнителя/порядки-отпускания.jq" "$scratch/эталоны.json" > "$scratch/ряд.json"
+                    mv "$scratch/ряд.json" "$scratch/эталоны.json"
+                    jq -e 'select(length==6 and (map(."вход"."события"[3:] | map(."клавиша")) | unique | length)==6
+                        and all(.[]; (."ожидание"|length)==6 and ."ожидание"[5]."аккорд"==."вход"."аккорд")) |
+                        .[5]."ожидание"[5]."аккорд"."маска"=4' "$scratch/эталоны.json" > "$scratch/контроль.json"
+                    rejection=6
+                    label='шесть порядков отпускания клавиш аккорда'
                     if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
-                        jq -cj '.[0]."вход"' "$scratch/эталоны.json" |
-                            "$FUMA_MESH_PROBE" исполнить --определение "$definition" --вход текст |
-                            jq -e --slurpfile ref "$scratch/эталоны.json" \
-                                '(."результат"."значение"|fromjson)==$ref[0][0]."ожидание"' >/dev/null
+                        jq -c '.[]' "$scratch/эталоны.json" | while IFS= read -r row; do
+                            jq -cj '."вход"' <<< "$row" |
+                                "$FUMA_MESH_PROBE" исполнить --определение "$definition" --вход текст |
+                                jq -e --argjson ref "$row" \
+                                    '(."результат"."значение"|fromjson)==$ref."ожидание"' >/dev/null
+                        done
                     fi
                 fi
             else
