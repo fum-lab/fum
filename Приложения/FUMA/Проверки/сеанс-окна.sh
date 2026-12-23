@@ -53,6 +53,10 @@ proc finishTest {} {
         return
     }
     set ::capture [list $path $::count sheet]
+    if {$key eq "reverse"} {
+        request [expr {32768+353}] [expr {32768+180}]
+        return
+    }
     if {$key ne "redraw"} {
         keyboard 0 $key 0 $key
         keyboard 1 $key 0 $key
@@ -107,48 +111,44 @@ TCL
     }
     check_blink() {
         frame "$1-off" blink
-        # На первой строке каретка добавляет чёрные пиксели в пределах
-        # одного знака. После ввода латинской буквы она движется вправо.
-        local x status=0
+        # Эталон для окна 800×570. Ножка и загиб зеркальны на обратной строке.
+        local status=0
         cmp -l "$work/$1.ppm" "$work/$1-off.ppm" > "$work/delta" || status=$?
         [[ $status == 1 ]] || return 1
-        x=$(awk -v header="$(head -3 "$work/$1.ppm" | wc -c)" \
-                -v width="$(awk 'NR==2 {print $1; exit}' "$work/$1.ppm")" '
+        awk -v header="$(head -3 "$work/$1.ppm" | wc -c)" \
+            -v x="$2" -v top="${3:-0}" -v direction="${4:-1}" '
+            function point(dx,dy,  offset,c) {
+                offset=header+3*((top+dy)*400+x+direction*dx)
+                for (c=1;c<=3;c++) expected[offset+c]=1
+            }
+            BEGIN {
+                for (y=3;y<=36;y++) point(0,y)
+                point(9,36)
+                for (i=1;i<=9;i++) point(i,37)
+            }
             {
-                pixel=int(($1-header-1)/3)
-                col=pixel%width
-                row=int(pixel/width)
-                if ($1<=header || $2!=0 || row>=40) bad=1
-                if (NR==1 || col<left) left=col
-                if (col>right) right=col
-                rows[row]=1
+                if (!($1 in expected) || $2!=0) bad=1
+                delete expected[$1]
             }
             END {
-                for (i in rows) n++
-                if (bad || right-left>=30 || n<25) exit 1
-                print left
-            }' "$work/delta") || { echo "Искажена фаза курсора $1" >&2; return 1; }
-        if [[ $1 == before* ]]; then
-            initial_x=$x
-        elif ((x<=initial_x)); then
-            echo "Каретка не продвинулась после ввода $1" >&2
-            return 1
-        fi
+                for (byte in expected) bad=1
+                exit bad ? 1 : 0
+            }' "$work/delta" || { echo "Искажена фаза курсора $1" >&2; return 1; }
         frame "$1-on" redraw
         cmp "$work/$1.ppm" "$work/$1-on.ppm"
     }
     launch "$2"; first=$selected
     frame beforeA redraw
-    check_blink beforeA
+    check_blink beforeA 15
     frame typedA a
-    check_blink typedA
+    check_blink typedA 30
     if cmp -s "$work/beforeA.ppm" "$work/typedA.ppm"; then exit 1; fi
     launch "$3"; second=$selected
     [[ $first != "$second" ]]
     frame beforeB redraw
-    check_blink beforeB
+    check_blink beforeB 15
     frame typedB b
-    check_blink typedB
+    check_blink typedB 32
     if cmp -s "$work/beforeB.ppm" "$work/typedB.ppm"; then exit 1; fi
     if cmp -s "$work/typedA.ppm" "$work/typedB.ppm"; then exit 1; fi
     launch "$3"; [[ $selected == "$second" ]]
@@ -179,9 +179,14 @@ TCL
             cmp "$work/typed$version.ppm" "$work/replay$version.ppm"
             echo "$version воспроизвёл кадр только после повторного ввода"
         fi
+        frame "beforeR$version" reverse
+        check_blink "beforeR$version" 357 160 -1
+        frame "typedR$version" a
+        check_blink "typedR$version" 342 160 -1
     }
     cold_boot "$2" A a
     cold_boot "$3" B b
+    echo "PASS контур каретки на прямой и обратной строках в обоих образах"
     echo "PASS смена образа FUMOS и возврат к обоим сеансам $first $second"
     echo "PASS раздельное сохранение текстовых кадров FUMOS"
     exit 0
