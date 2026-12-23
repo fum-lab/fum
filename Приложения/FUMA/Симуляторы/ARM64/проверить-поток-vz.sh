@@ -1093,6 +1093,50 @@ JSON
         [{"вход":[$s,64],"ожидание":$bound},
          {"вход":[($s|."переменные"[7]."значение"[2]=1),64],"ожидание":null}]' valid.json > bind-sum.json
     check_region "$feedback/привязать-сумму.fuma" bind-sum.json bind-sum
+    if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
+        (
+        mkdir graph-chain
+        cd graph-chain
+        # Один и тот же вход получает интерпретатор и граф гостя.
+        graph_case() {
+            local name=$1 rule=$2 input=$3
+            "$FUMA_MESH_PROBE" исполнить --определение "$rule" --вход текст < "$input" |
+                jq -ce '."результат"."значение"|fromjson' > "$name.out"
+            jq -ne --slurpfile x "$input" --slurpfile y "$name.out" 'select(($x|length)==1 and ($y|length)==1) | [{"вход":$x[0],"ожидание":$y[0]}]' > "$name.test"
+            (cd "$d" && check_graph "$rule" "graph-chain/$name.test" "$name")
+        }
+        extract_graph() { jq -cj '."шаги"[0]."аргументы"."граф"' "$1"; }
+        extract_graph "$feedback/выпустить-сумму-arm64.fuma" > add.graph
+        extract_graph "$feedback/сократить-вычитание.fuma" > step.graph
+        graph_case inline-step "$feedback/встроить-условие-шага.fuma" step.graph
+        graph_case inline-field "$feedback/встроить-поле-графа.fuma" inline-step.out
+        "$FUMA_MESH_PROBE" исполнить --определение "$feedback/вывести-вычитание-arm64.fuma" --вход текст < add.graph |
+            jq -cej '."результат"."значение"|fromjson' > full-sub.graph
+        graph_case optimize "$feedback/упростить-поле-транслятора.fuma" full-sub.graph
+        graph_case reduce-first "$feedback/сократить-вычитание.fuma" optimize.out
+        graph_case reduce-next "$feedback/сократить-вычитание.fuma" reduce-first.out
+        graph_case inline-result "$feedback/встроить-результат.fuma" reduce-next.out
+        graph_case fuse "$feedback/объединить-дописывания.fuma" inline-result.out
+        jq -se 'map(."переменные"|length)==[14,13,10,9,8,7]' \
+            inline-step.out inline-field.out reduce-first.out reduce-next.out inline-result.out fuse.out >/dev/null
+        jq --slurpfile graph fuse.out '."шаги"[0]."аргументы"."граф"=$graph[0]' "$feedback/выпустить-сумму-arm64.fuma" > fused.fuma
+        jq -e '[.[] | select(."ожидание" and ."вход"."результат"[1]==["переменная","вход"]) |
+            ."вход"."результат"[0]="вычесть" | ."ожидание"[3]=81] | select(length==5)' ../sum-bytes.json > fused.json
+        (cd "$d" && check_region graph-chain/fused.fuma graph-chain/fused.json fused-code)
+        jq -cj '[.,.]' reduce-next.out > same.graph
+        graph_case continuation "$feedback/сверить-продолжение.fuma" same.graph
+        for plan in страницы-программы разделить-страницы; do extract_graph "$feedback/$plan.fuma"; echo; done | jq -scj . > plan.graph
+        graph_case page-join "$feedback/связать-заявку-программы.fuma" plan.graph
+        jq -cj '{"собрать":true,"программа":.,"замена":["истина"]}' "$feedback/страницы-программы.fuma" > journal.input
+        graph_case develop "$feedback/развить-журнал.json" journal.input
+        graph_case translate "$p/три-исполнителя/переводчик.json" "$p/три-исполнителя/программа.json"
+        jq -e '.==1' continuation.out >/dev/null
+        jq -e '(."переменные"|length)==3' page-join.out >/dev/null
+        jq -e '."шаги"[0]."аргументы"."граф"."результат"==["истина"]' develop.out >/dev/null
+        jq -j '.arm64' translate.out | cmp - "$p/три-исполнителя/Вычисление.s"
+        jq -j '.swift' translate.out | cmp - "$p/три-исполнителя/Вычисление.swift"
+        )
+    fi
     for edit in '.[0]."значение"[2]=2' '.[1]."значение"[2]=7' '.[1]."значение"[3]=256' \
         '.[1]."значение"[3]=["переменная","а"]' '.+=[(.[1]|."имя"="в")]' \
         '.+=[(.[0]|."имя"="в")]' '.+=[(.[0]|."имя"="в"|."значение"[1]=9)]'; do
