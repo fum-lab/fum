@@ -1729,6 +1729,29 @@ for(const a of initial) for(const b of initial) for(const d of [0,1]) {
     combined.set(key(table),table);
 }
 if(combined.size!==125) throw Error('Смешанные цепочки');
+// Проверяем действие на каталоге и на упорядоченном соединении отдельно.
+function catalogActions(catalogue) {
+    const items=[...catalogue.keys()].map(k=>JSON.parse(k));
+    const actions=[];
+    for(const perm of permutations([0,1,2,3,4,5,6,7])) {
+        const apply=t=>t.map((_,i)=>[0,1].map(p=>{
+            const j=perm[2*i+p];
+            return t[j>>1][j&1];
+        }));
+        if(items.every(t=>catalogue.has(key(apply(t))))) actions.push(perm.join(''));
+    }
+    return actions;
+}
+const exchange=t=>t.map(([even],i)=>[even,t[i^1][1]]);
+const chains=[...classes.values()].map(g=>g.ожидание);
+if(catalogActions(classes).length!==32 || chains.filter(t=>key(exchange(t))===key(t)).length!==11)
+    throw Error('Симметрии чётных цепочек');
+for(const a of chains) for(const b of chains) for(const d of [0,1])
+    if(key(exchange(series(a,b,d)))!==key(series(exchange(a),exchange(b),d)))
+        throw Error('Обмен пар при соединении');
+if(catalogActions(combined).join()!=='01234567,01452367') throw Error('Перестановки смешанных цепочек');
+const reflect=t=>[t[0],t[2],t[1],t[3]];
+let orderMatters=false;
 // Восстанавливаем простой граф и перебираем его раскраски независимо от свёртки.
 function construct([odd,e,b,a]) {
     const k=2*(1+Math.floor(Math.max(e,b,a)/2));
@@ -1773,8 +1796,11 @@ fs.writeFileSync('adjacency.json',key(adjacency));
 for(const a of combined.values()) for(const b of combined.values()) for(const d of [0,1]) {
     const table=series(a,b,d);
     if(!combined.has(key(table))) throw Error('Незамкнутая смешанная цепочка');
+    if(key(reflect(table))!==key(series(reflect(b),reflect(a),d))) throw Error('Отражение цепочки');
+    if(key(reflect(table))!==key(series(reflect(a),reflect(b),d))) orderMatters=true;
     reductions.push({вход:[a,b,d],ожидание:table});
 }
+if(!orderMatters) throw Error('Не различён порядок звеньев');
 fs.writeFileSync('reductions.json',JSON.stringify(reductions));
 fs.writeFileSync('examples.json',JSON.stringify(examples));
 for(const [alphabet,links,count] of [
