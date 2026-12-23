@@ -58,6 +58,39 @@ reference_page() {
 }
 contributions="$root/fuma/packages/источники-состояния/два-вклада"
 archive=archive
+check_route_stream() (
+    local profile=()
+    local src="$root/fuma/packages/внимание/наблюдать-маршрут.fuma"
+    # Разворачиваем девять вызовов одного определения. Между ними нет обмена с хостом.
+    jq '
+      . as $op |
+      ."идентификатор"="обойти-маршрут" |
+      ."определения"=[{"идентификатор":$op."идентификатор","версия":$op."версия",
+        "вход":"массив","выход":"массив","граф":$op."шаги"[0]."аргументы"."граф"}] |
+      ."шаги"[0]."аргументы"."граф" |= (
+        ."переменные"=[] |
+        ."результат"=(reduce range(9) as $i (["путь",["переменная","вход"],1];
+          ["вызвать",("шаг-"+($i|tostring)),$op."идентификатор",$op."версия",
+            ["массив",["путь",["переменная","вход"],0,$i],.]])))' "$src" > route.fuma
+    # Независимый эталон перебирает момент смены позиции.
+    jq -n '
+      def state($w;$a;$b):
+        if any(range(10); . as $i |
+          ($w[:$i]|index($a))==null and ($w[$i:]|index($b))==null)
+        then (if ($w|index($a))==null then 0 else 1 end) else 2 end;
+      [2,3,4,1,2,0,3,4,2] as $r |
+      [($r,($r|reverse),[0,0,0,0,0,0,0,0,0]) as $w |
+        (true,false) as $full |
+        [range(5) as $a|range(5) as $b|select($full or ([$a,$b]!=[0,1] and [$a,$b]!=[1,0]))|[$a,$b,0]] as $rows |
+        {"вход":[$w,$rows],"ожидание":($rows|map(.[2]=state($w;.[0];.[1])))}]' > routes.json
+    jq -e 'length==6 and ([.[]|."ожидание"|map(select(.[2]!=2))|length]==[1,0,1,0,24,22])' routes.json >/dev/null
+    check_graph route.fuma routes.json route-stream
+)
+if [[ ${1-} == --маршрут-внимания ]]; then
+    [[ $# == 1 ]] || exit 2
+    check_route_stream
+    exit
+fi
 publish_snapshot() {
     local target="$2/$3" stage
     if [[ ! -e $target && ! -L $target ]]; then
@@ -829,6 +862,7 @@ JSON
         check_standalone вместимость-обзора 15
         recover_pair_cases
         check_standalone восстановить-пару 33
+        check_route_stream
         dimension_cases
         check_standalone размерность-метки 97
         joint_read_cases
