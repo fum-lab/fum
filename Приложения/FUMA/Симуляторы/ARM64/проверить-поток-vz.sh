@@ -671,6 +671,7 @@ JSON
         attention="$p/внимание"
         source "$attention/состав.sh.inc"
         source "$attention/примеры-прогноза.sh.inc"
+        source "$attention/примеры-внимания.sh.inc"
         out="$d"
         check() { printf '%s\t%s\n' "$1" "$2" >> attention.tsv; }
         check_attention() {
@@ -699,6 +700,15 @@ JSON
         check_attention восстановить-прогноз 45
         forecast_history
         check_attention сверить-историю-прогноза 17
+        publication_cases 1
+        publication_cases 2
+        check_attention опубликовать 30
+        range_cases
+        check_attention диапазон 48
+        threshold_cases 0
+        threshold_cases 1
+        invalid_threshold_cases
+        check_attention порог-после-ответа 15
     )
     echo 'PASS attention'
     # Общие примеры хоста и гостя без запуска клиента.
