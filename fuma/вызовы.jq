@@ -224,7 +224,20 @@ def bounded_integer: type=="object" and has("lower") and has("upper");
 
 # Выражение уже проверено. Границы действуют при успешном вычислении.
 def integer_range($env):
-  if type!="array" then null
+  if type=="number" and floor==. and fabs<9007199254740991 then {lower:.,upper:.}
+  elif type!="array" then null
+  elif .[0]=="вычесть" and (.[2]|type)=="number" and .[2]>=0 and .[2]<9007199254740991 and (.[2]|floor)==.[2] then
+    .[2] as $k | (.[1]|integer_range($env)) as $r |
+    if $r!=null and $r.lower>=0 and $r.upper<9007199254740991 then
+      {lower:($r.lower-$k),upper:($r.upper-$k)}
+    else null end
+  elif .[0]=="если" and .[2]==-1 and (.[1]|type)=="array" and .[1][0]=="меньше" then
+    (.[1][1]|integer_range($env)) as $l | (.[1][2]|integer_range($env)) as $r |
+    (.[3]|integer_range($env)) as $other |
+    if $l!=null and $r!=null and $l.upper<$r.lower then {lower:-1,upper:-1}
+    elif $l!=null and $r!=null and $l.lower>=$r.upper then $other
+    elif $other!=null and $other.lower>=0 then {lower:-1,upper:$other.upper,nonnegative:$other.lower}
+    else null end
   elif .[0]=="длина" and (.[1]|type)=="array" and .[1][0]=="переменная" then
     .[1][1] as $name | $env[$name] |
     if type=="array" and .[0]=="массив" then
@@ -261,6 +274,7 @@ def branch_environment($env;$yes):
     .[1][1] as $name | .[2] as $limit | $env[$name] as $r |
     if $limit<=$r.lower or $limit>$r.upper then $env
     elif $yes then $env | .[$name].upper=($limit-1)
+    elif $limit>=0 then $env | .[$name].lower=([$limit,($r.nonnegative // $limit)]|max)
     else $env | .[$name].lower=$limit end
   else $env end;
 
@@ -435,6 +449,14 @@ def infer_with($env;$strict;$functions):
     if $strict and guarded_index and
        ((.[1][1]|integer_range($env)) as $r | $r!=null and $r.upper!=.[1][2])
     then .[3]|infer_kind($env;true)
+    elif $strict and .[2]==["массив"] and (.[1]|type)=="array" and
+         .[1][0]=="меньше" and .[1][2]==0 and (.[3]|type)=="array" and
+         .[3][0]=="путь" and (.[3]|length)==3 and (.[3][2]|type)=="array" and
+         .[3][2][0]=="вычесть" and .[3][2][1]==.[1][1] and
+         ((.[1][1]|integer_range($env)) as $r | $r!=null and $r.upper<0)
+    then (.[3][2]|infer_kind($env;true)|needs("целое")) as $offset |
+         if (.[3][1]|infer_kind($env;true)|fits_interface("массив")) then ["массив",[]]
+         else error("Индекс требует массива") end
     else
     (.[1]|branch_environment($env;true)) as $yes |
     (.[1]|branch_environment($env;false)) as $no |
