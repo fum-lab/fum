@@ -45,3 +45,42 @@ def select_calls($indices):
   elif any($indices[]; if type!="number" then true else .!=floor or .<0 or .>=($rows|length) end)
   then error("Номер вне списка")
   else [$indices[] as $i | $rows[$i][2]] end;
+
+# Свободные имена с учётом параметра отображения.
+def call_refs($bound):
+  if type!="array" then empty
+  elif .[0]=="переменная" then .[1] | select(. as $s|($bound|index($s))==null)
+  elif .[0]=="отобразить" then
+    .[2] as $x | (.[1]|call_refs($bound)),(.[3]|call_refs($bound+[$x]))
+  else .[1:][]|call_refs($bound) end;
+
+# Привязки в порядке определения, условия и параметры снаружи внутрь, вызов.
+def call_context($p;$name;$version):
+  def text_exact:
+    . as $v | fuma_text | if fuma_read==$v then . else error("Потеря контекста") end;
+  read_call($p;$name;$version) as $text |
+  . as $doc | ($p|index("переменные")//index("результат")) as $i |
+  getpath($p[:$i]) as $g | ($g."переменные"//[]) as $vars |
+  (if $p[$i]=="переменные" then $p[$i+1] else ($vars|length) end) as $end |
+  reduce range($i+1;($p|length)) as $j
+    ({bound:["вход"],refs:[],frames:[]};
+      ($doc|getpath($p[:$j])) as $v |
+      if ($v|type)!="array" then .
+      elif ($v[0]=="если" and ($p[$j]==2 or $p[$j]==3)) or
+           ($v[0]=="отобразить" and $p[$j]==3) then
+        .bound as $b | .refs+=[$v[1]|call_refs($b)] |
+        if $v[0]=="отобразить" then .bound+=[$v[2]] | .frames+=[[$v[2],($v[1]|text_exact)]]
+        else .frames+=[[$p[$j],($v[1]|text_exact)]] end
+      else . end) |
+  .bound as $b | .refs+=[$doc|getpath($p)|call_refs($b)] | .defs=[] |
+  reduce range($end-1;-1;-1) as $j (.;
+    $vars[$j] as $v | $v."имя" as $n |
+    if (.refs|index($n))==null then . else
+      .refs=((.refs-[$n])+[$v."значение"|call_refs(["вход"])]|unique) |
+      .defs=[[$n,($v."значение"|text_exact)]]+.defs end) |
+  if .refs==[] then [.defs,.frames,$text] else error("Нет привязки: "+(.refs|join(","))) end;
+
+def context_for($target):
+  . as $doc | call_rows(input_filename) |
+  select(.target==$target) | .path as $p |
+  [.file,$p,($doc|call_context($p;$target[0];$target[1]))];

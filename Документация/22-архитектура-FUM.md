@@ -2794,6 +2794,95 @@ JS
 git -C "$PWD" diff --quiet HEAD -- 'fuma/packages/*.fuma'
 ```
 
+**Аргументы и условия вызова.** [Контекст по цели](../fuma/вызовы.jq) раскрывает локальные привязки, от которых зависят аргументы и окружающие условия. В каждом месте после адреса идут определения в исходном порядке, внешние рамки от корня к вызову и текст вызова. Рамка с номером 2 или 3 содержит условие и указывает соответственно положительную или отрицательную ветвь. Строковое имя обозначает параметр отображения, рядом стоит выражение источника. Привязка параметра действует только в теле. Полученный фрагмент описывает синтаксические зависимости. Он не включает реализации вызываемых операторов, не гарантирует достижимость и не заменяет выполнение исходного графа.
+
+В примере для «использовать-резерв-внимания» в первом месте нужны четыре определения, в том числе «адрес», зависящий от «курсор». Во втором нужны одиннадцать определений и условие.
+
+```sh
+set -eo pipefail
+git -C "$PWD" ls-files -z 'fuma/packages/*.fuma' |
+ xargs -0 jq -L fuma -cn --argjson target '["использовать-резерв-внимания",1]' '
+ include "вызовы"; inputs | context_for($target)' | jq -sc 'group_by(.[0])|map([.[0][0],map(.[1:])])'
+```
+
+На ad2086b2 из 80 вызовов для 69 потребовались локальные определения, для 32 — условия, для одного — источник отображения. Группы пересекаются. На тех же 51 запросе с учётом 566 токенов идентификаторов и версий ответ с контекстом требует 18 868 токенов против 43 428 при передаче полных файлов в краткой записи. Экономия по оценке o200k_base составляет 56,6 %. Прежние 6557 токенов относятся к более узкой задаче без зависимостей. При выборе полной записи вместо контекста в двух из 70 сочетаний файла и цели получается 18 820. Выигрыш всего 48 токенов без учёта стоимости выбора. Поэтому отдельный механизм автоматического переключения по цене пока не добавлен.
+
+Исходный отказ — отсутствующие call_context и context_for. Проверены затенение локального имени, ссылка вперёд и обратимость выражений. Для всех мест независимый обход от ссылок к определениям сравнивает набор, порядок и содержимое с обратным проходом конструктора. При измерении совпадения группируются по файлу внутри запроса. Воспроизведение в zsh.
+
+```sh
+jq -L fuma -ne 'include "вызовы";
+ {"схема":"fuma.граф-JSON.2","переменные":[{"имя":"а","значение":1},{"имя":"б","значение":["переменная","а"]},{"имя":"э","значение":3}],
+ "результат":["если",["переменная","б"],0,["отобразить",["переменная","вход"],"э",["вызвать","узел","цель",1,["переменная","э"]]]]}|
+ (call_context(["результат",3,3];"цель";1)|
+ (.[0]|map(.[0]))==["а","б"] and (.[1]|map(.[0]))==[3,"э"]) and
+ (try (."переменные"[1]."значение"=["переменная","э"]|call_context(["результат",3,3];"цель";1)|false) catch true)'
+set -eo pipefail
+counter=$(git -C "$PWD" show 041f5f2f664270d0865844d8346ff287524d5bab:Документация/22-архитектура-FUM.md|sed -n '1374,1402p'|sed '1s/^.*const fs=/const fs=/')
+git -C "$PWD" diff --quiet HEAD -- 'fuma/packages/*.fuma'
+git -C "$PWD" ls-files -z 'fuma/packages/*.fuma' |
+ xargs -0 jq -L fuma -cn '
+ include "вызовы";include "запись";
+ inputs | . as $d | call_rows(input_filename) as $r |
+ call_context($r.path;$r.target[0];$r.target[1]) as $c |
+ [$r,$d,($d|fuma_text),$c,($c[0]|map([.[0],(.[1]|fuma_read)])),($c[1]|map([.[0],(.[1]|fuma_read)]))]' |
+node -e "$counter
+$(cat <<'JS'
+const assert=require("node:assert/strict")
+const groups=new Map(),cost=x=>count(JSON.stringify(x))
+let locals=0,guards=0,maps=0,total=0
+for(const line of fs.readFileSync(0,"utf8").trim().split("\n")){
+ const [{file,path,target},doc,full,c,defs,frames]=JSON.parse(line)
+ const needed=new Map(),scope=new Map(),stack=[]
+ function visit(v,env){
+  if(!Array.isArray(v))return
+  const [op,x,y,z]=v
+  if(op==="переменная"){
+   if(x==="вход"||env.has(x)||needed.has(x))return
+   assert.ok(scope.has(x),x)
+   needed.set(x,scope.get(x));visit(scope.get(x),new Set())
+  }else if(op==="отобразить"){
+   visit(x,env);visit(z,new Set([...env,y]))
+  }else v.slice(1).forEach(w=>visit(w,env))
+ }
+ let v=doc,env=new Set()
+ for(const [i,key] of path.entries()){
+   if(key==="переменные"||key==="результат")
+     for(const d of (v.переменные||[]).slice(0,key==="переменные"?path[i+1]:undefined))
+       scope.set(d.имя,d.значение)
+   if(Array.isArray(v)){
+     if(v[0]==="если"&&key>1){stack.push([key,v[1]]);visit(v[1],env)}
+     if(v[0]==="отобразить"&&key===3){stack.push([v[2],v[1]]);visit(v[1],env);env.add(v[2])}
+   }
+   v=v[key]
+ }
+ visit(v,env)
+ assert.deepEqual(frames,stack)
+ assert.deepEqual(defs,[...scope].filter(([x])=>needed.has(x)))
+ locals+=+(defs.length>0);guards+=+frames.some(([x])=>typeof x==="number")
+ maps+=+frames.some(([x])=>typeof x==="string");total++
+ const id=JSON.stringify(target)
+ if(!groups.has(id))groups.set(id,new Map())
+ const g=groups.get(id)
+ if(!g.has(file))g.set(file,[full,[]])
+ g.get(file)[1].push([path,c])
+}
+const totals=[0,0,0,0], n=groups.size
+let useFull=0
+for(const [id,g] of groups){
+ const files=[],parts=[],mix=[]
+ for(const [file,[text,hits]] of g){
+   const f=[file,text],p=[file,hits]
+   files.push(f);parts.push(p);mix.push(cost(f)<=cost(p)?f:p)
+   useFull+=+(cost(f)<=cost(p))
+ }
+ ;[count(id),cost(files),cost(parts),cost(mix)].forEach((v,i)=>totals[i]+=v)
+}
+console.log(total,locals,guards,maps,n,useFull,totals)
+JS
+)" 3< <(curl -fsS --max-time 30 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken)
+git -C "$PWD" diff --quiet HEAD -- 'fuma/packages/*.fuma'
+```
+
 **Сравнение запросов до проверки правки.** [Постановка](../Журнал/dialog-access-4734/отчёт.md). В 294 файлах на c5d2b9e8a извлечён 291 объект графа из шагов. Для группировки по первому полю элемента меняем индекс на 1. Повторяем после переименования локального «ответ» в «элемент». Структурный поиск ограничен непосредственными элементами массива результата. Текстовый поиск работает по полной короткой записи каждого графа.
 
 | Запрос | Исходное имя | После переименования | Добавка за пояснение | Итого с пояснением |
@@ -3845,6 +3934,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 16:26:23 MSK -->
-<!-- content-sha256: sha256:78aeabbe49b4f88cc2028825867d0ce39963016f0c13b5af1683f1b4632289fe -->
+<!-- last-content-edit: 2026-12-23 16:29:03 MSK -->
+<!-- content-sha256: sha256:1e9bc6b6d3dec27f0103bfbf24b16a9bf49f96e26aef8d3a76303800c0b318a8 -->
 <!-- FUM-MD-RECENCY:END -->
