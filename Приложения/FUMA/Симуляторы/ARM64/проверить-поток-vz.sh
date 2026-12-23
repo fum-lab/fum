@@ -26,9 +26,16 @@ if [[ ${1-} == --допуск || ${1-} == --связи || ${1-} == --соста�
     fi
     profile=()
     if [[ $1 == --состав ]]; then
-        [[ $# == 3 && $2 == /* && -f $2 && $3 == /* && -f $3 ]] || exit 2
-        jq -es 'if length==1 and (.[0].cases|length)>0 then .[0].cases else error("Нет проверок") end' "$3" > cases.json
-        check_graph "$2" cases.json compound
+        [[ $# == 4 && $2 == /* && -f $2 && $3 == /* && -f $3 && $4 == /* && -f $4 ]] || exit 2
+        cp "$3" plan.json
+        jq -Rjse -L "$root/fuma" --slurpfile p plan.json '
+            include "вызовы";
+            if ($p|length)!=1 or ($p[0]|has("compound")|not) then error("Нужен один составной план")
+            else constructor_source(.;$p[0]) end
+        ' "$4" > compound.fuma
+        cmp -s compound.fuma "$2" || { echo "Кандидат отличается от результата плана" >&2; exit 1; }
+        jq -e '.cases' plan.json > cases.json
+        check_graph compound.fuma cases.json compound
         exit
     fi
     [[ $# == 2 && $2 == /* && -f $2 ]] || exit 2

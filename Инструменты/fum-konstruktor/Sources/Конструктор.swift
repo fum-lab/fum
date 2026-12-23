@@ -177,7 +177,8 @@ private func выполнить(_ команда: String, _ параметры: 
             let кандидат = каталог.appendingPathComponent("candidate.fuma")
             try итог.write(to: кандидат, options: .withoutOverwriting)
             guard try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
-                "--состав", кандидат.path, URL(fileURLWithPath: план).path]) == Data("PASS compound\n".utf8)
+                "--состав", кандидат.path, URL(fileURLWithPath: план).path,
+                URL(fileURLWithPath: снимок).path]) == Data("PASS compound\n".utf8)
             else { throw Отказ("Итог не прошёл проверку FUMOS") }
             return итог
         }
