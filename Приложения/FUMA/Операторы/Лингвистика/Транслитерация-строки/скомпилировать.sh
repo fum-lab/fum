@@ -30,6 +30,12 @@ if [[ $(uname -s) == Linux ]]; then
     link+=(-lcrypto)
 fi
 
+if [[ ${4-} == --из-образа ]]; then
+    [[ $# == 5 ]] || exit 2
+    cp "$definition" "$scratch/Граф.swift"
+    cmp "$scratch/Граф.swift" "$5"
+    set -- "$modules" "$scratch" "$definition"
+else
 cat > "$scratch/перевод.swift" <<'SWIFT'
 import Foundation
 import FUMStructuringOperatorMemory
@@ -58,6 +64,7 @@ else
     swiftc -swift-version 6 "${includes[@]}" "$scratch/перевод.swift" "${link[@]}" -o "$translator"
 fi
 "$translator" "$definition" > "$scratch/Граф.swift"
+fi
 if [[ $# == 4 || $# == 5 ]]; then
     cp "$4" "$scratch/main.swift"
 else

@@ -1460,6 +1460,8 @@ function sample(name, input, output, status = 0) {
     fs.writeFileSync(name+'.expected', page('FJR1', output, status));
 }
 require('./raw-program.json').forEach((row,i) => sample('swift'+i,row.входJSON,row.ожидание));
+const identity = require('./source.json')[0];
+sample('swift2',JSON.stringify(identity.вход),identity.ожидание);
 sample('duplicate','{"a":1,"a":2}','',20);
 sample('utf8',[34,192,175,34],'',2);
 sample('depth',require('./raw-depth.json')[0].входJSON,'',19);
@@ -1591,7 +1593,7 @@ JS
         cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
     cmp mixed-response.disk mixed-response.expected
     echo "PASS translator-disk-mixed-response"
-    for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1 batch; do
+    for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1 swift2 batch; do
         image=translator
         if [[ $sample == batch ]]; then image=translator-batch; fi
         timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$image.Image" "$d/$sample.disk" --запись |
@@ -1599,6 +1601,44 @@ JS
         cmp "$sample.disk" "$sample.expected"
         echo "PASS translator-disk-$sample"
     done
+    if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
+        modules=$(dirname "$FUMA_MESH_PROBE")
+        compiler="$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh"
+        printf '%s\n' '["null","0","{\"a\":1}","\"😀\"","[]","{"]' > arguments.json
+        jq -s '.[0]+[.[1][0]]' bound-program.json source.json > functions.json
+        for index in 0 1 2; do
+            sample=swift$index
+            jq -j --argjson i "$index" '.[$i]."ожидание"' functions.json > expected.txt
+            node - "$sample.disk" > guest.txt <<'JS'
+const disk = require('fs').readFileSync(process.argv[2]);
+if (disk.toString('utf8',0,4)!=='FJR1' || disk.readUInt32LE(8)!==0) throw Error('Нет функции');
+process.stdout.write(disk.subarray(12,12+disk.readUInt32LE(4)));
+JS
+            bash "$compiler" "$modules" "$d/$sample" "$d/guest.txt" --из-образа "$d/expected.txt"
+            "$d/$sample/граф" < arguments.json > compiled.json
+            jq --slurpfile cases functions.json --argjson i "$index" '."определения"=[] |
+                ."шаги"[0]."аргументы"."граф" = $cases[0][$i]."вход"' source.fuma > "$sample.fuma"
+            if [[ $index == 1 ]]; then
+                # Обёртка определения превышает предел глубины. В готовой функции «в-строку» получает строку.
+                if bash "$compiler" "$modules" "$d/native$index" "$d/$sample.fuma" 2> native.err; then exit 1; fi
+                grep -q '^предел-структуры:' native.err
+                jq -e 'length==6 and all(.[]; .=="\"схема\"")' compiled.json >/dev/null
+            else
+                bash "$compiler" "$modules" "$d/native$index" "$d/$sample.fuma"
+                "$d/native$index/граф" < arguments.json > native.json
+                cmp native.json compiled.json
+                jq -r '.[]' arguments.json | while IFS= read -r input; do
+                    if printf %s "$input" | "$FUMA_MESH_PROBE" исполнить --определение "$sample.fuma" --вход текст > out.json 2> err.json; then
+                        jq -ec '."результат"."значение"' out.json
+                    else
+                        jq -ec '."код"|tojson' err.json
+                    fi
+                done | jq -s '.' > interpreted.json
+                jq -e --slurpfile reference interpreted.json '. == $reference[0]' compiled.json >/dev/null
+            fi
+            echo "PASS translator-compiled-$sample"
+        done
+    fi
     # Вставляем исходный JSON без округления границ Int64 в jq.
     jq -er '[."случаи"[] | select(."имя"!="дробь") |
         "{\"вход\":" + ."входJSON" + "," +
