@@ -519,6 +519,13 @@ fi
             cmp "$disk" "${disk%.raw}.expected"
         done
         echo 'PASS http-disk'
+        bash "$p/браузер/примеры-блоков.sh" --страницы > pages.json
+        for i in {0..7}; do
+            jq -ej ".[${i}].\"страница\"|join(\"\\n\")" pages.json |
+                node "$p/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" --html |
+                jq -se --slurpfile cases pages.json --argjson i "$i" '.==[$cases[0][$i]."ожидание"]' >/dev/null
+        done
+        echo 'PASS http-html'
         printf 'HTTP/1.1 200 OK\r\nContent-Length: 7\r\n\r\nё\n🙂' |
             node "$p/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" |
             jq -se '.==[["HTTP/1.1 200 OK",["ё","🙂"]]]' >/dev/null

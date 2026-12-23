@@ -479,7 +479,7 @@ emitProgram(program, 'graph_main');
 if (httpInput) {
   require(program.идентификатор === 'границы-http' && program.версия === 4, 'Нужны границы-http версии 4');
   for (const [file, name] of [['статус', 'http_status'], ['ответ', 'http_answer'], ['запрос', 'http_request'],
-                             ['заголовок', 'http_title']])
+                             ['заголовок', 'http_title'], ['метки', 'http_marks']])
     emitProgram(read(new URL('../../../../fuma/packages/браузер/' + file + '.fuma', import.meta.url)), name);
   source.push('#include "ответ-http.h"');
   process.stdout.write(source.join('\n\n') + '\n');

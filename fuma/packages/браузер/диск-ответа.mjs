@@ -1,7 +1,7 @@
 // Эталоны VirtIO. Исходный ответ и ожидаемые строки заданы независимо от графа.
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { request, response, outgoing, titleInput } from './канал-ответа.mjs';
+import { request, response, outgoing, titleInput, htmlInput } from './канал-ответа.mjs';
 
 const page = 4096;
 function example(number, bytes, code, result, context, expected) {
@@ -45,6 +45,28 @@ for (const [i, row] of rows.entries()) {
 example('utf8', Buffer.concat([Buffer.from('HTTP/1.1 200 OK\r\n\r\n'), Buffer.from([0xf0, 0x9f])]), 1);
 
 const fixtures = name => JSON.parse(readFileSync(new URL(name + '.json', import.meta.url), 'utf8'));
+const pages = fixtures('заголовок').map(row => [row.вход.join('\n'), [row.режим, row.ожидание]]);
+pages.push(
+  ['<TITLE data="> <title>fake" id=\'x>\'>real</TiTle>', [4, ['real']]],
+  ['<bad x="<title>after</title>', [4, ['after']]],
+  ['<titleX>fake</titleX><title\u00a0id=x>ok</title>', [4, ['ok']]],
+  ['<meta>'.repeat(63) + '<!--' + '<title>fake</title>'.repeat(40) + '--><title>real</title>', [4, ['real']]],
+  ['<meta>'.repeat(64) + '<title>late</title>', [4, ['late']]],
+  ['<title>' + 'ё'.repeat(32000) + '</title>', [4, ['ё'.repeat(32000)]]]
+);
+for (const [i, [html, expected]] of pages.entries()) {
+  const original = htmlInput(Buffer.from(html));
+  const disk = Buffer.from(original), reply = disk.subarray(17 * page);
+  reply.write('FHR1');
+  reply.writeUInt32LE(expected[0], 4);
+  if (expected[1].length) {
+    reply.writeUInt32LE(Buffer.byteLength(expected[1][0]) + 1, 8);
+    reply.write(expected[1][0], 12);
+  }
+  assert.deepEqual(response(original, disk), expected);
+  writeFileSync('http-html-' + i + '.raw', original, { flag: 'wx' });
+  writeFileSync('http-html-' + i + '.expected', disk, { flag: 'wx' });
+}
 const titles = JSON.parse(readFileSync('title.json', 'utf8'));
 const documents = JSON.parse(readFileSync('blocks.json', 'utf8'));
 assert.equal(titles.length, 20);

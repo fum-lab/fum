@@ -36,7 +36,7 @@ frame_response() {
 }
 extract_title() {
     if [[ $platform == Darwin ]]; then
-        jq -c --argjson series false -f "$dir/метки.jq" | guest_http --заголовок | jq -ce '.[1]|arrays'
+        jq -ej 'join("\n")' | guest_http --html | jq -ce '.[1]|arrays'
     else
         bash "$dir/заголовок.sh" "$probe"
     fi

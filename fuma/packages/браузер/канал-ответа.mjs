@@ -30,6 +30,15 @@ export function outgoing(host, path) {
   return disk;
 }
 
+export function htmlInput(bytes) {
+  if (bytes.length > 65536) throw new Error('Превышен размер HTML');
+  const disk = Buffer.alloc(diskBytes);
+  disk.write('FHD1');
+  disk.writeUInt32LE(bytes.length, 4);
+  bytes.copy(disk, 8);
+  return disk;
+}
+
 export function titleInput(blocks) {
   const disk = Buffer.alloc(diskBytes);
   disk.write('FHT1');
@@ -58,7 +67,7 @@ export function response(before, after) {
     throw new Error('Изменён вход HTTP');
   const page = after.subarray(output);
   const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-  if (before.subarray(0, 4).equals(Buffer.from('FHT1'))) {
+  if (['FHT1', 'FHD1'].includes(before.toString('latin1', 0, 4))) {
     const mode = page.readUInt32LE(4), size = page.readUInt32LE(8);
     const end = 12 + (size ? size - 1 : 0);
     if (!page.subarray(0, 4).equals(Buffer.from('FHR1')) || mode > 4 || (size && mode !== 4) ||
@@ -106,6 +115,7 @@ function incoming(mode) {
     if (!n) break;
     length += n;
   }
+  if (mode === '--html') return htmlInput(bytes.subarray(0, length));
   return request(bytes.subarray(0, length), mode ? [1,1,1,1,1,0] : undefined);
 }
 
@@ -128,7 +138,7 @@ function run(vz, image, mode, host, target) {
 
 if (import.meta.main) {
   try {
-    if (process.argv.length !== 4 && !(process.argv.length === 5 && ['--наблюдение', '--заголовок'].includes(process.argv[4])) &&
+    if (process.argv.length !== 4 && !(process.argv.length === 5 && ['--наблюдение', '--заголовок', '--html'].includes(process.argv[4])) &&
         !(process.argv.length === 7 && process.argv[4] === '--запрос-http'))
       throw new Error('Укажите vz и образ FUMOS');
     process.stdout.write(JSON.stringify(run(...process.argv.slice(2))) + '\n');
