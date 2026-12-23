@@ -15,6 +15,8 @@ const unixStream = process.argv[3] === '--поток-unix';
 const unixJournal = process.argv[3] === "--журнал-unix";
 const httpInput = process.argv[3] === '--ответ-http';
 const cases = httpInput || unixJournal || unixStream || streaming || graphemeProperty || ldml || page || editorDisk ? null : read(process.argv[3]);
+const kernelLimits = process.argv[4] === '--пределы-самопоставки';
+if (kernelLimits && !Array.isArray(cases)) throw new Error('Для пределов самопоставки нужен массив проверок');
 const stringProfile = editor ? 'editor' :
   (ldml || ['--профиль-подписи-ldml','--растр-окна'].includes(process.argv[4]) ? 'ldml' : 'ascii');
 const binary = new Map([
@@ -326,7 +328,7 @@ function emitProgram(program, entry, nestedOnly = false) {
     && Array.isArray(program.определения), 'Неподдерживаемая форма определения');
   names.clear();
   rootKey = JSON.stringify([program.идентификатор, program.версия]);
-  require(program.определения.length <= 32, 'предел-определений');
+  require(program.определения.length <= (kernelLimits ? 8 : 32), 'предел-определений');
   const locals = new Map();
   for (const definition of program.определения) {
     require(kinds.has(definition.вход) && kinds.has(definition.выход), 'тип-определения');
@@ -347,13 +349,16 @@ function emitProgram(program, entry, nestedOnly = false) {
   // Выпускаем вызываемые функции раньше вызывающих, включая неиспользованные ветви.
   function emitLocal(name) {
     const local = locals.get(name);
-    if (local.done) return;
+    if (local.height) return local.height;
     require(!local.active, 'цикл-определений');
     local.active = true;
-    for (const target of local.emitter.calls) emitLocal(target);
+    let height = 1;
+    for (const target of local.emitter.calls) height = Math.max(height, 1 + emitLocal(target));
+    require(!kernelLimits || height <= 4, 'предел-вызовов');
     source.push('static __attribute__((noinline, unused)) Value ' + name + '(Value input) {\n'
       + local.body + '\n}');
-    local.done = true;
+    local.height = height;
+    return height;
   }
   for (const name of locals.keys()) emitLocal(name);
   if (!nestedOnly) source.push('static __attribute__((noinline)) Value ' + entry + '(Value input) {\n'

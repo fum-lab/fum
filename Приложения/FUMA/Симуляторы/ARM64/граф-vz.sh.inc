@@ -20,7 +20,7 @@ build_http() {
     build http
 }
 check_graph() {
-    node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" > graph.c || return 1
+    node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" "${@:4}" > graph.c || return 1
     compile_graph || return 1
     build "$3" || return 1
     (set -o pipefail

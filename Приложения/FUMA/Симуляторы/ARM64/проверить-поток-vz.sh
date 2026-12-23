@@ -528,6 +528,24 @@ fi
         [[ ! -s rejected.c ]] || exit 1
         grep -Fq "Error: $(jq -er '."код"' "$nested/$i.ожидание.json")" rejected.err
     done
+    for i in 11 12; do
+        expected=0
+        [[ $i != 11 ]] || expected=4
+        jq -n --argjson value "$expected" --slurpfile input "$nested/$i.вход.json" \
+            '[{"вход":$input[0],"ожидание":$value}]' > "nested-$i.json"
+        check_graph "$nested/$i.программа.json" "nested-$i.json" "nested-default-$i"
+        jq '."определения" |= reverse' "$nested/$i.программа.json" > reversed.fuma
+        for graph in "$nested/$i.программа.json" reversed.fuma; do
+            if node "$here/выпустить-граф-json-a64.mjs" "$graph" "nested-$i.json" \
+                --пределы-самопоставки > rejected.c 2> rejected.err; then echo "Пропущен предел $i" >&2; exit 1; fi
+            [[ ! -s rejected.c ]] || exit 1
+            grep -Fxq "Error: $(jq -er '."код"' "$nested/$i.ожидание.json")" rejected.err
+        done
+    done
+    jq '."определения" |= (.[0:3] + [.[3] + {"граф":.[4]."граф"}] | reverse)' "$nested/11.программа.json" > depth-four.fuma
+    jq '."определения" |= .[:8]' "$nested/12.программа.json" > count-eight.fuma
+    check_graph depth-four.fuma nested-11.json nested-depth-four --пределы-самопоставки
+    check_graph count-eight.fuma nested-12.json nested-count-eight --пределы-самопоставки
     echo 'PASS nested-invalid'
     jq -Rsc 'split("\n")|map(select(length>0)|split("\t")|{"вход":(.[0]|fromjson),"ожидание":(.[1]|fromjson)})|
         if length==10 then . else error("Нет десяти примеров баланса") end' "$p/горизонты/баланс.tsv" > balance.json
