@@ -48,7 +48,8 @@ def select_calls($indices):
 
 # Свободные имена с учётом параметра отображения.
 def call_refs($bound):
-  if type!="array" then empty
+  if type=="object" then .[]|call_refs($bound)
+  elif type!="array" then empty
   elif .[0]=="переменная" then .[1] | select(. as $s|($bound|index($s))==null)
   elif .[0]=="отобразить" then
     .[2] as $x | (.[1]|call_refs($bound)),(.[3]|call_refs($bound+[$x]))
@@ -138,6 +139,21 @@ def call_uses($p;$follow):
 
 def call_consumers($p): call_uses($p;false);
 def call_descendants($p): call_uses($p;true);
+
+# Каталог для выбора связки. Внешние входы также остаются в списке ссылок.
+def binding_catalog:
+  if (."шаги"|type)!="array" or (."шаги"|length)!=1
+  then error("Нужен один шаг") else ."шаги"[0]."аргументы"."граф"."переменные" end |
+  if type!="array" then error("Нужен массив связок") else . end |
+  if length!=(map(."имя")|unique|length) then error("Неоднозначные имена") else . end |
+  map(
+    if (."имя"|type)!="string" or ."имя"=="" or (has("значение")|not)
+       or (."значение"|type=="array" and (.[0]|type)!="string") then error("Нужны имя и выражение")
+    elif has("описание") and (."описание"|type)!="string" then error("Описание должно быть строкой")
+    else {"имя":."имя","операция":(."значение"|if type=="array" then .[0] elif type=="object" then "объект" else "литерал" end),
+          "ссылки":([."значение"|call_refs([])]|unique)}
+         + (if has("описание") then {"описание":."описание"} else {} end)
+    end);
 
 # Именованная связка единственного шага. Исполнение проверяется отдельно.
 def binding_path($name):
