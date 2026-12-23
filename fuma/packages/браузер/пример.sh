@@ -17,13 +17,19 @@ execute() {
         jq -ce '."результат"."значение"|fromjson'
 }
 platform=$(uname -s)
-guest_http() {
+if [[ $platform == Darwin ]]; then
+    root=$(cd "$dir/../../.." && pwd -P)
+    image=$(mktemp "${TMPDIR:-/tmp}/fum-http.XXXXXXXX")
+    trap 'unlink "$image"' EXIT
     FUMA_LLD=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"} \
-        bash "$dir/../../../Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh" "$@"
+        bash "$root/Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh" --образ-http > "$image"
+fi
+guest_http() {
+    node "$dir/канал-ответа.mjs" "${FUMA_VZ:-$root/.fum-sdk/голая-машина-arm64/vz}" "$image" "$@"
 }
 frame_response() {
     if [[ $platform == Darwin ]]; then
-        guest_http --ответ-http --наблюдение
+        guest_http --наблюдение
     else
         jq -Rsec -f "$dir/границы.jq" | execute границы
     fi

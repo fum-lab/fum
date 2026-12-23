@@ -20,6 +20,12 @@ jq '.[5:6]' "$here/перелистнуть.json" > save.json
 jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 profile=(-DFUMA_VZ_STREAM)
 source "$here/граф-vz.sh.inc"
+if [[ ${1-} == --образ-http ]]; then
+    [[ $# == 1 && ! -t 1 ]] || exit 2
+    build_http >&2
+    cat "$d/http.Image"
+    exit
+fi
 if [[ ${1-} == --ответ-http || ${1-} == --запрос-http ]]; then
     if [[ $1 == --запрос-http ]]; then
         [[ $# == 3 ]] || exit 2
@@ -535,6 +541,39 @@ fi
         node "$p/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" --запрос-http localhost / |
             jq -se '.==[""]' >/dev/null
         echo 'PASS http-request'
+        # Подменяем только TLS. Обёртки считают реальные сборки и запуски.
+        (
+            export FUM_TEST_DIR="$d" FUM_TEST_VZ="$vz" FUM_TEST_LLD="${link[0]}"
+            cat > "$d/vz-count" <<'EOF'
+#!/bin/bash
+printf '%s\n' "$2" >> "$FUM_TEST_DIR/images"
+exec "$FUM_TEST_VZ" "$@"
+EOF
+            mkdir "$d/linker"
+            cat > "$d/linker/${link[0]##*/}" <<'EOF'
+#!/bin/bash
+echo link >> "$FUM_TEST_DIR/builds"
+exec "$FUM_TEST_LLD" "$@"
+EOF
+            export FUMA_VZ="$d/vz-count" FUMA_LLD="$d/linker/${link[0]##*/}"
+            chmod 700 "$FUMA_VZ" "$FUMA_LLD"
+            client="$p/браузер/пример.sh"
+            sed -e 's@^        /usr/bin/perl .*@        transport |@' -e '/^            -quiet -verify_return_error/d' "$client" > local-client
+            grep -Fxq '        transport |' local-client
+            ! grep -Eq 'openssl|/usr/bin/perl' local-client || exit 1
+            bash -c 'transport(){ cat > sent; printf "HTTP/1.1 200 OK\\r\\nContent-Length: 2\\r\\n\\r\\nё"; }; source ./local-client' "$client" /usr/bin/false local-record
+            jq -jr '.[0]."ожидание"' "$p/браузер/запрос.json" | cmp - sent
+            jq -se '.==[[1,1,200,0,"ё"]]' local-record >/dev/null
+            cmp builds <(printf 'link\n')
+            [[ $(wc -l < images) -eq 2 && $(sort -u images | wc -l) -eq 1 ]] || exit 1
+            [[ ! -e $(head -1 images) ]]
+            export FUM_TEST_VZ=/usr/bin/false
+            if bash -c 'transport(){ touch called; }; source ./local-client' "$client" /usr/bin/false failed-record 2> failed.err; then exit 1; fi
+            grep -Fxq 'Нет подтверждения остановки Apple VM' failed.err
+            [[ ! -e called && ! -e failed-record && $(wc -l < images) -eq 3 ]] || exit 1
+            [[ ! -e $(tail -1 images) ]]
+            echo 'PASS http-exchange'
+        )
     )
     jq '.[0]."ожидание"=201' "$p/браузер/статус.json" > wrong-status.json
     node "$here/выпустить-граф-json-a64.mjs" "$p/браузер/статус.fuma" wrong-status.json > graph.c
