@@ -1560,6 +1560,24 @@ function direct(n,links,last=1) {
 const groups = Array.from({length:64},(_,i)=>({вход:i,ожидание:direct(4,select(edges,i))}));
 if (new Set(groups.map(x=>JSON.stringify(x.ожидание))).size!==19) throw Error('Классы групп');
 fs.writeFileSync('properties.json',JSON.stringify(groups));
+function permutations(xs) {
+    if(!xs.length) return [[]];
+    return xs.flatMap(x=>permutations(xs.filter(y=>y!==x)).map(p=>[x,...p]));
+}
+const tables4=groups.map(g=>g.ожидание.flat());
+const catalog=new Set(tables4.map(t=>t.join()));
+let fixed=0, family=0;
+for(const perm of permutations([0,1,2,3,4,5,6,7])) {
+    if(tables4.every(t=>perm.every((j,i)=>t[i]===t[j]))) fixed++;
+    if(tables4.every(t=>catalog.has(perm.map(j=>t[j]).join()))) family++;
+}
+if(fixed!==16 || family!==32) throw Error('Симметрии таблиц четырёх точек');
+for(const [mask,t] of tables4.entries()) {
+    const swapped=edges.reduce((m,[a,b],i)=>m|(((mask>>i)&1)<<edges.findIndex(
+        ([u,v])=>(u===(a^2)&&v===(b^2))||(v===(a^2)&&u===(b^2)))),0);
+    if(!t.every((cost,i)=>cost===tables4[swapped][i^((i&1)<<1)]))
+        throw Error('Обмен пар на графе '+mask);
+}
 // Номер класса задаёт первая маска в порядке перебора.
 function distinguish(tables,edgeCount,expected) {
     const initial=new Map();
