@@ -3950,6 +3950,41 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Стоимость первого чтения через контракт.** На 51ad4a0d из 311 отдельных графов 171 дали полную сигнатуру и воспроизводимый план. Для них счётчик o200k_base из истории FUM дал 93 549 токенов файлов, 72 672 токена компактного JSON, 16 961 токен проверяемых планов и 11 139 токенов одних сигнатур. Суммарный выигрыш плана в 5,52 раза относительно файлов и в 4,28 раза относительно компактного JSON. Медианы отношений по графам 4,61 и 3,88. Для «допуска связи» соответственно 812, 441, 83 и 50 токенов. У «таблиц разделения» план длиннее файла, 994 против 856. В результате многократно повторён тип строки таблицы.
+
+Если на остальных 140 графах отдавать файл целиком, на одно чтение каждого из 311 графов потребуется 142 459 токенов вместо 219 047 (снижение на 34,96 %). Это расчёт для выбора представления до отправки ответа. Сравниваются разные по содержанию ответы. Пакетное измерение повторяет построение плана и его проверку в jq, без запуска CLI для каждого файла. Не учтены служебные сообщения, последующая навигация, правки и повторные запросы. Для вывода об эффективности редактирования нужен парный эксперимент с одинаковыми задачами и проверкой результата. Словарь проверяется по отпечатку до подсчёта, содержимое исходников обрабатывается локально.
+
+```bash
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+set -eo pipefail
+counter=$(git -C "$PWD" show 041f5f2f664270d0865844d8346ff287524d5bab:Документация/22-архитектура-FUM.md|sed -n '1374,1402p'|sed '1s/^.*const fs=/const fs=/')
+git -C "$PWD" diff --quiet HEAD -- 'fuma/packages/*.fuma'
+git -C "$PWD" ls-files -z -- 'fuma/packages/*.fuma' |
+ xargs -0 /usr/bin/jq -L fuma -c 'include "вызовы";
+ select(try ((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2") catch false) |
+ . as $g | (try inferred_signature catch null) as $sig |
+ if $sig==null then [input_filename,null] else
+ (constructor_start | .program.preserveInputs=true | constructor_step(["контракт"]) |
+ constructor_step(["проверить",$sig]) | .program) as $p |
+ if ($g|constructor_replay($p)|.program)!=$p then error("Повтор") else [input_filename,($p|tojson),($g|tojson),($sig|tojson)] end end' |
+ node -e "$counter
+$(cat <<'JS'
+const rows=fs.readFileSync(0,"utf8").trim().split("\n").map(x=>JSON.parse(x))
+const ok=rows.filter(x=>x[1]!==null).map(([f,p,c,s])=>[f,count(fs.readFileSync(f,"utf8")),count(c+"\n"),count(p+"\n"),count(s+"\n")])
+const sum=i=>ok.reduce((n,r)=>n+r[i],0)
+const bad=rows.filter(x=>x[1]===null).reduce((n,[f])=>n+count(fs.readFileSync(f,"utf8")),0)
+console.log(rows.length,ok.length,sum(1),sum(2),sum(3),sum(4),bad)
+for(const i of [1,2]){
+ const ratios=ok.map(r=>r[i]/r[3]).sort((a,b)=>a-b)
+ console.log(i,ratios[Math.floor(ok.length/2)],ok.filter(r=>r[i]<=r[3]).length)
+}
+console.log(ok.filter(r=>r[0].endsWith("/допуск-связи.fuma")))
+console.log(ok.sort((a,b)=>(b[3]-b[1])-(a[3]-a[1])).slice(0,3))
+JS
+)" 3< <(curl -fsS --max-time 30 https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken)
+git -C "$PWD" diff --quiet HEAD -- 'fuma/packages/*.fuma'
+```
+
 **Запрос контракта из CLI.** На c4c4bbb4 команда `fum-konstruktor контракт путь.fuma UUID.jsonl` отклонялась при разборе аргументов. Теперь Swift использует тот же допуск чтения FUMA в FUMOS и приватный снимок, что и «прочитать». Из проверенных байтов jq строит последовательную программу с сохранением входов, запросом контракта и проверкой ответа. При повторе с тем же журналом источник данных — сохранённый снимок. Анализ выполняется текущей версией конструктора. При неполном выводе сигнатуры строгий план не выдаётся.
 
 Для «допуска связи» в стандартный вывод попали 307 байт плана при 5583 байтах исходника. Это объём ответа, полный снимок сохраняется рядом с приватным журналом. Экономия токенов и качество редактирования по этому измерению не установлены. Проверены повторное чтение, продолжение правкой, предварительный просмотр, большой снимок и отказ при пустом или двойном документе.
@@ -7463,6 +7498,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 22:26:33 MSK -->
-<!-- content-sha256: sha256:7175d038770ff0fed3c0335902a9243d1cb8ad5e4d90a125a9aa8237d406b006 -->
+<!-- last-content-edit: 2026-12-23 22:28:45 MSK -->
+<!-- content-sha256: sha256:e47609554bc31c784360cc1a84ba1b807b366396e006890dcd540386ed6c6f79 -->
 <!-- FUM-MD-RECENCY:END -->
