@@ -139,7 +139,10 @@ for pass in 1 2; do
         while :; do
             front=$(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier')
             args=$(ps -ww -p "$front" -o args= 2>/dev/null || true)
-            if [[ $args == "$prefix"*/"$key".????????/сеанс.cpio.gz ]]; then break; fi
+            if [[ $args == "$prefix"*/"$key".????????/сеанс.cpio.gz ]]; then
+                ramdisk=${args#"$prefix"}
+                if ((i==2)) || [[ -f ${ramdisk%/*}/ready ]]; then break; fi
+            fi
             ((SECONDS<deadline)) || { echo "Нет фокуса $app" >&2; exit 1; }
             sleep 0.1
         done
@@ -152,7 +155,22 @@ for pass in 1 2; do
         [[ $front == "${found[0]}" ]] || { echo "Нет фокуса $app" >&2; exit 1; }
         if ((pass==1)); then initial[i]=$front; fi
         [[ ${initial[i]} == "$front" ]] || { echo "Сменился процесс $app" >&2; exit 1; }
-        echo "$pass $(basename "$app") $front"
+        detail=
+        if ((i<2)); then
+            # У окна Tk есть дочерний псевдотерминал script, у него — сама Apple VM.
+            guests=()
+            while read -r terminal; do
+                while read -r vm; do
+                    args=$(ps -ww -p "$vm" -o args=) || continue
+                    if [[ $args == *" -k $kernel -i $ramdisk -C fumos "* ]]; then guests+=("$vm"); fi
+                done < <(pgrep -P "$terminal" -x vfkit || true)
+            done < <(pgrep -P "$front" -x script || true)
+            [[ ${#guests[@]} == 1 ]] || { echo "Не найден единственный гость FUMOS у $app" >&2; exit 1; }
+            if ((pass==1)); then initial_vm[i]=${guests[0]}; fi
+            [[ ${initial_vm[i]} == "${guests[0]}" ]] || { echo "Сменился гость FUMOS у $app" >&2; exit 1; }
+            detail=" vfkit=${guests[0]}"
+        fi
+        echo "$pass $(basename "$app") $front$detail"
     done
 done
 [[ ${initial[0]} != "${initial[1]}" ]]
