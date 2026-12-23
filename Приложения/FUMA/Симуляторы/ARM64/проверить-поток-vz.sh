@@ -1046,7 +1046,7 @@ JSON
     check_graph ordered.fuma ordered.json ordered
     scalar_dir="$p/ядро-доступа-к-юникод-скаляру"
     feedback="$p/обратная-связь"
-    check_region() {
+    check_region_host() {
         local row
         if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
             jq -c '.[]' "$2" | while IFS= read -r row; do
@@ -1058,6 +1058,9 @@ JSON
                 fi
             done
         fi
+    }
+    check_region() {
+        check_region_host "$1" "$2"
         check_graph "$@"
     }
     jq -n '[([0,1,63,64,4095,4096][] as $n | (true,false) as $left |
@@ -1467,18 +1470,63 @@ JSON
         (range(3) as $i | (null,false,1,"",{}) as $bad |
             {"вход":([[1],[2],[3]] | .[$i]=$bad),"отказ":"схема"})]' > concat.json
     check_region concat.fuma concat.json concat-types
-    jq '."шаги"[0]."аргументы"."граф"."результат"=["массив",["соединить-массивы"],
-        (["соединить-массивы"] + [range(64) | ["массив",.]])]' identity.fuma > concat-bounds.fuma
-    jq -n '[{"вход":null,"ожидание":[[],[range(64)]]}]' > concat-bounds.json
+    jq '["переменная","вход"] as $x |
+        ."шаги"[0]."аргументы"."граф"."результат"=["соединить",["путь",$x,0],["путь",$x,1],["путь",$x,2]]' identity.fuma > join-parts.fuma
+    jq -n '[{"вход":["ё","","字"],"ожидание":"ё字"},
+        (range(3) as $i | (null,false,1,[],{}) as $bad |
+            {"вход":(["a","b","c"] | .[$i]=$bad),"отказ":"тип-строки"})]' > join-parts.json
+    # Эталон ядра для нестроки в scalar-literal отличается от диагностики интерпретатора.
+    jq 'map(if has("отказ") then ."отказ"="схема" else . end)' join-parts.json > join-host.json
+    check_region_host join-parts.fuma join-host.json
+    check_graph join-parts.fuma join-parts.json join-parts
+    jq '."шаги"[0]."аргументы"."граф"."результат"=["массив",
+        ["соединить-массивы"],(["соединить-массивы"] + [range(64) | ["массив",.]]),
+        ["массив"],(["массив"] + [range(64)]),
+        ["соединить","a"],(["соединить"] + [range(64) | tostring])]' identity.fuma > concat-bounds.fuma
+    jq -n '[{"вход":null,"ожидание":[[],[range(64)],[],[range(64)],"a",
+        "0123456789101112131415161718192021222324252627282930313233343536373839404142434445464748495051525354555657585960616263"]}]' > concat-bounds.json
     check_region concat-bounds.fuma concat-bounds.json concat-bounds
-    jq '."шаги"[0]."аргументы"."граф"."результат" |= (.[2] + [["массив"]])' concat-bounds.fuma > concat-over.fuma
-    if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
-        if printf null | "$FUMA_MESH_PROBE" исполнить --определение concat-over.fuma --вход текст > concat-host.out 2> concat-host.err; then exit 1; fi
-        jq -e '."код"=="граф"' concat-host.err >/dev/null
-    fi
-    if node "$here/выпустить-граф-json-a64.mjs" concat-over.fuma concat-bounds.json > concat-over.c 2> concat-over.err; then exit 1; fi
-    grep -Fxq 'Error: Не более 64 аргументов соединения массивов' concat-over.err
-    [[ ! -s concat-over.c ]]
+    reject_arity() {
+        local op=$1
+        shift
+        if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
+            if printf null | "$FUMA_MESH_PROBE" исполнить --определение arity.fuma --вход текст > arity-host.out 2> arity-host.err; then exit 1; fi
+            jq -e '."код"=="граф"' arity-host.err >/dev/null
+        fi
+        if node "$here/выпустить-граф-json-a64.mjs" arity.fuma concat-bounds.json "$@" > arity.c 2> arity.err; then exit 1; fi
+        grep -Fxq "Error: Арность $op" arity.err
+        [[ ! -s arity.c ]]
+    }
+    for op in соединить-массивы массив соединить; do
+        for n in 65 0; do
+            if [[ $n == 0 && $op != соединить ]]; then continue; fi
+            jq --arg op "$op" --argjson n "$n" '
+                ."шаги"[0]."аргументы"."граф"."результат"=([$op] +
+                    [range($n) | if $op=="соединить-массивы" then ["массив"] else "a" end])' identity.fuma > arity.fuma
+            reject_arity "$op"
+        done
+    done
+    echo "PASS collection-arity"
+    jq '."шаги"[0]."аргументы"."граф"."результат"=["массив",["заменить-графемы","abc",0,1,"x"],["заменить-графемы-с-правкой","abc",0,1,"x"],["заменить-графемы-с-правкой","abc",0,1,"x",1]]' identity.fuma > edit-arity.fuma
+    jq -n '{"текст":"xbc","позиция":1} as $x |
+        ($x + {"правка":{"началоБайт":0,"конецБайт":1,"байтовВставки":1}}) as $y |
+        [{"вход":null,"ожидание":[$x,$y,($y + {"конецВыделения":1})]}]' > edit-arity.json
+    (
+        repo=$root
+        graph_options=()
+        editor_flags=()
+        source "$p/правила-unicode/профиль-редактора.sh"
+        source_dir=$here
+        llvm_bin=$llvm
+        source "$here/собрать-графемы.sh"
+        build_editor_ucd "$d"
+        link+=(-pie --no-dynamic-linker --gc-sections "$d/графемы.o" "$d/байты.o")
+        profile+=(-DFUMA_EDITOR_PIE -ffunction-sections -fdata-sections "${editor_flags[@]}")
+        check_region edit-arity.fuma edit-arity.json edit-arity "${graph_options[@]}"
+    )
+    jq '."шаги"[0]."аргументы"."граф"."результат" |= (.[1] + [1])' edit-arity.fuma > arity.fuma
+    reject_arity заменить-графемы --профиль-редактора
+    echo "PASS edit-arity-rejection"
     jq -n '[[34,192,175,34],[34,237,160,128,34],[34,244,144,128,128,34],[34,240,159,34],[34,0,34],[]] |
         to_entries | map({"входJSON":.value,"отказ":(if .key<4 then "тип-входа" else "схема" end)}) + [{"входJSON":[34,240,159,152,128,34],"ожидание":"😀"}]' > bad-utf8.json
     check_graph identity.fuma bad-utf8.json graph-json-utf8

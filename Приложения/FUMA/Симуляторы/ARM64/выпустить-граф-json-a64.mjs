@@ -224,7 +224,7 @@ class Emitter {
       return this.atom(node);
     }
     const [operation, ...args] = node;
-    const arity = count => require(args.length === count, 'Арность ' + operation);
+    const arity = (min, max = min) => require(args.length >= min && args.length <= max, 'Арность ' + operation);
     if (binary.has(operation)) {
       arity(2);
       const [left, right] = args.map(emit);
@@ -248,7 +248,7 @@ class Emitter {
       return result;
     }
     case 'путь': {
-      require(args.length >= 2 && args.length <= 10, 'Арность путь');
+      arity(2, 10);
       const [root, ...keys] = args.map(emit);
       return keys.reduce((value, key) => this.value('path(' + value + ', ' + key + ', 0)'), root);
     }
@@ -260,7 +260,7 @@ class Emitter {
       return this.value('without_item(' + args.map(emit).join(', ') + ')');
     case 'путь-при-совпадении':
     case 'путь-или-null': {
-      require(args.length >= 2 && args.length <= 10, 'Арность ' + operation);
+      arity(2, 10);
       const [value, ...keys] = args.map(emit);
       const match = operation === 'путь-при-совпадении' ? 1 : 0;
       return this.value('optional_path(' + value + ', (Value[]){' + keys.join(', ') + '}, ' + keys.length + ', ' + match + ')');
@@ -284,6 +284,7 @@ class Emitter {
       return this.value('graph_length(' + emit(args[0]) + ')');
     }
     case 'массив':
+      arity(0, 64);
       return this.collection('ARRAY', args.map(emit), args.length);
     case 'упорядочить-множество-целых':
     case 'обойти-множество-целых': {
@@ -336,7 +337,7 @@ class Emitter {
       return this.value('layout_rows(' + args.map(emit).join(', ') + ', line_turn)');
     }
     case 'разложить-строки': {
-      require(args.length === 2 || args.length === 3, 'Арность ' + operation);
+      arity(2, 3);
       const values = args.map(emit);
       if (values.length === 2) values.push('(Value){0, 0, NIL}');
       return this.value('layout_lines(' + values.join(', ') + ')');
@@ -384,23 +385,22 @@ class Emitter {
       arity(1);
       return this.value(stringProfile + '_grapheme_count(' + emit(args[0]) + ')');
     case 'заменить-графемы': case 'заменить-графемы-с-правкой': {
+      arity(4, operation === 'заменить-графемы' ? 4 : 5);
       if (process.argv[4] === '--растр-окна' && operation === 'заменить-графемы-с-правкой') {
-        require(args.length === 4 || args.length === 5, 'Арность правки листа');
         const [value,start,end,insert,selection=end] = args.map(emit);
         return this.value('ldml_replace(' + [value,start,end,insert,selection,1].join(', ') + ')');
       }
       if (!editor) {
         require(operation === 'заменить-графемы', 'Нужен профиль редактора');
-        arity(4);
         return this.value('replace_' + stringProfile + '_graphemes(' + args.map(emit).join(', ') + ')');
       }
-      require(args.length === 4 || args.length === 5, 'Арность замены графем');
       const [value, start, end, insert, selection = end] = args.map(emit);
       return this.value('replace_editor_graphemes(' + [
         value, start, end, insert, selection, Number(args.length === 5), Number(operation === 'заменить-графемы-с-правкой'),
       ].join(', ') + ')');
     }
     case 'соединить': {
+      arity(1, 64);
       const parts = args.map(emit);
       for (const part of parts) this.line('if (' + part + '.kind != TEXT) graph_error(GRAPH_STRING_TYPE_ERROR);');
       const items = this.collection('ARRAY', parts, args.length);
@@ -412,7 +412,7 @@ class Emitter {
       return this.value('join_text(' + separator + ', ' + items + ')');
     }
     case 'соединить-массивы':
-      require(args.length <= 64, 'Не более 64 аргументов соединения массивов');
+      arity(0, 64);
       if (!args.length) return this.collection('ARRAY', [], 0);
       return this.value('concat((Value[]){' + args.map(emit).join(', ') + '}, ' + args.length + ')');
     case 'вызвать': {
