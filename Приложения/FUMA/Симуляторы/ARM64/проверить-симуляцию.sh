@@ -27,14 +27,26 @@ jq -e -L "$root/fuma" 'include "вызовы";
 
 compile_rule() {
     local name=$1
-    printf '[{"вход":1,"ожидание":[%s]}]\n' "$2" > cases.json
+    printf '[{"вход":%s,"ожидание":[%s]}]\n' "${3:-1}" "$2" > cases.json
     printf '#define FUMA_GRAPH_CELL_LIMIT 64\n#define fuma_check_graph check_%s\n' "$name" > graph.c
     node "$here/выпустить-граф-json-a64.mjs" "$name.fuma" cases.json >> graph.c
+    if [[ $# == 3 ]]; then echo '#define RECEIVE_SIGNAL' >> graph.c; fi
     cat >> graph.c <<END
 
+#ifdef RECEIVE_SIGNAL
+int64_t run_$name(int64_t seq, int64_t last, int64_t bit, int64_t total) {
+    failed = 0;
+    cursor = 4;
+    cells[0]=(Value){seq,0,INT};
+    cells[1]=(Value){last,0,INT};
+    cells[2]=(Value){bit,0,INT};
+    cells[3]=(Value){total,0,INT};
+    Value result = graph_main((Value){0,4,ARRAY});
+#else
 int64_t run_$name(int64_t snapshot) {
     cursor = failed = 0;
     Value result = graph_main((Value){snapshot,0,INT});
+#endif
     if (failed || result.kind != ARRAY || result.count != 1 ||
         result.data < 0 || result.data >= cursor) return -1;
     Value answer = cells[result.data];
@@ -52,10 +64,26 @@ compile_rule merge 0
 compile_rule live 1
 compile_rule trial 0
 
+# Один граф, две независимые области памяти. Номер сигнала монотонен в каждой.
+jq 'def field($i): ["путь",["переменная","вход"],$i];
+  ."идентификатор"="приём-сигнала" |
+  ."шаги"[0]."аргументы"."граф" |= (
+    ."переменные"=[] |
+    ."результат"=["массив",["если",["равно",field(0),field(1)],field(3),
+      ["если",["равно",field(0),["сложить",field(1),1]],
+        ["сложить",field(3),["сложить",1,field(2)]],-1]]])' live.fuma > model.fuma
+jq -e -L "$root/fuma" 'include "вызовы"; inferred_signature' model.fuma > signature.json
+cp model.fuma actual.fuma
+compile_rule model 2 '[1,0,1,0]'
+compile_rule actual 2 '[1,0,1,0]'
+
 simulate() {
     "$llvm/clang" --target=aarch64-none-elf "$@" -c "$here/узел-дерева.S" -o boot.o
     "$llvm/llvm-nm" boot.o | grep -q ' U run_live$' || { echo 'Нет вызова действующей версии' >&2; exit 1; }
-    "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o live.o trial.o merge.o -o graph.elf
+    for receiver in model actual; do
+        "$llvm/llvm-nm" boot.o | grep -q " U run_$receiver$" || { echo "Нет получателя $receiver" >&2; exit 1; }
+    done
+    "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o live.o trial.o merge.o model.o actual.o -o graph.elf
     "$llvm/llvm-objcopy" -O binary graph.elf graph.Image
     truncate -s "$(od -An -tu8 -j16 -N8 graph.Image | tr -d '[:space:]')" graph.Image
     "$vz" --проверить-arm64 "$d/graph.Image" --три-vcpu
@@ -66,8 +94,10 @@ echo 'PASS simulation'
 simulate -DFUMA_BRANCH > result
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - result
 echo 'PASS branch'
-status=0
-simulate -DFUMA_DROP_FEEDBACK > result 2> error || status=$?
-[[ $status == 4 && ! -s result ]]
-printf 'FUMA:VZ:TIMEOUT\n' | cmp - error
-echo 'PASS negative'
+for fault in FUMA_DROP_FEEDBACK FUMA_SHARED_RECEIPT; do
+    status=0
+    simulate "-D$fault" > result 2> error || status=$?
+    [[ $status == 4 && ! -s result ]]
+    printf 'FUMA:VZ:TIMEOUT\n' | cmp - error
+    echo "PASS negative $fault"
+done

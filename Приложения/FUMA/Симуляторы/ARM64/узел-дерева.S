@@ -63,6 +63,23 @@ round:
     and x9, x21, #1
     cmp x22, x9
     b.ne .Lfailure
+    // Передаём принятое действие рабочему получателю только после согласования.
+    add x12, x19, #512
+    orr x9, x22, x21, lsl #1
+    stlr x9, [x12]
+    add x12, x19, #640
+8:
+    ldar x9, [x12]
+    cmp x9, x21
+    b.ne 8b
+    ldr x10, [x19, #768]
+    ldr x11, [x19, #896]
+    cmp x10, x11
+    b.ne .Lfailure
+    add x9, x21, #1
+    add x9, x21, x9, lsr #1
+    cmp x10, x9
+    b.ne .Lfailure
     cmp x21, #4096
     add x21, x21, #1
     b.ne round
@@ -72,6 +89,25 @@ round:
 .Lfailure:
     wfe
     b .Lfailure
+// Локальные x26 и x27 хранят номер и накопленный результат получателя.
+.macro deliver target
+    mov x0, x21
+    mov x1, x26
+    mov x2, x28
+    mov x3, x27
+    bl \target
+    tbnz x0, #63, .Lfailure
+    mov x27, x0
+    mov x26, x21
+    // Повтор той же команды не меняет счётчик.
+    mov x0, x21
+    mov x1, x26
+    mov x2, x28
+    mov x3, x27
+    bl \target
+    cmp x0, x27
+    b.ne .Lfailure
+.endm
 child:
     mrs x20, mpidr_el1
     and x20, x20, #255
@@ -84,6 +120,8 @@ child:
     adr x9, stacks
     add x9, x9, x20, lsl #14
     add sp, x9, #4, lsl #12
+    mov x26, #0
+    mov x27, #0
     mov x21, #1
 3:
     ldar x9, [x19]
@@ -118,15 +156,38 @@ child:
     b.ne 7b
 #endif
     bl run_trial
+    cmp x0, #1
+    b.hi .Lfailure
+    mov x28, x0
+    deliver run_model
+    str x27, [x19, #768]
+    mov x0, x28
 5:
     cmp x0, #1
     b.hi .Lfailure
     orr x9, x0, x21, lsl #1
     stlr x9, [x23]
+    cmp x20, #1
+    b.ne 10f
+    add x12, x19, #512
+9:
+    ldar x9, [x12]
+    lsr x10, x9, #1
+    cmp x10, x21
+    b.ne 9b
+    and x28, x9, #1
+#ifdef FUMA_SHARED_RECEIPT
+    mov x26, x21
+#endif
+    deliver run_actual
+    str x27, [x19, #896]
+    add x12, x19, #640
+    stlr x21, [x12]
+10:
     add x21, x21, #1
     b 3b
 #define FUMA_VZ_EVALUATOR
 #include "ram-mmu.S.inc"
     .balign 128
-slots: .space 512, 0
+slots: .space 1024, 0
 stacks: .space 49152, 0
