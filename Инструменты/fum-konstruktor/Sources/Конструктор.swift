@@ -163,6 +163,11 @@ private func выполнить(_ команда: String, _ параметры: 
                 try запуск(["записать", путь, имя, план, проверка])
             }
         }
+        func результат(_ файл: URL, _ снимок: String, _ план: String) throws -> Data {
+            try выполнить("jq", ["-L", корень.appendingPathComponent("fuma").path,
+                "-Rjse", "--rawfile", "old", снимок, "--slurpfile", "p", план,
+                "include \"вызовы\"; if ($p|length)==1 then constructor_source($old;$p[0]) else error(\"Нужна одна программа\") end", файл.path])
+        }
         if повтор || параметры[0] == "программа" {
             let описание = URL(fileURLWithPath: параметры[параметры.count - 1])
             let строки = try Data(contentsOf: описание).split(separator: 10, omittingEmptySubsequences: false)
@@ -225,8 +230,18 @@ private func выполнить(_ команда: String, _ параметры: 
                 let пакет = связи[начало...].prefix(32)
                 try допускГрафа("--связи", "допуск-связи", JSONEncoder().encode(Array(пакет)))
             }
-            if список && !повтор {
-                for имя in пути { _ = try исходник(имя) }
+            if !повтор {
+                var основания = [String: URL]()
+                for имя in пути { основания[имя] = try исходник(имя) }
+                for (имя, шаг) in план {
+                    guard case .запись(let номер, _, let индекс) = шаг,
+                          let основание = основания[имя] else { continue }
+                    if FileManager.default.fileExists(atPath: try место(номер).path) { continue }
+                    let копия = URL(fileURLWithPath: параметры[индекс + 1])
+                    guard try результат(основание, основание.path, параметры[индекс]) == Data(contentsOf: копия)
+                    else { throw Отказ("План расходится с проверенной копией") }
+                    основания[имя] = копия
+                }
             }
             var снимки = [String: [UUID: Data]]()
             for (путь, шаг) in план {
@@ -258,9 +273,7 @@ private func выполнить(_ команда: String, _ параметры: 
         let файл = try исходник(путь)
         guard String(data: снимок, encoding: .utf8) != nil, try Data(contentsOf: файл) == снимок
         else { throw Отказ("Исходник отличается от снимка UTF-8") }
-        let итог = try выполнить("jq", ["-L", корень.appendingPathComponent("fuma").path,
-            "-Rjse", "--rawfile", "old", параметры[2], "--slurpfile", "p", параметры[3],
-            "include \"вызовы\"; if ($p|length)==1 then constructor_source($old;$p[0]) else error(\"Нужна одна программа\") end", файл.path])
+        let итог = try результат(файл, параметры[2], параметры[3])
         if параметры[0] == "показать" {
             FileHandle.standardOutput.write(итог)
             return
