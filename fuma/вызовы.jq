@@ -278,119 +278,10 @@ def binding_types($p;$next):
   ($next|binding_kind($env)) as $new |
   if $old!=null and $old!=$new then error("Не подтверждён тип связки: "+$old) else . end;
 
-def binding_edit($edit):
-  if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
-  then error("Нужны имя и выражение") else . end |
-  binding_path($edit[0]) as $p |
-  if getpath($p)==$edit[1] then error("Нет изменения")
-  else binding_types($p;$edit[1]) | setpath($p;$edit[1]) end;
-
-def preview_binding($saved;$edit):
-  if .!=$saved or type!="array" or length!=2 or (.[0]|type)!="string" or .[0]==""
-  then error("Сменился снимок") else .[1]|fromjson|binding_edit($edit) end;
-
-# Сеанс над копией. Программа не содержит выдачу запросов и весь документ.
-def constructor_start:
-  if (."идентификатор"|type)!="string" or (."версия"|type)!="number"
-  then error("Нужны имя и версия программы") else . end |
-  binding_catalog as $checked |
-  {doc:.,program:{target:[."идентификатор",."версия"],steps:[]},answer:null};
-
-def constructor_name($arg):
-  if ($arg|type)=="array" then
-    if ($arg|length)!=2 or $arg[0]!="ответ" or ($arg[1]|type)!="number"
-       or ($arg[1]|floor)!=$arg[1] or $arg[1]<1 or $arg[1]>(.program.steps|length)
-    then error("Нужен номер предыдущего выбора")
-    else .choices[($arg[1]|tostring)] // error("Шаг не возвращал имя") end
-  else $arg end;
-
-def constructor_matches($fields):
-  if (.program.steps[-1][0]!=["каталог"]) or ($fields|type)!="object" or ($fields|length)==0
-  then error("Нужны каталог и поля выбора") else . end |
-  [.answer[] | . as $row | select(all($fields|keys[]; . as $k |
-    ($row|has($k)) and $row[$k]==$fields[$k])) | ."имя"];
-
 def constructor_order:
   reduce .answer[] as $row (["вход"];
     if ($row."ссылки"-.|length)>0 then error("Нарушен порядок зависимостей")
     else .+[$row."имя"] end);
-
-def constructor_features($k):
-  [(binding_inputs($k)|map([."имя",."значение"])|.[-1][0]=null),binding_impact($k)];
-
-def constructor_step($cmd):
-  if ($cmd|type)!="array" then error("Нужна команда") else . end |
-  .doc as $d | (if $cmd[0]=="проверить" then $cmd[1] else constructor_name($cmd[1]) end) as $n |
-  if $cmd==["каталог"] then .answer=($d|binding_catalog)
-  elif ($cmd|length)==2 and $cmd[0]=="проверить" then
-    if (.program.steps|length)==0 or .answer!=$n then error("Ответ не совпал с ожиданием") else . end
-  elif ($cmd|length==2 or length==3) and $cmd[0]=="выбрать" then
-    (if ($cmd|length)==3 then constructor_order else [] end) as $checked |
-    (constructor_matches($n) |
-      if ($cmd|length)==2 then . else
-        map(. as $candidate | select(($d|constructor_features($candidate))==$cmd[2]))
-      end) as $hits |
-    if ($hits|length)!=1 then error("Нужна ровно одна связка") else . end |
-    ((.program.steps|length)+1|tostring) as $key |
-    .answer=$hits[0] | .choices[$key]=$hits[0]
-  elif ($cmd|length)==2 and $cmd[0]=="входы" then .answer=($d|binding_inputs($n))
-  elif ($cmd|length)==2 and $cmd[0]=="влияние" then .answer=($d|binding_impact($n))
-  elif ($cmd|length)==3 and $cmd[0]=="заменить" then
-    ($d|binding_inputs($n)|map([."имя",."значение"])) as $before |
-    .doc |= binding_edit([$n,$cmd[2]]) |
-    (.doc|binding_catalog) as $catalog |
-    (.doc|binding_inputs($n)|map([."имя",."значение"])) as $after |
-    (reduce $after[] as $row (["вход"];
-      if ([$row[1]|call_refs([])]-.|length)>0 then error("Неизвестный вход правки")
-      else .+[$row[0]] end)) as $checked |
-    .answer=$n | .program.steps+=[[$cmd,$before,($after[:-1]-$before)]]
-  else error("Неизвестная команда конструктора") end |
-  if $cmd[0]=="заменить" then . else .program.steps+=[[$cmd]] end;
-
-def constructor_replay($program):
-  constructor_start |
-  if .program.target!=$program.target or ($program.steps|type)!="array"
-  then error("Другая программа или версия") else . end |
-  reduce $program.steps[] as $step (.;
-    if ($step|type)!="array" or ($step[0]|type)!="array" then error("Нужен шаг")
-    elif $step[0][0]=="заменить" and
-      ((constructor_name($step[0][1]) as $name |
-        .doc|binding_inputs($name)|map([."имя",."значение"]))!=$step[1])
-    then error("Изменились входы правки") else . end |
-    constructor_step($step[0]) |
-    if .program.steps[-1]!=$step then error("Неверная запись шага") else . end);
-
-# Уточнить один неоднозначный выбор без изменения команды записи и проверки.
-def constructor_request($program;$number):
-  if ($number|type)!="number" or $number<2 or ($number|floor)!=$number or $number>($program.steps|length)
-  then error("Нужен номер выбора") else . end |
-  ($number-1) as $i | ["ответ",$number] as $ref |
-  $program.steps[$i][0] as $cmd |
-  ($program.steps[$number:] | map(.[0])) as $tail |
-  if ($cmd|length)!=2 or $cmd[0]!="выбрать" or
-     ($tail|length)!=4 or $tail[0]!=["входы",$ref] or $tail[1][:2]!=["заменить",$ref]
-     or $tail[2]!=["влияние",$ref] or $tail[3][0]!="проверить"
-  then error("Нужна правка с проверкой влияния") else . end |
-  (constructor_replay($program|.steps=.steps[:$i])) as $prefix |
-  ($prefix|constructor_matches($cmd[1])) as $matches |
-  if ($matches|length)<2 then error("Нет неоднозначного выбора") else . end |
-  ($prefix|constructor_order) as $checked |
-  ($program.steps[$number+1][1] | .[-1][0]=null) as $inputs |
-  {names:$matches, input:[[$inputs,$tail[3][1]],
-    [$matches[] as $k | $prefix.doc | constructor_features($k)]]};
-
-def constructor_refine($program;$number):
-  constructor_request($program;$number) as $request |
-  constructor_replay($program | .steps[$number-1][0]+= [$request.input[0]]);
-
-def constructor_selected($program;$number;$request;$answer):
-  if constructor_request($program;$number)!=$request then error("Сменился запрос выбора") else . end |
-  if ($answer|type)!="array" or ($answer|length)!=1 or ($answer[0]|type)!="number" or
-    ($answer[0]|floor)!=$answer[0] or $answer[0]<0 or $answer[0]>=($request.names|length)
-  then error("Нет единственного ответа FUMOS") else . end |
-  $request.names[$answer[0]] as $name |
-  (constructor_replay($program | .steps[$number-1][0][1]."имя"=$name)) |
-  {doc,answer,selected:$name};
 
 # Для составной замены наружу выходит только тип результата всего графа.
 def input_requirements:
@@ -496,6 +387,122 @@ def closed_result($initial):
 def inferred_signature:
   inferred_environment as $initial |
   {requirements:input_requirements,result:closed_result($initial)};
+
+def binding_edit($edit):
+  if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
+  then error("Нужны имя и выражение") else . end |
+  binding_path($edit[0]) as $p |
+  if getpath($p)==$edit[1] then error("Нет изменения")
+  else
+    (try (inferred_environment as $env | {env:$env,result:closed_result($env)}) catch null) as $before |
+    binding_types($p;$edit[1]) | setpath($p;$edit[1]) |
+    if $before==null then .
+    elif closed_result($before.env)!=$before.result then error("Сменился тип результата")
+    elif inferred_signature.result!=$before.result then error("Потерян вывод типа результата")
+    else . end
+  end;
+
+def preview_binding($saved;$edit):
+  if .!=$saved or type!="array" or length!=2 or (.[0]|type)!="string" or .[0]==""
+  then error("Сменился снимок") else .[1]|fromjson|binding_edit($edit) end;
+
+# Сеанс над копией. Программа не содержит выдачу запросов и весь документ.
+def constructor_start:
+  if (."идентификатор"|type)!="string" or (."версия"|type)!="number"
+  then error("Нужны имя и версия программы") else . end |
+  binding_catalog as $checked |
+  {doc:.,program:{target:[."идентификатор",."версия"],steps:[]},answer:null};
+
+def constructor_name($arg):
+  if ($arg|type)=="array" then
+    if ($arg|length)!=2 or $arg[0]!="ответ" or ($arg[1]|type)!="number"
+       or ($arg[1]|floor)!=$arg[1] or $arg[1]<1 or $arg[1]>(.program.steps|length)
+    then error("Нужен номер предыдущего выбора")
+    else .choices[($arg[1]|tostring)] // error("Шаг не возвращал имя") end
+  else $arg end;
+
+def constructor_matches($fields):
+  if (.program.steps[-1][0]!=["каталог"]) or ($fields|type)!="object" or ($fields|length)==0
+  then error("Нужны каталог и поля выбора") else . end |
+  [.answer[] | . as $row | select(all($fields|keys[]; . as $k |
+    ($row|has($k)) and $row[$k]==$fields[$k])) | ."имя"];
+
+def constructor_features($k):
+  [(binding_inputs($k)|map([."имя",."значение"])|.[-1][0]=null),binding_impact($k)];
+
+def constructor_step($cmd):
+  if ($cmd|type)!="array" then error("Нужна команда") else . end |
+  .doc as $d | (if $cmd[0]=="проверить" then $cmd[1] else constructor_name($cmd[1]) end) as $n |
+  if $cmd==["каталог"] then .answer=($d|binding_catalog)
+  elif ($cmd|length)==2 and $cmd[0]=="проверить" then
+    if (.program.steps|length)==0 or .answer!=$n then error("Ответ не совпал с ожиданием") else . end
+  elif ($cmd|length==2 or length==3) and $cmd[0]=="выбрать" then
+    (if ($cmd|length)==3 then constructor_order else [] end) as $checked |
+    (constructor_matches($n) |
+      if ($cmd|length)==2 then . else
+        map(. as $candidate | select(($d|constructor_features($candidate))==$cmd[2]))
+      end) as $hits |
+    if ($hits|length)!=1 then error("Нужна ровно одна связка") else . end |
+    ((.program.steps|length)+1|tostring) as $key |
+    .answer=$hits[0] | .choices[$key]=$hits[0]
+  elif ($cmd|length)==2 and $cmd[0]=="входы" then .answer=($d|binding_inputs($n))
+  elif ($cmd|length)==2 and $cmd[0]=="влияние" then .answer=($d|binding_impact($n))
+  elif ($cmd|length)==3 and $cmd[0]=="заменить" then
+    ($d|binding_inputs($n)|map([."имя",."значение"])) as $before |
+    .doc |= binding_edit([$n,$cmd[2]]) |
+    (.doc|binding_catalog) as $catalog |
+    (.doc|binding_inputs($n)|map([."имя",."значение"])) as $after |
+    (reduce $after[] as $row (["вход"];
+      if ([$row[1]|call_refs([])]-.|length)>0 then error("Неизвестный вход правки")
+      else .+[$row[0]] end)) as $checked |
+    .answer=$n | .program.steps+=[[$cmd,$before,($after[:-1]-$before)]]
+  else error("Неизвестная команда конструктора") end |
+  if $cmd[0]=="заменить" then . else .program.steps+=[[$cmd]] end;
+
+def constructor_replay($program):
+  constructor_start |
+  if .program.target!=$program.target or ($program.steps|type)!="array"
+  then error("Другая программа или версия") else . end |
+  reduce $program.steps[] as $step (.;
+    if ($step|type)!="array" or ($step[0]|type)!="array" then error("Нужен шаг")
+    elif $step[0][0]=="заменить" and
+      ((constructor_name($step[0][1]) as $name |
+        .doc|binding_inputs($name)|map([."имя",."значение"]))!=$step[1])
+    then error("Изменились входы правки") else . end |
+    constructor_step($step[0]) |
+    if .program.steps[-1]!=$step then error("Неверная запись шага") else . end);
+
+# Уточнить один неоднозначный выбор без изменения команды записи и проверки.
+def constructor_request($program;$number):
+  if ($number|type)!="number" or $number<2 or ($number|floor)!=$number or $number>($program.steps|length)
+  then error("Нужен номер выбора") else . end |
+  ($number-1) as $i | ["ответ",$number] as $ref |
+  $program.steps[$i][0] as $cmd |
+  ($program.steps[$number:] | map(.[0])) as $tail |
+  if ($cmd|length)!=2 or $cmd[0]!="выбрать" or
+     ($tail|length)!=4 or $tail[0]!=["входы",$ref] or $tail[1][:2]!=["заменить",$ref]
+     or $tail[2]!=["влияние",$ref] or $tail[3][0]!="проверить"
+  then error("Нужна правка с проверкой влияния") else . end |
+  (constructor_replay($program|.steps=.steps[:$i])) as $prefix |
+  ($prefix|constructor_matches($cmd[1])) as $matches |
+  if ($matches|length)<2 then error("Нет неоднозначного выбора") else . end |
+  ($prefix|constructor_order) as $checked |
+  ($program.steps[$number+1][1] | .[-1][0]=null) as $inputs |
+  {names:$matches, input:[[$inputs,$tail[3][1]],
+    [$matches[] as $k | $prefix.doc | constructor_features($k)]]};
+
+def constructor_refine($program;$number):
+  constructor_request($program;$number) as $request |
+  constructor_replay($program | .steps[$number-1][0]+= [$request.input[0]]);
+
+def constructor_selected($program;$number;$request;$answer):
+  if constructor_request($program;$number)!=$request then error("Сменился запрос выбора") else . end |
+  if ($answer|type)!="array" or ($answer|length)!=1 or ($answer[0]|type)!="number" or
+    ($answer[0]|floor)!=$answer[0] or $answer[0]<0 or $answer[0]>=($request.names|length)
+  then error("Нет единственного ответа FUMOS") else . end |
+  $request.names[$answer[0]] as $name |
+  (constructor_replay($program | .steps[$number-1][0][1]."имя"=$name)) |
+  {doc,answer,selected:$name};
 
 def check_admission($cases):
   inferred_signature as $sig |
