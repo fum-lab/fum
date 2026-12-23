@@ -91,6 +91,24 @@ while (pos < bytes.length) {
   names.push('версия:' + n + ':' + commit.хэш);
   links.set(names[n], [...parents]);
 }
+if (reference === '--ветвь') {
+  assert.equal(records.length,3);
+  const call = json(records[2].raw);
+  function append(n, value) {
+    const raw = Buffer.from(JSON.stringify(value));
+    const begin = {...records[2].begin, время:'порядок-'+n, идентификатор:'версия-'+n};
+    const commit = {размер:raw.length, фрагменты:3, хэш:hash(raw).toString('hex')};
+    records.push({begin,raw,commit});
+    return {номер:n,хэшЗаписи:commit.хэш};
+  }
+  append(3,{команда:'отменить',решение:{добавить:false,из:2,исход:'отменено',куда:1,
+    продолжение:{потомок:2,родитель:1}}});
+  call.решение.куда = call.решение.продолжение.потомок = 4;
+  const ref = append(4,call);
+  writeFileSync('branch.fumobs',fragmented(records),{flag:'wx'});
+  writeFileSync('branch.json',JSON.stringify(ref),{flag:'wx'});
+  process.exit(0);
+}
 const root = resolve(json(readFileSync(reference)));
 assert.equal(root, names.at(-1));
 if (process.argv[5] === '--фрагменты') {

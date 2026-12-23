@@ -1326,6 +1326,7 @@ JSON
             history_call сохранить "$d/double.json" >/dev/null
             printf 7 > seven.txt
             history_call вызвать "$d/seven.txt" > original-call.json
+            node "$here/связи-вызовов.mjs" "$sample/сегмент.fumobs" --ветвь
             history_call преобразовать "$d/original-call.json" "$p/история-версий/преобразовать-оператор.json" > transformed.json
             history_call вызвать "$d/seven.txt" > ref.json
             history_call причины "$d/ref.json" > causes.json
@@ -1335,6 +1336,12 @@ JSON
             check_call_segment "$sample/сегмент.fumobs" transform-segment 1 transformed-parents.json transform.json
             jq -cjS '."версия" += 1' transform.json > other-transform.json
             check_call_segment "$sample/сегмент.fumobs" other-transform 1 transformed-parents.json other-transform.json 254
+            cp branch.fumobs "$sample/сегмент.fumobs"
+            cp branch.json ref.json
+            history_call причины "$d/ref.json" > causes.json
+            jq -e '([."достигнуты"[] | split(":")[1]]==["0","1","4"]) and ."недоступны"==[]' causes.json >/dev/null
+            jq '."достигнуты" | {(.[2]):[.[1]]}' causes.json > branch-parents.json
+            check_call_segment "$sample/сегмент.fumobs" branch-segment 1 branch-parents.json
         )
     )
     # Конец проверки диска связей.
