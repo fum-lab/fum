@@ -1674,6 +1674,22 @@ for(let allowed=0;allowed<64;allowed++) {
     }
 }
 fs.writeFileSync('policies.json',JSON.stringify(policies));
+const changes=[];
+let ambiguous=0;
+for(let before=0;before<64;before++) for(let after=0;after<64;after++) {
+    const targets=new Map();
+    for(let m=0;m<64;m++) {
+        const state=policies[64*before+m].ожидание;
+        if(!targets.has(state)) targets.set(state,new Set());
+        targets.get(state).add(policies[64*after+m].ожидание);
+    }
+    for(const [state,options] of targets) {
+        if(options.size>1) ambiguous++;
+        changes.push({вход:[state,before,after],ожидание:options.size===1?[...options][0]:null});
+    }
+}
+if(ambiguous!==4544) throw Error('Неоднозначные переходы '+ambiguous);
+fs.writeFileSync('changes.json',JSON.stringify(changes));
 const pairs=[];
 for(let m=0;m<16;m++) {
     const left=11, right=13;
@@ -2088,6 +2104,12 @@ REDUCE
     jq '[.[2],.[130],.[258],.[-1], (([-1,0],[0,64])|{"вход":.,"отказ":"диапазон-JSON"})]' policies.json > policy-tests.json
     check_region policy.fuma policy-tests.json property-policy
     check_property_rows policy.fuma policies.json property-policies 4096
+    jq -f "$contributions/сменить-разрешения.jq" policy.fuma > change.fuma
+    jq -n '[{"вход":[0,0,4],"ожидание":null},{"вход":[0,2,2],"ожидание":0},
+            {"вход":[2,4,0],"ожидание":0},{"вход":[6,0,63],"ожидание":6},
+            (([2,0,4],[0,-1,0],[0,0,64],[64,0,0])|{"вход":.,"отказ":"диапазон-JSON"})]' > change-tests.json
+    check_region change.fuma change-tests.json property-change
+    check_property_rows change.fuma changes.json property-changes 253952
     for side in left right; do
         jq -s --arg side "$side" '
             def arg($i): ["путь",["переменная","вход"],$i];
