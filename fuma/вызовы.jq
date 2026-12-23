@@ -235,6 +235,12 @@ def branch_environment($env;$yes):
     else $env | .[$name].lower=$limit end
   else $env end;
 
+def guarded_length:
+  if type=="array" and length==4 and .[0]=="если" and
+     (.[3]|type)=="array" and .[3][0]=="массив" and all(.[3][1:][];type=="number") and
+     .[1]==["равно",["длина",.[2]],(.[3]|length)-1]
+  then .[3]|length-1 else null end;
+
 def infer_kind($env;$strict):
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k):
@@ -310,6 +316,9 @@ def infer_kind($env;$strict):
     (.[1]|branch_environment($env;false)) as $no |
     (.[2]|infer_kind($yes;$strict)) as $a | (.[3]|infer_kind($no;$strict)) as $b |
     if $a==$b then $a
+    elif $strict and ($a|type)=="object" and ($a|has("whenLength")) and
+         (guarded_length as $n | $n!=null and ($a.whenLength|index($n))!=null)
+    then $b
     elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays
     else null end
   elif .[0]=="равно" then (arity(2)|.[1:]|map(infer_kind($env;$strict))) as $args | "логическое"
@@ -360,7 +369,9 @@ def input_requirements($infer_sums):
         (.[2]|origin($env)) as $key | select($key!=null) |
         if (.[1]|length)<2 then error("Пустая таблица")
         else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)} end)
-     elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected))
+     elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected)),
+       (guarded_length as $n | select($n!=null) | .[2]|origin($env)|select(.!=null) |
+         {path:.,kind:"массив",minimum:0,whenLength:[$n]})
      elif (.[0]|integer_arity)!=null then
        .[1:][]|constraints($env;"целое")
      elif .[0]=="отобразить" and (.[2]|type)=="string" then
@@ -387,7 +398,10 @@ def input_requirements($infer_sums):
      then map(select(.kind!="с-длиной")) else . end) |
     if (map(.kind)|unique|length)>1 then error("Несовместимые требования к входу "+(.[0].path|tostring))
     elif .[0].kind=="объект" then (map(.fields[])|unique) as $keys | .[0]+{fields:$keys}
-    elif any(.[];has("element")) then max_by(.minimum)+{element:"целое"}
+    elif .[0].kind=="массив" then
+      (max_by(.minimum)|del(.whenLength)) +
+      (if any(.[];has("element")) then {element:"целое"} else {} end) +
+      (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end)
     elif any(.[];has("upper")) then map(select(has("upper")))|min_by(.upper)
     else max_by(.minimum) end) |
   . as $rules | map(. as $r |
@@ -412,6 +426,7 @@ def check_input($rules;$declared):
        elif type=="object" and ($i|type)=="string" then .positions[$i] else null end)) as $actual |
     if (if $r.kind=="массив" then ($actual|type)=="array" and ($actual[1]|length)>=$r.minimum
           and ($r.element==null or all($actual[1][];.==$r.element))
+          and (($r.whenLength // [] | index($actual[1]|length))==null or all($actual[1][];.=="целое"))
         elif $r.kind=="объект" then ($actual|type)=="object" and
           all($r.fields[]; . as $key | $actual.positions|has($key))
         elif $r.kind=="с-длиной" then ($actual|has_length_kind)
