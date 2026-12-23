@@ -192,7 +192,7 @@ def integer_arity:
 
 def has_length_kind:
   IN("с-длиной","строка","массив","объект") or
-  (type=="array" and (.[0]|IN("массив","варианты-массива"))) or (type=="object" and has("minimum"));
+  (type=="array" and (.[0]|IN("массив","варианты-массива"))) or (type=="object" and has("positions"));
 
 def array_shapes:
   if type!="array" then error("Ожидался тип массива")
@@ -229,7 +229,10 @@ def infer_kind($env;$strict):
     if length<3 or length>11 then error("Нужно от одного до девяти индексов") else . end |
     (.[1]|infer_kind($env;true)) as $root |
     reduce .[2:][] as $i ($root;
-      if ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
+      if ($i|type)=="string" then
+        if type=="object" and has("fields") and (.positions|has($i)) then .positions[$i]
+        else error("Не подтверждено поле "+$i) end
+      elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
       elif type=="object" and has("minimum") then
         if $i<0 or $i>=.minimum then error("Индекс вне гарантированной части входа")
         else .positions[$i|tostring] // "любое" end
@@ -385,7 +388,7 @@ def input_requirements:
     if type!="array" then null
     elif .[0]=="переменная" then $env[.[1]]
     elif .[0]=="путь" and length>=3 and length<=11 and
-         all(.[2:][]; type=="number" and .>=0 and .<9007199254740991 and floor==.) then
+         all(.[2:][]; type=="string" or (type=="number" and .>=0 and .<9007199254740991 and floor==.)) then
       (.[1]|origin($env)) as $base | if $base!=null then $base+.[2:] else null end
     else null end;
   def constraints($env;$expected):
@@ -394,7 +397,8 @@ def input_requirements:
       {path:$path,kind:$expected}),
     (if .[0]=="путь" then
        (origin($env) | select(.!=null) as $p | range(0;($p|length)) as $i |
-         {path:$p[:$i],kind:"массив",minimum:($p[$i]+1)}),
+         if ($p[$i]|type)=="string" then {path:$p[:$i],kind:"объект",fields:[$p[$i]]}
+         else {path:$p[:$i],kind:"массив",minimum:($p[$i]+1)} end),
        (.[1]|constraints($env;null))
      elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected))
      elif (.[0]|integer_arity)!=null then
@@ -412,24 +416,31 @@ def input_requirements:
     (if any(.[];.kind!="с-длиной") and all(.[];.kind|has_length_kind)
      then map(select(.kind!="с-длиной")) else . end) |
     if (map(.kind)|unique|length)>1 then error("Несовместимые требования к входу "+(.[0].path|tostring))
+    elif .[0].kind=="объект" then (map(.fields[])|unique) as $keys | .[0]+{fields:$keys}
     else max_by(.minimum) end);
 
 def check_input($declared):
   reduce input_requirements[] as $r (.;
     (reduce $r.path[] as $i ($declared;
-       if type=="array" then .[1][$i] else null end)) as $actual |
+       if type=="array" and ($i|type)=="number" then .[1][$i]
+       elif type=="object" and ($i|type)=="string" then .positions[$i] else null end)) as $actual |
     if (if $r.kind=="массив" then ($actual|type)=="array" and ($actual[1]|length)>=$r.minimum
+        elif $r.kind=="объект" then ($actual|type)=="object" and
+          all($r.fields[]; . as $key | $actual.positions|has($key))
         elif $r.kind=="с-длиной" then ($actual|has_length_kind)
         else $actual==$r.kind end) then .
     else error("Контракт нарушает требование "+($r|tostring)) end);
 
-def data_kind:
-  if type=="array" then ["массив",map(data_kind)]
-  elif type=="object" then (map(data_kind) | "объект")
+def data_kind($fields):
+  if type=="array" then ["массив",map(data_kind($fields))]
+  elif type=="object" then
+    (map_values(data_kind($fields)) | if $fields then {fields:keys,positions:.} else "объект" end)
   elif type=="boolean" then "логическое"
   elif type=="null" then "пусто"
   elif type=="string" or type=="number" then infer_kind({};true)
   else error("Неизвестный тип данных контракта") end;
+
+def data_kind: data_kind(false);
 
 def compound_kind($initial):
   binding_catalog as $catalog | ({answer:$catalog}|constructor_order) as $order |
@@ -447,7 +458,9 @@ def inferred_environment:
   if $rules==[] then {"вход":"любое"} else
     reduce $rules[] as $r ({};
       setpath(["вход"]+[$r.path[] | "positions",tostring];
-        if $r.kind=="массив" then {minimum:$r.minimum,positions:{}} else $r.kind end))
+        if $r.kind=="массив" then {minimum:$r.minimum,positions:{}}
+        elif $r.kind=="объект" then {fields:$r.fields,positions:($r.fields|map({key:.,value:"любое"})|from_entries)}
+        else $r.kind end))
   end;
 
 def closed_result($initial):
@@ -476,7 +489,7 @@ def compound_session($p):
   checked_kind as $kind |
   if ($p|has("contract")) and $kind!=$p.contract."выход" then error("Результат не соответствует контракту") else . end |
   reduce $p.cases[] as $case (.;
-    (if ($p|has("contract")) or $initial."вход"=="любое" then . else check_input($case."вход"|data_kind) end) |
+    (if ($p|has("contract")) or $initial."вход"=="любое" then . else check_input($case."вход"|data_kind(true)) end) |
     if ($kind|accepts_result($case."ожидание"|data_kind)) then . else error("Неверный тип ожидания") end) |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
