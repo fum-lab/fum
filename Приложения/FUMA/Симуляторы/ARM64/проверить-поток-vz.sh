@@ -1812,6 +1812,20 @@ function orient(t) {
 for(const a of combined.values()) for(const b of combined.values()) for(const d of [0,1])
     oriented.push({вход:[orient(a),orient(b),d],ожидание:series(a,b,d)});
 if(orbits.size!==105) throw Error('Представители с точностью до отражения');
+const bases=[...orbits].sort().map(s=>JSON.parse(s));
+const paired=bases.filter(t=>key(t)!==key(reflect(t)));
+const dictionary=paired.concat(bases.filter(t=>key(t)===key(reflect(t))));
+const codes=[], decoded=new Set();
+for(const flag of [0,1]) for(const [index,t] of (flag?paired:dictionary).entries()) {
+    const code=decoded.size;
+    decoded.add(key(flag?reflect(t):t));
+    codes.push({вход:[code],ожидание:[index,flag]},{вход:[index,flag],ожидание:code});
+}
+if(decoded.size!==125 || [...combined.keys()].some(k=>!decoded.has(k))) throw Error('Покрытие кодов');
+for(const input of [[-1],[125],[126],[127],[128],[-1,0],[105,0],[0,-1],[0,2],[],[0,0,0]])
+    codes.push({вход:input,отказ:'диапазон-JSON'});
+for(let i=20;i<105;i++) codes.push({вход:[i,1],отказ:'диапазон-JSON'});
+fs.writeFileSync('codes.json',key(codes));
 fs.writeFileSync('direction.json',key([...combined.values()].flatMap(t=>[
     {вход:[t,0],ожидание:t},{вход:[t,1],ожидание:reflect(t)}
 ])));
@@ -1902,6 +1916,7 @@ REDUCE
     check_property_rows "$contributions/свести-цепочку.fuma" reductions.json property-reduction 51320
     jq '. + [(-1,2) as $d | {"вход":[.[0]."ожидание",$d],"отказ":"диапазон-JSON"}]' direction.json > direction-tests.json
     check_region "$contributions/направить-цепочку.fuma" direction-tests.json property-direction
+    check_region "$contributions/код-направления.fuma" codes.json property-code
     jq -s 'def arg($i): ["путь",["переменная","вход"],$i];
         map({"идентификатор","версия","вход":"массив","выход":"JSON","граф":."шаги"[0]."аргументы"."граф"}) as $defs |
         .[0] | ."идентификатор"="соединить-направленные" | ."определения"=$defs |
