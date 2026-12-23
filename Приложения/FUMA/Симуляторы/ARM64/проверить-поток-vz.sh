@@ -489,6 +489,8 @@ fi
     check_graph "$p/браузер/запрос.fuma" "$p/браузер/запрос.json" request
     jq -e 'length==10 and (map(select(has("отказ")))|length)==7' "$p/браузер/статус.json" >/dev/null
     check_graph "$p/браузер/статус.fuma" "$p/браузер/статус.json" status
+    bash "$p/браузер/примеры-границ.sh" > framing.json
+    check_graph "$p/браузер/границы.fuma" framing.json framing
     jq '.[0]."ожидание"=201' "$p/браузер/статус.json" > wrong-status.json
     node "$here/выпустить-граф-json-a64.mjs" "$p/браузер/статус.fuma" wrong-status.json > graph.c
     compile_graph

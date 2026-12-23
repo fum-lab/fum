@@ -14,7 +14,10 @@ check_cases() {
     local graph="$(dirname "$0")/$1.fuma"
     local cases="$(dirname "$0")/$1.json"
     jq -e --argjson n "$2" --argjson errors "$3" 'length==$n and (map(select(has("отказ")))|length)==$errors' "$cases" >/dev/null
-    jq -ec '.[]' "$cases" | while IFS= read -r row; do
+    check_rows < "$cases"
+}
+check_rows() {
+    jq -ec '.[]' | while IFS= read -r row; do
         input=$(jq -c '."вход"' <<< "$row")
         if jq -e 'has("отказ")' <<< "$row" >/dev/null; then
             if run "$input" >/dev/null 2>&1; then echo "Принят $input" >&2; exit 1; fi
@@ -29,30 +32,10 @@ check_cases запрос 3 0
 check_cases статус 10 7
 echo 'HTTP FUMA 13/13'
 
-frame="$(dirname "$0")/границы.jq"
 graph="$(dirname "$0")/границы.fuma"
-decode() {
-    local data
-    data=$(printf '%b' "$1" | jq -Rsec -f "$frame") || return 1
-    run "$data"
-}
-[[ $(decode 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nё') == '["HTTP/1.1 200 OK",["ё"]]' ]] || exit 1
-for bad in 'Content-Length: 3' 'Content-Length: 1' 'Content-Length: 2\r\nContent-Length: 2' 'Content-Length: 2x' 'Transfer-Encoding: chunked' 'CONTENT-encoding: gzip' ' bad'; do
-    if decode "HTTP/1.1 200 OK\r\n$bad\r\n\r\nё" >/dev/null 2>&1; then exit 1; fi
-done
-if decode 'HTTP/1.1 200 OK\r\n' >/dev/null 2>&1; then exit 1; fi
-for field in 'Content-Length: 0002' 'X-Test: ok'; do
-    [[ $(decode "HTTP/1.0 200 OK\r\n$field\r\n\r\nё") == '["HTTP/1.0 200 OK",["ё"]]' ]] || exit 1
-done
-if decode 'HTTP/1.0 200 OK\r\nContent-Length: 2\n\r\n\r\nё' >/dev/null 2>&1; then exit 1; fi
-prefix='HTTP/1.0 200 OK\r\n\r\n'
-printf -v body '%065517d' 0
-decode "$prefix$body" >/dev/null || exit 1
-if decode "$prefix${body}0" >/dev/null 2>&1; then exit 1; fi
-[[ $(decode 'HTTP/1.1 200 OK\r\nCoNtEnT-LeNgTh:\t002 \t\r\nX-Note: Transfer-Encoding: chunked\r\n\r\nё') == '["HTTP/1.1 200 OK",["ё"]]' ]] || exit 1
-for field in 'Content-Length: 2\r\ncOnTeNt-Length:\t02' 'Content-length: +2' 'Content-Length : 2' 'X-Test: a\001b' 'Transfer-Encoding:' 'Content-Encoding:'; do
-    if decode "HTTP/1.1 200 OK\r\n$field\r\n\r\nё" >/dev/null 2>&1; then exit 1; fi
-done
+bash "$(dirname "$0")/примеры-границ.sh" | check_rows
+# Без разделителя адаптер не должен передавать графу неполный ответ.
+printf 'HTTP/1.1 200 OK\r\n' | jq -Rsc -f "$(dirname "$0")/границы.jq" | jq -se 'length==0' >/dev/null
 echo 'Границы HTTP 21/21'
 
 graph="$(dirname "$0")/заголовок.fuma"
