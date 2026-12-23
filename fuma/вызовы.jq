@@ -343,27 +343,43 @@ def constructor_selected($program;$number;$request;$answer):
   {doc,answer,selected:$name};
 
 # Для составной замены наружу выходит только тип результата всего графа.
-def compound_kind:
+def data_kind:
+  if type=="array" then ["массив",map(data_kind)]
+  elif type=="boolean" then "логическое"
+  elif type=="null" then "пусто"
+  elif type=="string" or type=="number" then infer_kind({};true)
+  else error("Неизвестный тип данных контракта") end;
+
+def compound_kind($initial):
   binding_catalog as $catalog | ({answer:$catalog}|constructor_order) as $order |
   ."шаги"[0]."аргументы"."граф" |
-  (reduce ."переменные"[] as $v ({};
+  (reduce ."переменные"[] as $v ($initial;
+    if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
     . as $env | .[$v."имя"]=($v."значение"|infer_kind($env;true)))) as $env |
   ."результат"|infer_kind($env;true);
 
+def compound_kind: compound_kind({});
+
 def compound_session($p):
-  if ($p|keys)!=["cases","compound","target"] or $p.target!=[."идентификатор",."версия"] or
+  if ($p|del(.contract)|keys)!=["cases","compound","target"] or $p.target!=[."идентификатор",."версия"] or
      ($p.cases|type)!="array" or ($p.cases|length)==0 or
      any($p.cases[]; type!="object" or (keys!=["вход","ожидание"])) or
      ($p.compound|type)!="array" or ($p.compound|length)<2 or
      any($p.compound[]; type!="array" or length!=3 or (.[2]|type)!="array") or
      ($p.compound|unique_by(.[0])|length)!=($p.compound|length)
   then error("Нужны разные замены и проверочные случаи") else . end |
-  compound_kind as $kind |
+  (if ($p|has("contract")) then
+     if any($p.cases[]; {"вход":(."вход"|data_kind),"выход":(."ожидание"|data_kind)}!=$p.contract)
+     then error("Проверочный случай не соответствует контракту")
+     else {"вход":$p.contract."вход"} end
+   else {} end) as $initial |
+  compound_kind($initial) as $kind |
+  if ($p|has("contract")) and $kind!=$p.contract."выход" then error("Результат не соответствует контракту") else . end |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
     else setpath($path;$edit[2]) end) |
-  if compound_kind!=$kind then error("Сменился тип результата") else {doc:.} end;
+  if compound_kind($initial)!=$kind then error("Сменился тип результата") else {doc:.} end;
 
 # Границы считаются по исходнику. Каждая связка получает только итоговое значение.
 def constructor_source($snapshot;$program):
