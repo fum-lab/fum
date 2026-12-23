@@ -3950,6 +3950,88 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Типы вложенных записей истории прогноза.** До изменения разбор шести связанных программ останавливался на условии связки «запись». Анализатор конструктора на jq теперь сохраняет цепочку условий длины при чтении массива из другого массива. Для прямого вызова и вызова в ветви результата он переносит ограничения на элементы аргумента, собранного из таких чтений. При проверке пути каждый вложенный вариант должен удовлетворять контракту. Неподходящий тип в одном варианте отклоняется независимо от порядка.
+
+Полный вывод прошли 13 из 46 связанных программ вместо 10. У 311 отдельных графов итог прежний. В Apple VM проверены 17 примеров истории прогноза, 263 примера выбора разделения и 15 примеров порога после ответа. Ещё пять программ доходят до недоказанных границ индекса в «прогноз-из-диапазона».
+
+```bash
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+set -eo pipefail
+jq -ne -L fuma 'include "вызовы";
+ def admits($t): try (check_input([{path:[0],kind:"массив",minimum:0,whenLength:[2]}];
+ ["массив",[["варианты-массива",$t]]])|true) catch false;
+ admits([[],["целое","целое"]]) and
+ (admits([[],["целое","строка"]])|not) and
+ (admits([["строка","целое"],[]])|not)'
+bash -eu -o pipefail <<'VM'
+root=$PWD
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+vz="$root/.fum-sdk/голая-машина-arm64/vz"
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/sum.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+h="$root/fuma/packages/внимание"
+source "$h/состав.sh.inc"
+out=$d
+source "$h/примеры-прогноза.sh.inc"
+attention_graph "$h" сверить-историю-прогноза > linked.fuma
+check() { printf '{"вход":%s,"ожидание":%s}\n' "$1" "$2"; }
+forecast_history | jq -s . > cases.json
+jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ . as $g | inferred_signature as $sig |
+ ($cases[0]|length)==17 and
+ $sig.result==["варианты-массива",[[],["целое","целое","целое","целое"]]] and
+ all($cases[0][]; . as $c | ($g|check_input($sig.requirements;($c."вход"|data_kind))|true) and
+ ($sig.result|accepts_result(($c."ожидание"|data_kind)))) and
+ all([[0,0],[0,2,0,3],[0,2,1],[1,1]][]; . as $p |
+ (try ($g|check_input($sig.requirements;($cases[0][0]."вход"|setpath($p;false)|data_kind))|false)
+ catch startswith("Контракт нарушает требование")))' linked.fuma
+check_graph linked.fuma cases.json history
+VM
+bash -eu -o pipefail <<'VM'
+root=$PWD
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+vz="$root/.fum-sdk/голая-машина-arm64/vz"
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/sum.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+h="$root/fuma/packages/внимание"
+source "$h/состав.sh.inc"
+out=$d
+source "$h/примеры-прогноза.sh.inc"
+source "$h/примеры-внимания.sh.inc"
+check() { printf '{"вход":%s,"ожидание":%s}\n' "$1" "$2"; }
+for name in выбрать-разделение порог-после-ответа; do
+ attention_graph "$h" "$name" > linked.fuma
+ if [[ $name == выбрать-разделение ]]; then forecast_split
+ else threshold_cases 0; threshold_cases 1; invalid_threshold_cases; fi | jq -s . > cases.json
+ jq length cases.json
+ jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ . as $g | inferred_signature as $sig | ($cases[0]|length)>0 and
+ all($cases[0][]; . as $c | ($g|check_input($sig.requirements;($c."вход"|data_kind))|true) and
+ ($sig.result|accepts_result(($c."ожидание"|data_kind))))' linked.fuma
+ check_graph linked.fuma cases.json trial
+done
+VM
+git -C "$PWD" ls-files -z -- 'fuma/packages/*.fuma' | xargs -0 jq -L fuma -c "$(git -C "$PWD" show 8a0959973a348880b0827920c99b5e6b9c459c76:fuma/вызовы.jq)
+def old_sig: try inferred_signature catch null;
+$(tail -n +2 fuma/вызовы.jq)
+"'select(try ((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2") catch false) | old_sig as $a | (try inferred_signature catch null) as $b | if $a==$b then "same" elif $a==null then "new" else input_filename end'|sort|uniq -c
+set -eo pipefail; bash fuma/проверить-связанные-графы.sh|jq -c '.counts,(.graphs[]|select(.stage!="типизация")|[.source,.reason])'
+```
+
 **Уточнение результата вызова по типу аргумента.** Раньше даже при точном входе диапазона анализатор выдавал «Не определена полная форма результата». Обобщённая сигнатура отбора теряла типы трёх передаваемых полей. Теперь при наличии «любое» или «с-длиной» в результате и конкретном типе аргумента без словарей анализатор конструктора на jq повторно выводит тип тела с этим аргументом. Проверки входа и выходного интерфейса сохраняются. Повторный вывод требует дополнительных вычислений для каждого такого вызова.
 
 Все 48 примеров диапазона проверены по типам и исполнены в Apple VM. Статически проверены строковая нагрузка, отказ при подмене типа и составная замена двух выражений с точным контрактом. Общий вывод без конкретного входа остаётся ограниченным, 166 из 311 отдельных графов и 10 из 46 связанных программ.
@@ -7111,6 +7193,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 22:05:04 MSK -->
-<!-- content-sha256: sha256:61e6cf5f5e537265da685bdf4b2aea4e92dd9ac81bf1865ae5c6bf4f19bce30b -->
+<!-- last-content-edit: 2026-12-23 22:08:37 MSK -->
+<!-- content-sha256: sha256:5ff60a60fed9092f4e824e25f73b4ad29de02024c80550a700b52a30ed4a92b1 -->
 <!-- FUM-MD-RECENCY:END -->

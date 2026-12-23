@@ -272,7 +272,8 @@ def guarded_shape:
 
 def matches_shape($shape):
   . as $items | length==($shape|length) and all(range(0;length); . as $i |
-    if $shape[$i]=="массив" then ($items[$i]|type)=="array" and ($items[$i][0]|IN("массив","варианты-массива"))
+    if $shape[$i]=="массив" then (($items[$i]|type)=="array" and ($items[$i][0]|IN("массив","варианты-массива"))) or
+      (($items[$i]|type)=="object" and ($items[$i]|has("minimum")))
     else $items[$i]==$shape[$i] end);
 
 def interface_kind:
@@ -299,9 +300,13 @@ def check_input($rules;$declared):
     reduce $declared[1][] as $shape (.;check_input($rules;["массив",$shape]))
   else
   reduce $rules[] as $r (.;
-    (reduce $r.path[] as $i ($declared;
-       if type=="array" and ($i|type)=="number" then .[1][$i]
-       elif type=="object" then .positions[$i|tostring] else null end)) as $actual |
+    if ($r.path|length)>0 then
+      $r.path[0] as $i |
+      ($declared | if type=="array" and .[0]=="массив" and ($i|type)=="number" then .[1][$i]
+       elif type=="object" then .positions[$i|tostring] else null end) as $child |
+      try check_input([$r|.path|=.[1:]];$child)
+      catch error("Контракт нарушает требование "+($r|tostring))
+    else $declared as $actual |
     if (if $r.kind=="массив" and ($actual|type)=="object" then
           ($actual|has("minimum")) and $actual.minimum>=$r.minimum and
           ($r.element==null or $actual.element==$r.element) and
@@ -318,7 +323,7 @@ def check_input($rules;$declared):
           all($r.fields[]; . as $key | $actual.positions|has($key))
         elif $r.kind=="с-длиной" then ($actual|has_length_kind)
         else $actual==$r.kind end) then .
-    else error("Контракт нарушает требование "+($r|tostring)) end) end;
+    else error("Контракт нарушает требование "+($r|tostring)) end end) end;
 
 def guarded_index:
   type=="array" and length==4 and .[0]=="если" and (.[3]|type)=="number" and
@@ -509,9 +514,25 @@ def graph_requirements($infer_sums;$known):
        .[1][0]=="переменная" and (.[2]|type)=="number" and .[2]>=0 and (.[2]|floor)==.[2] then
       $guards[.[1][1]] as $g |
       if $g!=null and $g.shape[.[2]]=="массив" then
-        {path:$g.path,outer:($g.shape|length),index:.[2]}
+        {path:$g.path,outer:($g.shape|length),index:.[2],parent:$g.parent}
       else null end
     else null end;
+  def wrap_member($m):
+    {path:$m.path,kind:"массив",minimum:0,nested:[{outer:$m.outer,index:$m.index,rule:.}]} |
+    if $m.parent==null then . else .path=[] | wrap_member($m.parent) end;
+  def member_calls($guards):
+    recurse(if type=="array" and .[0]=="если" then .[2:4][] else empty end) |
+    arrays | select(.[0]=="вызвать") |
+    $known[.[2:4]|tojson].rules[]? as $rule | select($rule.kind=="массив") |
+    .[4] |
+    if type=="array" and .[0]=="массив" then
+      . as $arg |
+      (if $rule.path==[] then $rule.nested[]? | select(.outer==($arg|length)-1)
+       elif ($rule.path|length)==1 and ($rule.path[0]|type)=="number" and $rule.minimum==0 then
+         {index:$rule.path[0],rule:($rule|.path=[])}
+       else empty end) |
+      ($arg[.index+1]|member($guards)) as $m | select($m!=null) | .rule | wrap_member($m)
+    else member($guards) as $m | select($m!=null and $rule.path==[] and $rule.minimum==0) | $rule | wrap_member($m) end;
   def origin($env):
     if type!="array" then null
     elif .[0]=="переменная" then $env[.[1]]
@@ -577,20 +598,17 @@ def graph_requirements($infer_sums;$known):
     if $shape!=null then
       ($x[2]|origin($env)) as $base |
       if $base!=null then .guards[$v."имя"]={path:$base,shape:$shape}
-      elif ($x[2]|type)=="array" and $x[2][0]=="переменная" and all($shape[];.=="целое") and .members[$x[2][1]]!=null then
+      elif ($x[2]|type)=="array" and $x[2][0]=="переменная" and .members[$x[2][1]]!=null then
         .members[$x[2][1]] as $m |
-        .items+=[{path:$m.path,kind:"массив",minimum:0,nested:[{outer:$m.outer,index:$m.index,
-          rule:{path:[],kind:"массив",minimum:0,whenLength:[($shape|length)]}}]}]
+        .guards[$v."имя"]={path:$m.path,shape:$shape,parent:$m} |
+        .items+=[({path:[],kind:"массив",minimum:0} +
+          (if any($shape[];.=="массив") then {shapes:[$shape]} else {whenLength:[($shape|length)]} end)) | wrap_member($m)]
       else . end
     elif ($x|type)=="array" and $x[0]=="вызвать" then
-      .guards as $guards | ($x[4]|member($guards)) as $m |
-      if $m!=null then
-        .items+=[$known[$x[2:4]|tojson].rules[]?|select(.path==[] and .kind=="массив" and .minimum==0) |
-          {path:$m.path,kind:"массив",minimum:0,nested:[{outer:$m.outer,index:$m.index,rule:.}]}]
-      else . end
+      .guards as $guards | .items+=[$x|member_calls($guards)]
     else .guards as $guards | .members[$v."имя"]=($x|member($guards)) end |
     .env[$v."имя"]=($v."значение"|origin($env)))) as $state |
-  ($state.items+[."результат"|constraints($state.env;null)]) |
+  ($state.items+[."результат"|constraints($state.env;null),member_calls($state.guards)]) |
   group_by(.path) | map(
     (if any(.[];.kind!="с-длиной") and all(.[];.kind|has_length_kind)
      then map(select(.kind!="с-длиной")) else . end) |
