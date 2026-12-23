@@ -792,9 +792,10 @@ def graph_requirements($infer_sums;$known):
       else . end
     elif $shape!=null then
       ($x[2]|origin($env)) as $base |
+      .guards as $guards | .members as $members |
+      ($x[2]|argument($guards;$members)) as $m |
       if $base!=null then .guards[$v."имя"]={path:$base,shape:$shape}
-      elif ($x[2]|type)=="array" and $x[2][0]=="переменная" and .members[$x[2][1]]!=null then
-        .members[$x[2][1]] as $m |
+      elif $m!=null then
         .guards[$v."имя"]={path:$m.path,shape:$shape,parent:$m} |
         .items+=[({path:[],kind:"массив",minimum:0} +
           (if any($shape[];.=="массив") then {shapes:[$shape]} else {whenLength:[($shape|length)]} end)) | wrap_member($m)]

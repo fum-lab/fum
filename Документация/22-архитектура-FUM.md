@@ -3950,6 +3950,40 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Проверка длины непосредственно по пути.** На d8a5f699 проверка ниже возвращала false. Анализатор jq на хосте терял условие для вложенного массива, прочитанного прямо из защищённого кортежа. Теперь прямой путь и именованный аргумент используют один разбор. В графе «обновить-окно» при трёх полях запроса первое поле длины четыре должно содержать целые. При другой длине окна используется запасное значение. В Apple VM граф FUMA прошёл 136 примеров по всем 81 состояниям и дополнительным случаям. Для генерации нужен вызов через reference_windows, иначе не заполнен массив actions. Полный вывод вырос с 18 до 19 из 46 связанных графов, в «принять-наблюдение» остаётся проверка индекса. На 311 отдельных графах вывод не изменился.
+
+```bash
+bash -c 'h="$PWD/fuma/packages/внимание"; source "$h/состав.sh.inc"; attention_graph "$h" обновить-окно' | jq -e -L fuma 'include "вызовы";
+ (check_input(([[1,2,3],0,1]|data_kind(true)))|true) and
+ (check_input(([[1,2,3,4],0,1]|data_kind(true)))|true) and
+ (try (check_input(([[1,2,[],4],0,1]|data_kind(true)))|false) catch startswith("Контракт нарушает требование")) and
+ (inferred_signature.result|[array_shapes|length]|sort==[0,4])'
+bash -eu -o pipefail <<'VM'
+root=$PWD
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+vz="$root/.fum-sdk/голая-машина-arm64/vz"
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/sum.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+h="$root/fuma/packages/внимание"
+source "$h/состав.sh.inc"
+source "$h/примеры-внимания.sh.inc"
+out=$d
+attention_graph "$h" обновить-окно > linked.fuma
+check() { printf '{"вход":%s,"ожидание":%s}\n' "$1" "$2"; }
+reference_windows window_cases | jq -s . > cases.json
+
+jq length cases.json
+check_graph linked.fuma cases.json window
+VM
+```
+
 **Зависимость в отчёте связанных графов.** На 4b05ab7e отчёт терял известную зависимость формы при неполном выводе. Теперь при отказе типизации проверка jq на хосте дополнительно выводит `dependent`, если установлены требования и происхождение формы. Поля `stage` и `reason` сохраняют отказ. Поле не даёт допуска к исполнению. Из 46 графов на момент проверки 18 прошли полностью, у одного из оставшихся 28 найдена зависимая сигнатура. Воспроизведение на этом наборе возвращало false до изменения и true после.
 
 ```bash
@@ -8208,6 +8242,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 23:19:58 MSK -->
-<!-- content-sha256: sha256:08f82f12b922be3845f406aaac17551abaac00f55c83c8484e33c8300a57c70f -->
+<!-- last-content-edit: 2026-12-23 23:22:30 MSK -->
+<!-- content-sha256: sha256:fee5480d77602ca73663898e7af8dc1c817437c02bbe439fc67801a675629ce7 -->
 <!-- FUM-MD-RECENCY:END -->
