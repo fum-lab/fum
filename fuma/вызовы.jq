@@ -950,7 +950,8 @@ def linked_audit:
     if $missing!=[] then error({missing:$missing}) else
       {definitions:$keys,calls:($calls|length)} +
       (try {stage:"проверено",signature:inferred_signature}
-       catch {stage:"типизация",reason:located_failure($doc)})
+       catch ({stage:"типизация",reason:located_failure($doc)} +
+         (try ($doc|{dependent:dependent_signature}) catch {})))
     end)
   catch {stage:"связывание",reason:.};
 
