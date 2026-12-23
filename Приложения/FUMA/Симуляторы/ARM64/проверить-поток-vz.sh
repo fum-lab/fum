@@ -1826,6 +1826,34 @@ for(const input of [[-1],[125],[126],[127],[128],[-1,0],[105,0],[0,-1],[0,2],[],
     codes.push({вход:input,отказ:'диапазон-JSON'});
 for(let i=20;i<105;i++) codes.push({вход:[i,1],отказ:'диапазон-JSON'});
 fs.writeFileSync('codes.json',key(codes));
+// Независимый эталон раскладывает каждый код по отдельным битам.
+function packDirections(values) {
+    const bytes=Array(7).fill(0);
+    values.forEach((v,i)=>{
+        for(let j=0;j<7;j++) {
+            const bit=7*i+j;
+            bytes[bit>>3]|=((v>>j)&1)<<(bit&7);
+        }
+    });
+    return bytes;
+}
+const blocks=[], blockErrors=[];
+for(let i=0;i<8;i++) for(let v=0;v<128;v++) {
+    const values=Array.from({length:8},(_,j)=>(37*j+v*11+i)%125);
+    values[i]=v;
+    const bytes=packDirections(values);
+    if(v<125) blocks.push([values,bytes],[bytes,values]);
+    else blockErrors.push(values,bytes);
+}
+for(const size of [7,8]) for(const bad of [-1,size===7?256:128])
+    for(let i=0;i<size;i++) blockErrors.push(Array.from({length:size},(_,j)=>j===i?bad:0));
+blockErrors.push([],Array(6).fill(0),Array(9).fill(0));
+const blockCases=blocks.map(([вход,ожидание])=>({вход,ожидание}));
+fs.writeFileSync('blocks.json',key(blockCases));
+fs.writeFileSync('block-tests.json',key([
+    ...blockCases.slice(0,8),
+    ...blockErrors.map(вход=>({вход,отказ:'диапазон-JSON'}))
+]));
 fs.writeFileSync('direction.json',key([...combined.values()].flatMap(t=>[
     {вход:[t,0],ожидание:t},{вход:[t,1],ожидание:reflect(t)}
 ])));
@@ -1917,6 +1945,9 @@ REDUCE
     jq '. + [(-1,2) as $d | {"вход":[.[0]."ожидание",$d],"отказ":"диапазон-JSON"}]' direction.json > direction-tests.json
     check_region "$contributions/направить-цепочку.fuma" direction-tests.json property-direction
     check_region "$contributions/код-направления.fuma" codes.json property-code
+    jq -n -f "$contributions/блок-направлений.jq" > block.fuma
+    check_region block.fuma block-tests.json property-block-errors
+    check_property_rows block.fuma blocks.json property-blocks 2000
     jq -s 'def arg($i): ["путь",["переменная","вход"],$i];
         map({"идентификатор","версия","вход":"массив","выход":"JSON","граф":."шаги"[0]."аргументы"."граф"}) as $defs |
         .[0] | ."идентификатор"="соединить-направленные" | ."определения"=$defs |
