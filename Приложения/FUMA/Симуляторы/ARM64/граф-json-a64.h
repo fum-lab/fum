@@ -18,7 +18,8 @@ static int failed;
 enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
        GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR, GRAPH_MISSING_KEY_ERROR,
        GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR,
-       GRAPH_EDITOR_TEXT_ERROR, GRAPH_LINE_ERROR, GRAPH_PATH_ERROR, GRAPH_TYPE_ERROR };
+       GRAPH_EDITOR_TEXT_ERROR, GRAPH_LINE_ERROR, GRAPH_PATH_ERROR, GRAPH_TYPE_ERROR,
+       GRAPH_SCHEMA_ERROR };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -215,6 +216,17 @@ static inline Value first_equal_indices(Value items) {
         cells[result.data + i] = (Value){first, 0, INT};
     }
     return result;
+}
+
+static inline Value divide_exact(Value numerator, Value denominator) {
+    if (denominator.kind != INT) return graph_error(GRAPH_SCHEMA_ERROR);
+    if (!denominator.data) return graph_error(GRAPH_DIVISION_ERROR);
+    if (numerator.kind == NIL) return numerator;
+    if (numerator.kind != INT) return graph_error(GRAPH_SCHEMA_ERROR);
+    if ((numerator.data == INT64_MIN && denominator.data == -1) ||
+        numerator.data % denominator.data != 0)
+        return graph_error(GRAPH_DIVISION_ERROR);
+    return (Value){numerator.data / denominator.data, 0, INT};
 }
 
 static inline Value divide_nonnegative(Value numerator, Value denominator) {

@@ -547,6 +547,37 @@ fi
     check_graph depth-four.fuma nested-11.json nested-depth-four --пределы-самопоставки
     check_graph count-eight.fuma nested-12.json nested-count-eight --пределы-самопоставки
     echo 'PASS nested-invalid'
+    # Арифметика первой схемы на исходных графах каталога.
+    arithmetic="$p/три-исполнителя"
+    jq -er '.[]."граф"' "$arithmetic/ARM64/эталоны.json" | diff -u - <(cut -f1 "$arithmetic/ARM64/ответы-JSON.tsv")
+    while IFS=$'\t' read -r name first second third <&3; do
+        file="$arithmetic/ARM64/$name.json"
+        if [[ $name == программа ]]; then file="$arithmetic/$name.json"; fi
+        jq -n --arg a "$first" --arg b "$second" --arg c "$third" '
+            def sample($inputRow;$answer): {"вход":$inputRow} +
+                (if $answer=="деление-JSON" then {"отказ":$answer} else {"ожидание":($answer|tonumber)} end);
+            [sample([12,3,1];$a),sample([2,3,4];$b),sample([7,0,2];$c)]' > arithmetic.json
+        check_graph "$file" arithmetic.json "arithmetic-$name"
+    done 3< "$arithmetic/ARM64/ответы-JSON.tsv"
+    jq '."шаги"[0]."аргументы"."граф" |= (."переменные"=[] |
+        ."результат"=["разделить-точно",["путь",["переменная","вход"],0],["путь",["переменная","вход"],1]])' \
+        "$arithmetic/программа.json" > exact.fuma
+    cat > exact.json <<'JSON'
+[
+    {"вход":[-12,3],"ожидание":-4},
+    {"вход":[null,2],"ожидание":null},
+    {"вход":[null,0],"отказ":"деление-JSON"},
+    {"вход":[-9223372036854775808,-1],"отказ":"деление-JSON"},
+    {"вход":[-9223372036854775808,1],"ожидание":-9223372036854775808},
+    {"вход":[-7,2],"отказ":"деление-JSON"},
+    {"вход":[4,null],"отказ":"схема"}
+]
+JSON
+    jq '."шаги"[0]."аргументы"."граф"."результат"=["обойти-множество-целых",["множество-целых",1],
+        "модуль-целого-затем-целое@1",0,"x","s",["переменная","x"]]' exact.fuma > invalid-set.fuma
+    if node "$here/выпустить-граф-json-a64.mjs" invalid-set.fuma exact.json > rejected.c 2> rejected.err; then exit 1; fi
+    [[ ! -s rejected.c ]] && grep -Fxq 'Error: множество-тип' rejected.err || exit 1
+    check_graph exact.fuma exact.json exact-division
     # Операции наблюдений на исходных примерах и границах формы.
     horizon_graphs=()
     run_horizon() {

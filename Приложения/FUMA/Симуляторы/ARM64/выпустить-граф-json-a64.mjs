@@ -48,6 +48,8 @@ const fixtureErrors = new Map([
   ['профиль-ascii', 'GRAPH_ASCII_PROFILE_ERROR'],
   ['диапазон-графем', 'GRAPH_RANGE_ERROR'],
   ['деление', 'GRAPH_DIVISION_ERROR'],
+  ['деление-JSON', 'GRAPH_DIVISION_ERROR'],
+  ['схема', 'GRAPH_SCHEMA_ERROR'],
   ['диапазон-JSON', 'GRAPH_REQUIRED_RANGE_ERROR'],
   ['профиль-текста-ldml', 'GRAPH_LDML_TEXT_ERROR'],
   ['профиль-текста-редактора', 'GRAPH_EDITOR_TEXT_ERROR'],
@@ -185,6 +187,7 @@ class Emitter {
     case 'массив':
       return this.collection('ARRAY', args.map(emit), args.length);
     case 'обойти-множество-целых': {
+      require(this.composition, 'множество-тип');
       arity(6);
       const [set, order, initial, itemName, stateName, step] = args;
       require(Array.isArray(set) && set[0] === 'множество-целых', 'Нужен конструктор множества');
@@ -248,6 +251,9 @@ class Emitter {
     case 'префиксные-суммы':
       arity(1);
       return this.value('scan_sum(' + emit(args[0]) + ', 1)');
+    case 'разделить-точно':
+      arity(2);
+      return this.value('divide_exact(' + args.map(emit).join(', ') + ')');
     case 'разделить-неотрицательные-вниз':
       arity(2);
       return this.value('divide_nonnegative(' + args.map(emit).join(', ') + ')');
@@ -299,6 +305,7 @@ class Emitter {
       require(args.length > 0, 'Ожидались массивы для соединения');
       return this.value('concat((Value[]){' + args.map(emit).join(', ') + '}, ' + args.length + ')');
     case 'вызвать': {
+      require(this.composition, 'граф');
       arity(4);
       require(typeof args[0] === 'string' && args[0].length > 0, 'Нет имени места вызова');
       const key = JSON.stringify([args[1], args[2]]);
@@ -317,6 +324,7 @@ class Emitter {
   }
 
   graph(graph, inputKind = null, schema = 'fuma.граф-JSON.2', outputKind = null) {
+    this.composition = schema === 'fuma.граф-JSON.2';
     require(graph?.схема === schema && graph.числа === 'целые64-без-дробей'
       && Array.isArray(graph.переменные) && Object.hasOwn(graph, 'результат'), 'Неподдерживаемая форма графа');
     if (inputKind)
@@ -345,14 +353,17 @@ source.push('#include "граф-json-a64.h"');
 if (Array.isArray(cases) && cases.some(row => row?.байтыСеанса))
   source.push('#include "сеанс-jsonl.h"');
 function emitProgram(program, entry, nestedOnly = false) {
-  require(program?.схема === 'fum.определение-оператора.2' && program.шаги?.length === 1
+  const first = program?.схема === 'fum.определение-оператора.1';
+  const definitions = first ? [] : program?.определения;
+  require((first ? !Object.hasOwn(program, 'определения') && !nestedOnly && !kernelLimits
+                 : program?.схема === 'fum.определение-оператора.2') && program.шаги?.length === 1
     && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0
-    && Array.isArray(program.определения), 'Неподдерживаемая форма определения');
+    && Array.isArray(definitions), 'Неподдерживаемая форма определения');
   names.clear();
   rootKey = JSON.stringify([program.идентификатор, program.версия]);
-  require(program.определения.length <= (kernelLimits ? 8 : 32), 'предел-определений');
+  require(definitions.length <= (kernelLimits ? 8 : 32), 'предел-определений');
   const locals = new Map();
-  for (const definition of program.определения) {
+  for (const definition of definitions) {
     require(kinds.has(definition.вход) && kinds.has(definition.выход), 'тип-определения');
     require(typeof definition.идентификатор === 'string' && Number.isSafeInteger(definition.версия)
       && definition.версия > 0 && definition.версия <= 1000000 && definition.идентификатор.length
@@ -383,8 +394,8 @@ function emitProgram(program, entry, nestedOnly = false) {
     return height;
   }
   for (const name of locals.keys()) emitLocal(name);
-  if (!nestedOnly) source.push('static __attribute__((noinline)) Value ' + entry + '(Value input) {\n'
-    + new Emitter().graph(program.шаги[0].аргументы.граф) + '\n}');
+  if (!nestedOnly) source.push('static ' + (page ? '' : '__attribute__((noinline)) ') + 'Value ' + entry + '(Value input) {\n'
+    + new Emitter().graph(program.шаги[0].аргументы.граф, null, first ? 'fuma.граф-JSON.1' : 'fuma.граф-JSON.2') + '\n}');
 }
 
 if (ldml) {
@@ -415,11 +426,8 @@ if (unixJournal) {
   process.exit(0);
 }
 if (page) {
-  require(program.схема === 'fum.определение-оператора.1' && program.шаги?.length === 1
-    && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0,
-    'Неподдерживаемая форма рецепта страницы');
-  source.push('static Value graph_main(Value input) {\n'
-    + new Emitter().graph(program.шаги[0].аргументы.граф, null, 'fuma.граф-JSON.1') + '\n}');
+  require(program.схема === 'fum.определение-оператора.1', 'Неподдерживаемая форма рецепта страницы');
+  emitProgram(program, 'graph_main');
   source.push('#include "страница-linux-x86.h"');
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);
