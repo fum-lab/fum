@@ -190,3 +190,44 @@ def preview_binding($saved;$edit):
   then error("Нужны имя и выражение") else . end |
   binding_path($edit[0]) as $p |
   if getpath($p)==$edit[1] then error("Нет изменения") else setpath($p;$edit[1]) end;
+
+# План для шаг-программы@1. Вход выпуска — [данные, префикс квитанций].
+def compile_steps($plan):
+  def v($s): ["переменная",$s];
+  def bind($s;$x): {"имя":$s,"значение":$x};
+  def arg:
+    if type=="number" and floor==. and .>= -9007199254740991 and .<=9007199254740991 then .
+    elif type=="array" and .[0]=="переменная" and length==2 and (.[1]|type)=="string" then .
+    elif type=="array" and .[0]=="массив" then .[1:] |= map(arg)
+    elif type=="array" and .[0]=="путь" and length==3 and (.[2]|type)=="number"
+      and .[2]>=0 and .[2]<=9007199254740991 and (.[2]|floor)==.[2] then .[1] |= arg
+    else error("Недопустимый аргумент шага") end;
+  if ."идентификатор"!="связать-шаги" or (."шаги"|length)!=1 or
+     ($plan|type)!="array" or ($plan|length)==0 or
+     ([."определения"[]|select(."идентификатор"=="шаг-программы" and ."версия"==1)]|length)!=1
+  then error("Нужны план и определение шага") else . end |
+  ($plan|length) as $n |
+  (reduce range($n) as $i ({
+    names:["данные"], receipts:["массив"],
+    vars:[bind("заявка";["если",["равно",["длина",v("вход")],2],v("вход"),["массив",["массив"],["массив"]]]),
+          bind("данные";["путь",v("заявка"),0]),bind("история";["путь",v("заявка"),1]),
+          bind("число";["длина",v("история")])],
+    ok:["если",["равно",["длина",v("вход")],2],["меньше",v("число"),$n+1],["ложь"]]};
+    $plan[$i] as $row |
+    if ($row|type)!="array" or ($row|length)!=2 then error("Нужны номер и аргумент") else . end |
+    $row[0] as $id | ($row[1]|arg) as $a |
+    ("шаг"+($id|tostring)) as $name | ("ответ"+($id|tostring)) as $receipt |
+    if ($id|type)!="number" or $id<1 or $id>9007199254740991 or ($id|floor)!=$id or
+       (.names|index($name))!=null or ([ $a|call_refs([]) ]-.names|length)>0
+    then error("Повтор, неверный номер или неизвестный источник") else . end |
+    ["меньше",$i,v("число")] as $saved |
+    ["если",$saved,["путь",v("история"),$i],["массив"]] as $prior |
+    ["если",$saved,["равно",["длина",$prior],2],["истина"]] as $valid |
+    .vars+=[bind($receipt;["если",.ok,["если",$valid,
+      ["вызвать",$name,"шаг-программы",1,["массив",1,["массив",$id,$a],$prior]],["массив"]],["массив"]])] |
+    .ok=["равно",["длина",v($receipt)],2] |
+    .vars+=[bind($name;["если",.ok,["путь",v($receipt),1],["массив"]])] |
+    .names+=[$name] | .receipts+=[v($receipt)])) as $built |
+  ."идентификатор"="цепочка-шагов" |
+  ."шаги"[0]."аргументы"."граф" |=
+    (."переменные"=$built.vars | ."результат"=["если",$built.ok,$built.receipts,["массив"]]);
