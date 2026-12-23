@@ -1850,6 +1850,30 @@ for(const size of [7,8]) for(const bad of [-1,size===7?256:128])
 blockErrors.push([],Array(6).fill(0),Array(9).fill(0));
 const blockCases=blocks.map(([вход,ожидание])=>({вход,ожидание}));
 fs.writeFileSync('blocks.json',key(blockCases));
+const tails=[], tailErrors=[];
+for(let n=0;n<=8;n++) {
+    const size=Math.ceil(n*7/8);
+    for(let v=0;v<125;v++) {
+        const values=Array.from({length:n},(_,i)=>(v+17*i)%125);
+        const bytes=packDirections(values).slice(0,size);
+        tails.push({вход:[0,n,values],ожидание:bytes},{вход:[1,n,bytes],ожидание:values});
+        if(!n) break;
+    }
+    for(let bit=n*7;bit<size*8;bit++) {
+        const bad=Array(size).fill(0);
+        bad[size-1]=1<<(bit%8);
+        tailErrors.push([1,n,bad]);
+    }
+    for(const mode of [0,1]) {
+        const len=mode?size:n;
+        if(len) tailErrors.push([mode,n,Array(len-1).fill(0)]);
+        tailErrors.push([mode,n,Array(len+1).fill(0)]);
+    }
+}
+tailErrors.push([2,0,[]],[0,9,[]],[1,-1,[]],[0,1,[125]],[1,1,[127]],[1,1,[],0]);
+fs.writeFileSync('tails.json',key(tails));
+fs.writeFileSync('tail-tests.json',key([...tails.filter((_,i)=>i<2||i%250<4),
+    ...tailErrors.map(вход=>({вход,отказ:'диапазон-JSON'}))]));
 fs.writeFileSync('block-tests.json',key([
     ...blockCases.slice(0,8),
     ...blockErrors.map(вход=>({вход,отказ:'диапазон-JSON'}))
@@ -1948,6 +1972,9 @@ REDUCE
     jq -n -f "$contributions/блок-направлений.jq" > block.fuma
     check_region block.fuma block-tests.json property-block-errors
     check_property_rows block.fuma blocks.json property-blocks 2000
+    jq -n --argjson counted true -f "$contributions/блок-направлений.jq" > counted.fuma
+    check_region counted.fuma tail-tests.json property-tail-errors
+    check_property_rows counted.fuma tails.json property-tails 2002
     jq -s 'def arg($i): ["путь",["переменная","вход"],$i];
         map({"идентификатор","версия","вход":"массив","выход":"JSON","граф":."шаги"[0]."аргументы"."граф"}) as $defs |
         .[0] | ."идентификатор"="соединить-направленные" | ."определения"=$defs |
