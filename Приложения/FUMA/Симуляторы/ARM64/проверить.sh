@@ -911,6 +911,7 @@ case "${1:-}" in
         if [[ ${2:-} == --vz ]]; then build_vz; fi
         graphs="$repo/fuma/packages/три-исполнителя"
         build_probe
+        bash "$source_dir/охват-графов.sh" "$probe" | cmp "$source_dir/охват-графов.json" -
         quick=$(jq -er '.[] | select(has("быстрыйОтвет")) |
             [."граф", ."быстрыйОтвет"] | @tsv' "$graphs/ARM64/эталоны.json")
         while IFS=$'\t' read -r name expected; do
