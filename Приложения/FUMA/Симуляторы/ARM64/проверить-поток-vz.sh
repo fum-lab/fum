@@ -1709,11 +1709,15 @@ for offset in 24 4095; do
     cmp original.raw bad.raw
 done
 
-# Тот же загрузчик исполняет выбор письма без диска и без доступа к исходному листу.
+# Один объектный файл выбора письма проверяем с диагностикой и без диска.
 profile=()
 forms="$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки"
 node "$forms/граф.mjs" --глифы | cmp - "$forms/глифы.fuma"
-check_graph "$forms/глифы.fuma" "$forms/глифы.json" forms
+check_graph "$forms/глифы.fuma" "$forms/глифы.json" forms-report
+build forms
+timeout -s KILL 8 "$vz" --проверить-arm64 "$d/forms.Image" |
+    cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+echo 'PASS forms'
 typography="$root/Приложения/FUMA/Операторы/Лингвистика/Типографика"
 check_graph "$typography/разметка.fuma" "$typography/примеры.json" typography
 machine="$root/fuma/packages/машина"
