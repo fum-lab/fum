@@ -1234,6 +1234,25 @@ JSON
         (."ожидается" | if .exit==0 then {"ожидание":."значение"} else {"отказ":."код"} end)]
         | select(length==11)' "$literal_dir/ожидания.json" > literals.json
     check_graph "$literal_dir/определение.json" literals.json scalar-literal
+    cat > literal-array.json <<'JSON'
+[
+    {"вход":[],"ожидание":"\"\""},
+    {"вход":[65,0,34,92],"ожидание":"\"\\u{000041}\\u{000000}\\u{000022}\\u{00005c}\""},
+    {"вход":[101,769,128512],"ожидание":"\"\\u{000065}\\u{000301}\\u{01f600}\""},
+    {"вход":[55295,57344,1114111],"ожидание":"\"\\u{00d7ff}\\u{00e000}\\u{10ffff}\""},
+    {"вход":[-1],"отказ":"диапазон-JSON"},
+    {"вход":[65,55296],"отказ":"диапазон-JSON"},
+    {"вход":[57343],"отказ":"диапазон-JSON"},
+    {"вход":[1114112],"отказ":"диапазон-JSON"}
+]
+JSON
+    check_graph "$literal_dir/литерал-из-скаляров.json" literal-array.json translator-scalars
+    join_dir="$p/соединение-строк-для-транслятора"
+    jq -e '[."случаи"[] | {"вход":."вход"} +
+        (if .exit==0 then {"ожидание":(.stdout|fromjson)}
+         elif .exit==1 then {"отказ":(.stderr|fromjson|."код")}
+         else error("Неизвестный исход") end)] | select(length==9)' "$join_dir/ожидания.json" > join.json
+    check_graph "$join_dir/определение.json" join.json translator-join
     # Вставляем исходный JSON без округления границ Int64 в jq.
     jq -er '[."случаи"[] | select(."имя"!="дробь") |
         "{\"вход\":" + ."входJSON" + "," +
