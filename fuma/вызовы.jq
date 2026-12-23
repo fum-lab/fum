@@ -338,7 +338,7 @@ def constructor_order:
     else .+[$row."имя"] end);
 
 # Для составной замены наружу выходит только тип результата всего графа.
-def input_requirements:
+def input_requirements($infer_sums):
   def origin($env):
     if type!="array" then null
     elif .[0]=="переменная" then $env[.[1]]
@@ -370,7 +370,11 @@ def input_requirements:
         select(.path==[] and .kind=="целое") |
         {path:$p,kind:"массив",minimum:0,element:"целое"})
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
-     elif (.[0]|IN("массив","равно","сумма","префиксные-суммы")) then .[1:][]|constraints($env;null)
+     elif .[0]=="сумма" then
+       (.[1]|constraints($env;null)),
+       (select($infer_sums) | .[1]|origin($env)|select(.!=null) |
+        {path:.,kind:"массив",minimum:0,element:"целое"})
+     elif (.[0]|IN("массив","равно","префиксные-суммы")) then .[1:][]|constraints($env;null)
      else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
   (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[]};
@@ -390,6 +394,8 @@ def input_requirements:
     if any($rules[]; has("element") and .path==$r.path[:-1] and
            ($r.path|length)>0 and .element!=$r.kind)
     then error("Тип позиции несовместим с типом элементов массива") else . end);
+
+def input_requirements: input_requirements(true);
 
 def check_bounds($rules;$value):
   reduce ($rules[]|select(has("upper"))) as $rule (.;
@@ -604,7 +610,8 @@ def compound_session($p):
      else {"вход":$p.contract."вход"} end
    else inferred_environment end) as $initial |
   def checked_kind:
-    (if ($p|has("contract")) then check_input($initial."вход") else . end) | closed_result($initial);
+    # При точном контракте сумма с пустым элементом имеет известный пустой результат.
+    (if ($p|has("contract")) then check_input(input_requirements(false);$initial."вход") else . end) | closed_result($initial);
   checked_kind as $kind |
   if ($p|has("contract")) and $kind!=$p.contract."выход" then error("Результат не соответствует контракту") else . end |
   reduce $p.cases[] as $case (.;
