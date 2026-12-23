@@ -28,6 +28,7 @@ const kinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY'], ['
   ['строка', 'TEXT'], ['логическое', 'BOOL'], ['null', 'NIL'], ['JSON', 'JSON']]);
 const mismatch = (value, kind) => kind === 'JSON' ? value + '.kind > OBJECT' : value + '.kind != ' + kind;
 const fixtureErrors = new Map([
+  ['путь-JSON', 'GRAPH_PATH_ERROR'],
   ['значение', 'GRAPH_VALUE_ERROR'],
   ['раскладка-строк', 'GRAPH_LINE_ERROR'],
   ['тип-входа', 'GRAPH_INPUT_TYPE_ERROR'],
@@ -140,10 +141,18 @@ class Emitter {
       const [root, ...keys] = args.map(emit);
       return keys.reduce((value, key) => this.value('path(' + value + ', ' + key + ', 0)'), root);
     }
+    case 'индекс-равных':
+      arity(1);
+      return this.value('first_equal_indices(' + emit(args[0]) + ')');
+    case 'без-элемента':
+      arity(2);
+      return this.value('without_item(' + args.map(emit).join(', ') + ')');
+    case 'путь-при-совпадении':
     case 'путь-или-null': {
-      require(args.length >= 2 && args.length <= 10, 'Арность путь-или-null');
+      require(args.length >= 2 && args.length <= 10, 'Арность ' + operation);
       const [value, ...keys] = args.map(emit);
-      return this.value('optional_path(' + value + ', (Value[]){' + keys.join(', ') + '}, ' + keys.length + ')');
+      const match = operation === 'путь-при-совпадении' ? 1 : 0;
+      return this.value('optional_path(' + value + ', (Value[]){' + keys.join(', ') + '}, ' + keys.length + ', ' + match + ')');
     }
     case 'потребовать-диапазон': {
       arity(3);

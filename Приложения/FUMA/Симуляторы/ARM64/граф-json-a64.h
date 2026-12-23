@@ -18,7 +18,7 @@ static int failed;
 enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
        GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR, GRAPH_MISSING_KEY_ERROR,
        GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR,
-       GRAPH_EDITOR_TEXT_ERROR, GRAPH_LINE_ERROR };
+       GRAPH_EDITOR_TEXT_ERROR, GRAPH_LINE_ERROR, GRAPH_PATH_ERROR };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -154,8 +154,22 @@ static inline Value path(Value value, Value key, int optional) {
     return path_step(value, key, optional, &missing);
 }
 
-static inline Value optional_path(Value value, const Value *keys, uint32_t count) {
+static inline Value without_item(Value items, Value index) {
+    if (items.kind != ARRAY || index.kind != INT) return invalid();
+    if (index.data < 0 || index.data >= items.count) return graph_error(GRAPH_PATH_ERROR);
+    Value result = reserve(ARRAY, items.count - 1);
+    if (result.kind == INVALID) return result;
+    for (uint32_t i = 0; i < result.count; ++i)
+        cells[result.data + i] = cells[items.data + i + (i >= index.data)];
+    return result;
+}
+
+static inline Value optional_path(Value value, const Value *keys, uint32_t count, int match_shape) {
     for (uint32_t i = 0; i < count; ++i) {
+        if (match_shape && value.kind != INVALID && keys[i].kind != INVALID &&
+            !(value.kind == ARRAY && keys[i].kind == INT) &&
+            !((value.kind == OBJECT || value.kind == LOOKUP) && keys[i].kind == TEXT))
+            return (Value){0, 0, NIL};
         int missing;
         value = path_step(value, keys[i], 1, &missing);
         if (missing || value.kind == INVALID) break;
@@ -188,6 +202,19 @@ static int equal(Value left, Value right) {
         return left.kind != INVALID && left.data == right.data;
     }
     return 1;
+}
+
+static inline Value first_equal_indices(Value items) {
+    if (items.kind != ARRAY) return invalid();
+    Value result = reserve(ARRAY, items.count);
+    if (result.kind == INVALID) return result;
+    for (uint32_t i = 0; i < items.count; ++i) {
+        uint32_t first = 0;
+        while (first < i && !equal(cells[items.data + first], cells[items.data + i]))
+            ++first;
+        cells[result.data + i] = (Value){first, 0, INT};
+    }
+    return result;
 }
 
 static inline Value divide_nonnegative(Value numerator, Value denominator) {

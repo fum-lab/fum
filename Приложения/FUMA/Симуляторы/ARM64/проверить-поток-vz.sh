@@ -547,9 +547,33 @@ fi
     check_graph depth-four.fuma nested-11.json nested-depth-four --пределы-самопоставки
     check_graph count-eight.fuma nested-12.json nested-count-eight --пределы-самопоставки
     echo 'PASS nested-invalid'
-    jq -Rsc 'split("\n")|map(select(length>0)|split("\t")|{"вход":(.[0]|fromjson),"ожидание":(.[1]|fromjson)})|
-        if length==10 then . else error("Нет десяти примеров баланса") end' "$p/горизонты/баланс.tsv" > balance.json
-    check_graph "$p/горизонты/баланс.fuma" balance.json balance
+    # Операции наблюдений на исходных примерах и границах формы.
+    check_horizon() {
+        jq -Rsc --argjson count "$3" 'split("\n")|map(select(length>0)|split("\t")|{"вход":(.[0]|fromjson),"ожидание":(.[1]|fromjson)})|
+            if length==$count then . else error("Изменилось число примеров") end' "$p/горизонты/$2.tsv" > "$4.json"
+        check_graph "$p/горизонты/$1.fuma" "$4.json" "$4"
+    }
+    check_horizon возврат-бита возврат-бита 12 bit-return
+    check_horizon сверить-показания показания 9 observations
+    jq '."шаги"[0]."аргументы"."граф" |= (."переменные"=[] | ."результат"=["путь-при-совпадении",["переменная","вход"],"a",0,"b"])' "$p/горизонты/баланс.fuma" > match.fuma
+    jq -n '[{"вход":{"a":[{"b":false}]},"ожидание":false},
+        (null,[],{},{"a":{}},{"a":[]},{"a":[[]]},{"a":[null]},{"a":[{}]} | {"вход":.,"ожидание":null})]' > match.json
+    check_graph match.fuma match.json match-path
+    jq '."шаги"[0]."аргументы"."граф"."результат"=["массив",["без-элемента",["переменная","вход"],0],["переменная","вход"]]' match.fuma > remove.fuma
+    jq -n '[{"вход":[null],"ожидание":[[],[null]]},{"вход":[1,[2]],"ожидание":[[[2]],[1,[2]]]},
+        {"вход":[],"отказ":"путь-JSON"}]' > remove.json
+    check_graph remove.fuma remove.json remove-item
+    jq '."шаги"[0]."аргументы"."граф"."результат"=["индекс-равных",["переменная","вход"]]' match.fuma > indices.fuma
+    jq -n '[{"вход":[false,0,{"a":1,"b":[]},[1],{"b":[],"a":1},[1],false,null,null],"ожидание":[0,1,2,3,2,3,0,7,7]},
+        {"вход":[],"ожидание":[]}]' > indices.json
+    check_graph indices.fuma indices.json first-equal
+    # У двух строк различается только третий признак. Его надо спросить
+    # сразу или на ветви нулевого ответа на первый вопрос.
+    jq -n '[{"вход":[],"ожидание":[]},
+        {"вход":[[0,0,0,3],[0,0,0,9]],"ожидание":[range(27)|0]},
+        {"вход":[[0,0,0,3],[0,0,1,9]],"ожидание":[range(27)|if .>=18 or .%9>=6 then 1 else 0 end]}]' > plans.json
+    check_graph "$p/горизонты/выбрать-наблюдения.fuma" plans.json observation-plans
+    check_horizon баланс баланс 10 balance
     # Общие примеры хоста и гостя без запуска клиента.
     jq -e 'length==8 and all(.[]; has("ожидание"))' "$p/браузер/ответ.json" >/dev/null
     check_graph "$p/браузер/ответ.fuma" "$p/браузер/ответ.json" browser
