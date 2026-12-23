@@ -1674,7 +1674,7 @@ for(let allowed=0;allowed<64;allowed++) {
     }
 }
 fs.writeFileSync('policies.json',JSON.stringify(policies));
-const changes=[];
+const changes=[],encodeCases=[],decodeCases=[],counts={};
 let ambiguous=0;
 for(let before=0;before<64;before++) for(let after=0;after<64;after++) {
     const targets=new Map();
@@ -1685,11 +1685,22 @@ for(let before=0;before<64;before++) for(let after=0;after<64;after++) {
     }
     for(const [state,options] of targets) {
         if(options.size>1) ambiguous++;
+        if(options.size>1) {
+            counts[options.size]=(counts[options.size]??0)+1;
+            const ordered=[...options].sort((a,b)=>a-b);
+            for(const [index,value] of ordered.entries())
+                decodeCases.push({вход:[state,before,after,index],ожидание:value});
+            for(let m=0;m<64;m++) if(policies[64*before+m].ожидание===state)
+                encodeCases.push({вход:[state,before,after,m],ожидание:ordered.indexOf(policies[64*after+m].ожидание)});
+        }
         changes.push({вход:[state,before,after],ожидание:options.size===1?[...options][0]:null});
     }
 }
 if(ambiguous!==4544) throw Error('Неоднозначные переходы '+ambiguous);
 fs.writeFileSync('changes.json',JSON.stringify(changes));
+if(JSON.stringify(counts)!=='{"2":3584,"4":256,"5":704}') throw Error('Размеры уточнений');
+fs.writeFileSync('encode.json',JSON.stringify(encodeCases));
+fs.writeFileSync('decode.json',JSON.stringify(decodeCases));
 const pairs=[];
 for(let m=0;m<16;m++) {
     const left=11, right=13;
@@ -2110,6 +2121,16 @@ REDUCE
             (([2,0,4],[0,-1,0],[0,0,64],[64,0,0])|{"вход":.,"отказ":"диапазон-JSON"})]' > change-tests.json
     check_region change.fuma change-tests.json property-change
     check_property_rows change.fuma changes.json property-changes 253952
+    jq --arg operation encode -f "$contributions/сменить-разрешения.jq" policy.fuma > encode.fuma
+    jq --arg operation decode -f "$contributions/сменить-разрешения.jq" policy.fuma > decode.fuma
+    jq -n '[{"вход":[0,0,2,2],"ожидание":0},{"вход":[0,0,2,4],"ожидание":1},
+        (([0,0,2,6],[0,2,4,4],[0,0,0,0])|{"вход":.,"отказ":"диапазон-JSON"})]' > encode-tests.json
+    jq -n '[{"вход":[0,0,2,1],"ожидание":4},{"вход":[0,0,6,4],"ожидание":16},
+        (([0,2,4,2],[0,0,2,4],[0,0,6,5],[0,0,6,-1],[0,0,0,0])|{"вход":.,"отказ":"диапазон-JSON"})]' > decode-tests.json
+    check_region encode.fuma encode-tests.json property-answer
+    check_region decode.fuma decode-tests.json property-resolve
+    check_property_rows encode.fuma encode.json property-encode 11968
+    check_property_rows decode.fuma decode.json property-decode 11712
     for side in left right; do
         jq -s --arg side "$side" '
             def arg($i): ["путь",["переменная","вход"],$i];
