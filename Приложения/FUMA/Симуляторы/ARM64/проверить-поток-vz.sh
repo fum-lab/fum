@@ -1541,6 +1541,47 @@ JSON
          {"входJSON":"[0,2,1,9223372036854775807,0]","отказ":"диапазон-JSON"},
          {"входJSON":"[0,0,1,1,9223372036854775807]","отказ":"диапазон-JSON"}]' > split.json
     check_region split.fuma split.json split-after-replace
+    # Эталон перебирает раскраски целиком, не объединяя частичные минимумы.
+    node <<'PROPERTIES'
+const fs = require('node:fs');
+const edges = [[0,1],[0,2],[1,2],[0,3],[1,3],[2,3]];
+const select = (list,mask) => list.filter((_,i)=>mask & (1<<i));
+function direct(n,links) {
+    const rows = Array.from({length:n===4?4:16},()=>[Infinity,Infinity]);
+    for (let x=0;x<2**n;x++) {
+        const bits = Array.from({length:n},(_,i)=>(x>>i)&1);
+        const row = rows[(x&3)|((x>>2)&12)];
+        const parity = bits.reduce((a,b)=>a^b);
+        const cost = links.filter(([a,b])=>bits[a]!==bits[b]).length;
+        row[parity] = Math.min(row[parity],cost);
+    }
+    return rows;
+}
+const groups = Array.from({length:64},(_,i)=>({вход:i,ожидание:direct(4,select(edges,i))}));
+if (new Set(groups.map(x=>JSON.stringify(x.ожидание))).size!==19) throw Error('Классы групп');
+fs.writeFileSync('properties.json',JSON.stringify(groups));
+const pairs=[];
+for(let m=0;m<16;m++) {
+    const left=11, right=13;
+    const links=[...select(edges,left),...select(edges,right).map(([a,b])=>[a+4,b+4]),
+        ...select([[0,4],[0,5],[1,4],[1,5]],m)];
+    pairs.push({вход:[groups[left].ожидание,groups[right].ожидание,m],ожидание:direct(8,links)});
+}
+fs.writeFileSync('pairs.json',JSON.stringify(pairs));
+PROPERTIES
+    check_region "$contributions/стоимость-свойств.fuma" properties.json properties
+    check_region "$contributions/соединить-свойства.fuma" pairs.json property-pairs
+    jq -s 'def arg($i): ["путь",["переменная","вход"],$i];
+        map({"идентификатор","версия","вход":(if ."идентификатор"=="стоимость-свойств" then "целое" else "массив" end),
+             "выход":"массив","граф":."шаги"[0]."аргументы"."граф"}) as $defs |
+        .[0] | ."идентификатор"="пара-групп" | ."определения"=$defs |
+        ."шаги"[0]."аргументы"."граф" |= (."переменные"=[] | ."результат"=
+          ["вызвать","пара","соединить-свойства",1,["массив",
+            ["вызвать","звезда","стоимость-свойств",1,arg(0)],
+            ["вызвать","цепочка","стоимость-свойств",1,arg(1)],arg(2)]])' \
+        "$contributions/стоимость-свойств.fuma" "$contributions/соединить-свойства.fuma" > composition.fuma
+    jq 'map(."вход"=[11,13,."вход"[2]])' pairs.json > composition.json
+    check_region composition.fuma composition.json property-composition
     jq -n '[[34,192,175,34],[34,237,160,128,34],[34,244,144,128,128,34],[34,240,159,34],[34,0,34],[]] |
         to_entries | map({"входJSON":.value,"отказ":(if .key<4 then "тип-входа" else "схема" end)}) + [{"входJSON":[34,240,159,152,128,34],"ожидание":"😀"}]' > bad-utf8.json
     check_graph identity.fuma bad-utf8.json graph-json-utf8
