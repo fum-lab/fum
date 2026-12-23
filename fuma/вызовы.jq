@@ -84,3 +84,28 @@ def context_for($target):
   . as $doc | call_rows(input_filename) |
   select(.target==$target) | .path as $p |
   [.file,$p,($doc|call_context($p;$target[0];$target[1]))];
+
+# Только предварительный просмотр. Оба снимка — [имя файла, исходный текст].
+def preview_index($saved;$edit):
+  def index_number:
+    type=="number" and .>=0 and .<=9007199254740991 and .==floor;
+  if .!=$saved or type!="array" or length!=2 or
+     (.[0]|type)!="string" or .[0]=="" or (.[1]|type)!="string"
+  then error("Сменился снимок") else .[1]|fromjson end |
+  if ($edit|type)!="array" or ($edit|length)!=5 then error("Форма правки") else . end |
+  $edit as [$p,$target,$rel,$old,$new] |
+  if ($rel|type)!="array" or ($rel|length)==0 or
+     (all(($rel[],$old,$new);index_number)|not) or $old==$new or
+     ($target|type)!="array" or ($target|length)!=2
+  then error("Нужна замена индекса") else . end |
+  if any(find_call($target[0];$target[1]); .[0]==$p) then .
+  else error("Нет выбранного вызова") end |
+  ($p+[4]) as $arg |
+  . as $doc |
+  if any(range(0;($rel|length)); . as $i |
+    ($doc|getpath($arg+$rel[:$i])) as $base |
+    ($base|type)!="array" or $base[0]=="вызвать" or $rel[$i]>=($base|length))
+  then error("Выход за границу аргумента") else . end |
+  getpath($arg+$rel[:-1]) as $node |
+  if ($node|type)!="array" or $node[0]!="путь" or $rel[-1]<2 or $node[$rel[-1]]!=$old
+  then error("Не совпало поле пути") else setpath($arg+$rel;$new) end;
