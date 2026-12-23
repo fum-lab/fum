@@ -123,14 +123,18 @@ def preview_call($saved;$command):
   else preview_index($saved;[$paths[0],$target,$rel,$old,$new]) end;
 
 # Прямые потребители результата вызова, присвоенного локальной переменной.
-def call_consumers($p):
+def call_uses($p;$follow):
   if $p[-3]!="переменные" or $p[-1]!="значение" or
      (any(call_paths; .==$p)|not) then error("Нужен вызов в отдельной связке") else . end |
   getpath($p[:-3]) as $g | $g."переменные" as $vars |
   $vars[$p[-2]]."имя" as $name |
   ([$vars[$p[-2]+1:][]|[."имя",."значение"]]+[[null,$g."результат"]]) |
-  reduce .[] as $row ({active:true,uses:[]};
-    if .active and any($row[1]|call_refs([]); .==$name)
-    then .uses+=[[$row[0],($row[1]|fuma_text)]] else . end |
-    if $row[0]==$name then .active=false else . end) |
+  reduce .[] as $row ({active:{($name):true},uses:[]};
+    .active as $seen |
+    any($row[1]|call_refs([]); $seen[.]==true) as $hit |
+    if $hit then .uses+=[[$row[0],($row[1]|fuma_text)]] else . end |
+    if $row[0]!=null then .active[$row[0]]=($follow and $hit) else . end) |
   [$name,.uses];
+
+def call_consumers($p): call_uses($p;false);
+def call_descendants($p): call_uses($p;true);
