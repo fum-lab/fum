@@ -496,6 +496,39 @@ fi
         done
     )
     p="$root/fuma/packages"
+    # Вложенные определения проверяются до запуска, типы значений — в госте.
+    nested="$p/самопоставка-ядра-с-определениями/проверки/runtime"
+    for i in 03 08 09; do
+        jq -ns --slurpfile input "$nested/$i.вход.json" --slurpfile expected "$nested/$i.ожидание.json" '
+            [$expected[0] as $e | {"вход":$input[0]} +
+             (if ($e|type)=="object" then {"отказ":($e."код"|rtrimstr("-определения"))}
+              else {"ожидание":$e} end)]' > "nested-$i.json"
+        check_graph "$nested/$i.программа.json" "nested-$i.json" "nested-$i"
+    done
+    jq '."определения" |= reverse' "$nested/03.программа.json" > reversed.fuma
+    check_graph reversed.fuma nested-03.json nested-reversed
+    # По одному вызову на каждый вид, с одинаковым именем и разными версиями.
+    jq '
+        ["целое","строка","массив","объект","логическое","null","JSON"] as $types |
+        ."определения" = [range(7) as $i | ."определения"[0] |
+            ."версия" = ($i+1) | ."вход" = $types[$i] | ."выход" = $types[$i] |
+            ."граф"."результат" = ["переменная","вход"]] |
+        ."шаги"[0]."аргументы"."граф"."результат" =
+            (["массив"] + [range(7) as $i | ["вызвать",("вид-"+($i|tostring)),"первое",$i+1,
+                ["путь",["переменная","вход"],$i]]])' "$nested/03.программа.json" > typed.fuma
+    jq -n '
+        [7,"ё",[1],{"поле":0},false,null,{"а":[null]}] as $v |
+        [{"вход":$v,"ожидание":$v},
+         {"вход":($v|.[0]=true),"отказ":"тип-входа"},
+         {"вход":($v|.[4]=0),"отказ":"тип-входа"},
+         {"вход":($v|.[5]=false),"отказ":"тип-входа"}]' > typed.json
+    check_graph typed.fuma typed.json nested-types
+    for i in 04 05 06 07 10 13 14; do
+        if node "$here/выпустить-граф-json-a64.mjs" "$nested/$i.программа.json" nested-03.json > rejected.c 2> rejected.err; then exit 1; fi
+        [[ ! -s rejected.c ]] || exit 1
+        grep -Fq "Error: $(jq -er '."код"' "$nested/$i.ожидание.json")" rejected.err
+    done
+    echo 'PASS nested-invalid'
     jq -Rsc 'split("\n")|map(select(length>0)|split("\t")|{"вход":(.[0]|fromjson),"ожидание":(.[1]|fromjson)})|
         if length==10 then . else error("Нет десяти примеров баланса") end' "$p/горизонты/баланс.tsv" > balance.json
     check_graph "$p/горизонты/баланс.fuma" balance.json balance

@@ -21,7 +21,10 @@ const binary = new Map([
   ['равно', '='], ['меньше', '<'], ['побитовое-и', '&'], ['сложить', '+'], ['умножить', '*'], ['вычесть', '-'],
 ]);
 const names = new Map();
-const inputKinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY']]);
+let rootKey;
+const kinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY'], ['целое', 'INT'],
+  ['строка', 'TEXT'], ['логическое', 'BOOL'], ['null', 'NIL'], ['JSON', 'JSON']]);
+const mismatch = (value, kind) => kind === 'JSON' ? value + '.kind > OBJECT' : value + '.kind != ' + kind;
 const fixtureErrors = new Map([
   ['значение', 'GRAPH_VALUE_ERROR'],
   ['раскладка-строк', 'GRAPH_LINE_ERROR'],
@@ -51,6 +54,7 @@ function byteLiteral(bytes) {
 }
 
 class Emitter {
+  calls = new Set();
   lines = [];
   depth = 1;
 
@@ -273,8 +277,14 @@ class Emitter {
     case 'вызвать': {
       arity(4);
       require(typeof args[0] === 'string' && args[0].length > 0, 'Нет имени места вызова');
-      const functionName = names.get(JSON.stringify([args[1], args[2]]));
-      require(functionName, 'Неподдерживаемая ссылка вызова: ' + args.slice(0, 3).join('/'));
+      const key = JSON.stringify([args[1], args[2]]);
+      require(key !== rootKey, 'цикл-определений');
+      const functionName = names.get(key);
+      if (!functionName) {
+        const known = [...names.keys()].some(k => JSON.parse(k)[0] === args[1]);
+        throw new Error((known ? 'версия-определения' : 'нет-определения') + ': ' + args.slice(0, 3).join('/'));
+      }
+      this.calls.add(functionName);
       return this.value(functionName + '(' + emit(args[3]) + ')');
     }
     default:
@@ -282,11 +292,12 @@ class Emitter {
     }
   }
 
-  graph(graph, inputKind = null, schema = 'fuma.граф-JSON.2') {
+  graph(graph, inputKind = null, schema = 'fuma.граф-JSON.2', outputKind = null) {
     require(graph?.схема === schema && graph.числа === 'целые64-без-дробей'
       && Array.isArray(graph.переменные) && Object.hasOwn(graph, 'результат'), 'Неподдерживаемая форма графа');
     if (inputKind)
-      this.line('if (input.kind != ' + inputKind + ') return graph_error(GRAPH_INPUT_TYPE_ERROR);');
+      this.line('if (' + mismatch('input', inputKind) + ') return graph_error(GRAPH_INPUT_TYPE_ERROR);');
+    else this.line('(void)input;');
     const scope = new Map([['вход', 'input']]);
     for (const binding of graph.переменные) {
       require(typeof binding.имя === 'string' && !scope.has(binding.имя), 'Повтор или отсутствие имени');
@@ -296,8 +307,8 @@ class Emitter {
     }
     const result = this.expression(graph.результат, scope);
     this.line('if (failed) return graph_error(failed);');
-    if (inputKind)
-      this.line('if (' + result + '.kind != OBJECT) return graph_error(GRAPH_OUTPUT_TYPE_ERROR);');
+    if (outputKind)
+      this.line('if (' + mismatch(result, outputKind) + ') return graph_error(GRAPH_OUTPUT_TYPE_ERROR);');
     this.line('return ' + result + ';');
     return this.lines.join('\n');
   }
@@ -314,18 +325,37 @@ function emitProgram(program, entry, nestedOnly = false) {
     && program.шаги[0].оператор === 'вычислить-JSON' && program.правила?.length === 0
     && Array.isArray(program.определения), 'Неподдерживаемая форма определения');
   names.clear();
+  rootKey = JSON.stringify([program.идентификатор, program.версия]);
+  require(program.определения.length <= 32, 'предел-определений');
+  const locals = new Map();
   for (const definition of program.определения) {
-    const inputKind = inputKinds.get(definition.вход);
-    require(inputKind && definition.выход === 'объект', 'Неподдерживаемая сигнатура вложенного определения');
+    require(kinds.has(definition.вход) && kinds.has(definition.выход), 'тип-определения');
     require(typeof definition.идентификатор === 'string' && Number.isSafeInteger(definition.версия)
-      && definition.версия > 0, 'Нет имени или версии вложенного определения');
+      && definition.версия > 0 && definition.версия <= 1000000 && definition.идентификатор.length
+      && Buffer.byteLength(definition.идентификатор) <= 128 && !/[\p{Cc}\p{Cf}]/u.test(definition.идентификатор),
+      'Нет имени или версии вложенного определения');
     const key = JSON.stringify([definition.идентификатор, definition.версия]);
-    require(!names.has(key), 'Повтор вложенного определения');
+    require(key !== rootKey && !names.has(key), 'повтор-определения');
     const name = entry + '_local_' + names.size;
-    source.push('static __attribute__((noinline)) Value ' + name + '(Value input) {\n'
-      + new Emitter().graph(definition.граф, inputKind) + '\n}');
     names.set(key, name);
+    locals.set(name, { definition, emitter: new Emitter() });
   }
+  for (const local of locals.values()) {
+    const d = local.definition;
+    local.body = local.emitter.graph(d.граф, kinds.get(d.вход), 'fuma.граф-JSON.2', kinds.get(d.выход));
+  }
+  // Выпускаем вызываемые функции раньше вызывающих, включая неиспользованные ветви.
+  function emitLocal(name) {
+    const local = locals.get(name);
+    if (local.done) return;
+    require(!local.active, 'цикл-определений');
+    local.active = true;
+    for (const target of local.emitter.calls) emitLocal(target);
+    source.push('static __attribute__((noinline, unused)) Value ' + name + '(Value input) {\n'
+      + local.body + '\n}');
+    local.done = true;
+  }
+  for (const name of locals.keys()) emitLocal(name);
   if (!nestedOnly) source.push('static __attribute__((noinline)) Value ' + entry + '(Value input) {\n'
     + new Emitter().graph(program.шаги[0].аргументы.граф) + '\n}');
 }
