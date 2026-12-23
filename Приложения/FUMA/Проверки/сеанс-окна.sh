@@ -1,5 +1,9 @@
 #!/bin/bash
 set -euo pipefail
+if (($#)); then
+    [[ $# == 3 && $1 == --смена-образа && $2 == /* && $3 == /* && -s $2 && -s $3 ]] || exit 64
+    if cmp -s "$2" "$3"; then exit 64; fi
+fi
 cd "$(dirname "$0")/.."
 adapter="$PWD/macOS/script"
 work=$(mktemp -d)
@@ -19,6 +23,58 @@ echo guest > "$image"
 window="$script/окно-linux.tcl"
 echo window > "$window"
 session() { bash "$script/запустить-linux.sh" --идентификатор "$@"; }
+if (($#)); then
+    export TMPDIR="$work"
+    cp "$adapter/окно-linux.tcl" "$window"
+    # Только тестовая копия завершает свои окна по сигналу из отдельного каталога.
+    cat >> "$window" <<'TCL'
+proc finishTest {} {
+    if {[file exists [file join $::env(TMPDIR) finish]]} {stop; return}
+    after 100 finishTest
+}
+after 60000 stop
+finishTest
+TCL
+    cleanup() {
+        touch "$work/finish"
+        for ((i=0;i<80;i++)); do
+            if ! compgen -G "$work/fum-fumos-*" >/dev/null; then
+                find "$work" -depth -delete
+                return
+            fi
+            sleep 0.1
+        done
+        echo "Не завершились тестовые сеансы $work" >&2
+        exit 1
+    }
+    trap cleanup EXIT
+    launch() {
+        local key front args terminal vm
+        cp "$1" "$image.next"
+        mv "$image.next" "$image"
+        key=$(session --fumos "$image")
+        bash "$script/запустить-linux.sh" --fumos "$image"
+        front=$(osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier')
+        args=$(ps -ww -p "$front" -o args=)
+        [[ $args == "wish $window $image $work/$key".????????/сеанс.cpio.gz ]]
+        args=${args#"wish $window $image "}
+        [[ -f ${args%/*}/ready ]] || return 1
+        terminal=$(pgrep -P "$front" -x script)
+        vm=$(pgrep -P "$terminal" -x vfkit)
+        [[ $(ps -ww -p "$vm" -o args=) == *" -k $image -i $args -C fumos "* ]]
+        selected="$front/$vm"
+    }
+    launch "$2"; first=$selected
+    launch "$3"; second=$selected
+    [[ $first != "$second" ]]
+    launch "$3"; [[ $selected == "$second" ]]
+    launch "$2"; [[ $selected == "$first" ]]
+    launch "$3"; [[ $selected == "$second" ]]
+    sessions=("$work"/fum-fumos-*)
+    [[ ${#sessions[@]} == 2 ]]
+    echo "PASS смена образа FUMOS и возврат к обоим сеансам $first $second"
+    exit 0
+fi
 changed() {
     local old=$1 current
     shift
