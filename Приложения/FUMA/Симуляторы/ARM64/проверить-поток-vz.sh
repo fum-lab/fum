@@ -1670,6 +1670,40 @@ for(const a of initial) for(const b of initial) for(const d of [0,1]) {
     combined.set(key(table),table);
 }
 if(combined.size!==125) throw Error('Смешанные цепочки');
+// Восстанавливаем простой граф и перебираем его раскраски независимо от свёртки.
+function reconstruct([odd,e,b,a]) {
+    const k=2*(1+Math.floor(Math.max(e,b,a)/2));
+    const links=[];
+    function clique(start) {
+        for(let i=0;i<k;i++) for(let j=0;j<i;j++) links.push([start+i,start+j]);
+    }
+    clique(3);
+    if(!odd) {
+        clique(3+k);
+        for(let i=0;i<k-1;i++) links.push([0,3+k+i]);
+        links.splice(links.findIndex(([i])=>i===2+2*k),k-1);
+    }
+    [e,b,a].forEach((degree,i)=>{
+        for(let j=0;j<degree;j++) links.push([i,3+j]);
+    });
+    return direct(3+k+(odd?0:k-1),links);
+}
+const constructions=[];
+for(let e=0;e<=2;e++) for(let b=0;b<=2;b++) for(let a=0;a<=2;a++) for(const odd of [0,1]) {
+    const row=[e,b], base=[0,a], flip=x=>odd?[...x].reverse():x;
+    const table=[base,flip(row),row,flip(base)];
+    const spec=[a===0?0:odd,e,b,a];
+    const possible=key(reconstruct([odd,e,b,a]))===key(table);
+    constructions.push({вход:table,ожидание:possible?spec:null});
+}
+constructions.push({вход:[[0,1],[1,1],[1,1],[1,1]],ожидание:null});
+if(constructions.filter(x=>x.ожидание!==null).length!==30) throw Error('Малые таблицы');
+for(const t of combined.values()) {
+    const spec=[Number(t[3][0]!==0),...t[2],t[0][1]];
+    if(key(reconstruct(spec))!==key(t)) throw Error('Восстановление графа');
+    constructions.push({вход:t,ожидание:spec});
+}
+fs.writeFileSync('constructions.json',key(constructions));
 for(const a of combined.values()) for(const b of combined.values()) for(const d of [0,1]) {
     const table=series(a,b,d);
     if(!combined.has(key(table))) throw Error('Незамкнутая смешанная цепочка');
@@ -1725,6 +1759,7 @@ PROPERTIES
         composition.fuma "$contributions/оставить-крайние-контакты.fuma" > ends.fuma
     check_region ends.fuma examples.json property-new-classes
     check_region "$contributions/свести-цепочку.fuma" odd.json property-odd
+    check_region "$contributions/реализовать-свойства.fuma" constructions.json property-constructions
     jq 'map(."вход" |= .[:3])' odd.json > implicit.json
     check_region "$contributions/свести-цепочку.fuma" implicit.json property-implicit
     jq '[.[5] | ."вход"[3]=1 | del(."ожидание") | ."отказ"="диапазон-JSON"]' odd.json > contradictory.json
