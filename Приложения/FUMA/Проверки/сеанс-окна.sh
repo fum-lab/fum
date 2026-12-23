@@ -28,17 +28,16 @@ if (($#)); then
     cp "$adapter/окно-linux.tcl" "$window"
     # Только тестовая копия завершает свои окна по сигналу из отдельного каталога.
     cat >> "$window" <<'TCL'
-after cancel blink
-proc blink {} {}
 proc finishTest {} {
     if {[file exists [file join $::env(TMPDIR) finish]]} {stop; return}
     after 20 finishTest
     if {!$::ready || $::busy || $::closing || [llength $::queue]} return
     if {[info exists ::capture]} {
-        lassign $::capture path previous
+        lassign $::capture path previous source
+        if {$source eq "alternate" && !$::cached} return
         if {$::count <= $previous} return
         # Основная фаза курсора, только левая половина с текстом.
-        sheet write $path.next -format ppm -from 0 0 [expr {[image width sheet]/2}] [image height sheet]
+        $source write $path.next -format ppm -from 0 0 [expr {[image width sheet]/2}] [image height sheet]
         file rename $path.next $path
         unset ::capture
     }
@@ -48,7 +47,12 @@ proc finishTest {} {
     lassign [gets $f] name key
     close $f
     file delete $command
-    set ::capture [list [file join $::env(TMPDIR) $name.ppm] $::count]
+    set path [file join $::env(TMPDIR) $name.ppm]
+    if {$key eq "blink"} {
+        set ::capture [list $path -1 alternate]
+        return
+    }
+    set ::capture [list $path $::count sheet]
     if {$key ne "redraw"} {
         keyboard 0 $key 0 $key
         keyboard 1 $key 0 $key
@@ -101,14 +105,24 @@ TCL
         echo "Нет свежего кадра $1" >&2
         return 1
     }
+    check_blink() {
+        frame "$1-off" blink
+        if cmp -s "$work/$1.ppm" "$work/$1-off.ppm"; then exit 1; fi
+        frame "$1-on" redraw
+        cmp "$work/$1.ppm" "$work/$1-on.ppm"
+    }
     launch "$2"; first=$selected
     frame beforeA redraw
+    check_blink beforeA
     frame typedA a
+    check_blink typedA
     if cmp -s "$work/beforeA.ppm" "$work/typedA.ppm"; then exit 1; fi
     launch "$3"; second=$selected
     [[ $first != "$second" ]]
     frame beforeB redraw
+    check_blink beforeB
     frame typedB b
+    check_blink typedB
     if cmp -s "$work/beforeB.ppm" "$work/typedB.ppm"; then exit 1; fi
     if cmp -s "$work/typedA.ppm" "$work/typedB.ppm"; then exit 1; fi
     launch "$3"; [[ $selected == "$second" ]]

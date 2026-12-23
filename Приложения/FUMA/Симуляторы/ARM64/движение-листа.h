@@ -61,7 +61,8 @@ static int sheet_render(SheetView *view,unsigned w,unsigned h,int dx,int dy,
             originHeight=h;
             originDraw=draw;
         }
-        if (!preview) *view=next;
+        // Вторая фаза курсора меняет только изображение.
+        if (!preview && !alternate) *view=next;
         return 1;
     }
     // Направление соседнего листа, включая переход через край, определяет граф.

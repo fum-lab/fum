@@ -150,9 +150,12 @@ int main(void) {
     if (!sheet_motion(&v,120,2,0,0,dst,fill)) return 14;
     v.point[0]++;
     if (!sheet_motion(&v,120,2,50008,0,dst,fill) || sheet_strip) return 15;
-    if (!sheet_motion(&v,120,2,0,0,dst,fill) ||
-        !sheet_motion(&v,120,2,34816,34816,dst,fill) ||
-        !sheet_motion(&v,120,2,50008,0,dst,fill) || sheet_strip!=8) return 16;
+    if (!sheet_motion(&v,120,2,0,0,dst,fill)) return 16;
+    unsigned char saved[sizeof v];
+    memcpy(saved,&v,sizeof v);
+    if (!sheet_motion(&v,120,2,34816,34816,dst,fill) ||
+        memcmp(saved,&v,sizeof v)) return 30;
+    if (!sheet_motion(&v,120,2,50008,0,dst,fill) || sheet_strip!=8) return 16;
     // Вне полосы выходной буфер должен остаться нетронутым.
     for (int sign=-1;sign<=1;sign+=2) {
         if (!sheet_motion(&v,120,2,0,0,dst,pattern)) return 17;
