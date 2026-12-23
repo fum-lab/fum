@@ -84,7 +84,9 @@ case ${1:-} in
   --desktop-macos) desktop_macos; exit 0 ;;
   --dock) dock_update; exit 0 ;;
   --android) apps=("$dir/FUMA.Android.app") ;;
-  --macos) apps=("$dir"/AppleVM/FUMA.macOS{,.test}.app) ;;
+  --macos)
+    [[ $# == 1 || ( $# == 2 && $2 == /*/FUMOS.Image && -f $2 && -s $2 && ! -L $2 ) ]] || exit 64
+    apps=("$dir"/AppleVM/FUMA.macOS{,.test}.app) ;;
   --установить) ;;
   '') ;;
   *) exit 64 ;;
@@ -149,7 +151,13 @@ launcher=$(cd "$(dirname "$0")" && pwd -P)/запустить-linux.sh
 arm=$(cd "$(dirname "$0")/../../Симуляторы/ARM64" && pwd -P)
 lld=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"}
 command -v vfkit >/dev/null && command -v wish >/dev/null || exit 69
-FUMA_VZ_OUT="$out" bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-live "$lld"
+if [[ $1 == --macos && $# == 2 ]]; then
+  # Образ уже проверен в видимом окне общей сборки.
+  cp "$2" "$out/FUMOS.Image"
+  cmp "$2" "$out/FUMOS.Image"
+else
+  FUMA_VZ_OUT="$out" bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-live "$lld"
+fi
 fi
 if [[ $1 == --установить ]]; then
 [[ -f $sim ]]
@@ -232,6 +240,9 @@ for app in "${apps[@]}"; do
   iconutil -c icns "$setdir" -o "$copy/Contents/Resources/FUMA.icns"
   codesign --force --sign - --identifier "$bid" --preserve-metadata=entitlements,flags,runtime "$copy"
   codesign --verify --strict "$copy"
+  if [[ $name == FUMA.macOS* ]]; then
+    cmp "$out/FUMOS.Image" "$copy/Contents/Resources/FUMOS.Image"
+  fi
 done
 for app in "${apps[@]}"; do
   name=$(basename "$app")

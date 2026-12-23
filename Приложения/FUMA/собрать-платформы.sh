@@ -142,7 +142,9 @@ build() {
             FUMA_VZ_OUT="$dest" bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-live "$lld"
             bash macOS/script/проверить-свайп.sh --visible "$dest/FUMOS.Image"
             bash "$arm/проверить-кадр-бустрофедона.sh" --fumos-gpu "$lld"
-            if ((!replay)); then bash macOS/script/значки-ярлыков.sh --macos; fi
+            if ((!replay)); then
+                bash macOS/script/значки-ярлыков.sh --macos "$dest/FUMOS.Image"
+            fi
             for app in "${FUMA_LAUNCHERS_DIR:-$HOME/Applications/FUMA/Launchers}"/AppleVM/FUMA.macOS{,.test}.app; do
                 codesign --verify --deep --strict "$app"
                 cmp "$dest/FUMOS.Image" "$app/Contents/Resources/FUMOS.Image"
