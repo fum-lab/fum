@@ -248,6 +248,20 @@ def integer_range($env):
     if .[2]>.[3] then error("Пустой диапазон") else {lower:.[2],upper:.[3]} end
   else null end;
 
+def tail_info($defs):
+  if type=="array" and .[0]=="если" and .[2]==-1 and (.[1]|type)=="array" and
+     .[1][0]=="меньше" and (.[1][1]|type)=="array" and .[1][1][0]=="переменная" and
+     (.[1][2]|type)=="number" and .[1][2]>=1 and .[1][2]<9007199254740991 and (.[1][2]|floor)==.[1][2] then
+    .[1][1] as $n | $defs[$n[1]] as $len |
+    if ($len|type)=="array" and $len[0]=="длина" and ($len[1]|type)=="array" and $len[1][0]=="переменная" and
+       (.[3]==["вычесть",$n,1] or ((.[3]|type)=="array" and .[3][0]=="если" and .[3][2]==-1 and .[3][3]==["вычесть",$n,1]))
+    then {tailOf:$len[1][1],window:.[1][2]} else null end
+  else null end;
+
+def tail_offset:
+  type=="array" and length==3 and .[0]=="вычесть" and (.[1]|type)=="array" and .[1][0]=="переменная" and
+  (.[2]|type)=="number" and (.[2]|floor)==.[2] and .[2]>=0;
+
 def branch_environment($env;$yes):
   if type=="array" and .[0]=="равно" and (.[2]|type)=="number" and
      (.[2]|floor)==.[2] then
@@ -269,6 +283,9 @@ def branch_environment($env;$yes):
       then $env | .[$r.lengthOf]={minimum:$n,positions:{},element:$source[1][0]}
       else $env end
     end
+  elif ($yes|not) and type=="array" and .[0]=="меньше" and .[2]==0 and (.[1]|type)=="array" and
+       .[1][0]=="переменная" and ($env[.[1][1]]|type)=="object" and $env[.[1][1]].tailOf!=null then
+    .[1][1] as $name | $env | .[$name].valid=true
   elif type=="array" and .[0]=="меньше" and (.[1]|type)=="array" and .[1][0]=="переменная"
      and (.[2]|type)=="number" and ($env[.[1][1]]|bounded_integer) then
     .[1][1] as $name | .[2] as $limit | $env[$name] as $r |
@@ -303,7 +320,8 @@ def fits_interface($kind):
   else .==$kind end;
 
 def merge_array_rules:
-  (max_by(.minimum)|del(.whenLength,.shapes,.nested)) +
+  (max_by(.minimum)|del(.whenLength,.shapes,.nested,.suffix)) +
+  (if any(.[];has("suffix")) then {suffix:([.[].suffix[]?]|unique)} else {} end) +
   (if any(.[];has("nested")) then {nested:([.[].nested[]?]|unique)} else {} end) +
   (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
   (if any(.[];has("element")) then {element:"целое"} else {} end) +
@@ -325,9 +343,14 @@ def check_input($rules;$declared):
           ($actual|has("minimum")) and $actual.minimum>=$r.minimum and
           ($r.element==null or $actual.element==$r.element) and
           (($r.shapes//[])-($actual.shapes//[])==[]) and (($r.whenLength//[])-($actual.whenLength//[])==[]) and
-          (($r.nested//[])-($actual.nested//[])==[])
+          (($r.nested//[])-($actual.nested//[])==[]) and
+          (($r.suffix//[])-($actual.suffix//[])==[])
         elif $r.kind=="массив" then ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length)>=$r.minimum
           and ($r.element==null or all($actual[1][];.==$r.element))
+          and all($r.suffix[]?; . as $s |
+            ($actual[1]|length)<$s.window or
+            ($actual[1][-1-$s.back] | type=="array" and (.[0]|IN("массив","варианты-массива")) and
+             all(array_shapes; length!=$s.size or .[$s.index]=="целое")))
           and all($r.shapes[]?; . as $shape | length!=($actual[1]|length) or ($actual[1]|matches_shape($shape)))
           and all($r.nested[]?; . as $guard |
             .outer!=($actual[1]|length) or
@@ -357,10 +380,11 @@ def body_kind($initial; evaluate):
   def checked_expression($env;$name):
     try ({expr:.,env:$env}|evaluate)
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
+  (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
   (reduce ."переменные"[] as $v ($initial;
     if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
     . as $env | ($v."значение"|checked_expression($env;$v."имя")) as $kind |
-    .[$v."имя"]=(($v."значение"|integer_range($env)) // $kind))) as $env |
+    .[$v."имя"]=(($v."значение"|integer_range($env)) // ($v."значение"|tail_info($defs)) // $kind))) as $env |
   ."результат"|checked_expression($env;null);
 
 def infer_with($env;$strict;$functions):
@@ -376,7 +400,7 @@ def infer_with($env;$strict;$functions):
   elif type=="string" then "строка"
   elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
   elif type!="array" then null
-  elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer then "целое" else . end
+  elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer or (type=="object" and has("tailOf")) then "целое" else . end
   elif .[0]=="ложь" or .[0]=="истина" then arity(0)|"логическое"
   elif .[0]=="null" then arity(0)|"пусто"
   elif .[0]=="массив" then (.[1:]|map(infer_kind($env;$strict))) as $children |
@@ -392,7 +416,12 @@ def infer_with($env;$strict;$functions):
       elif ($i|type)=="array" then
         ($i|infer_kind($env;true)) as $kind |
         (($i|integer_range($env)) // $kind) as $index |
-        if ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
+        (if ($i|tail_offset) then $env[$i[1][1]] else null end) as $tail |
+        if ($tail|type)=="object" and $tail.valid and $i[2]<$tail.window and
+           ($expr|length)==3 and $expr[1]==["переменная",$tail.tailOf] and type=="object" and has("minimum") then
+          [.suffix[]? | select(.window==$tail.window and .back==$i[2])] as $cols |
+          if $cols==[] then .element // "любое" else {minimum:0,positions:{},columns:$cols} end
+        elif ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
         elif type!="array" or .[0]!="массив" or $index.lower<0 or $index.upper>=(.[1]|length)
         then error("Диапазон индекса выходит за таблицу")
         else (.[1][$index.lower:($index.upper+1)]|unique) |
@@ -421,6 +450,7 @@ def infer_with($env;$strict;$functions):
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
     .[2] as $name | .[3] as $body |
+    ($env|with_entries(if (.value|type)=="object" and .value.tailOf==$name then .value="целое" else . end)) as $env |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")
     elif ($source|type)=="object" and ($source|has("element")) then
       {element:($body|infer_kind($env+{($name):$source.element};true))}
@@ -446,7 +476,10 @@ def infer_with($env;$strict;$functions):
     else error("Нет длины у аргумента") end
   elif .[0]=="если" then
     (arity(3)|.[1]|infer_kind($env;$strict)|needs("логическое")) as $condition |
-    if $strict and guarded_index and
+    if $strict and guarded_index and ($env[.[2][1][1]]|type)=="object" and
+       (. as $read | any($env[$read[2][1][1]].columns[]?; .size==$read[1][2] and .index==$read[2][2]))
+    then .[3]|infer_kind($env;true)|needs("целое")
+    elif $strict and guarded_index and
        ((.[1][1]|integer_range($env)) as $r | $r!=null and $r.upper!=.[1][2])
     then .[3]|infer_kind($env;true)
     elif $strict and .[2]==["массив"] and (.[1]|type)=="array" and
@@ -475,6 +508,7 @@ def infer_with($env;$strict;$functions):
         if ($a[1]|length)!=$n then $b
         elif ($a[1]|matches_shape($shape)) then $a else error("Несовместимые позиции массива") end
       else null end
+    elif $strict and $a==["массив",[]] and ($b|type)=="object" and ($b|has("columns")) then $b
     elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays
     elif $strict and ($a|type)=="object" and ($a|has("minimum")) and ($b|type)=="array" and $b[0]=="массив" then common_prefix($a;$b)
     elif $strict and ($b|type)=="object" and ($b|has("minimum")) and ($a|type)=="array" and $a[0]=="массив" then common_prefix($b;$a)
@@ -613,11 +647,23 @@ def graph_requirements($infer_sums;$known):
      elif (.[0]|IN("массив","равно","префиксные-суммы")) then .[1:][]|constraints($env;null)
      else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
-  grouped_reads | (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{}};
+  grouped_reads | (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
+  (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{}};
     .env as $env |
     .items+=[$v."значение"|constraints($env;null)] |
     $v."значение" as $x | ($x|guarded_shape) as $shape |
-    if $shape!=null then
+    if ($x|guarded_index) then
+      $defs[$x[2][1][1]] as $row |
+      if ($row|type)=="array" and $row[0]=="если" and ($row[3]|type)=="array" and
+         $row[3][0]=="путь" and ($row[3][2]|tail_offset) then
+        $row[3][2] as $idx | ($defs[$idx[1][1]]|tail_info($defs)) as $tail |
+        .members[$tail.tailOf // ""] as $m |
+        if $m!=null and $idx[2]<$tail.window and $row[3][1]==["переменная",$tail.tailOf] then
+          .items+=[{path:[],kind:"массив",minimum:0,suffix:[{window:$tail.window,back:$idx[2],
+            size:$x[1][2],index:$x[2][2]}]} | wrap_member($m)]
+        else . end
+      else . end
+    elif $shape!=null then
       ($x[2]|origin($env)) as $base |
       if $base!=null then .guards[$v."имя"]={path:$base,shape:$shape}
       elif ($x[2]|type)=="array" and $x[2][0]=="переменная" and .members[$x[2][1]]!=null then

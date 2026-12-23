@@ -3950,6 +3950,65 @@ cmp "$src" ../preview.fuma && echo ABA_REEXECUTED
 
 Получено ABA_REEXECUTED. Снимок защищает от расхождения содержимого, но не различает два посещения одного состояния. Проверка будущего механизма — при воспроизведении с прежним идентификатором файл должен остаться равным old.fuma даже после перезапуска исполнителя.
 
+**Окно при неизвестной длине массива.** До изменения общий вывод «прогноз-из-диапазона» останавливался с ошибкой «Не доказан диапазон индекса». Анализатор конструктора на jq связывает последний индекс с именем исходного массива. При длине меньше ширины окна граф возвращает −1 вместо индекса. После исключения отрицательной ветви вычитание целой константы от нуля до ширины окна минус один безопасно только для этого массива. Локальное затенение массива при отображении снимает доказательство.
+
+Контракт проверяет тип указанного поля строки при заданной длине строки в пределах окна. Поэтому старое поле за окном не ограничено. Условие ёмкости может дополнительно отключить чтение, но при достаточной длине типы проверяются и для такого входа. Пройдены 26 примеров FUMA в Apple VM. Отклонены смена массива, снятие защиты, смещение за край, дробное запасное значение и неверный тип в каждой из пяти последних строк. Общий вывод вырос с 13 до 14 из 46 связанных программ. У 311 отдельных графов прежние результаты. Четыре программы дошли до чтения за гарантированной частью входа в «подтвердить-прогноз».
+
+```bash
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
+bash -eu -o pipefail <<'VM'
+root=$PWD
+here="$root/Приложения/FUMA/Симуляторы/ARM64"
+kernel_dir=$here
+vz="$root/.fum-sdk/голая-машина-arm64/vz"
+llvm=/opt/homebrew/opt/llvm/bin
+link=("$llvm/ld.lld")
+if [[ ! -x ${link[0]} ]]; then link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu); fi
+profile=()
+source "$here/граф-vz.sh.inc"
+d=$(mktemp -d "$root/.build/sum.XXXXXXXX")
+trap 'rm -rf -- "$d"' EXIT
+cd "$d"
+h="$root/fuma/packages/внимание"
+source "$h/состав.sh.inc"
+source "$h/примеры-внимания.sh.inc"
+name=прогноз-из-диапазона
+attention_graph "$h" "$name" > linked.fuma
+check() { printf '{"вход":%s,"ожидание":%s}\n' "$1" "$2"; }
+forecast_snapshot_cases "$name" | jq -s . > cases.json
+jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ . as $g | input_requirements as $rules |
+ ($cases[0]|length)==26 and all($cases[0][]; . as $c |
+ ($c."вход"|data_kind) as $arg |
+ ($g|check_input($rules;$arg)|closed_result({"вход":$arg})|accepts_result(($c."ожидание"|data_kind))))' linked.fuma
+jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ ($cases[0][0]."вход"|data_kind) as $arg |
+ def fails: try (closed_result({"вход":$arg})|false)
+   catch (.=="Диапазон индекса выходит за таблицу" or .=="Не доказан диапазон индекса");
+ def change($k): (."шаги"[0]."аргументы"."граф"."переменные"[]|select(."имя"=="строкаа")."значение"[3][2][2])=$k;
+ (change(5)|fails) and (change(-1)|fails) and
+ ((."шаги"[0]."аргументы"."граф"."переменные"[]|select(."имя"=="строкаа")."значение")|=.[3] | fails)' linked.fuma
+jq -e -L "$root/fuma" --slurpfile cases cases.json 'include "вызовы";
+ . as $g | inferred_signature as $sig |
+ def rejects: try (inferred_signature|false) catch .=="Не доказан диапазон индекса";
+ def edit(f): (."шаги"[0]."аргументы"."граф"."переменные"[]|select(."имя"=="строкаа")."значение") |= f;
+ def valid: data_kind as $arg | try ($g|check_input($sig.requirements;$arg)|true) catch false;
+ $sig.result==["варианты-массива",[[],["целое","целое","целое","целое"]]] and
+ (edit(.[3][1][1]="запрос")|rejects) and (edit(.[3][2][2]=5)|rejects) and
+ (edit(.[3])|rejects) and
+ ((."шаги"[0]."аргументы"."граф"."переменные"[]|select(."имя"=="а")."значение"[3])=0.5 |
+   try (inferred_signature|false) catch .=="Неточное число") and
+ ($cases[0][1]."вход" | (.[2][3][0][4]="старое"|valid) and
+ all(range(1;6) as $i | .[2][3][$i][4]=false; valid|not))' linked.fuma
+check_graph linked.fuma cases.json forecast
+VM
+git -C "$PWD" ls-files -z -- 'fuma/packages/*.fuma' | xargs -0 jq -L fuma -c "$(git -C "$PWD" show ad7c09a43e82255edb696712f405e186e0d927e3:fuma/вызовы.jq)
+def old_sig: try inferred_signature catch null;
+$(tail -n +2 fuma/вызовы.jq)
+"'select(try ((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2") catch false) | old_sig as $a | (try inferred_signature catch null) as $b | if $a==$b then "same" elif $a==null then "new" else input_filename end'|sort|uniq -c
+set -eo pipefail; bash fuma/проверить-связанные-графы.sh|jq -c '.counts,(.graphs[]|select(.stage!="типизация")|[.source,.reason])'
+```
+
 **Индексы последних записей при точной длине.** В «прогноз-из-диапазона» до изменения даже при известной форме входа возникал отказ «Не доказан диапазон индекса». Анализатор конструктора на jq теперь учитывает вычитание целой константы в пределах точного представления и сохраняет нижнюю границу неотрицательных значений отдельно от признака отсутствия −1. Если признак отсутствия доказан, для защищённого чтения со смещением проверяются тип массива и операция вычитания, а результатом служит пустой массив.
 
 Проверены типы и исполнены в Apple VM 26 примеров FUMA. На пяти записях отклонены смещения 5 и −1 и удаление защиты. У 311 отдельных графов результат анализа прежний. Общий вывод 13 из 46 связанных программ. В пяти программах остаётся доказать связь индекса с длиной конкретного массива при неизвестном числе записей и установить требования к типам строк.
@@ -7240,6 +7299,6 @@ flowchart TD
 - [Естественный язык и синхронизация знаний FUM](34-естественный-язык-и-синхронизация-знаний-FUM.md)
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-23 22:11:41 MSK -->
-<!-- content-sha256: sha256:4829a26b070acd8d6d88912b333bf954cf1acfd0289ad68dd605fd8cc3ae3e2a -->
+<!-- last-content-edit: 2026-12-23 22:14:41 MSK -->
+<!-- content-sha256: sha256:c382d6e3f05101b957279a4b892455aaa4e9ff10b14a31f6e934ac4f4ab9479d -->
 <!-- FUM-MD-RECENCY:END -->
