@@ -206,13 +206,16 @@ def infer_kind($env;$strict):
     if length<3 or length>11 then error("Нужно от одного до девяти индексов") else . end |
     (.[1]|infer_kind($env;true)) as $root |
     reduce .[2:][] as $i ($root;
-      if type!="array" or .[0]!="массив" then error("Индекс требует массива")
-      elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
+      if ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
+      elif type=="object" and has("minimum") then
+        if $i<0 or $i>=.minimum then error("Индекс вне гарантированной части входа")
+        else .positions[$i|tostring] end
+      elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
       elif $i<0 or $i>=(.[1]|length) then error("Индекс за границей массива")
       else .[1][$i] end)
   elif .[0]=="длина" then
     (arity(1)|.[1]|infer_kind($env;$strict)) as $k |
-    if $k==null or $k=="строка" or $k=="массив" or $k=="объект" or ($k|type)=="array" then "целое"
+    if $k==null or $k=="строка" or $k=="массив" or $k=="объект" or ($k|type)=="array" or ($k|type)=="object" then "целое"
     else error("Нет длины у аргумента") end
   elif .[0]=="если" then
     (arity(3)|.[1]|infer_kind($env;$strict)|needs("логическое")) as $condition |
@@ -405,6 +408,23 @@ def compound_kind($initial):
 
 def compound_kind: compound_kind({});
 
+# Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
+def inferred_environment:
+  input_requirements as $rules |
+  if $rules==[] then {} else
+    reduce $rules[] as $r ({};
+      setpath(["вход"]+[$r.path[] | "positions",tostring];
+        if $r.kind=="массив" then {minimum:$r.minimum,positions:{}} else $r.kind end))
+  end;
+
+def closed_result($initial):
+  compound_kind($initial) |
+  if any(..;type=="object") then error("Не определена полная форма результата") else . end;
+
+def inferred_signature:
+  inferred_environment as $initial |
+  {requirements:input_requirements,result:closed_result($initial)};
+
 def compound_session($p):
   if ($p|del(.contract)|keys)!=["cases","compound","target"] or $p.target!=[."идентификатор",."версия"] or
      ($p.cases|type)!="array" or ($p.cases|length)==0 or
@@ -417,10 +437,15 @@ def compound_session($p):
      if any($p.cases[]; {"вход":(."вход"|data_kind),"выход":(."ожидание"|data_kind)}!=$p.contract)
      then error("Проверочный случай не соответствует контракту")
      else {"вход":$p.contract."вход"} end
-   else {} end) as $initial |
+   else inferred_environment end) as $initial |
   def checked_kind:
-    (if ($p|has("contract")) then check_input($initial."вход") else . end) | compound_kind($initial);
+    (if ($p|has("contract")) then check_input($initial."вход") else . end) | closed_result($initial);
   checked_kind as $kind |
+  if ($p|has("contract")|not) and ($initial|has("вход")) then
+    reduce $p.cases[] as $case (.;
+      check_input($case."вход"|data_kind) |
+      if ($case."ожидание"|data_kind)!=$kind then error("Неверный тип ожидания") else . end)
+  else . end |
   if ($p|has("contract")) and $kind!=$p.contract."выход" then error("Результат не соответствует контракту") else . end |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
