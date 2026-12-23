@@ -77,27 +77,58 @@ cp model.fuma actual.fuma
 compile_rule model 2 '[1,0,1,0]'
 compile_rule actual 2 '[1,0,1,0]'
 
+"$llvm/clang" --target=aarch64-none-elf -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE -DFUMA_VZ_STREAM_PAGES=1 \
+    -c "$here/загрузка-графа-json-a64.S" -o disk.o
 simulate() {
     "$llvm/clang" --target=aarch64-none-elf "$@" -c "$here/узел-дерева.S" -o boot.o
     "$llvm/llvm-nm" boot.o | grep -q ' U run_live$' || { echo 'Нет вызова действующей версии' >&2; exit 1; }
     for receiver in model actual; do
         "$llvm/llvm-nm" boot.o | grep -q " U run_$receiver$" || { echo "Нет получателя $receiver" >&2; exit 1; }
     done
-    "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o live.o trial.o merge.o model.o actual.o -o graph.elf
+    "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" disk.o boot.o live.o trial.o merge.o model.o actual.o -o graph.elf
     "$llvm/llvm-objcopy" -O binary graph.elf graph.Image
     truncate -s "$(od -An -tu8 -j16 -N8 graph.Image | tr -d '[:space:]')" graph.Image
-    "$vz" --проверить-arm64 "$d/graph.Image" --три-vcpu
+    rm -f report
+    truncate -s 4096 report
+    "$vz" --проверить-arm64 "$d/graph.Image" "$d/report" --запись-три-vcpu
 }
+awk 'BEGIN {for(i=0;i<2048;i++)printf "10"}' > expected
+# Одно применение на запуск опыта. Рабочий файл не подключён к VM.
+apply_report() {
+    cmp -s expected report || return 1
+    # Временный файл целиком подготовлен до публикации. Не заменяем принятое.
+    local staged
+    staged=$(mktemp "$d/pending.XXXXXXXX") || return 2
+    cp report "$staged" && cmp -s expected "$staged" || return 2
+    if [[ -e applied ]]; then return 3; fi
+    ln "$staged" applied || return 2
+}
+simulate -DFUMA_BAD_REPORT > result
+printf 'FUMA:VZ:PSCI:OFF\n' | cmp - result
+printf '11' | cmp - <(head -c 2 report)
+status=0
+apply_report || status=$?
+[[ $status == 1 && ! -e applied ]]
+echo 'PASS rejected report'
 simulate > result
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - result
+apply_report
+cmp expected applied
+status=0
+apply_report || status=$?
+[[ $status == 3 ]]
 echo 'PASS simulation'
 simulate -DFUMA_BRANCH > result
 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - result
+cmp expected report
 echo 'PASS branch'
+truncate -s 4096 blank
 for fault in FUMA_DROP_FEEDBACK FUMA_SHARED_RECEIPT; do
     status=0
     simulate "-D$fault" > result 2> error || status=$?
     [[ $status == 4 && ! -s result ]]
     printf 'FUMA:VZ:TIMEOUT\n' | cmp - error
+    cmp blank report
+    cmp expected applied
     echo "PASS negative $fault"
 done

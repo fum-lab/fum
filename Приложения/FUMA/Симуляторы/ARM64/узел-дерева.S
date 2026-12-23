@@ -1,21 +1,20 @@
 // Родитель публикует снимок, листья возвращают пару (поколение, бит).
-.section .text.boot,"ax"
-.global _start
-_start:
+.text
+.global fuma_check_graph_write
 .Limage:
-    b primary
-    .long 0
-    .quad 0
-    .quad image_end - _start
-    .quad 0xa
-    .quad 0,0,0
-    .long 0x644d5241
-    .long 0
-primary:
+fuma_check_graph_write:
+    cmp w1, #4096
+    b.ne .Lfailure
+    stp x19, x20, [sp, #-96]!
+    stp x21, x22, [sp, #16]
+    stp x23, x24, [sp, #32]
+    stp x25, x26, [sp, #48]
+    stp x27, x28, [sp, #64]
+    stp x29, x30, [sp, #80]
+    mov x25, x0
+    mrs x26, SCTLR_EL1
     bl .LmapNormalRAM
     adr x19, slots
-    adr x9, stacks
-    add sp, x9, #4, lsl #12
     mov x21, #1
 1:
     movz x0, #3
@@ -80,12 +79,26 @@ round:
     add x9, x21, x9, lsr #1
     cmp x10, x9
     b.ne .Lfailure
+    add x9, x22, #48
+#ifdef FUMA_BAD_REPORT
+    cmp x21, #2
+    cinc x9, x9, eq
+#endif
+    strb w9, [x25], #1
     cmp x21, #4096
     add x21, x21, #1
     b.ne round
-    movz x0, #8
-    movk x0, #0x8400, lsl #16
-    hvc #0
+    dsb sy
+    msr SCTLR_EL1, x26
+    isb
+    ldp x29, x30, [sp, #80]
+    ldp x27, x28, [sp, #64]
+    ldp x25, x26, [sp, #48]
+    ldp x23, x24, [sp, #32]
+    ldp x21, x22, [sp, #16]
+    ldp x19, x20, [sp], #96
+    mov w0, #0
+    ret
 .Lfailure:
     wfe
     b .Lfailure
@@ -186,6 +199,7 @@ child:
 10:
     add x21, x21, #1
     b 3b
+#define FUMA_VZ_BLOCK_MMU
 #define FUMA_VZ_EVALUATOR
 #include "ram-mmu.S.inc"
     .balign 128
