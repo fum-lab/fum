@@ -183,13 +183,52 @@ def binding_inputs($name):
        .refs=((.refs-[$v."имя"])+[$v."значение"|call_refs([])]|unique) |
        .vars=[$v]+.vars else . end) | .vars;
 
-def preview_binding($saved;$edit):
-  if .!=$saved or type!="array" or length!=2 or (.[0]|type)!="string" or .[0]==""
-  then error("Сменился снимок") else .[1]|fromjson end |
+def binding_edit($edit):
   if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
   then error("Нужны имя и выражение") else . end |
   binding_path($edit[0]) as $p |
   if getpath($p)==$edit[1] then error("Нет изменения") else setpath($p;$edit[1]) end;
+
+def preview_binding($saved;$edit):
+  if .!=$saved or type!="array" or length!=2 or (.[0]|type)!="string" or .[0]==""
+  then error("Сменился снимок") else .[1]|fromjson|binding_edit($edit) end;
+
+# Сеанс над копией. Программа не содержит выдачу запросов и весь документ.
+def constructor_start:
+  if (."идентификатор"|type)!="string" or (."версия"|type)!="number"
+  then error("Нужны имя и версия программы") else . end |
+  binding_catalog as $checked |
+  {doc:.,program:{target:[."идентификатор",."версия"],steps:[]},answer:null};
+
+def constructor_step($cmd):
+  if ($cmd|type)!="array" then error("Нужна команда") else . end |
+  .doc as $d | $cmd[1] as $n |
+  if $cmd==["каталог"] then .answer=($d|binding_catalog)
+  elif ($cmd|length)==2 and $cmd[0]=="входы" then .answer=($d|binding_inputs($n))
+  elif ($cmd|length)==2 and $cmd[0]=="влияние" then .answer=($d|binding_impact($n))
+  elif ($cmd|length)==3 and $cmd[0]=="заменить" then
+    ($d|binding_inputs($n)|map([."имя",."значение"])) as $before |
+    .doc |= binding_edit($cmd[1:]) |
+    (.doc|binding_catalog) as $catalog |
+    (.doc|binding_inputs($n)|map([."имя",."значение"])) as $after |
+    (reduce $after[] as $row (["вход"];
+      if ([$row[1]|call_refs([])]-.|length)>0 then error("Неизвестный вход правки")
+      else .+[$row[0]] end)) as $checked |
+    .answer=$n | .program.steps+=[[$cmd,$before,($after[:-1]-$before)]]
+  else error("Неизвестная команда конструктора") end |
+  if $cmd[0]=="заменить" then . else .program.steps+=[[$cmd]] end;
+
+def constructor_replay($program):
+  constructor_start |
+  if .program.target!=$program.target or ($program.steps|type)!="array"
+  then error("Другая программа или версия") else . end |
+  reduce $program.steps[] as $step (.;
+    if ($step|type)!="array" or ($step[0]|type)!="array" then error("Нужен шаг")
+    elif $step[0][0]=="заменить" and
+      ((.doc|binding_inputs($step[0][1])|map([."имя",."значение"]))!=$step[1])
+    then error("Изменились входы правки") else . end |
+    constructor_step($step[0]) |
+    if .program.steps[-1]!=$step then error("Неверная запись шага") else . end);
 
 # План для шаг-программы@1. Вход выпуска — [данные, префикс квитанций].
 def compile_steps($plan):
