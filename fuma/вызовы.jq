@@ -271,7 +271,7 @@ def infer_kind($env;$strict):
       elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
       elif type=="object" and has("minimum") then
         if $i<0 or $i>=.minimum then error("Индекс вне гарантированной части входа")
-        else .positions[$i|tostring] // "любое" end
+        else .positions[$i|tostring] // .element // "любое" end
       elif type=="array" and .[0]=="варианты-массива" then
         if $i<0 or $i>=(.[1][0]|length) then error("Индекс доступен не во всех ветвях")
         else .[1][0][$i] end
@@ -282,6 +282,8 @@ def infer_kind($env;$strict):
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
     .[2] as $name | .[3] as $body |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")
+    elif ($source|type)=="object" and ($source|has("element")) then
+      {element:($body|infer_kind($env+{($name):$source.element};true))}
     elif ($source|type)!="array" or $source[0]!="массив" then error("Нужна точная форма массива для отображения")
     else
       ($source[1]|if length==0 then ["любое"] else unique end) as $types |
@@ -290,7 +292,8 @@ def infer_kind($env;$strict):
     end
   elif $strict and (.[0]|IN("сумма","префиксные-суммы")) then
     (arity(1)|.[1]|infer_kind($env;true)) as $items |
-    if ($items|type)!="array" or $items[0]!="массив" then error("Нужна точная форма массива для суммы")
+    if .[0]=="сумма" and ($items|type)=="object" and $items.element=="целое" then "целое"
+    elif ($items|type)!="array" or $items[0]!="массив" then error("Нужна точная форма массива для суммы")
     else (reduce $items[1][] as $item (["целое"];
       if $item=="пусто" then .+["пусто"]
       elif $item=="целое" or ($item|bounded_integer) then .+[.[-1]]
@@ -361,7 +364,11 @@ def input_requirements:
      elif (.[0]|integer_arity)!=null then
        .[1:][]|constraints($env;"целое")
      elif .[0]=="отобразить" and (.[2]|type)=="string" then
-       .[2] as $name | (.[1]|constraints($env;null)), (.[3]|constraints($env|del(.[$name]);null))
+       .[2] as $name | (.[1]|constraints($env;null)), (.[3]|constraints($env|del(.[$name]);null)),
+       ((.[1]|origin($env)) as $p | select($p!=null) |
+        .[3]|constraints({($name):[]};null) |
+        select(.path==[] and .kind=="целое") |
+        {path:$p,kind:"массив",minimum:0,element:"целое"})
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
      elif (.[0]|IN("массив","равно","сумма","префиксные-суммы")) then .[1:][]|constraints($env;null)
      else empty end) end;
@@ -376,8 +383,13 @@ def input_requirements:
      then map(select(.kind!="с-длиной")) else . end) |
     if (map(.kind)|unique|length)>1 then error("Несовместимые требования к входу "+(.[0].path|tostring))
     elif .[0].kind=="объект" then (map(.fields[])|unique) as $keys | .[0]+{fields:$keys}
+    elif any(.[];has("element")) then max_by(.minimum)+{element:"целое"}
     elif any(.[];has("upper")) then map(select(has("upper")))|min_by(.upper)
-    else max_by(.minimum) end);
+    else max_by(.minimum) end) |
+  . as $rules | map(. as $r |
+    if any($rules[]; has("element") and .path==$r.path[:-1] and
+           ($r.path|length)>0 and .element!=$r.kind)
+    then error("Тип позиции несовместим с типом элементов массива") else . end);
 
 def check_bounds($rules;$value):
   reduce ($rules[]|select(has("upper"))) as $rule (.;
@@ -393,6 +405,7 @@ def check_input($rules;$declared):
        if type=="array" and ($i|type)=="number" then .[1][$i]
        elif type=="object" and ($i|type)=="string" then .positions[$i] else null end)) as $actual |
     if (if $r.kind=="массив" then ($actual|type)=="array" and ($actual[1]|length)>=$r.minimum
+          and ($r.element==null or all($actual[1][];.==$r.element))
         elif $r.kind=="объект" then ($actual|type)=="object" and
           all($r.fields[]; . as $key | $actual.positions|has($key))
         elif $r.kind=="с-длиной" then ($actual|has_length_kind)
@@ -433,7 +446,7 @@ def inferred_environment:
   if $rules==[] then {"вход":"любое"} else
     reduce $rules[] as $r ({};
       setpath(["вход"]+[$r.path[] | "positions",tostring];
-        if $r.kind=="массив" then {minimum:$r.minimum,positions:{}}
+        if $r.kind=="массив" then ($r|del(.path,.kind))+{positions:{}}
         elif $r.kind=="объект" then {fields:$r.fields,positions:($r.fields|map({key:.,value:"любое"})|from_entries)}
         elif ($r|has("upper")) then {lower:$r.lower,upper:$r.upper}
         else $r.kind end))
