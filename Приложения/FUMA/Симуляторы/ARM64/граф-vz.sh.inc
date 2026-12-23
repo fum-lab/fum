@@ -13,6 +13,12 @@ compile_graph() {
         grep -Fq "$kernel_dir/граф-json-a64.h" graph.d || return 1
     fi
 }
+build_http() {
+    local profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=18 -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=17 -DFUMA_HTTP_INPUT)
+    node "$here/выпустить-граф-json-a64.mjs" "$root/fuma/packages/браузер/границы.fuma" --ответ-http > graph.c || return 1
+    compile_graph || return 1
+    build http
+}
 check_graph() {
     node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" > graph.c || return 1
     compile_graph || return 1

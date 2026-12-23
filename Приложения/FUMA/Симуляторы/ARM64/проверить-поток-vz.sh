@@ -20,6 +20,12 @@ jq '.[5:6]' "$here/перелистнуть.json" > save.json
 jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 profile=(-DFUMA_VZ_STREAM)
 source "$here/граф-vz.sh.inc"
+if [[ ${1-} == --ответ-http ]]; then
+    [[ $# == 1 ]] || exit 2
+    build_http
+    node "$root/fuma/packages/браузер/канал-ответа.mjs" "$vz" "$d/http.Image"
+    exit
+fi
 graph() {
     node "$here/выпустить-граф-json-a64.mjs" "${3:-$gesture}" "$1.json" "$2" > graph.c || return 1
     compile_graph
@@ -492,17 +498,21 @@ fi
     bash "$p/браузер/примеры-границ.sh" > framing.json
     check_graph "$p/браузер/границы.fuma" framing.json framing
     (
-        profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=18 -DFUMA_VZ_WRITE -DFUMA_VZ_WRITE_PAGE=17 -DFUMA_HTTP_INPUT)
         bash "$p/браузер/примеры-границ.sh" --байты | node "$p/браузер/диск-ответа.mjs"
-        node "$here/выпустить-граф-json-a64.mjs" "$p/браузер/границы.fuma" --ответ-http > graph.c
-        compile_graph
-        build http
+        build_http
         for disk in http-*.raw; do
             timeout -s KILL 8 "$vz" --проверить-arm64 "$d/http.Image" "$d/$disk" --запись |
                 cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
             cmp "$disk" "${disk%.raw}.expected"
         done
         echo 'PASS http-disk'
+        printf 'HTTP/1.1 200 OK\r\nContent-Length: 7\r\n\r\nё\n🙂' |
+            node "$p/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" |
+            jq -se '.==[["HTTP/1.1 200 OK",["ё","🙂"]]]' >/dev/null
+        if printf 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nx' |
+            node "$p/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" > bad.out 2> bad.err; then exit 1; fi
+        [[ ! -s bad.out ]] && grep -Fxq 'Отказ FUMOS HTTP 7' bad.err || exit 1
+        echo 'PASS http-stdin'
     )
     jq '.[0]."ожидание"=201' "$p/браузер/статус.json" > wrong-status.json
     node "$here/выпустить-граф-json-a64.mjs" "$p/браузер/статус.fuma" wrong-status.json > graph.c

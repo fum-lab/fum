@@ -7,7 +7,7 @@ case ${3-} in
     --прочитать)
         jq -er 'select(length==5 and .[0:3]==[1,1,200] and (.[3]==0 or .[3]=="title") and (.[4]|type)=="string")|.[4]' "$file"
         exit ;;
-    --заголовок|'') ;;
+    --заголовок|--из-потока|'') ;;
     *) exit 2 ;;
 esac
 [[ ! -e "$file" && ! -L "$file" ]] || exit 2
@@ -16,11 +16,23 @@ execute() {
     "$probe" исполнить --определение "$dir/$1.fuma" --вход текст |
         jq -ce '."результат"."значение"|fromjson'
 }
+frame_response() {
+    if [[ $(uname -s) == Darwin ]]; then
+        FUMA_LLD=${FUMA_LLD:-"$HOME/Library/Android/sdk/build-tools/36.0.0/lld"} \
+            bash "$dir/../../../Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh" --ответ-http
+    else
+        jq -Rsec -f "$dir/границы.jq" | execute границы
+    fi
+}
 # OpenSSL передаёт байты по TLS. Ограничиваем время и объём до разбора.
-reply=$(printf '%s' '["example.com","/"]' | execute запрос | jq -ej 'select(length>0)' |
-    /usr/bin/perl -e 'alarm 12; exec @ARGV or die $!' /opt/homebrew/opt/openssl@3/bin/openssl s_client \
-        -quiet -verify_return_error -verify_hostname example.com -servername example.com -connect example.com:443 |
-    head -c 65537 | jq -Rsec -f "$dir/границы.jq" | execute границы)
+if [[ ${3-} == --из-потока ]]; then
+    reply=$(head -c 65537 | frame_response)
+else
+    reply=$(printf '%s' '["example.com","/"]' | execute запрос | jq -ej 'select(length>0)' |
+        /usr/bin/perl -e 'alarm 12; exec @ARGV or die $!' /opt/homebrew/opt/openssl@3/bin/openssl s_client \
+            -quiet -verify_return_error -verify_hostname example.com -servername example.com -connect example.com:443 |
+        head -c 65537 | frame_response)
+fi
 status=$(printf '%s' "$reply" | jq -c '.[0]' | execute статус)
 if [[ ${3-} == --заголовок ]]; then
     [[ "$status" == 200 ]] || exit 1
