@@ -1440,6 +1440,43 @@ JSON
     jq 'map({"входJSON":(."вход"|tojson)} + (if has("отказ") then {"отказ":."отказ"} else {"ожидание":."ожидание"} end))' \
         too-deep.json > raw-depth.json
     check_graph "$join_dir/разметка.json" raw-depth.json translator-raw-depth
+    node "$here/выпустить-граф-json-a64.mjs" source.fuma --диск-транслятора > graph.c
+    compile_graph
+    build translator -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE -DFUMA_VZ_STREAM_PAGES=2
+    node <<'JS'
+const fs = require('fs');
+function page(tag, data, status = 0) {
+    const bytes = Buffer.from(data);
+    if (bytes.length > 8180) throw Error('Слишком длинная проверка');
+    const disk = Buffer.alloc(8192);
+    disk.write(tag);
+    disk.writeUInt32LE(bytes.length, 4);
+    disk.writeUInt32LE(status, 8);
+    bytes.copy(disk, 12);
+    return disk;
+}
+function sample(name, input, output, status = 0) {
+    fs.writeFileSync(name+'.disk', page('FJQ1', input));
+    fs.writeFileSync(name+'.expected', page('FJR1', output, status));
+}
+require('./raw-program.json').forEach((row,i) => sample('swift'+i,row.входJSON,row.ожидание));
+sample('duplicate','{"a":1,"a":2}','',20);
+sample('utf8',[34,192,175,34],'',2);
+sample('depth',require('./raw-depth.json')[0].входJSON,'',19);
+sample('suffix','{}[]','',14);
+for (const offset of [0,5,8,8191]) {
+    const bad = page('FJQ1','{}');
+    bad[offset] = 255;
+    fs.writeFileSync('bad'+offset+'.disk', bad);
+    fs.writeFileSync('bad'+offset+'.expected', bad);
+}
+JS
+    for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1; do
+        timeout -s KILL 8 "$vz" --проверить-arm64 "$d/translator.Image" "$d/$sample.disk" --запись |
+            cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+        cmp "$sample.disk" "$sample.expected"
+        echo "PASS translator-disk-$sample"
+    done
     # Вставляем исходный JSON без округления границ Int64 в jq.
     jq -er '[."случаи"[] | select(."имя"!="дробь") |
         "{\"вход\":" + ."входJSON" + "," +

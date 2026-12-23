@@ -24,7 +24,8 @@ const editor = editorDisk || process.argv[4] === '--профиль-редакт�
 const unixStream = process.argv[3] === '--поток-unix';
 const unixJournal = process.argv[3] === "--журнал-unix";
 const httpInput = process.argv[3] === '--ответ-http';
-const cases = httpInput || unixJournal || unixStream || streaming || graphemeProperty || ldml || page || editorDisk ? null : read(process.argv[3]);
+const translatorDisk = process.argv[3] === '--диск-транслятора';
+const cases = translatorDisk || httpInput || unixJournal || unixStream || streaming || graphemeProperty || ldml || page || editorDisk ? null : read(process.argv[3]);
 const kernelLimits = process.argv[4] === '--пределы-самопоставки';
 if (kernelLimits && !Array.isArray(cases)) throw new Error('Для пределов самопоставки нужен массив проверок');
 const stringProfile = editor ? 'editor' :
@@ -661,6 +662,11 @@ if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
 emitProgram(program, 'graph_main');
+if (translatorDisk) {
+  source.push('#include "страница-транслятора.h"');
+  process.stdout.write(source.join('\n\n') + '\n');
+  process.exit(0);
+}
 if (httpInput) {
   require(program.идентификатор === 'границы-http' && program.версия === 4, 'Нужны границы-http версии 4');
   for (const [file, name] of [['статус', 'http_status'], ['ответ', 'http_answer'], ['запрос', 'http_request'],
