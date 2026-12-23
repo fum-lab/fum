@@ -221,13 +221,36 @@ def bounded_integer: type=="object" and has("lower") and has("upper");
 # Выражение уже проверено. Границы действуют при успешном вычислении.
 def integer_range($env):
   if type!="array" then null
+  elif .[0]=="длина" and (.[1]|type)=="array" and .[1][0]=="переменная" then
+    .[1][1] as $name | $env[$name] |
+    if type=="array" and .[0]=="массив" then
+      (.[1]|length) as $n | {lower:$n,upper:$n,lengthOf:$name}
+    else null end
   elif .[0]=="переменная" then $env[.[1]] | if bounded_integer then . else null end
   elif .[0]=="потребовать-диапазон" and (.[2]|type)=="number" and (.[3]|type)=="number" then
     if .[2]>.[3] then error("Пустой диапазон") else {lower:.[2],upper:.[3]} end
   else null end;
 
 def branch_environment($env;$yes):
-  if type=="array" and .[0]=="меньше" and (.[1]|type)=="array" and .[1][0]=="переменная"
+  if type=="array" and .[0]=="равно" and (.[2]|type)=="number" and
+     (.[2]|floor)==.[2] then
+    .[2] as $n | (.[1]|integer_range($env)) as $r |
+    (if (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|type)=="array" and
+        .[1][1][0]=="переменная" then .[1][1][1] else null end) as $name |
+    if $name!=null and ($env[$name]|type)=="array" and $env[$name][0]=="варианты-массива" then
+      ($env[$name][1]|map(select((length==$n)==$yes))) as $kept |
+      if ($kept|length)==0 then $env
+      else $env | .[$name]=(if ($kept|length)==1 then ["массив",$kept[0]] else ["варианты-массива",$kept] end) end
+    elif ($yes|not) or $r.lengthOf==null or $n<=$r.upper then $env
+    else $env[$r.lengthOf] as $source |
+      # Эта ветвь недостижима. Проверяем её при заявленной длине,
+      # сохраняя проверку операций и индексов без выделения массива.
+      if ($source|type)=="array" and $source[0]=="массив" and
+         ($source[1]|length)==$r.upper and ($source[1]|unique|length)==1
+      then $env | .[$r.lengthOf]={minimum:$n,positions:{},element:$source[1][0]}
+      else $env end
+    end
+  elif type=="array" and .[0]=="меньше" and (.[1]|type)=="array" and .[1][0]=="переменная"
      and (.[2]|type)=="number" and ($env[.[1][1]]|bounded_integer) then
     .[1][1] as $name | .[2] as $limit | $env[$name] as $r |
     if $limit<=$r.lower or $limit>$r.upper then $env
