@@ -1158,6 +1158,34 @@ JSON
         compile_graph
         build archive-links
         check_readonly archive-links archive-links
+        # Тот же граф на исходных кадрах FUMOBS01.
+        profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=15 -I "$root/Зависимости/libgit2/src/util/hash/rfc6234")
+        jq -n --slurpfile ref ref.json --slurpfile result causes.json '
+          $ref[0] as $r | $result[0] as $expected |
+          [{"вход":{"раздел":"причины","состояние":{"ревизия":$r."номер",
+             "корень":"версия:\($r."номер"):\($r."хэшЗаписи")"}},
+            "снимокСвязей":"FUMOBS01","запросыСвязей":($expected."достигнуты"|reverse),
+            "ожидание":{"ревизия":$r."номер","статус":"доступно","значение":$expected}}]' > segment.json
+        node "$here/выпустить-граф-json-a64.mjs" "$p/история-версий/чтение-состояния.json" segment.json > graph.c
+        compile_graph
+        build segment
+        [[ $(wc -c < original.fumobs) -le 61440 ]]
+        cp original.fumobs segment.raw
+        truncate -s 61440 segment.raw
+        check_readonly segment segment
+        build broken-segment -DFUMA_GRAPH_REJECTION=254
+        # Целый префикс с верной цепочкой, но без последнего вызова.
+        node -e 'const b=require("node:fs").readFileSync("original.fumobs");
+          let i=8;
+          for(let k=0;k<9;k++) i+=88+b.readUInt32BE(i+8)+b.readUInt32BE(i+12);
+          process.stdout.write(b.subarray(0,i))' > prefix.raw
+        truncate -s 61440 prefix.raw
+        check_readonly prefix broken-segment
+        for offset in 0 16 64 640 61439; do
+            cp segment.raw broken.raw
+            printf '\377' | dd of=broken.raw bs=1 seek="$offset" conv=notrunc 2>/dev/null
+            check_readonly broken broken-segment
+        done
         cmp original.fumobs "$archive/сегмент.fumobs"
     )
     # Конец проверки диска связей.

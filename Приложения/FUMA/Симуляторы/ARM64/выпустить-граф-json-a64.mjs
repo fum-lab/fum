@@ -707,7 +707,9 @@ function dependencyInput(row, index) {
   const {снимокСвязей: snapshot, запросыСвязей: requests, вход: input} = row;
   const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
   const strings = x => Array.isArray(x) && x.every(item => typeof item === 'string');
-  const disk = snapshot === 'диск';
+  const archive = snapshot === 'FUMOBS01';
+  const disk = archive || snapshot === 'диск';
+  if (archive) source.push('#include "архив-вызовов.h"');
   require(object(input) && strings(requests) && (disk || (object(snapshot) && Object.values(snapshot).every(strings))),
     'Нужны снимок связей и последовательность запросов');
   const target = Object.hasOwn(input, 'состояние') ? input.состояние : input;
@@ -724,18 +726,25 @@ function dependencyInput(row, index) {
       reader.line('return (Value){state[1].data, ' + parents.length + ', ARRAY};');
     });
   }
-  reader.line(disk ? 'return dependency_page(state[2], key, state[1], 0);' : 'return (Value){0, 0, NIL};');
+  reader.line(archive ? 'return obs_get(key, state[1]);' :
+    disk ? 'return dependency_page(state[2], key, state[1], 0);' : 'return (Value){0, 0, NIL};');
   source.push('static Value read_links_' + index + '(void *context, Value key) {\n' +
     reader.lines.join('\n') + '\n}');
   const expected = test.data(requests);
   if (disk) {
     require(cases.length === 1 && !saveStream && !guestPage, 'Для диска связей нужна одна проверка без записи');
-    test.line('Value page = text((const void *)saved, capacity), empty = {0, 0, NIL};');
-    test.line('uint32_t width = 0;');
-    test.line('if (dependency_page(page, empty, empty, &width).kind == INVALID) return 254;');
+    if (archive) {
+      require(typeof target.корень === 'string', 'Для архива нужен адрес последнего вызова');
+      test.line('if (!obs_open((const uint8_t *)saved, capacity) || !same_text(obs_name(version_count-1), ' + symbol(target.корень) + ')) return 254;');
+      test.line('uint32_t width = 2;');
+    } else {
+      test.line('Value page = text((const void *)saved, capacity), empty = {0, 0, NIL};');
+      test.line('uint32_t width = 0;');
+      test.line('if (dependency_page(page, empty, empty, &width).kind == INVALID) return 254;');
+    }
   }
   const buffer = 'reserve(ARRAY, ' + (disk ? 'width' : capacity) + ')';
-  test.line('Value link_state[] = {' + expected + ', ' + buffer + (disk ? ', page' : '') + '};');
+  test.line('Value link_state[] = {' + expected + ', ' + buffer + (disk && !archive ? ', page' : '') + '};');
   test.line('if (failed) return 255;');
   test.line('ValueLookup links = {link_state, read_links_' + index + '};');
   const lookup = test.value('(Value){(intptr_t)&links, 0, LOOKUP}');
@@ -993,7 +1002,7 @@ if (saveStream || guestPage) {
   source.push('#if defined(FUMA_VZ_STREAM)' + (guestPage ? ' && defined(FUMA_CAPTURE_PAGE)' : '') +
     '\n#define fuma_check_graph fuma_check_graph_write\n#endif');
 }
-const capacity = guestPage ? cases.length * 4096 : 4096;
+const capacity = guestPage ? cases.length * 4096 : cases?.[0]?.снимокСвязей === 'FUMOBS01' ? 15 * 4096 : 4096;
 source.push('#ifdef FUMA_VZ_STREAM\nint fuma_check_graph(volatile int64_t *saved, uint32_t capacity) {\n' +
   (guestPage ? '#ifdef FUMA_REPLAY_OUTPUT\n    if (capacity != ' + (capacity + 4096) + ') return 2;\n#else\n' : '') +
   '    if (capacity != ' + capacity + ') return 2;\n' + (guestPage ? '#endif\n' : '') +
