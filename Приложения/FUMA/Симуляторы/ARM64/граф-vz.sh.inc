@@ -32,9 +32,22 @@ check_graph() (
     node "$here/выпустить-граф-json-a64.mjs" "$1" "$2" "${@:4}" >> graph.c || return 1
     run_guest_check "$3" fuma_check_graph
 )
+constructor_vz() (
+    set -eo pipefail
+    local doc=$1 plan=$2 number=$3
+    jq -L "$root/fuma" -e --slurpfile p "$plan" --argjson n "$number" \
+        'include "вызовы"; constructor_request($p[0];$n)' "$doc" > request.json || return 1
+    jq -es 'if length==1 then .[0].input else error("Нужен один запрос") end' request.json > choice.json || return 1
+    node "$here/выпустить-граф-json-a64.mjs" "$root/fuma/packages/внимание/уточнить-выбор.fuma" \
+        choice.json --индекс-выбора > graph.c || return 1
+    run_guest_check choice fuma_choice > answer.json || return 1
+    jq -L "$root/fuma" -e --slurpfile p "$plan" --argjson n "$number" \
+        --slurpfile q request.json --slurpfile a answer.json \
+        'include "вызовы"; constructor_selected($p[0];$n;$q[0];$a[0])' "$doc"
+)
 run_guest_check() (
     case "$2" in
-        fuma_check_graph|check_all_properties) echo "#define FUMA_RUN_CHECK $2" >> graph.c || return 1 ;;
+        fuma_check_graph|check_all_properties|fuma_choice) echo "#define FUMA_RUN_CHECK $2" >> graph.c || return 1 ;;
         *) return 1 ;;
     esac
     # Граф не получает указатель на диск. Только обёртка проверки меняет
@@ -64,6 +77,14 @@ END
         { for (i=1;i<=NF;i++) if (++n==1) code=$i; else if ($i!=0) exit 1 }
         END {if (n!=1023) exit 1; print code}
     ') || return 1
+    if [[ $2 == fuma_choice ]]; then
+        if [[ $status == 65536 ]]; then echo '[]'; return 0; fi
+        if ((status > 65536 && status <= 131071)); then
+            printf '[%d]\n' "$((status-65537))"
+            return 0
+        fi
+        return 1
+    fi
     if [[ $status != 0 ]]; then
         echo "Ошибка графа $1, код $status" >&2
         return 1

@@ -834,6 +834,23 @@ if (streaming || graphemeProperty) {
 }
 
 const test = new Emitter();
+if (process.argv[4] === '--индекс-выбора') {
+  require(program.идентификатор === 'уточнить-выбор' && program.версия === 1 &&
+    Array.isArray(cases) && cases.length === 2 && Array.isArray(cases[1]) &&
+    cases[1].length <= 65535, 'Нужен запрос выбора');
+  test.line('cursor = failed = 0;');
+  const input = test.data(cases);
+  test.line('if (failed) return 1;');
+  test.line('Value answer = graph_main(' + input + ');');
+  test.line('if (failed || answer.kind != ARRAY || answer.count > 1) return 1;');
+  test.line('if (!answer.count) return 65536;');
+  test.line('Value index = cells[answer.data];');
+  test.line('if (index.kind != INT || index.data < 0 || index.data >= ' + cases[1].length + ') return 1;');
+  test.line('return 65537 + (int)index.data;');
+  source.push('int fuma_choice(void) {\n' + test.lines.join('\n') + '\n}');
+  process.stdout.write(source.join('\n\n') + '\n');
+  process.exit(0);
+}
 // Образ неизменяемого снимка. В ячейках гостя живёт только текущая запись.
 function dependencyInput(row, index) {
   const {снимокСвязей: snapshot, запросыСвязей: requests, вход: input} = row;
