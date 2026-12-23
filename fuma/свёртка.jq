@@ -48,6 +48,34 @@ def reuse_bindings:
       ."переменные"=$r.vars | ."результат" |= rewrite($r.known)
     end;
   if ."шаги"[0]."оператор"=="вычислить-JSON" then ."шаги"[0]."аргументы"."граф" |= reuse_graph else . end;
+
+# Извлекаем только по цепочке первых безусловных операндов.
+# Новая привязка непосредственно предшествует исходному вычислению.
+def extract_bindings:
+  def first_args:
+    select(type=="array") |
+    select(.[0] as $op|["если","массив","равно","меньше","вычесть","умножить",
+      "сложить","длина","путь","сумма","разделить-неотрицательные-вниз","отобразить"]|index($op)!=null) |
+    .[1] | select(type=="array") | (.,first_args);
+  def improve:
+    . as $src | ["шаги",0,"аргументы","граф"] as $path |
+    getpath($path) as $g | $g."переменные" as $vars |
+    if $g."схема"!="fuma.граф-JSON.2" or ($vars|type)!="array" then .
+    else
+      [$vars[]."значение",$g."результат"] as $roots |
+      [$roots|..|arrays|tojson] | group_by(.) | map(select(length>=2)|{key:.[0],value:length}) | from_entries as $counts |
+      [$g|..|strings] as $names |
+      (first(range(0;($names|length)+1)|"у"+tostring|. as $n|select($names|index($n)==null))) as $name |
+      (["переменная",$name]|size) as $cost |
+      [range($roots|length) as $i | $roots[$i]|first_args |
+       select(.[0]!="переменная" and size>$cost) |
+       ($counts[tojson]//0) as $n |select($n>=2 and ($n-1)*size>$n*$cost) |
+       . as $expr | $src |
+       setpath($path+["переменные"]; $vars[:$i]+[{"имя":$name,"значение":$expr}]+$vars[$i:]) |
+       reuse_bindings | select(size<($src|size))] | min_by(size) // $src
+    end;
+  def settle: . as $old|improve|if .==$old then . else settle end;
+  if ."шаги"[0]."оператор"=="вычислить-JSON" then reuse_bindings|settle else . end;
 def inside_call($path):
   . as $tree | any(range(1; $path|length); . as $n |
     $tree | getpath($path[:$n]) | type=="array" and .[0]=="@");
