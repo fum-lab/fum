@@ -975,6 +975,10 @@ def preserves_rules($before;$after):
 
 def preserves_inputs($before): preserves_rules($before;input_requirements);
 
+def preserves_source($dependent):
+  if $dependent!=null and (try dependent_signature.result catch null)!=$dependent
+  then error("Сменился источник формы результата") else . end;
+
 def binding_edit($edit;$strict):
   if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
   then error("Нужны имя и выражение") else . end |
@@ -983,8 +987,9 @@ def binding_edit($edit;$strict):
   else
     (try (input_requirements as $rules | environment_for($rules) as $env |
       {env:$env,rules:$rules,result:closed_result($env)}) catch if $strict then error(.) else null end) as $before |
+    (if $before==null then try dependent_signature.result catch null else null end) as $dependent |
     binding_types($p;$edit[1]) | setpath($p;$edit[1]) |
-    if $before==null then .
+    if $before==null then preserves_source($dependent)
     elif (preserves_inputs($before.rules)|closed_result($before.env))!=$before.result then error("Сменился тип результата")
     elif inferred_signature.result!=$before.result then error("Потерян вывод типа результата")
     else . end
@@ -1236,8 +1241,7 @@ def compound_session($p):
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
     else setpath($path;$edit[2]) end) |
   preserves_lengths($lengths) |
-  if $dependent!=null and (try dependent_signature.result catch null)!=$dependent
-  then error("Сменился источник формы результата") else . end |
+  preserves_source($dependent) |
   (if $before!=null then preserves_inputs($before) else . end) |
   if $general!=null and closed_result($general.env)!=$general.result
   then error("Сменился общий тип результата") else . end |
