@@ -136,6 +136,31 @@ function lowerRegions(graph) {
   return {...graph,переменные:bindings,результат:result};
 }
 
+let emittedValidator = false;
+function emitValidator() {
+  if (emittedValidator) return;
+  const model = readFileSync(new URL('../../../../Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/ГрафJSON.swift',import.meta.url),'utf8');
+  const table = model.match(/static let арности: .*? = \[([^\]]+)\]/)?.[1];
+  require(table, 'Нет таблицы арностей ГрафJSON');
+  const rules = table.split(',').map(s=>s.trim()).filter(Boolean).map(s=>{
+    const row = s.match(/^"([^"]+)":\s*(\d+)\.\.\.(\d+)$/);
+    require(row, 'Неверная запись таблицы арностей');
+    return 'if (same_text(op,'+symbol(row[1])+')) return n >= '+row[2]+' && n <= '+row[3]+';';
+  });
+  require(rules.length, 'Пустая таблица арностей');
+  source.push('static int graph_arity(Value op, int n) {\n'+rules.join('\n')+'\nreturn 0;\n}');
+  const excluded = [];
+  for (let cp=0;cp<=0x10ffff;cp++) {
+    if (!/[\p{Cc}\p{Cf}]/u.test(String.fromCodePoint(cp))) continue;
+    if (excluded.at(-1)?.[1] === cp-1) excluded.at(-1)[1]=cp;
+    else excluded.push([cp,cp]);
+  }
+  source.push('static int excluded_name_scalar(int cp) { return '+
+    excluded.map(([a,b])=>'(cp >= '+a+' && cp <= '+b+')').join(' || ')+'; }');
+  source.push('#include "допустимость-графа.h"');
+  emittedValidator = true;
+}
+
 class Emitter {
   calls = new Set();
   lines = [];
@@ -242,6 +267,10 @@ class Emitter {
         + ' && ' + lower + '.data <= ' + value + '.data && ' + value + '.data <= ' + upper + '.data'
         + ' ? ' + value + ' : graph_error(GRAPH_REQUIRED_RANGE_ERROR)');
     }
+    case 'допустимый-граф-JSON':
+      arity(1);
+      emitValidator();
+      return this.value('(Value){valid_graph(' + emit(args[0]) + '), 0, BOOL}');
     case 'не-null':
       arity(1);
       return this.value('(Value){' + emit(args[0]) + '.kind != NIL, 0, BOOL}');
