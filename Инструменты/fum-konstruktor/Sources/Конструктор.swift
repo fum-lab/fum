@@ -3,26 +3,47 @@ import CryptoKit
 
 // Один приватный файл на действие. Неполная запись требует сверки.
 func однократно(_ журнал: URL, _ вход: [Data], _ действие: () throws -> Void) throws {
+    _ = try исполнить(журнал, вход, чтение: false) { try действие(); return Data() }
+}
+
+private func исполнить(_ журнал: URL, _ вход: [Data], чтение: Bool, _ действие: () throws -> Data) throws -> Data {
+    let копия = журнал.appendingPathExtension("data")
+    func подтверждение(_ данные: Data) throws -> Data {
+        let поля = чтение ? ["прочитано.1", Data(SHA256.hash(data: данные)).base64EncodedString()] : ["подтверждено"]
+        return try JSONEncoder().encode(поля) + Data([10])
+    }
     let части = вход.map { Data(SHA256.hash(data: $0)).base64EncodedString() }
-    let начало = try JSONEncoder().encode(["начало.1"] + части) + Data([10])
-    let конец = Data("[\"подтверждено\"]\n".utf8)
+    let начало = try JSONEncoder().encode([чтение ? "чтение.1" : "начало.1"] + части) + Data([10])
     let fd = open(журнал.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
     if fd < 0 {
         guard errno == EEXIST,
               try FileManager.default.attributesOfItem(atPath: журнал.path)[.type] as? FileAttributeType == .typeRegular,
-              try FileManager.default.attributesOfItem(atPath: журнал.path)[.size] as? Int == начало.count + конец.count
+              try !чтение || (FileManager.default.attributesOfItem(atPath: копия.path)[.type] as? FileAttributeType == .typeRegular)
+        else { throw Отказ("Нужна сверка операции и квитанции") }
+        let данные = чтение ? try Data(contentsOf: копия) : Data()
+        let конец = try подтверждение(данные)
+        guard try FileManager.default.attributesOfItem(atPath: журнал.path)[.size] as? Int == начало.count + конец.count
         else { throw Отказ("Нужна сверка операции и квитанции") }
         try допуск(0, начало + конец, Data(contentsOf: журнал))
-        return
+        return данные
     }
     let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-    try допуск(1, начало + конец, Data())
+    try допуск(1, начало + подтверждение(Data()), Data())
     try файл.write(contentsOf: начало)
     try файл.synchronize()
-    try действие()
-    try файл.write(contentsOf: конец)
+    let данные = try действие()
+    if чтение {
+        let дескриптор = open(копия.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+        guard дескриптор >= 0 else { throw Отказ("Не удалось создать копию чтения") }
+        let вывод = FileHandle(fileDescriptor: дескриптор, closeOnDealloc: true)
+        try вывод.write(contentsOf: данные)
+        try вывод.synchronize()
+        try вывод.close()
+    }
+    try файл.write(contentsOf: подтверждение(данные))
     try файл.synchronize()
     try файл.close()
+    return данные
 }
 
 struct Отказ: Error, CustomStringConvertible {
@@ -95,24 +116,40 @@ private func выполнить(_ команда: String, _ параметры: 
     }
 
     static func запуск(_ параметры: [String]) throws {
-        guard (параметры.count == 4 && параметры[0] == "показать") ||
+        guard (параметры.count == 3 && параметры[0] == "прочитать") ||
+              (параметры.count == 4 && параметры[0] == "показать") ||
               (параметры.count == 5 && параметры[0] == "записать") ||
               (параметры.count == 6 && параметры[0] == "однократно")
-        else { throw Отказ("fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
+        else { throw Отказ("fum-konstruktor прочитать путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
-        let файл = try цель(корень, путь)
-        let git = ["-C", корень.path, "--literal-pathspecs"]
-        guard try выполнить("git", git + ["rev-parse", "--show-prefix"]) == Data([10]),
-              try выполнить("git", git + ["ls-files", "-z", "--error-unmatch", "--", путь]) == Data((путь+"\0").utf8)
-        else { throw Отказ("Нужен отслеживаемый файл из корня дерева") }
-        let снимок = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))
-        if параметры[0] == "однократно" {
-            let журнал = URL(fileURLWithPath: параметры[5]).standardizedFileURL
+        func исходник() throws -> URL {
+            let файл = try цель(корень, путь)
+            let git = ["-C", корень.path, "--literal-pathspecs"]
+            guard try выполнить("git", git + ["rev-parse", "--show-prefix"]) == Data([10]),
+                  try выполнить("git", git + ["ls-files", "-z", "--error-unmatch", "--", путь]) == Data((путь+"\0").utf8)
+            else { throw Отказ("Нужен отслеживаемый файл из корня дерева") }
+            return файл
+        }
+        func адрес(_ имя: String) throws -> URL {
+            let журнал = URL(fileURLWithPath: имя).standardizedFileURL
             let папка = журнал.deletingLastPathComponent().resolvingSymlinksInPath()
             guard папка.path != корень.path, !папка.path.hasPrefix(корень.path + "/"),
                   журнал.pathExtension == "jsonl", UUID(uuidString: журнал.deletingPathExtension().lastPathComponent) != nil
             else { throw Отказ("Нужен приватный путь UUID.jsonl вне дерева") }
+            return журнал
+        }
+        if параметры[0] == "прочитать" {
+            let данные = try исполнить(адрес(параметры[2]), [Data(корень.path.utf8), Data(путь.utf8)], чтение: true) {
+                try Data(contentsOf: исходник())
+            }
+            try FileHandle.standardOutput.write(contentsOf: данные)
+            return
+        }
+        let файл = try исходник()
+        let снимок = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))
+        if параметры[0] == "однократно" {
+            let журнал = try адрес(параметры[5])
             let вход = try [Data(корень.path.utf8), Data(путь.utf8), снимок,
                 Data(contentsOf: URL(fileURLWithPath: параметры[3])),
                 Data(contentsOf: URL(fileURLWithPath: параметры[4]))]
