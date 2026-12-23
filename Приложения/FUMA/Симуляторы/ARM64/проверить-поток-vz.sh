@@ -1160,19 +1160,22 @@ JSON
         check_readonly archive-links archive-links
         # Тот же граф на исходных кадрах FUMOBS01.
         profile=(-DFUMA_VZ_STREAM -DFUMA_VZ_STREAM_PAGES=15 -I "$root/Зависимости/libgit2/src/util/hash/rfc6234")
-        jq -n --slurpfile ref ref.json --slurpfile result causes.json '
-          $ref[0] as $r | $result[0] as $expected |
-          [{"вход":{"раздел":"причины","состояние":{"ревизия":$r."номер",
-             "корень":"версия:\($r."номер"):\($r."хэшЗаписи")"}},
-            "снимокСвязей":"FUMOBS01","запросыСвязей":($expected."достигнуты"|reverse),
-            "ожидание":{"ревизия":$r."номер","статус":"доступно","значение":$expected}}]' > segment.json
-        node "$here/выпустить-граф-json-a64.mjs" "$p/история-версий/чтение-состояния.json" segment.json > graph.c
-        compile_graph
-        build segment
-        [[ $(wc -c < original.fumobs) -le 61440 ]]
-        cp original.fumobs segment.raw
-        truncate -s 61440 segment.raw
-        check_readonly segment segment
+        check_call_segment() {
+            jq -n --slurpfile ref ref.json --slurpfile result causes.json '
+              $ref[0] as $r | $result[0] as $expected |
+              [{"вход":{"раздел":"причины","состояние":{"ревизия":$r."номер",
+                 "корень":"версия:\($r."номер"):\($r."хэшЗаписи")"}},
+                "снимокСвязей":"FUMOBS01","запросыСвязей":($expected."достигнуты"|sort_by(split(":")[1]|tonumber)|reverse),
+                "ожидание":{"ревизия":$r."номер","статус":"доступно","значение":$expected}}]' > segment.json
+            node "$here/выпустить-граф-json-a64.mjs" "$p/история-версий/чтение-состояния.json" segment.json > graph.c
+            compile_graph
+            build "$2"
+            [[ $(wc -c < "$1") -le 61440 ]]
+            cp "$1" "$2.raw"
+            truncate -s 61440 "$2.raw"
+            check_readonly "$2" "$2"
+        }
+        check_call_segment original.fumobs segment
         build broken-segment -DFUMA_GRAPH_REJECTION=254
         # Целый префикс с верной цепочкой, но без последнего вызова.
         node -e 'const b=require("node:fs").readFileSync("original.fumobs");
@@ -1209,6 +1212,24 @@ JSON
             done
         )
         cmp original.fumobs "$archive/сегмент.fumobs"
+        (
+            long=$(cd "$(mktemp -d)" && pwd -P)
+            trap 'unlink "$long/сегмент.fumobs" && rmdir "$long"' EXIT
+            definition="$p/сверка-результата-теста/определение.json"
+            "$cli" --история-вызовов начать "$long" "$p/история-версий/переход.json" >/dev/null
+            "$cli" --история-вызовов сохранить "$long" "$definition" >/dev/null
+            printf '%s\n' '{"ожидание":1,"наблюдение":1}' > compare.json
+            for i in {2..9}; do
+                "$cli" --история-вызовов вызвать "$long" "$d/compare.json" >/dev/null
+            done
+            jq '."версия"=2' "$definition" > updated.json
+            "$cli" --история-вызовов сохранить "$long" "$d/updated.json" >/dev/null
+            "$cli" --история-вызовов вызвать "$long" "$d/compare.json" > ref.json
+            jq -e '."номер"==11' ref.json >/dev/null
+            "$cli" --история-вызовов причины "$long" "$d/ref.json" > causes.json
+            jq -e '(."достигнуты"|length)==12 and ."недоступны"==[]' causes.json >/dev/null
+            check_call_segment "$long/сегмент.fumobs" long-segment
+        )
     )
     # Конец проверки диска связей.
     # На трёх адресах любой достижимый адрес и любой цикл видны за три шага.

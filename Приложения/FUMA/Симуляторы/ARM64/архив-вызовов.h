@@ -1,10 +1,12 @@
-// Ограниченный профиль стенда. До десяти линейных версий в 15 страницах.
+// Линейные версии. На каждую нужны хотя бы три кадра по 88 байтов без данных.
 #include "sha224-256.c"
 
 typedef struct { const uint8_t *p; uint32_t n; } ObsBytes;
 typedef struct { ObsBytes rest; uint8_t chain[32]; uint32_t seq; } ObsReader;
-typedef struct { uint8_t name[sizeof("версия:0:")-1+64]; int definition; } ObsVersion;
-static ObsVersion versions[10];
+enum { OBS_BYTES = 15*4096, OBS_VERSIONS = (OBS_BYTES-8)/(3*88) };
+_Static_assert(OBS_VERSIONS <= 1000, "Version index exceeds three digits");
+typedef struct { uint8_t name[sizeof("версия:000:")-1+64]; unsigned start; int definition; } ObsVersion;
+static ObsVersion versions[OBS_VERSIONS];
 static unsigned version_count;
 
 static int obs_take(ObsBytes *b, const void *s, uint32_t n) {
@@ -74,9 +76,16 @@ static int obs_record(ObsBytes b, unsigned i) {
         return obs_string(&b) && OBS(&b,"}}}") && !b.n;
     if (!OBS(&b,"\"вызов\":{\"_0\":{\"вход\":") || !obs_string(&b) ||
         !OBS(&b,",\"определение\":{\"номер\":") || !b.n) return 0;
-    unsigned d = *b.p-'0';
-    if (!d || d>=i || versions[d].definition!=-1 || !obs_number(&b,d) ||
-        !OBS(&b,",\"хэшЗаписи\":\"") || !obs_take(&b,versions[d].name+sizeof("версия:0:")-1,64) ||
+    if (*b.p<'1' || *b.p>'9') return 0;
+    unsigned d = 0;
+    while (b.n && *b.p>='0' && *b.p<='9') {
+        d = d*10 + (*b.p-'0');
+        if (d>=i) return 0;
+        ++b.p;
+        --b.n;
+    }
+    if (versions[d].definition!=-1 || !OBS(&b,",\"хэшЗаписи\":\"") ||
+        !obs_take(&b,versions[d].name+sizeof(versions[d].name)-64,64) ||
         !OBS(&b,"\"},\"предшественник\":") || !obs_number(&b,i-1) ||
         !OBS(&b,",\"хэшНаблюдения\":") || !obs_string(&b) || !OBS(&b,"}}}}") || b.n) return 0;
     versions[i].definition = (int)d;
@@ -85,7 +94,7 @@ static int obs_record(ObsBytes b, unsigned i) {
 
 // Сборка одной версии. Однофрагментный объект читается из исходного сегмента.
 static int obs_payload(ObsReader *r, ObsBytes *data, unsigned *count) {
-    static uint8_t joined[15*4096];
+    static uint8_t joined[OBS_BYTES];
     *count = 0;
     while (r->rest.n >= 5 && r->rest.p[4] == 2) {
         ObsBytes h, part;
@@ -117,7 +126,7 @@ static int obs_open(const uint8_t *p, unsigned n) {
         unsigned i = version_count;
         ObsBytes h, unused, data = {0,0};
         unsigned count;
-        if (i>=10 || !obs_frame(&r,1,&h,&unused) ||
+        if (i>=OBS_VERSIONS || !obs_frame(&r,1,&h,&unused) ||
             !OBS(&h,"{\"версияСхемы\":1,\"время\":\"порядок-") || !obs_number(&h,i) ||
             !OBS(&h,"\",\"идентификатор\":\"версия-") || !obs_number(&h,i) ||
             !OBS(&h,"\",\"источник\":\"история-версий-FUMA\",\"спецификация\":") || !obs_string(&h) ||
@@ -128,10 +137,16 @@ static int obs_open(const uint8_t *p, unsigned n) {
         uint8_t digest[32], *name = versions[i].name;
         if (!obs_hash(data.p,data.n,digest)) return 0;
         const char prefix[] = "версия:";
-        for (unsigned j=0; j<sizeof(prefix)-1; ++j) name[j]=prefix[j];
-        name[sizeof(prefix)-1]='0'+i;
-        name[sizeof(prefix)]=':';
-        uint8_t *hex = name+sizeof(prefix)+1;
+        uint8_t *hex = name+sizeof(versions[i].name)-64;
+        uint8_t *cursor = hex;
+        *--cursor = ':';
+        unsigned number = i;
+        do {
+            *--cursor = '0'+number%10;
+            number /= 10;
+        } while (number);
+        for (unsigned j=sizeof(prefix)-1; j>0; --j) *--cursor=prefix[j-1];
+        versions[i].start = (unsigned)(cursor-name);
         for (unsigned j=0; j<64; ++j)
             hex[j]="0123456789abcdef"[(digest[j/2] >> (j%2 ? 0 : 4)) & 15];
         if (!obs_take(&h,hex,64) || !OBS(&h,"\"}") || h.n || !obs_record(data,i)) return 0;
@@ -140,7 +155,10 @@ static int obs_open(const uint8_t *p, unsigned n) {
     for (unsigned j=0; j<r.rest.n; ++j) if (r.rest.p[j]) return 0;
     return version_count != 0;
 }
-static Value obs_name(unsigned i) { return text(versions[i].name,sizeof versions[i].name); }
+static Value obs_name(unsigned i) {
+    const ObsVersion *v = &versions[i];
+    return text(v->name+v->start,sizeof(v->name)-v->start);
+}
 static Value obs_get(Value key, Value buffer) {
     for (unsigned i=0; i<version_count; ++i) if (same_text(key,obs_name(i))) {
         int d = versions[i].definition;
