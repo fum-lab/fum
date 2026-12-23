@@ -269,7 +269,20 @@ def matches_shape($shape):
     if $shape[$i]=="массив" then ($items[$i]|type)=="array" and $items[$i][0]=="массив"
     else $items[$i]==$shape[$i] end);
 
-def infer_kind($env;$strict):
+def interface_kind:
+  if .=="null" then "пусто"
+  elif IN("целое","строка","логическое","массив","объект","JSON") then .
+  else error("Неизвестный тип определения") end;
+
+def fits_interface($kind):
+  if $kind=="JSON" then true
+  elif type=="array" then .[0]==$kind or (.[0]=="варианты-массива" and $kind=="массив")
+  elif type=="object" then
+    if has("fields") then $kind=="объект" else $kind=="массив" and (has("minimum") or has("element")) end
+  else .==$kind end;
+
+def infer_with($env;$strict;$functions):
+  def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k):
     if .==null or .==$k then .
@@ -312,6 +325,12 @@ def infer_kind($env;$strict):
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
       elif $i<0 or $i>=(.[1]|length) then error("Индекс за границей массива")
       else .[1][$i] end)
+  elif $strict and .[0]=="вызвать" then
+    (arity(4)|.[2:4]|tojson) as $key |
+    if (.[1]|type)!="string" or .[1]=="" then error("Нет имени места вызова")
+    elif ($functions|has($key)|not) then error({operation:"вызвать",target:$key})
+    elif (.[4]|infer_kind($env;true)|fits_interface($functions[$key].arg)) then $functions[$key].result
+    else error("Неверный тип входа вызова "+$key) end
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
     .[2] as $name | .[3] as $body |
@@ -366,6 +385,7 @@ def infer_kind($env;$strict):
            form:($expr|type)})
   else . end;
 
+def infer_kind($env;$strict): infer_with($env;$strict;{});
 def binding_kind($env): infer_kind($env;false);
 
 def binding_types($p;$next):
@@ -382,6 +402,7 @@ def constructor_order:
 
 # Для составной замены наружу выходит только тип результата всего графа.
 def input_requirements($infer_sums):
+  (."определения" // []) as $locals |
   def origin($env):
     if type!="array" then null
     elif .[0]=="переменная" then $env[.[1]]
@@ -393,7 +414,8 @@ def input_requirements($infer_sums):
     if type=="object" then .[]|constraints($env;null) else
     select(type=="array") |
     (origin($env) as $path | select($path!=null and $expected!=null) |
-      {path:$path,kind:$expected}),
+      {path:$path,kind:$expected} +
+      (if $expected=="объект" then {fields:[]} elif $expected=="массив" then {minimum:0} else {} end)),
     (if .[0]=="путь" then
        (origin($env) | select(.!=null) as $p | range(0;($p|length)) as $i |
          if ($p[$i]|type)=="string" then {path:$p[:$i],kind:"объект",fields:[$p[$i]]}
@@ -416,6 +438,10 @@ def input_requirements($infer_sums):
         select(.path==[] and .kind=="целое") |
         {path:$p,kind:"массив",minimum:0,element:"целое"})
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
+     elif .[0]=="вызвать" then
+       .[2:4] as $target |
+       ([$locals[]|select([."идентификатор",."версия"]==$target)|."вход"|interface_kind][0]) as $arg |
+       .[4]|constraints($env;if $arg=="JSON" then null else $arg end)
      elif .[0]=="сумма" then
        (.[1]|constraints($env;null)),
        (select($infer_sums) | .[1]|origin($env)|select(.!=null) |
@@ -484,9 +510,9 @@ def data_kind($fields):
 
 def data_kind: data_kind(false);
 
-def compound_kind($initial):
+def graph_kind($initial;$functions):
   def checked_expression($env;$name):
-    try infer_kind($env;true)
+    try infer_with($env;true;$functions)
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
   binding_catalog as $catalog | ({answer:$catalog}|constructor_order) as $order |
   ."шаги"[0]."аргументы"."граф" |
@@ -496,6 +522,32 @@ def compound_kind($initial):
     .[$v."имя"]=(($v."значение"|integer_range($env)) // $kind))) as $env |
   ."результат"|checked_expression($env;null);
 
+def local_signatures:
+  def key: [."идентификатор",."версия"]|tojson;
+  key as $root | (."определения" // []) as $defs |
+  if ($defs|type)!="array" or ($defs|length)>32 or
+     ($defs|map(key)|unique|length)!=($defs|length) or any($defs[];
+       key==$root or (."идентификатор"|type)!="string" or ."идентификатор"=="" or
+       (."версия"|type)!="number" or ."версия"<1 or ."версия">1000000 or
+       (."версия"|floor)!=."версия" or ."граф"."схема"!="fuma.граф-JSON.2")
+  then error("Некорректный набор определений") else . end |
+  {pending:$defs,done:{}} |
+  until(.pending==[];
+    .done as $known |
+    ([.pending[] | select(all(."граф"|..|arrays|select(.[0]=="вызвать");
+      (.[2:4]|tojson) as $k | $known|has($k)))][0]) as $d |
+    if $d==null then error("Цикл или отсутствующая версия определения") else
+      ($d."вход"|interface_kind) as $arg | ($d."выход"|interface_kind) as $out |
+      ({"шаги":[{"аргументы":{"граф":$d."граф"}}]} |
+        graph_kind({"вход":(if $arg=="JSON" then "любое"
+          elif $arg=="массив" then {minimum:0,positions:{}}
+          elif $arg=="объект" then {fields:[],positions:{}}
+          else $arg end)};$known)) as $result |
+      if ($result|fits_interface($out)|not) then error("Неверный тип выхода определения "+($d|key))
+      else .done[($d|key)]={arg:$arg,result:$result} | .pending-=[$d] end
+    end) | .done;
+
+def compound_kind($initial): local_signatures as $functions | graph_kind($initial;$functions);
 def compound_kind: compound_kind({});
 
 # Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
