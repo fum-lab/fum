@@ -244,7 +244,8 @@ static inline int dependency_before(Value a, Value b) {
 // Снизу растёт список пар (адрес, состояние), сверху — стек обхода.
 // До окончания обхода другие ячейки из этой области не выделяем.
 static inline Value dependency_closure(Value roots, Value table) {
-    if (roots.kind != ARRAY || table.kind != OBJECT) return graph_error(GRAPH_TYPE_ERROR);
+    if (roots.kind != ARRAY || (table.kind != OBJECT && table.kind != LOOKUP))
+        return graph_error(GRAPH_TYPE_ERROR);
     enum { OPEN, CLOSED, ABSENT };
     uint32_t base = cursor, end = base, top = CELL_LIMIT, reached = 0;
     Value next = roots;
@@ -272,6 +273,8 @@ static inline Value dependency_closure(Value roots, Value table) {
         }
         int missing;
         Value parents = path_step(table, step, 1, &missing);
+        // Поставщик использует заранее выделенную строку и устойчивые байты имён.
+        if (failed || cursor != base) return invalid();
         if (top - end < (missing ? 2u : 3u)) return invalid();
         cells[end++] = step;
         cells[end++] = (Value){missing ? ABSENT : OPEN, 0, INT};

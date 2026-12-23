@@ -115,7 +115,7 @@ class Emitter {
 
   object(node, child) {
     const fields = Object.entries(node);
-    const values = fields.flatMap(([key, item]) => [this.value(symbol(key)), child(item)]);
+    const values = fields.flatMap(([key, item]) => [this.value(symbol(key)), child(item, key)]);
     return this.collection('OBJECT', values, fields.length);
   }
 
@@ -702,6 +702,38 @@ if (streaming || graphemeProperty) {
 }
 
 const test = new Emitter();
+// Образ неизменяемого снимка. В ячейках гостя живёт только текущая запись.
+function dependencyInput(row, index) {
+  const {снимокСвязей: snapshot, запросыСвязей: requests, вход: input} = row;
+  const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+  const strings = x => Array.isArray(x) && x.every(item => typeof item === 'string');
+  require(object(input) && object(snapshot) && strings(requests) && Object.values(snapshot).every(strings),
+    'Нужны снимок связей и последовательность запросов');
+  const target = Object.hasOwn(input, 'состояние') ? input.состояние : input;
+  require(object(target) && !Object.hasOwn(target, 'связи'), 'Ожидался один источник связей');
+  const reader = new Emitter();
+  reader.line('Value *state = context;');
+  reader.line('if (state[0].count == 0 || !same_text(cells[state[0].data], key)) { state[1].kind = INVALID; return invalid(); }');
+  reader.line('++state[0].data; --state[0].count;');
+  let capacity = 0;
+  for (const [key, parents] of Object.entries(snapshot)) {
+    capacity = Math.max(capacity, parents.length);
+    reader.block('if (same_text(key, ' + symbol(key) + '))', () => {
+      parents.forEach((name, i) => reader.line('cells[state[1].data+' + i + '] = ' + symbol(name) + ';'));
+      reader.line('return (Value){state[1].data, ' + parents.length + ', ARRAY};');
+    });
+  }
+  reader.line('return (Value){0, 0, NIL};');
+  source.push('static Value read_links_' + index + '(void *context, Value key) {\n' +
+    reader.lines.join('\n') + '\n}');
+  const expected = test.data(requests);
+  test.line('Value link_state[] = {' + expected + ', reserve(ARRAY, ' + capacity + ')};');
+  test.line('if (failed) return 255;');
+  test.line('ValueLookup links = {link_state, read_links_' + index + '};');
+  const lookup = test.value('(Value){(intptr_t)&links, 0, LOOKUP}');
+  const linked = test.object({...target, связи: null}, (value, key) => key === 'связи' ? lookup : test.data(value));
+  return target === input ? linked : test.object(input, value => value === target ? linked : test.data(value));
+}
 if (fumaTests) test.line('Value first_failure = {0, 0, INT};');
 if (guestPage) {
   require(cases.length > 0 && cases.length <= 256, "Набор страниц превышает 1 МиБ");
@@ -787,7 +819,8 @@ cases.forEach((row, index) => {
       test.line("if (page[0]!='F' || page[1]!='U' || page[2]!='M' || page[3]!='1' || page[6]!=" + row.адрес[0] + " || page[7]!=" + row.адрес[1] + ") return 2;");
       test.line('#endif');
     }
-    const input = test.data(row.вход);
+    const lookup = Object.hasOwn(row, 'снимокСвязей') || Object.hasOwn(row, 'запросыСвязей');
+    const input = lookup ? dependencyInput(row, index) : test.data(row.вход);
     if (Object.hasOwn(row, 'поток')) {
       require(!refuses && Array.isArray(row.вход) && row.вход.every(Number.isSafeInteger) &&
         Array.isArray(row.поток) && (row.поток.every(Number.isSafeInteger) ||
@@ -882,6 +915,7 @@ cases.forEach((row, index) => {
     if (series && refuses) test.line('const uint32_t before_series = cursor;');
     const result = test.value(runner ? 'run_blocks(' + argument + ', graph_main, ' + runner + ')'
       : 'graph_main(' + argument + ')');
+    if (lookup) test.line('if (link_state[0].count || link_state[1].kind == INVALID) return 255;');
     if (series && refuses) test.line('if (cursor != before_series) return ' + (index + 1) + ';');
     if (replayMemory) {
       const original = test.data([row.вход, row.адрес, row.эталон]);
