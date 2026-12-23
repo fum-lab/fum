@@ -147,6 +147,59 @@ TCL
         frame "$1-on" redraw
         cmp "$work/$1.ppm" "$work/$1-on.ppm"
     }
+    check_folds() {
+        # Независимый образец для четверостишия с добавленной a или b.
+        # Сопоставляем цветные каналы исходного кадра и двух его развёрток.
+        local size
+        for size in 960x570 640x480 800x570; do
+            tail -n +4 "$work/$1-$size.ppm" | od -An -v -tu1 > "$work/$size.rgb.txt"
+        done
+        awk -v b="$2" '
+            function fold(line,start,end) {
+                if (y==line && x>=start) {
+                    col=end-(x-start)
+                    row++
+                }
+            }
+            function save(w) {
+                col=x
+                row=y
+                if (w==320) {
+                    if (y>0) row++
+                    if (y>2) row++
+                    # Отсчёт дробных продвижений начинается заново после сгиба.
+                    # В «облака,» смещение на пиксель у «ла» и запятой
+                    # после a, у «лака,» после b. В «мной.» оно у «но».
+                    u=x-2*b
+                    fold(0,230+2*b,218+3*b+(u>=262 && (b || u<=292 || u>=328)))
+                    fold(2,239,225)
+                    fold(3,294,280)
+                } else fold(3,368,(x>=388 && x<=417 ? 355 : 354))
+                expected[w,row*40+dy,col,c]=$i
+            }
+            FNR==1 { w=(++frame==1 ? 480 : frame==2 ? 320 : 400); n=0 }
+            {
+                for (i=1;i<=NF;i++) {
+                    n++; if ($i==255) continue
+                    p=int((n-1)/3); c=(n-1)%3; x=p%w; h=int(p/w); y=int(h/40); dy=h%40
+                    if (w==480) {
+                        seen[y]=1
+                        save(320)
+                        save(400)
+                    } else {
+                        if (!((w,h,x,c) in expected) || expected[w,h,x,c]!=$i) {
+                            print "Расхождение при ширине",w,"в точке",x,h > "/dev/stderr"
+                            exit 1
+                        }
+                        delete expected[w,h,x,c]
+                    }
+                }
+            }
+            END {
+                for (k in expected) exit 1
+                for (k=0;k<4;k++) if (!seen[k]) exit 1
+            }' "$work/960x570.rgb.txt" "$work/640x480.rgb.txt" "$work/800x570.rgb.txt"
+    }
     check_resize() {
         local size name
         for size in 640x480 400x640 960x570 800x570; do
@@ -161,13 +214,14 @@ TCL
         tail -n +4 "$work/$1-400x640.ppm" > "$work/tall.rgb"
         [[ $(wc -c < "$work/tall.rgb") -eq $((400*320*3)) ]] || return 1
         head -c $((400*320*3)) "$work/wide.rgb" | cmp - "$work/tall.rgb"
+        check_folds "$1" "$3"
     }
     launch "$2"; first=$selected
     frame beforeA redraw
     check_blink beforeA 15
     frame typedA a
     check_blink typedA 30
-    check_resize typedA 30
+    check_resize typedA 30 0
     if cmp -s "$work/beforeA.ppm" "$work/typedA.ppm"; then exit 1; fi
     launch "$3"; second=$selected
     [[ $first != "$second" ]]
@@ -175,7 +229,7 @@ TCL
     check_blink beforeB 15
     frame typedB b
     check_blink typedB 32
-    check_resize typedB 32
+    check_resize typedB 32 1
     if cmp -s "$work/beforeB.ppm" "$work/typedB.ppm"; then exit 1; fi
     if cmp -s "$work/typedA.ppm" "$work/typedB.ppm"; then exit 1; fi
     launch "$3"; [[ $selected == "$second" ]]
