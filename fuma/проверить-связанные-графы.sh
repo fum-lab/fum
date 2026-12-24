@@ -374,6 +374,11 @@ attention_graph "$attention" согласовать-прогноз | jq -e -L fu
     ($rules|map(.nested[].outer)|unique)==[4,5] and
     all(([],[0,0,0],$ok,$ok+[[]],[0,0,0,0,0,0]); accepts($rules;.)) and
     all((0,[$ok[0],[],[],[]],($ok|.[0][0]="нет"),($ok|.[3]=1),($ok+[[]]|.[2][1]=1)); accepts($rules;.)|not))' >/dev/null
+# Чтение пятой позиции в обеих ветвях не имеет доказательства при длине четыре.
+attention_graph "$attention" согласовать-прогноз | jq -e -L fuma 'include "вызовы";
+  ."шаги"[0]."аргументы"."граф"."переменные"[2]."значение" |= .[2] |
+  translation_check.root=="dynamic" and
+  (try (inferred_signature|false) catch true)' >/dev/null
 # Позиции, доступные только после проверки длины, не обязательны на входе.
 for name in восстановить использовать-резерв направить-внимание согласовать-прогноз; do
     attention_graph "$attention" "$name" | jq -e -L fuma --arg name "$name" '

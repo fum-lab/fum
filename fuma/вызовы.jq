@@ -1564,13 +1564,18 @@ def length_cases($known):
       ."шаги"[0]."аргументы"."граф"."переменные"[]."значение" |=
         select_case($n;$sizes) |
       graph_requirements(true;$known) as $rules |
-      if any($rules[];
-        if .path==[] then (.kind!="с-длиной" and
-          ($n==null or .kind!="массив" or .minimum>$n or (keys-["path","kind","minimum"]|length)>0))
-        else $n==null or (.path[0]|type)!="number" or .path[0]<0 or .path[0]>=$n or has("upper") end)
-      then error("Требования не ограничены выбранной длиной") else
-        {result:graph_kind(environment_for($rules);$known),
-         nested:[$rules[]|select(.path!=[])|{outer:$n,index:.path[0],rule:(.path|=.[1:])}]} end] |
+      [$rules[] |
+        (.path==[]) as $root |
+        (if $root then (if .kind=="с-длиной" then 0 else .minimum end) else .path[0] end) as $i |
+        (if $root then (keys-["path","kind","minimum"]|length)>0 else has("upper") end) as $extra |
+        if ($i|type)!="number" or ($i|floor)!=$i or ($i|fabs)>=9007199254740991
+        then error("Нужна точная позиция требования") else
+          fuma_branch_requirement([($n // -1),$root,.kind,$i,$extra]) as $action |
+          if $action=="учтено" then empty
+          elif $action=="вложить" then {outer:$n,index:$i,rule:(.path|=.[1:])}
+          else error("Требования не ограничены выбранной длиной") end
+        end] as $nested |
+      {result:graph_kind(environment_for($rules);$known),nested:$nested}] |
     {requirements:[{path:[],kind:"массив",minimum:0,nested:([.[].nested[]]|unique)}],
      result:["варианты-массива",([.[].result|array_shapes]|unique)]}
   end;

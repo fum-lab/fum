@@ -133,4 +133,11 @@ def fuma_input_branch($arg):
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
   (if ($v0 == ["равно", ["длина", ["переменная", "вход"]], $v1]) then (if ($v1 < 0) then "оставить" else (if ($v1 == $v2) then "да" else "нет" end) end) else "оставить" end);
+def fuma_branch_requirement($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  ($arg)[4] as $v4 |
+  (if $v4 then "отказ" else (if $v1 then (if ($v2 == "с-длиной") then "учтено" else (if ($v2 == "массив") then (if ($v3 < 0) then "отказ" else (if ($v0 < $v3) then "отказ" else "учтено" end) end) else "отказ" end) end) else (if ($v3 < 0) then "отказ" else (if ($v3 < $v0) then "вложить" else "отказ" end) end) end) end);
 def fuma_fixed_stream: true;

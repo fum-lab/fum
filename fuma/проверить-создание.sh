@@ -98,6 +98,8 @@ echo исключить-вызов-по-коду | bash "$v" --создание 
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_exclude_tag(."вход")==."ожидание")' "$tag_rule.json" >/dev/null
 echo ветвь-по-длине-входа | bash "$v" --создание "$PWD/$case_rule.json" | cmp - "$case_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_input_branch(."вход")==."ожидание")' "$case_rule.json" >/dev/null
+echo требование-ветви | bash "$v" --создание "$PWD/$requirement_rule.json" | cmp - "$requirement_rule.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_branch_requirement(."вход")==."ожидание")' "$requirement_rule.json" >/dev/null
 echo условие-длины | bash "$v" --создание "$PWD/$condition_rule.json" | cmp - "$condition_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_length_condition(."вход")==."ожидание")' "$condition_rule.json" >/dev/null
 # Проверенная длина относится к тому же массиву.
