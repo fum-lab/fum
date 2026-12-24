@@ -292,7 +292,7 @@ def sum_prefix_types:
     else error("Неверный тип слагаемого") end) |
   fuma_sum_scan(.) as $rows |
   if $rows[0][-1]!=true then error("Неверный тип слагаемого") else
-    [range(0;length+1) as $i | [false,$rows[1][$i],false,$rows[2][$i]] | mask_kind]
+    [range(0;length+1) as $i | [("пусто"|select($rows[1][$i])),("целое"|select($rows[2][$i]))] | scalar_mask | mask_kind]
   end;
 
 # Выражение уже проверено. Границы действуют при успешном вычислении.
@@ -723,7 +723,9 @@ def infer_with($env;$strict;$functions):
     else error("Нужна точная форма массива для индексов равных") end
   elif $strict and (.[0]|IN("сумма","префиксные-суммы")) then
     (arity(1)|.[1]|infer_kind($env;true)) as $items |
-    if .[0]=="сумма" and ($items|type)=="object" and $items.element=="целое" then "целое"
+    if ($items|type)=="object" and $items.element=="целое" then
+      if .[0]=="сумма" then "целое"
+      else {minimum:(($items.minimum // 0)+1),positions:{},element:"целое"} end
     elif ($items|type)!="array" or $items[0]!="массив" then error("Нужна точная форма массива для суммы")
     else ($items[1]|sum_prefix_types) as $prefix |
       if .[0]=="сумма" then $prefix[-1] else ["массив",$prefix] end
@@ -990,11 +992,11 @@ def graph_requirements($infer_sums;$known):
        $known[.[2:4]|tojson] as $fn |
        .[4] | constraints($env;if $fn.arg=="JSON" then null else $fn.arg end),
        ($fn.rules[]? as $rule | project($env;$rule))
-     elif .[0]=="сумма" then
+     elif (.[0]|IN("сумма","префиксные-суммы")) then
        (.[1]|constraints($env;null)),
        (select($infer_sums) | .[1]|origin($env)|select(.!=null) |
         {path:.,kind:"массив",minimum:0,element:"целое"})
-     elif (.[0]|IN("массив","равно","префиксные-суммы")) then .[1:][]|constraints($env;null)
+     elif (.[0]|IN("массив","равно")) then .[1:][]|constraints($env;null)
      else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
   (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $original |

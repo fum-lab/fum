@@ -414,3 +414,15 @@ jq -ne -L fuma 'include "правила-типов"; include "вызовы";
     . as $bits | [range(4) as $i | select($bits[$i]) | $names[$i]] as $selected |
     ($selected|scalar_mask)==$bits and
     mask_kind==(if ($selected|length)>1 then {"одинИз":$selected} else $selected[0] end))' >/dev/null
+# Начальный ноль гарантирован даже при неизвестной длине входа.
+jq -ne -L fuma 'include "вызовы";
+  def prefix: ["префиксные-суммы",["переменная","вход"]];
+  def infer($n): infer_kind({"вход":{minimum:$n,positions:{},element:"целое"}};true);
+  def doc: {"шаги":[{"аргументы":{"граф":{"переменные":[],"результат":prefix}}}]};
+  (prefix|infer(0)=={minimum:1,positions:{},element:"целое"}) and
+  (prefix|infer(4)=={minimum:5,positions:{},element:"целое"}) and
+  (["путь",prefix,0]|infer(0)=="целое") and
+  (["путь",prefix,1]|try (infer(0)|false) catch .=="Индекс вне гарантированной части входа") and
+  (prefix|try (infer_kind({"вход":{minimum:2,positions:{},element:"строка"}};true)|false) catch .=="Нужна точная форма массива для суммы") and
+  (doc|graph_requirements(true;{})==[{path:[],kind:"массив",minimum:0,element:"целое"}]) and
+  (doc|graph_requirements(false;{})==[])' >/dev/null
