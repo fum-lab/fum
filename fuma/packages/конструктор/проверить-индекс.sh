@@ -25,3 +25,24 @@ console.log(JSON.stringify(cases))
 END
 node "$here/выпустить-граф-json-a64.mjs" "$src.fuma" cases.json > graph.c
 run_guest_check index fuma_check_graph
+
+# Сверяем встроенное определение с исходником до запуска обоих вызовов правки.
+pair="${src%/*}/переставить-входы"
+node - "$src.fuma" "$pair.fuma" "$pair.json" > pair.json <<'END'
+const [source, suite, plan] = process.argv.slice(2).map(f => JSON.parse(require("fs").readFileSync(f)))
+const assert = require("node:assert/strict")
+const graph = source.шаги[0].аргументы.граф
+assert.deepEqual(suite.определения, [{
+  идентификатор: source.идентификатор, версия: source.версия,
+  вход: "массив", выход: "массив", граф: graph
+}])
+const [,oldIndex,newIndex] = graph.переменные.map(v => v.значение)
+for (const test of plan.cases.filter(t => t.ожидание[0])) {
+  assert.deepEqual(test.вход.slice(0,2), [oldIndex,newIndex])
+  test.вход.splice(0,2,oldIndex,newIndex)
+}
+assert.equal(plan.cases.length, 4)
+console.log(JSON.stringify(plan.cases))
+END
+node "$here/выпустить-граф-json-a64.mjs" "$pair.fuma" pair.json > graph.c
+run_guest_check pair fuma_check_graph
