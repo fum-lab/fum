@@ -28,10 +28,11 @@ def emit($name;$id):
     .env as $env | ($v."значение"|lower($env)) as $expr |
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
   .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
-if length!=4 then error("Нужны четыре правила") else
+if length!=5 then error("Нужны пять правил") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   (.[0]|emit("fuma_branch";"тип-ветвей")),
   (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
   (.[2]|emit("fuma_index";"диапазон-индекса")),
-  (.[3]|emit("fuma_add_type";"добавить-тип"))
+  (.[3]|emit("fuma_add_type";"добавить-тип")),
+  (.[4]|emit("fuma_sum_step";"тип-суммы"))
 end

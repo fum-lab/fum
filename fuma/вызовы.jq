@@ -266,6 +266,15 @@ def accepts_result($actual):
   else false end;
 
 def bounded_integer: type=="object" and has("lower") and has("upper");
+# Каждая достижимая пара должна допускать сложение.
+def sum_step($item):
+  def add($a;$b):
+    fuma_sum_step([$a,$b]) |
+    if .=="ошибка-суммы" then error("Неверный тип слагаемого") else . end;
+  ($item|if bounded_integer then "целое" else . end) as $b |
+  if type=="string" and ($b|type)=="string" then add(.;$b)
+  else [alternatives as $prior | ($b|alternatives) as $next | add($prior;$next)] | combine_positions end;
+
 
 # Выражение уже проверено. Границы действуют при успешном вычислении.
 def integer_range($env):
@@ -657,9 +666,7 @@ def infer_with($env;$strict;$functions):
     if .[0]=="сумма" and ($items|type)=="object" and $items.element=="целое" then "целое"
     elif ($items|type)!="array" or $items[0]!="массив" then error("Нужна точная форма массива для суммы")
     else (reduce $items[1][] as $item (["целое"];
-      if $item=="пусто" then .+["пусто"]
-      elif $item=="целое" or ($item|bounded_integer) then .+[.[-1]]
-      else error("Неверный тип слагаемого") end)) as $prefix |
+      .+[(.[-1]|sum_step($item))])) as $prefix |
       if .[0]=="сумма" then $prefix[-1] else ["массив",$prefix] end
     end
   elif .[0]=="длина" then

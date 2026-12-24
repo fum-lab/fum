@@ -29,7 +29,9 @@ r=fuma/packages/типизация/диапазон-индекса
 jq -L fuma 'include "вызовы"; create_source("диапазон-индекса")' "$r.json" | cmp - "$r.fuma"
 u=fuma/packages/типизация/добавить-тип
 jq -L fuma 'include "вызовы"; create_source("добавить-тип")' "$u.json" | cmp - "$u.fuma"
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" | cmp - fuma/правила-типов.jq
+s=fuma/packages/типизация/тип-суммы
+jq -L fuma 'include "вызовы"; create_source("тип-суммы")' "$s.json" | cmp - "$s.fuma"
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$s.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -106,3 +108,31 @@ jq -ne -L fuma 'include "вызовы";
   ((try (["сложить",["путь",$a,["переменная","и"]],1] |
       infer_kind({"и":{lower:0,upper:2}};true)) catch .)=="Неверный тип аргумента") and
   ((try read($a;0;4) catch .)=="Диапазон индекса выходит за таблицу")' >/dev/null
+# Сверяем шаг накопления на 16 парах и его применение ко всем непустым наборам.
+jq -n -L fuma 'include "вызовы";
+  def types: "целое","пусто","логическое","строка";
+  def subsets: [types] | reduce .[] as $x ([[]]; .+map(.+[$x])) | .[1:][] | sort;
+  def as_kind: if length==1 then .[0] else {"одинИз":.} end;
+  def expected($a;$b):
+    if ([$a,$b]-["целое","пусто"])!=[] then "ошибка-суммы"
+    elif [$a,$b]==["целое","целое"] then "целое" else "пусто" end;
+  def check($a;$b):
+    ([$a[] as $x | $b[] as $y | expected($x;$y)]|unique|
+      if index("ошибка-суммы")!=null then "ошибка-суммы" else as_kind end) as $want |
+    (try ($a|as_kind|sum_step($b|as_kind)) catch
+      if .=="Неверный тип слагаемого" then "ошибка-суммы" else error(.) end) as $got |
+    if $got!=$want then error([$a,$b,$want,$got]) else true end;
+  if all(subsets; . as $a | all(subsets; check($a;.)))
+  then {sum:[types as $a | types as $b | {"вход":[$a,$b],"ожидание":expected($a;$b)}]}
+  else error("Неверное объединение типов суммы") end' > "$tmp/cases.json"
+check_matrix "$s" sum 16
+jq -ne -L fuma 'include "вызовы";
+  def infer: infer_kind({"и":{lower:0,upper:1}};true);
+  ["путь",["массив",1,["null"]],["переменная","и"]] as $x |
+  ["отобразить",["массив",$x,2,["null"],$x],"э",["переменная","э"]] as $items |
+  {"одинИз":["пусто","целое"]} as $maybe |
+  (["сумма",["массив",$x]]|infer==$maybe) and
+  (["сумма",$items]|infer=="пусто") and
+  (["префиксные-суммы",$items]|infer==["массив",["целое",$maybe,$maybe,"пусто","пусто"]]) and
+  (["сумма",["массив",["null"],["путь",["массив",1,"текст"],["переменная","и"]]]] |
+    (try infer catch .)=="Неверный тип слагаемого")' >/dev/null

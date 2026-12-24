@@ -18,3 +18,8 @@ def fuma_add_type($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   [(if ($v1 == "логическое") then true else ($v0)[0] end), (if ($v1 == "пусто") then true else ($v0)[1] end), (if ($v1 == "строка") then true else ($v0)[2] end), (if ($v1 == "целое") then true else ($v0)[3] end)];
+def fuma_sum_step($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  (if ($v1 == "целое") then "целое" else (if ($v1 == "пусто") then "пусто" else "ошибка-суммы" end) end) as $v2 |
+  (if ($v0 == "целое") then $v2 else (if ($v0 == "пусто") then (if ($v2 == "ошибка-суммы") then "ошибка-суммы" else "пусто" end) else "ошибка-суммы" end) end);
