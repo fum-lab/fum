@@ -17,8 +17,21 @@ jq -ne -L fuma 'include "вызовы";
   ["переменная","вход"] as $x |
   ["путь",$x,"число"] as $field |
   def plus($v): ["сложить",$v,1];
-
+  def bind($name;$value): ."шаги"[0]."аргументы"."граф"."переменные"+=[{"имя":$name,"значение":$value}];
+  ["переменная","пакет"] as $box |
+  ["переменная","копия"] as $copy |
   (doc(plus($x))|shape_signature) as $direct |
+  all(((call(plus($field);$box)|bind("пакет";{"число":$x})),
+       (call(plus($field);$copy)|bind("пакет";{"число":$x})|bind("копия";$box)),
+       (call(plus(["путь",$x,0,"число"]);$copy)|bind("пакет";{"число":$x})|bind("копия";["массив",$box])));
+    shape_signature==$direct) and
+  (call(plus($field);$box) | bind("пакет";{"число":$x}) |
+   ."шаги"[0]."аргументы"."граф"."результат" |= ["отобразить",["массив",{"число":1}],"пакет",.] |
+   input_requirements==[]) and
+  (call(plus($field);$box) | bind("ч";$x) | bind("пакет";{"число":["переменная","ч"]}) |
+   ."шаги"[0]."аргументы"."граф"."результат" |= ["отобразить",["массив",1],"ч",.] |
+   input_requirements==[{path:[],kind:"целое"}]) and
+  (call(plus($field);$box) | bind("пакет";{"число":"а"}) | translation_check.root=="dynamic") and
   all((call(plus($x);$x),
        call(plus(["путь",$x,0]);["массив",$x]),
        call(plus($field);{"число":$x,"метка":"а"}),
