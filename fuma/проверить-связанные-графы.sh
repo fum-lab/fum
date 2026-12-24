@@ -30,6 +30,22 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Требования к каждой записи соединения относятся ко всем его частям.
+jq -ne -L fuma 'include "вызовы";
+  def read($i): ["путь",["переменная","вход"],$i];
+  def doc($row): {"шаги":[{"аргументы":{"граф":{
+    "переменные":[{"имя":"ряды","значение":["соединить-массивы",read(0),read(1),["массив",$row]]}],
+    "результат":["отобразить",["переменная","ряды"],"х",["число-графем",["путь",["переменная","х"],1]]]}}}]};
+  (doc(["массив",0,read(2)])|shape_signature({})) as $s |
+  $s.result=={minimum:1,positions:{},element:"целое"} and
+  $s.requirements==[{path:[],kind:"массив",minimum:3},
+    ((0,1) as $i|{path:[$i],kind:"массив",minimum:0,element:{minimum:2,positions:{"1":"строка"}}}),
+    {path:[2],kind:"строка"}] and
+  ([[[0,"ё",false]],[],"а"] | . as $v | check_input($s.requirements;data_kind(true))==$v) and
+  all(([[[0]],[],"а"],[[],[[0,1]],"а"],[[],[],1]); . as $v |
+    try (check_input($s.requirements;($v|data_kind(true)))|false) catch startswith("Контракт нарушает требование")) and
+  all((["массив",0],["массив",0,1]); . as $row |
+    try (doc($row)|shape_signature({})|false) catch true)' >/dev/null
 # Требуем только читаемые позиции каждой строки, сохраняя свободный хвост.
 jq -ne -L fuma 'include "вызовы";
   def doc($body): {"шаги":[{"аргументы":{"граф":{"переменные":[],
@@ -75,13 +91,19 @@ jq -e -L fuma 'include "вызовы";
     ."шаги"[0]."аргументы"."граф" |= (
       ."переменные" |= .[:(map(."имя")|index($name))+1] | ."результат"=["переменная",$name]) |
     graph_kind(environment_for($merged);{})=={minimum:2,positions:{},element:"строка"}))' fuma/packages/браузер/границы.fuma >/dev/null
+# Без подсказки о типах прямые чтения требуют обе позиции, но не задают их значения.
+jq -e -L fuma 'include "вызовы";
+  ."шаги"[0]."аргументы"."граф" |= (."переменные" |= .[:6]|."результат"=["переменная","окончания"]) |
+  shape_signature({}) |
+  .result=={minimum:1,positions:{},element:"любое"} and
+  any(.requirements[]; .path==[0] and .element=={minimum:2,positions:{}})' fuma/packages/браузер/границы.fuma >/dev/null
 # Отчёт указывает чтение внутри отображения без раскрытия входных данных.
 jq -ne -L fuma 'include "вызовы";
   def sample($op): {"определения":[],"шаги":[{"аргументы":{"граф":{
     "переменные":[{"имя":"части","значение":["отобразить",["переменная","вход"],"строка",[$op,["переменная","строка"],0]]}],
     "результат":["переменная","части"]}}}]};
-  all(("путь","путь-или-null"); . as $op | sample($op) | translation_check |
-    .root=="dynamic" and .reason=={reason:"Индекс требует массива",operation:$op,binding:"части",source:"строка",index:0,kind:"любое"})' >/dev/null
+  all(("путь","путь-или-null"); . as $op | sample($op) |
+    (try (graph_kind({"вход":{minimum:0,positions:{}}};{})|false) catch .)=={reason:"Индекс требует массива",operation:$op,binding:"части",source:"строка",index:0,kind:"любое"})' >/dev/null
 # Две шкалы используют разные единицы и независимо достигают границ.
 jq -ne -L fuma 'include "покрытие-типов";
   (progress_bar(0;4)==("░"*20)) and (progress_bar(3;4)==("█"*15+"░"*5)) and

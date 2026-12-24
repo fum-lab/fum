@@ -38,7 +38,7 @@ def resolve_argument($env;$keys):
     [.[2:4][]|resolve_argument($env;$keys)]|merged_options
   elif static_path then . as $read | .[1]|resolve_argument($env;$read[2:]+$keys)
   elif $keys==[] then
-    if type=="object" or (type=="array" and .[0]=="массив") then
+    if type=="object" or (type=="array" and (.[0]|IN("массив","соединить-массивы"))) then
       {expr:.,scope:(reduce (..|arrays|select(.[0]=="переменная")|.[1]|strings) as $name
         ({}; .[$name]=$env[$name]))}
     else null end
@@ -508,22 +508,25 @@ def fixed_nodes(nodes): all(nodes;fixed_node([]));
 def fixed_kind:
   if fuma_fixed_stream then fixed_nodes(recurse(arrays | .[1] | arrays | .[]))
   else fixed_node(map(fixed_kind)) end;
-def uniform_fixed($kind): ($kind|fixed_kind) and uniform_kind($kind);
+def row_requirement:
+  type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind);
+def accepts_elements($element):
+  if $element==null then true
+  elif ($element|row_requirement) then
+    all((if type=="array" then .[1][] else (.element,.positions[]) end);
+      . as $row | .==$element or
+      (type=="array" and .[0]=="массив" and (.[1]|length)>=$element.minimum and
+       all($element.positions|to_entries[]; $row[1][.key|tonumber]==.value)))
+  else uniform_kind($element) end;
+def uniform_fixed($kind): ($kind|fixed_kind or row_requirement) and accepts_elements($kind);
 
 def checked_element:
   .element as $kind |
   if $kind==null then "любое"
-  elif uniform_kind($kind)
+  elif accepts_elements($kind)
   then $kind else error("Неоднородные позиции массива") end;
 
 def check_input($rules;$declared):
-  def accepts_elements($element):
-    if $element==null then true
-    elif ($element|type)=="object" and ($element|has("minimum")) then
-      all(.[1][]; . as $row |
-        type=="array" and .[0]=="массив" and (.[1]|length)>=$element.minimum and
-        all($element.positions|to_entries[]; $row[1][.key|tonumber]==.value))
-    else uniform_kind($element) end;
   # Закрытый объект и вход с известными полями проверяются по одной таблице.
   (if ($declared|type)=="array" and $declared[0]=="объект"
    then {fields:($declared[1]|keys),positions:$declared[1]}
@@ -541,7 +544,7 @@ def check_input($rules;$declared):
     else $declared as $actual |
     if (if $r.kind=="массив" and ($actual|type)=="object" then
           ($actual|has("minimum")) and $actual.minimum>=$r.minimum and
-          ($r.element==null or ($actual|uniform_kind($r.element))) and
+          ($actual|accepts_elements($r.element)) and
           (($r.shapes//[])-($actual.shapes//[])==[]) and (($r.whenLength//[])-($actual.whenLength//[])==[]) and
           (($r.nested//[])-($actual.nested//[])==[]) and
           (($r.columns//[])-($actual.columns//[])==[]) and
@@ -1129,6 +1132,11 @@ def graph_requirements($infer_sums;$known):
     elif type=="array" and .[0]=="если" then .[2:4][]|project($env;$rule)
     elif type=="array" and .[0]=="массив" and ($rule.path[0]|type)=="number"
     then .[$rule.path[0]+1]|project($env;$rule|.path|=.[1:])
+    elif type=="array" and .[0]=="соединить-массивы" and $rule.path==[] and $rule.element!=null then
+      .[1:][] | project($env;{path:[],kind:"массив",minimum:0,element:$rule.element})
+    elif type=="array" and .[0]=="массив" and $rule.path==[] and ($rule.element|row_requirement) then
+      .[1:][] | $rule.element.positions as $fields |
+      ($fields|to_entries[]) as $field | project($env;{path:[($field.key|tonumber)],kind:$field.value})
     elif type=="array" and .[0]=="массив" and $rule.path==[] and $rule.kind=="массив" then
       (length-1) as $n |
       (($rule.element | select(scalar_kind)), (if any($rule.whenLength[]?;.==$n) then "целое" else empty end)) as $kind |
@@ -1158,14 +1166,17 @@ def graph_requirements($infer_sums;$known):
          (if any($shape[];.=="массив") then {shapes:[$shape]} else {whenLength:[($shape|length)]} end))
      elif .[0]=="отобразить" and (.[2]|type)=="string" then
        .[2] as $name | (.[1]|constraints($env;"массив")), (.[3]|constraints($env|del(.[$name]);null)),
-       ((.[1]|origin($env)) as $p | select($p!=null) |
+       (.[1] as $source | .[3] as $body |
         .[3]|constraints({($name):[]};null) |
-        select(.kind|scalar_kind) |
-        if .path==[] then {path:$p,kind:"массив",minimum:0,element:.kind}
+        if .path==[] and .kind=="массив" and .minimum>0 and
+           $body==["путь",["переменная",$name],.minimum-1] then
+          {path:[],kind:"массив",minimum:0,element:{minimum:.minimum,positions:{}}}
+        elif (.kind|scalar_kind|not) then empty
+        elif .path==[] then {path:[],kind:"массив",minimum:0,element:.kind}
         elif (.path|length)==1 and (.path[0]|type=="number" and .>=0 and .<9007199254740991 and floor==.) and (has("upper")|not) then
-          {path:$p,kind:"массив",minimum:0,
+          {path:[],kind:"массив",minimum:0,
            element:{minimum:(.path[0]+1),positions:{(.path[0]|tostring):.kind}}}
-        else empty end)
+        else empty end | . as $rule | $source|project($env;$rule))
      elif (.[0]|IN("соединить-массивы","индекс-равных")) then .[1:][]|constraints($env;"массив")
      elif (fuma_string_signature(.[0])[0]!="") then
        fuma_string_signature(.[0])[0] as $input_kind | .[1]|constraints($env;$input_kind)
