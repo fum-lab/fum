@@ -661,6 +661,18 @@ jq -ne -L fuma 'include "правила-типов";
   all((range(4)|rows(.)); . as $pairs |
     all((true,false); . as $same |
       fuma_vector_fits([$same,$pairs])==($same and ($pairs|length)>0 and all($pairs[]; .[0]>=.[1] and .[1]>=0))))' >/dev/null
+# Диагностика сохраняет порядок ветвей без содержимого входа и имён полей.
+jq -ne -L fuma 'include "вызовы";
+  def rejected($a;$b):
+    ["если",["истина"],$a,$b] |
+    try (infer_kind({"вход":"любое"};true)|false) catch .;
+  (rejected(["переменная","вход"];["массив"]).branches==["любое","массив"]) and
+  (rejected(["массив",{"поле":1}];["ложь"]) |
+    .branches==["массив","логическое"] and (tostring|contains("поле")|not)) and
+  (rejected(1;"пример").branches==["целое","строка"]) and
+  (rejected(["массив",1];["ложь"]).branches==["массив","логическое"]) and
+  (rejected(["ложь"];["массив",1]).branches==["логическое","массив"]) and
+  (["если",["истина"],1,"пример"]|infer_kind({};false))==null' >/dev/null
 # Отбор по длине не объединяет одинаковые формы и не переставляет поля.
 jq -ne -L fuma 'include "вызовы";
   def lists($n): if $n==0 then [] else ([],["целое"],["строка"],["целое","строка"]) as $row |

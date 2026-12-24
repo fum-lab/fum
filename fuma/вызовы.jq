@@ -1299,9 +1299,17 @@ def infer_with($env;$strict;$functions;$lengths):
     (.[1]|branch_environment($env;true)) as $yes |
     (.[1]|branch_environment($env;false)) as $no |
     (.[2]|infer_with($yes;$strict;$functions;$lengths)) as $a | (.[3]|infer_with($no;$strict;$functions;$lengths)) as $b |
+    def unresolved_branches:
+      if $strict then
+        error({reason:"Не выведен тип вложенного выражения",operation:"если",form:"array",
+          branches:([$a,$b]|map(if type=="array" then .[0]
+            elif type=="object" then
+              if has("minimum") then "массив" elif has("fields") then "объект" else "уточнение" end
+            else . end))})
+      else null end;
     if all([$condition,$a,$b][];scalar_kind) then
       fuma_branch([$condition,$a,$b]) |
-      if .=="разные-типы" then null elif .=="ошибка-условия" then error("Неверный тип аргумента") else . end
+      if .=="разные-типы" then unresolved_branches elif .=="ошибка-условия" then error("Неверный тип аргумента") else . end
     elif $a==$b then $a
     elif $strict and guarded_shape!=null then
       guarded_shape as $shape | ($shape|length) as $n |
@@ -1336,7 +1344,7 @@ def infer_with($env;$strict;$functions;$lengths):
     elif $strict and all([$a,$b][];type=="object" and has("minimum") and has("positions")) then common_prefix($a;$b)
     elif $strict and ($a|type)=="object" and ($a|has("minimum")) and ($b|type)=="array" and $b[0]=="массив" then common_prefix($a;$b)
     elif $strict and ($b|type)=="object" and ($b|has("minimum")) and ($a|type)=="array" and $a[0]=="массив" then common_prefix($b;$a)
-    else null end end
+    else unresolved_branches end end
   elif .[0]=="равно" then (arity(2)|.[1:]|map(infer_kind($env;$strict))) as $args | "логическое"
   else fuma_integer_arity(.[0]) as $count |
     if $count==0 then null else
