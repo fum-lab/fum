@@ -39,18 +39,27 @@ check_type_rule() {
 }
 # Быстрый цикл редактирования проверяет свежий выпуск без перезаписи отслеживаемого файла.
 if [[ ${1-} == --правило ]]; then
-    [[ $# == 2 ]] || exit 64
+    shift
+    [[ $# -gt 0 ]] || exit 64
     rows=$(type_rules)
-    while IFS=$'\t' read -r graph name mode; do
-        [[ $graph == "$2" ]] || continue
-        [[ $mode == standard ]] || { echo "Для $graph нужна полная проверка" >&2; exit 64; }
-        emit_rules > "$tmp/правила-типов.jq"
-        check_type_rule "$graph" "$name" "$tmp"
-        echo "Проверено правило $graph"
-        exit 0
-    done <<< "$rows"
-    echo "Неизвестное правило $2" >&2
-    exit 64
+    # Проверяем весь список до первого запуска гостя.
+    names=()
+    for requested in "$@"; do
+        selected=
+        while IFS=$'\t' read -r graph name mode; do
+            if [[ $graph == "$requested" ]]; then selected=$name; break; fi
+        done <<< "$rows"
+        [[ -n $selected ]] || { echo "Неизвестное правило $requested" >&2; exit 64; }
+        names+=("$selected")
+    done
+    emit_rules > "$tmp/правила-типов.jq"
+    index=0
+    for requested in "$@"; do
+        check_type_rule "$requested" "${names[$index]}" "$tmp"
+        echo "Проверены примеры правила $requested"
+        index=$((index+1))
+    done
+    exit 0
 fi
 # Повторная сборка с именем в NFC обязана дать точные байты исходника.
 jq -L fuma 'include "вызовы"; create_source("тип-ветвей")' "$p" > "$tmp/expected"
