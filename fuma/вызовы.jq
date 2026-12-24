@@ -266,9 +266,6 @@ def binding_inputs($name):
 
 # Частичный вывод для выражений графа. null означает отсутствие сведений.
 # BEGIN TYPE CORE
-def integer_arity:
-  fuma_integer_arity(.) | if .==0 then null else . end;
-
 def has_length_kind:
   fuma_length_kind([
     (if type=="string" then . else "" end),
@@ -276,17 +273,16 @@ def has_length_kind:
     (type=="object" and has("positions"))
   ]);
 
-def scalar_names: fuma_scalar_names;
 def scalar_kind:
-  type=="string" and (fuma_add_type([(scalar_names|map(false)),.]) | any);
+  type=="string" and (fuma_add_type([(fuma_scalar_names|map(false)),.]) | any);
 def scalar_union:
   type=="object" and keys==["одинИз"] and
   (."одинИз"|type=="array" and length>=2 and .==unique and all(.[];scalar_kind));
 def alternatives: if scalar_union then ."одинИз"[] else . end;
 def scalar_mask:
-  reduce (.[]|alternatives) as $kind ((scalar_names|map(false)); fuma_add_type([.,$kind]));
+  reduce (.[]|alternatives) as $kind ((fuma_scalar_names|map(false)); fuma_add_type([.,$kind]));
 def mask_kind:
-  fuma_select_types([.,scalar_names]) | map(select(.!="")) |
+  fuma_select_types([.,fuma_scalar_names]) | map(select(.!="")) |
   if length==0 then null elif length==1 then .[0] else {"одинИз":.} end;
 def combine_positions:
   unique |
@@ -1115,13 +1111,14 @@ def infer_with($env;$strict;$functions;$lengths):
     elif $strict and ($b|type)=="object" and ($b|has("minimum")) and ($a|type)=="array" and $a[0]=="массив" then common_prefix($b;$a)
     else null end end
   elif .[0]=="равно" then (arity(2)|.[1:]|map(infer_kind($env;$strict))) as $args | "логическое"
-  elif (.[0]|integer_arity)!=null then
-    (arity(.[0]|integer_arity)|.[1:]|map(infer_kind($env;$strict))) as $args |
+  else fuma_integer_arity(.[0]) as $count |
+    if $count==0 then null else
+    (arity($count)|.[1:]|map(infer_kind($env;$strict))) as $args |
     if ($args|length)==2 and all($args[];scalar_kind) then
       fuma_binary([.[0]]+$args) | if .=="ошибка-аргумента" then error("Неверный тип аргумента") else . end
     else ($args|map(needs("целое"))) as $checked |
       if .[0]=="меньше" then "логическое" elif all($checked[];.=="целое") then "целое" else null end end
-  else null end |
+    end end |
   if $strict and .==null then
     error({reason:"Не выведен тип вложенного выражения",
            operation:(if ($expr|type)=="array" and ($expr[0]|type)=="string" then $expr[0] else null end),
@@ -1210,7 +1207,7 @@ def grouped_reads:
 def graph_requirements($infer_sums;$known):
   # Одинаковые требования FUMA для прямых аргументов и именованных связок.
   def arguments_with_demand($expected):
-    fuma_demand([.[0],(.[0]|integer_arity)!=null,($expected // "любое")]) as $args |
+    fuma_demand([.[0],fuma_integer_arity(.[0])!=0,($expected // "любое")]) as $args |
     (.[1:2][] | {expr:.,kind:$args[0]}), (.[2:][] | {expr:.,kind:$args[1]});
   def member($guards):
     if type=="array" and length==3 and .[0]=="путь" and (.[1]|type)=="array" and
@@ -1311,7 +1308,7 @@ def graph_requirements($infer_sums;$known):
         else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)} end)
      elif (guarded_read=="целое") then
        (.[2][1]|origin($env)|select(.!=null)|{path:.,kind:"массив",minimum:0})
-     elif .[0]=="если" or (.[0]|integer_arity)!=null or (.[0]|IN("массив","равно","путь-или-null")) then
+     elif .[0]=="если" or fuma_integer_arity(.[0])!=0 or (.[0]|IN("массив","равно","путь-или-null")) then
        (arguments_with_demand($expected) | .kind as $k | .expr|constraints($env;if $k=="любое" then null else $k end)),
        (select(.[0]=="если") | guarded_shape as $shape | select($shape!=null) | .[2]|origin($env)|select(.!=null) |
          {path:.,kind:"массив",minimum:0} +

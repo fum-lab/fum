@@ -503,8 +503,22 @@ jq -n '{arities:[(("меньше","сложить","вычесть","умнож�
   {"вход":"потребовать-диапазон","ожидание":3},
   (("равно","если","сложить-ещё","неизвестно") as $op | {"вход":$op,"ожидание":0})]}' > "$tmp/cases.json"
 check_matrix "$ar" arities 14
-jq -L fuma -e 'include "правила-типов"; include "вызовы"; all(.arities[];
-  fuma_integer_arity(."вход")==."ожидание" and (."вход"|integer_arity)==(if ."ожидание"==0 then null else ."ожидание" end))' "$tmp/cases.json" >/dev/null
+# Проверяем использование таблицы в выводе, включая слишком короткие и длинные вызовы.
+if grep -Eq '^def (integer_arity|scalar_names):' fuma/вызовы.jq; then
+    echo 'Лишняя обёртка справочника FUMA' >&2
+    exit 1
+fi
+jq -L fuma -e 'include "правила-типов"; include "вызовы";
+  def kind: try infer_kind({};true) catch null;
+  all(.arities[];
+    ."вход" as $op | ."ожидание" as $n |
+    fuma_integer_arity($op)==$n and
+    (if $n>0 then ([$op]+[range($n)|1]) as $call |
+      ($call|kind)==(if $op=="меньше" then "логическое" else "целое" end) and
+      ($call[:-1]|kind)==null and ($call+[1]|kind)==null
+    elif $op=="равно" then ([$op,1,1]|kind)=="логическое"
+    elif $op=="если" then ([$op,["истина"],1,2]|kind)=="целое"
+    else ([$op,1,1]|kind)==null end))' "$tmp/cases.json" >/dev/null
 jq -ne -L fuma 'include "правила-типов"; include "вызовы";
   ["логическое","пусто","строка","целое"] as $names |
   fuma_scalar_names==$names and
