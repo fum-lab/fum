@@ -137,5 +137,9 @@
   {
     "graph": "требование-ветви",
     "name": "fuma_branch_requirement"
+  },
+  {
+    "graph": "совместимость-типа",
+    "name": "fuma_type_match"
   }
 ]

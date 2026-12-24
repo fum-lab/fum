@@ -140,4 +140,14 @@ def fuma_branch_requirement($arg):
   ($arg)[3] as $v3 |
   ($arg)[4] as $v4 |
   (if $v4 then "отказ" else (if $v1 then (if ($v2 == "с-длиной") then "учтено" else (if ($v2 == "массив") then (if ($v3 < 0) then "отказ" else (if ($v0 < $v3) then "отказ" else "учтено" end) end) else "отказ" end) end) else (if ($v3 < 0) then "отказ" else (if ($v3 < $v0) then "вложить" else "отказ" end) end) end) end);
+def fuma_type_match($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  ($arg)[4] as $v4 |
+  ($v3)[0] as $v5 |
+  ($v3)[1] as $v6 |
+  ($v3)[2] as $v7 |
+  (if $v4 then (if ($v0 == "массив") then (if ($v1 == "массив") then (if ($v2 == "варианты-массива") then true else ($v2 == "массив") end) else (if ($v1 == "объект") then $v6 else false end) end) else (if ($v1 == "строка") then ($v0 == $v2) else false end) end) else (if ($v0 == "JSON") then true else (if ($v1 == "массив") then (if ($v0 == "массив") then (if ($v2 == "варианты-массива") then true else ($v2 == "массив") end) else ($v0 == $v2) end) else (if ($v1 == "объект") then (if $v5 then ($v0 == "объект") else (if ($v0 == "массив") then (if $v6 then true else $v7 end) else false end) end) else (if ($v1 == "строка") then ($v0 == $v2) else false end) end) end) end) end);
 def fuma_fixed_stream: true;

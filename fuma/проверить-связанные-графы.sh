@@ -30,6 +30,13 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Имена типов представления jq преобразуются перед проверкой правила FUMA.
+jq -ne -L fuma 'include "вызовы";
+  all(("целое","строка","пусто","логическое") as $k | $k;
+    . as $k | fits_interface($k) and ([$k]|matches_shape([$k]))) and
+  ({element:"целое"}|fits_interface("массив") and ([.]|matches_shape(["массив"])|not)) and
+  (["варианты-массива",[[]]]|fits_interface("массив") and ([.]|matches_shape(["массив"]))) and
+  ({fields:[]}|fits_interface("объект") and (fits_interface("массив")|not))' >/dev/null
 # Отступ от проверенной длины относится только к исходному массиву.
 jq -e -L fuma 'include "вызовы";
   def prefix: ."определения" [1]."граф" |

@@ -463,21 +463,19 @@ def branch_environment($env;$yes):
     else $env | .[$name].lower=$limit end
   else $env end;
 
+def fits_interface($kind;$position):
+  fuma_type_match([$kind,({string:"строка",array:"массив",object:"объект"}[type] // ""),
+    (if type=="string" then . elif type=="array" and (.[0]|type)=="string" then .[0] else "" end),
+    (if type=="object" then [has("fields"),has("minimum"),has("element")] else [false,false,false] end),
+    $position]);
+def fits_interface($kind): fits_interface($kind;false);
+
 def matches_shape($shape):
-  . as $items | length==($shape|length) and all(range(0;length); . as $i |
-    if $shape[$i]=="массив" then (($items[$i]|type)=="array" and ($items[$i][0]|IN("массив","варианты-массива"))) or
-      (($items[$i]|type)=="object" and ($items[$i]|has("minimum")))
-    else $items[$i]==$shape[$i] end);
+  . as $items | length==($shape|length) and
+    all(range(0;length); . as $i | $items[$i]|fits_interface($shape[$i];true));
 
 def interface_kind:
   . as $name | first($interfaces[0][] | select(."имя"==$name) | ."тип") // error("Неизвестный тип определения");
-
-def fits_interface($kind):
-  if $kind=="JSON" then true
-  elif type=="array" then .[0]==$kind or (.[0]=="варианты-массива" and $kind=="массив")
-  elif type=="object" then
-    if has("fields") then $kind=="объект" else $kind=="массив" and (has("minimum") or has("element")) end
-  else .==$kind end;
 
 def merge_array_rules:
   (max_by(.minimum)|del(.whenLength,.shapes,.nested,.suffix,.columns)) +
