@@ -237,5 +237,9 @@
   {
     "graph": "отбор-форм-по-длине",
     "name": "fuma_length_mask"
+  },
+  {
+    "graph": "режимы-пустого-объекта",
+    "name": "fuma_object_modes"
   }
 ]

@@ -288,4 +288,11 @@ def fuma_length_mask($arg):
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
   ($v2 | map(. as $item4 | (($item4 == $v0) == $v1)));
+def fuma_object_modes($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  [$v2, $v3] as $v4 |
+  (if $v0 then (if ($v1 == "равно") then (if ($v4 == ["вход", "пустой объект"]) then true else ($v4 == ["пустой объект", "вход"]) end) else false end) else false end);
 def fuma_fixed_stream: true;

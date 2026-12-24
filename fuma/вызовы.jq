@@ -2076,8 +2076,24 @@ def parameter_signature:
 
 # Происхождение типа через выбор поля с запасным пустым массивом.
 # Отдельный анализ не даёт допуска вместо замкнутого результата.
+def object_modes:
+  def operand: if .==["переменная","вход"] then "вход" elif .=={} then "пустой объект" else "" end;
+  ."шаги"[0]."аргументы"."граф" |
+  ."результат" as $r |
+  ($r|type)=="array" and ($r|length)==4 and $r[0]=="если" and
+  ($r[1]|type)=="array" and ($r[1]|length)==3 and ($r[1][0]|type)=="string" and
+  fuma_object_modes([all(."переменные"[]; ."имя"!="вход"),$r[1][0],($r[1][1]|operand),($r[1][2]|operand)]);
+def object_branch($i): ."шаги"[0]."аргументы"."граф"."результат" |= .[$i];
 def dependent_signature:
-  if input_requirements==[] then parameter_signature else
+  if object_modes then
+    (object_branch(2)|inferred_signature) as $empty |
+    (object_branch(3)|inferred_signature) as $other |
+    check_input($empty.requirements;["объект",{}]) |
+    if any($other.requirements[]; .path==[] and .kind!="объект" and .kind!="с-длиной")
+    then error("Непустая ветвь требует несовместимого входа") else
+      {requirements:[{path:[],kind:"объект",fields:[]}],
+       result:{emptyObject:$empty,nonemptyObject:$other}} end
+  elif input_requirements==[] then parameter_signature else
   def resolved:
     if type=="array" and .[0]=="объект" then all(.[1][];resolved)
     elif type=="array" then all(array_shapes[];resolved)
@@ -2459,15 +2475,8 @@ def exact_result($arg):
   # и для непустого объекта. Связки вычисляются до выбора ветви и сохраняются.
   def verify($input_type):
     (if ($input_type|type)=="array" and ($input_type|length)==2 and
-        $input_type[0]=="объект" and ($input_type[1]|type)=="object" then
-       ."шаги"[0]."аргументы"."граф" |=
-         (if all(."переменные"[]; ."имя"!="вход") then
-            ."результат" |=
-              (if type=="array" and length==4 and .[0]=="если" and
-                  (.[1]==["равно",["переменная","вход"],{}] or .[1]==["равно",{},["переменная","вход"]])
-               then if $input_type[1]=={} then .[2] else .[3] end
-               else . end)
-          else . end)
+        $input_type[0]=="объект" and ($input_type[1]|type)=="object" and object_modes then
+       object_branch(if $input_type[1]=={} then 2 else 3 end)
      else . end) |
     specialize_lengths($input_type) |
     check_input(input_requirements(false);$input_type) | closed_result({"вход":$input_type});

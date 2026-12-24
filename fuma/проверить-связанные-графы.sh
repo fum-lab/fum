@@ -673,6 +673,22 @@ jq -ne -L fuma 'include "правила-типов";
   all((range(4)|rows(.)); . as $pairs |
     all((true,false); . as $same |
       fuma_vector_fits([$same,$pairs])==($same and ($pairs|length)>0 and all($pairs[]; .[0]>=.[1] and .[1]>=0))))' >/dev/null
+# Две сигнатуры выводятся без примеров и сохраняются при правке одной ветви.
+journal_graph "$journal/испытать-пример-журнала.fuma" | jq -e -L fuma 'include "вызовы";
+  dependent_signature as $sig |
+  $sig.result.emptyObject as $empty | $sig.result.nonemptyObject as $other |
+  $empty.requirements==[{path:[],kind:"объект",fields:[]}] and
+  ($empty.result[1]|length)==22 and $other.result=="логическое" and
+  $other.requirements==[{path:[],kind:"объект",fields:["исходное"]}] and
+  (linked_audit.dependent==$sig and translation_check.root=="dynamic") and
+  (."шаги"[0]."аргументы"."граф"."результат"[1] |= [.[0],.[2],.[1]] | dependent_signature==$sig) and
+  (."шаги"[0]."аргументы"."граф"."переменные"+=[{"имя":"вход","значение":1}] | object_modes|not) and
+  (."шаги"[0]."аргументы"."граф"."результат"[3]=["равно",["путь",["переменная","вход"],"другое"],1] |
+    try (preserves_source($sig)|false) catch .=="Сменился источник формы результата") and
+  (."шаги"[0]."аргументы"."граф"."результат"[3]=1 |
+    try (preserves_source($sig)|false) catch .=="Сменился источник формы результата") and
+  (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
+    try (dependent_signature|false) catch true)' >/dev/null
 # Пустой закрытый объект запрашивает пробы, непустой проверяет ответы.
 journal_graph "$journal/испытать-пример-журнала.fuma" | jq -e -L fuma 'include "вызовы";
   def rejected($t): try (exact_result($t)|false) catch true;
