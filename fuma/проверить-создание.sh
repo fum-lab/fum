@@ -88,8 +88,20 @@ uni=fuma/packages/типизация/однородность-типов
 jq -L fuma 'include "вызовы"; create_source("однородность-типов")' "$uni.json" | cmp - "$uni.fuma"
 fix=fuma/packages/типизация/фиксированная-форма
 jq -L fuma 'include "вызовы"; create_source("фиксированная-форма")' "$fix.json" | cmp - "$fix.fuma"
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}"; }
+origins=fuma/packages/типизация/совместимость-источников
+jq -L fuma 'include "вызовы"; create_source("совместимость-источников")' "$origins.json" | cmp - "$origins.fuma"
+echo совместимость-источников | bash "$v" --создание "$PWD/$origins.json" | cmp - "$origins.fuma"
+jq -ne -L fuma 'include "правила-типов";
+  (fuma_sources([])|not) and
+  all((["путь"],["сборка","сборка"],["путь","путь","путь"]);fuma_sources(.)) and
+  all((["путь","сборка"],["сборка","путь"],["нет","нет"],["путь","нет"]);fuma_sources(.)|not)' >/dev/null
+emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}" "${4:-$origins.fuma}"; }
 emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
+# Подмена решения графа должна менять допуск объединения в анализаторе.
+jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$origins.fuma" > "$tmp/no-sources.fuma"
+emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$tmp/no-sources.fuma" > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "вызовы"; [[0],[1]]|merged_options==null' >/dev/null
+jq -ne -L fuma 'include "вызовы"; [[0],[1]]|merged_options=={options:[[0],[1]]}' >/dev/null
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
     if emit_rules "$tmp/bad-mask" > /dev/null 2>"$tmp/error"; then exit 1; fi

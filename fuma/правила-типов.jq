@@ -73,4 +73,8 @@ def fuma_fixed($arg):
   ($arg)[2] as $v2 |
   true as $v3 |
   (if $v0 then $v3 else (if ($v1 == "массив") then ($v2 | if type=="array" then all(.[]; .==$v3) else error("Нужен массив") end) else false end) end);
+def fuma_sources($arg):
+  "путь" as $v0 |
+  "сборка" as $v1 |
+  (if ($arg == []) then false else (if ($arg | if type=="array" then all(.[]; .==$v0) else error("Нужен массив") end) then true else ($arg | if type=="array" then all(.[]; .==$v1) else error("Нужен массив") end) end) end);
 def fuma_fixed_stream: true;

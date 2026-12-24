@@ -19,7 +19,7 @@ def origin_options:
 # Запасное значение не доказывает доступность пути в другой ветви.
 def merged_options:
   [.[]|origin_options] |
-  if all(.[];type=="array") or all(.[];type=="object" and has("expr"))
+  if fuma_sources(map(if type=="array" then "путь" elif type=="object" and has("expr") then "сборка" else "нет" end))
   then {options:unique} else null end;
 
 # Разрешаем только запрошенную часть сборки, в области видимости её создания.
