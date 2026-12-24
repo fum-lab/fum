@@ -816,7 +816,9 @@ def infer_with($env;$strict;$functions):
     else $functions[$key] as $fn | (.[4]|infer_kind($env;true)) as $actual |
       if ($actual|fits_interface($fn.arg)) then check_input($fn.rules;$actual) |
         if $fn.body!=null and ($actual|
-          any(..|objects;has("fromInput") or has("originPaths")) or all(..; .!="любое" and .!="с-длиной" and type!="object")) then
+          any(..|objects;has("fromInput") or has("originPaths") or
+            (keys==["minimum","positions"] and (.positions|length)>0)) or
+          all(..; .!="любое" and .!="с-длиной" and type!="object")) then
           $fn.body | body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
           if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end
         else $fn.result end

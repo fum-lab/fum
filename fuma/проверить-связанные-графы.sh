@@ -25,6 +25,20 @@ attention=fuma/packages/внимание
 journal=fuma/packages/обратная-связь
 source "$attention/состав.sh.inc"
 
+# Обе ветви сохраняют границы, субъект и нагрузка зависят от входа.
+for name in диапазон добавить ссылка использовать-резерв; do
+    subject=любое
+    if [[ $name == использовать-резерв ]]; then subject=целое; fi
+    attention_graph "$attention" "$name" | jq -e --arg subject "$subject" -L fuma '
+  include "вызовы";
+  translation_check as $t |
+  $t.root=="dynamic" and
+  ($t.reason.partialResult == ["варианты-массива",[
+    ["целое","целое",["массив",[]]],
+    ["целое","целое",["массив",["целое",$subject,
+      {minimum:4,positions:{"1":"целое","3":"целое"}},"целое","любое"]]]]])' >/dev/null
+done
+
 # Позиции, доступные только после проверки длины, не обязательны на входе.
 for name in восстановить использовать-резерв направить-внимание согласовать-прогноз; do
     attention_graph "$attention" "$name" | jq -e -L fuma --arg name "$name" '
