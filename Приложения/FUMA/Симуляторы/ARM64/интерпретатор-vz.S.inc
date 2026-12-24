@@ -59,9 +59,9 @@
     mov x23, #FUMA_STATE_SECTORS
 #endif
 #ifdef FUMA_CALL_STORE
-    // Два сектора записей перед начальным снимком в секторе 3.
-    mov x21, #4
-    add x6, x20, #2048
+    // Запрос, записи, начальный снимок, затем журнал ответов.
+    mov x21, #(FUMA_CALL_SLOTS + 2)
+    add x6, x20, x21, lsl #9
 #else
     mov x21, #2
     add x6, x20, #1024
@@ -238,6 +238,13 @@
     bl .LwriteResult
     cbnz w0, .Lfailure
     b .Lstop
+
+#ifdef FUMA_CALL_STORE
+    .global fuma_call_slots
+fuma_call_slots:
+    mov x0, #FUMA_CALL_SLOTS
+    ret
+#endif
 
 #ifdef FUMA_VZ_STATE_PROGRAM
     .section .rodata.cases, "a"

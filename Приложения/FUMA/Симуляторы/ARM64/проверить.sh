@@ -1077,7 +1077,9 @@ case "${1:-}" in
                 first=$(save_call first '{"версия":1,"тело":["сложить",["?",0],2],"входы":[7]}')
                 second=$(save_call second '{"версия":1,"тело":["вычесть",["?",0],3],"входы":[9]}')
                 rule=$(jq -er '."проверка"' <<< "$first")
-                guest_args+=(-DFUMA_CALL_STORE -DFUMA_VZ_STATE_PAGES=2)
+                local slots=${FUMA_CALL_SLOTS:-5}
+                [[ $slots =~ ^[2-5]$ ]] || return 1
+                guest_args+=(-DFUMA_CALL_STORE -DFUMA_CALL_SLOTS="$slots" -DFUMA_VZ_STATE_PAGES=2)
                 sha="$repo/Зависимости/libgit2/src/util/hash/rfc6234"
                 "$llvm_bin/clang" "${flags[@]}" -DFUMA_DIGEST_ONLY -I "$sha" -c "$source_dir/отпечаток-программы.c" -o "$output/call-digest.o"
                 "$llvm_bin/clang" "${flags[@]}" -c "$sha/sha224-256.c" -o "$output/call-sha.o"
@@ -1155,12 +1157,13 @@ case "${1:-}" in
                 next_sector=$((next_sector + 1))
             }
             if [[ $1 == --vz-память-вызовов ]]; then
-                next_sector=4
+                next_sector=$((slots + 2))
                 truncate -s 8192 "$disk"
                 write_sector "$(cat "$stored/first")" > "$output/vz-state-seed.raw"
+                truncate -s "$(((slots - 1) * 512))" "$output/vz-state-seed.raw"
                 write_sector "$(cat "$stored/second")" >> "$output/vz-state-seed.raw"
                 write_sector '{"номер":0}' >> "$output/vz-state-seed.raw"
-                dd if="$output/vz-state-seed.raw" of="$disk" bs=512 count=3 seek=1 conv=notrunc 2>/dev/null
+                dd if="$output/vz-state-seed.raw" of="$disk" bs=512 count="$((slots + 1))" seek=1 conv=notrunc 2>/dev/null
                 verify_state_sector "$second" '{"номер":1,"ответ":[["вычесть",["?",0],3],[9]]}'
                 verify_state_sector "$first" '{"номер":2,"ответ":[["сложить",["?",0],2],[7]]}'
                 verify_state_sector "$(jq -c '."запись"="нет"' <<< "$first")" '{"номер":3,"ответ":null}'
@@ -1173,7 +1176,10 @@ case "${1:-}" in
                 dd if="$output/call-changed.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
                 verify_state_sector "$second" '{"номер":7,"ответ":[["вычесть",["?",0],3],[9]]}'
                 verify_state_sector "$first" '{"номер":8,"ответ":null}'
-                printf 'Apple VM: два вызова по адресу, восемь запусков, четыре отказа\n'
+                dd if="$disk" of="$output/call-copy.raw" bs=512 count=1 skip="$slots" 2>/dev/null
+                dd if="$output/call-copy.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
+                verify_state_sector "$second" '{"номер":9,"ответ":[["вычесть",["?",0],3],[9]]}'
+                printf 'Apple VM: два вызова по адресу, девять запусков, четыре отказа\n'
                 exit 0
             fi
             for run in 1 2; do
