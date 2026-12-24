@@ -712,4 +712,6 @@ jq 'walk(if .=="части" then "потомки" else . end)' "$fix.fuma" > "$t
 emit_rules "$u.fuma" "$uni.fuma" "$tmp/renamed.fuma" | cmp - fuma/правила-типов.jq
 
 # Публикуем только сводку текущей выборки, полный отчёт доступен отдельной командой.
-bash fuma/проверить-связанные-графы.sh | jq -ce '{coverage:.coverage}'
+# Обе шкалы идут в stderr из того же отчёта. В stdout сохраняем прежний JSON.
+bash fuma/проверить-связанные-графы.sh | jq -ce -L fuma 'include "покрытие-типов";
+  (type_progress + "\n" | stderr | empty), {coverage:.coverage}'
