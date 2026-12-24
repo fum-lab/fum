@@ -10,6 +10,21 @@ source "$attention/состав.sh.inc"
 # Независимые ожидания для статического вывода и проверок в коде ARM64.
 translator=Приложения/FUMA/Симуляторы/ARM64/выпустить-граф-json-a64.mjs
 jq -ne -L fuma 'include "вызовы";
+  def read_at($a;$i): ["путь-или-null",["переменная","a"],$i]|infer_kind({a:$a};true);
+  {minimum:1,element:"целое",positions:{}} as $a |
+  ["варианты-массива",[[],["целое"],["строка"]]] as $v |
+  ["массив",["целое","целое"]] as $pair |
+  ["варианты-массива",[[],[$pair,$pair]]] as $samples |
+  (["путь-или-null",["переменная","a"],0,1]|infer_kind({a:$samples};true)=={"одинИз":["пусто","целое"]}) and
+  (read_at($a;1)=={"одинИз":["пусто","целое"]}) and
+  (read_at($a;0)=="целое") and
+  (read_at($a;-1)=="пусто") and
+  (read_at($v;0)=={"одинИз":["пусто","строка","целое"]}) and
+  (read_at($v;1)=="пусто") and
+  (read_at($v;-1)=="пусто") and
+  ((try (["путь",["переменная","a"],1]|infer_kind({a:$a};true)) catch null)==null) and
+  ((try read_at({minimum:0,positions:{}};0) catch null)==null)' >/dev/null
+jq -ne -L fuma 'include "вызовы";
   def check: infer_kind({};true);
   (["путь-или-null",["массив",{"a":7}],0,"a"]|check=="целое") and
   (["путь-или-null",{"a":7},"b",0]|check=="пусто") and

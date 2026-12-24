@@ -672,7 +672,7 @@ def infer_with($env;$strict;$functions):
     if length<3 or length>11 then error("Нужно от одного до девяти индексов") else . end |
     (.[1]|infer_kind($env;true)) as $root |
     (.[0]=="путь-или-null") as $optional |
-    reduce .[2:][] as $i ($root;
+    reduce .[2:][] as $i ([$root]; [.[] |
       if .=="пропуск-пути" then ($i|infer_kind($env;true)) as $checked | .
       elif ($i|type)=="string" then
         if type=="object" and has("fields") and (.positions|has($i)) then .positions[$i]
@@ -695,16 +695,21 @@ def infer_with($env;$strict;$functions):
         else index_type($index) end
       elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
       elif type=="object" and has("minimum") then
-        if (fuma_index([$i,$i,.minimum])|not) then error("Индекс вне гарантированной части входа")
+        if $optional and $i<0 then "пропуск-пути"
+        elif $optional and $i>=.minimum and .element!=null then (checked_element,"пропуск-пути")
+        elif (fuma_index([$i,$i,.minimum])|not) then error("Индекс вне гарантированной части входа")
         else at_position($i) end
       elif type=="array" and .[0]=="варианты-массива" then
-        if (fuma_index([$i,$i,(.[1][0]|length)])|not) then error("Индекс доступен не во всех ветвях")
+        if $optional and ($i<0 or any(array_shapes; length<=$i)) then
+          array_shapes | if $i<0 or length<=$i then "пропуск-пути" else .[$i] end
+        elif (fuma_index([$i,$i,(.[1][0]|length)])|not) then error("Индекс доступен не во всех ветвях")
         else [array_shapes | .[$i]] | unique | if length==1 then .[0] else merge_origins // join_arrays end end
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
       elif (fuma_index([$i,$i,(.[1]|length)])|not) then
         if $optional then "пропуск-пути" else error("Индекс за границей массива") end
-      else .[1][$i] end) |
-    if .=="пропуск-пути" then "пусто" else . end
+      else .[1][$i] end] | if length>1 then unique else . end) |
+    map(if .=="пропуск-пути" then "пусто" else . end) |
+    if length==1 then .[0] else combine_positions end
   elif $strict and .[0]=="вызвать" then
     (arity(4)|.[2:4]|tojson) as $key |
     if (.[1]|type)!="string" or .[1]=="" then error("Нет имени места вызова")
