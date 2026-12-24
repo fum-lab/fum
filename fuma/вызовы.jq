@@ -1,5 +1,32 @@
 include "запись";
 
+def origin($env):
+  if type!="array" then null
+  elif .[0]=="переменная" then $env[.[1]]
+  elif .[0]=="путь" and length>=3 and length<=11 and
+       all(.[2:][]; type=="string" or (type=="number" and .>=0 and .<9007199254740991 and floor==.)) then
+    (.[1]|origin($env)) as $base | if $base!=null then $base+.[2:] else null end
+  else null end;
+
+# Равенство полей при построении конкретного массива в данном выражении.
+# Путь указывает на конструктор, включая ветвь условия или аргумент вызова.
+def equal_fields:
+  def groups($env;$prefix):
+    ([],paths(arrays)) as $p | getpath($p) | arrays | select(.[0]=="массив") |
+    [.[1:] | to_entries[] | (.value|origin($env)) as $source |
+      select($source!=null) | {index:.key,source:$source}] |
+    group_by(.source)[] | select(length>1) |
+    {at:($prefix+$p),fields:map(.index)};
+  if ."схема"!="fuma.граф-JSON.2" then error("Нужен граф FUMA") else
+    ."результат" as $result |
+    reduce (."переменные"//[]|to_entries[]) as $v
+      ({env:{"вход":[-1]},facts:[]};
+       .env as $env | $v.value."значение" as $expr |
+       .facts+=[$expr|groups($env;["переменные",$v.key,"значение"])] |
+       .env[$v.value."имя"]=(($expr|origin($env))//[$v.key])) |
+    .env as $env | .facts+[$result|groups($env;["результат"])]
+  end;
+
 # Адрес относительно всего файла. Обходим только выражения графа.
 def call_paths:
   def graphs:
@@ -712,13 +739,6 @@ def graph_requirements($infer_sums;$known):
       (["путь",.,$rule.path[0]]|member($guards)) as $m |
       select($m!=null) | $rule | .path=[] | wrap_member($m)
     else select($rule.path==[] and $rule.minimum==0) | transfer($rule) end;
-  def origin($env):
-    if type!="array" then null
-    elif .[0]=="переменная" then $env[.[1]]
-    elif .[0]=="путь" and length>=3 and length<=11 and
-         all(.[2:][]; type=="string" or (type=="number" and .>=0 and .<9007199254740991 and floor==.)) then
-      (.[1]|origin($env)) as $base | if $base!=null then $base+.[2:] else null end
-    else null end;
   def project($env;$rule):
     origin($env) as $base |
     if $base!=null then $rule | .path=$base+.path

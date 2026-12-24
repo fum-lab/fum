@@ -7,6 +7,20 @@ attention=fuma/packages/внимание
 journal=fuma/packages/обратная-связь
 source "$attention/состав.sh.inc"
 
+# Повторное чтение одного пути через связку, другой индекс и динамический путь.
+jq -L fuma -ne '
+  include "вызовы";
+  ["переменная","вход"] as $in |
+  ["путь",$in,0] as $first |
+  ["переменная","поле"] as $alias |
+  {"схема":"fuma.граф-JSON.2","переменные":[{"имя":"поле","значение":$first}],
+   "результат":["массив",$first,$alias,["путь",$in,1],["путь",$in,$alias]]} |
+  equal_fields==[{at:["результат"],fields:[0,1]}]' >/dev/null
+jq -L fuma -e 'include "вызовы";
+  ."шаги"[0]."аргументы"."граф" |
+  equal_fields==[{at:["результат",3,4,1],fields:[1,2,3]}]' "$attention/порог-после-ответа.fuma" >/dev/null
+
+
 # Состав проверки журнала из проверить.sh и ПримерЖурнала.swift.
 journal_graph() {
     local src=$1
@@ -39,7 +53,7 @@ while IFS= read -r src; do
        if length!=1 or ($original|length)!=1 or
           (.[0]|del(."определения"))!=($original[0]|del(."определения"))
        then error("Изменён корень сборки "+$src) else
-         .[0] | {source:$src,root:[."идентификатор",."версия"]}+linked_audit end'
+         .[0] | {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]}+linked_audit end'
 done | jq -es '
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
   elif any(.[]; .stage=="типизация" and (has("dependent")==has("dependentFailure")))
