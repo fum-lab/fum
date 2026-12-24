@@ -835,16 +835,13 @@ jq -e -L fuma 'include "правила-типов";
   all(.uniform[]; fuma_uniform(."вход")==."ожидание") and
   fuma_uniform(["целое",[]]) and
   (fuma_uniform(["целое",["целое","целое","строка"]])|not)' "$tmp/cases.json" >/dev/null
-# Для каждой длины свой точный контракт. Байты графа должны совпасть.
-for n in 0 1 3 8; do
-    jq --argjson n "$n" '
-      .contract."вход"[1][1][1]=[range($n)|"строка"] |
-      .cases=[([range($n)|"целое"]) as $same |
-        {"вход":["целое",$same],"ожидание":true},
-        (range($n) as $i | {"вход":["целое",($same|.[$i]="строка")],"ожидание":false})]
-    ' "$uni.json" > "$tmp/width.json"
-    basename "$uni" | bash "$v" --создание "$tmp/width.json" | cmp - "$uni.fuma"
-done
+# Один контракт для всех длин. Каждый пример с ошибкой меняет одну позицию.
+jq '.cases=[(0,1,3,8) as $n | ([range($n)|"целое"]) as $same |
+  {"вход":["целое",$same],"ожидание":true},
+  (range($n) as $i | {"вход":["целое",($same|.[$i]="строка")],"ожидание":false})] |
+  select((.cases|length)==16)' "$uni.json" > "$tmp/width.json"
+basename "$uni" | bash "$v" --создание "$tmp/width.json" | cmp - "$uni.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_uniform(."вход")==."ожидание")' "$tmp/width.json" >/dev/null
 # Сравнение с постоянным отображением не должно строить копию массива.
 sed -n '/^def fuma_uniform(/,/;$/p' fuma/правила-типов.jq | grep -F 'all(' >/dev/null
 jq -ne -L fuma 'include "правила-типов";
@@ -901,11 +898,7 @@ jq -n '{forms:[(true,false) as $a | (true,false) as $b |
   {"вход":[false,"объект",[$a,$b]],"ожидание":false}]}' > "$tmp/cases.json"
 check_matrix "$fix" forms 8
 jq -e -L fuma 'include "правила-типов"; all(.forms[]; fuma_fixed(."вход")==."ожидание")' "$tmp/cases.json" >/dev/null
-jq '.contract."вход"[1][2][1]=[] |
-  .cases=[{"вход":[true,"",[]],"ожидание":true},{"вход":[false,"",[]],"ожидание":false},
-          {"вход":[false,"массив",[]],"ожидание":true}]' "$fix.json" > "$tmp/leaves.json"
-basename "$fix" | bash "$v" --создание "$tmp/leaves.json" | cmp - "$fix.fuma"
-jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_fixed(."вход")==."ожидание")' "$tmp/leaves.json" >/dev/null
+check_type_rule фиксированная-форма fuma_fixed fuma
 # Поток узлов обязан остановиться на первом отказе.
 jq -ne -L fuma 'include "вызовы"; include "правила-типов";
   def bottom_up:
