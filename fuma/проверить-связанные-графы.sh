@@ -10,6 +10,16 @@ source "$attention/состав.sh.inc"
 # У массива неизвестной длины сохраняется только доказанная часть формы.
 attention_graph "$attention" опубликовать | jq -L fuma -e '
   include "вызовы";
+  def read($p):
+    ."шаги"[0]."аргументы"."граф"."результат" |= (["путь",.,1]+$p) | linked_audit;
+  (linked_audit | .stage=="типизация" and (has("signature")|not) and
+    .partial.result[1][1].minimum==4 and .partial.result[1][1].positions["3"].minimum==0) and
+  (read([0]).signature.result=="целое") and
+  (read([2,2]).signature.result=="целое") and
+  (read([4]).reason.reason=="Индекс вне гарантированной части входа") and
+  (read([3,0]).reason.reason=="Индекс вне гарантированной части входа") and
+  (["массив",["целое","строка"]]|within_shape({minimum:2,positions:{"1":"целое"}})|not) and
+  (["массив",["целое"]]|within_shape({minimum:1,positions:{},element:"строка"})|not) and
   # Сохраняем добавление и чтение, сравниваем их целочисленные результаты.
   def index_check:
     ."шаги"[0]."аргументы"."граф"."результат" |=

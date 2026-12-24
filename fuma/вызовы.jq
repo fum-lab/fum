@@ -436,6 +436,24 @@ def guarded_index:
 def guarded_array:
   type=="array" and .[3]==["массив"] and (.[3]=0 | guarded_index);
 
+# Может ли каждый результат этой ветви использоваться при указанной форме?
+# Учитываем только простые открытые массивы без дополнительных условий.
+def within_shape($wide):
+  . as $actual |
+  if .==$wide then true
+  elif ($wide|type)=="array" and $wide[0]=="массив" and
+       type=="array" and .[0]=="массив" and (.[1]|length)==($wide[1]|length)
+  then all(range(0;($wide[1]|length)); . as $i | $actual[1][$i]|within_shape($wide[1][$i]))
+  elif ($wide|type)=="object" and ($wide|keys)==["minimum","positions"] then
+    (if type=="array" and .[0]=="массив" then
+       {minimum:(.[1]|length),positions:(.[1]|to_entries|map(.key|=tostring)|from_entries)}
+     elif type=="object" and has("minimum") and has("positions") then .
+     else null end) as $shape |
+    $shape!=null and $shape.minimum>=$wide.minimum and
+    all($wide.positions|keys[]; . as $key |
+      ($shape.positions|has($key)) and ($shape.positions[$key]|within_shape($wide.positions[$key])))
+  else false end;
+
 def common_prefix($open;$tuple):
   ([$open.minimum,($tuple[1]|length)]|min) as $n |
   {minimum:$n,positions:($tuple[1][:$n]|to_entries|map(
@@ -676,6 +694,8 @@ def infer_with($env;$strict;$functions):
         elif ($a[1]|matches_shape($shape)) then $a else error("Несовместимые позиции массива") end
       else null end
     elif $strict and $a==["массив",[]] and ($b|type)=="object" and ($b|has("columns")) then $b
+    elif $strict and ($a|within_shape($b)) then $b
+    elif $strict and ($b|within_shape($a)) then $a
     elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays
     elif $strict and all([$a,$b][];type=="object" and has("minimum") and has("whenLength")) then
       {minimum:([$a.minimum,$b.minimum]|min),positions:{},
@@ -1006,9 +1026,12 @@ def closed_result($initial):
   compound_kind($initial) |
   if closed_kind then . else error("Не определена полная форма результата") end;
 
+def shape_signature:
+  input_requirements as $rules | environment_for($rules) as $initial |
+  {requirements:$rules,result:compound_kind($initial)};
+
 def inferred_signature:
-  inferred_environment as $initial |
-  {requirements:input_requirements,result:closed_result($initial)};
+  shape_signature | if (.result|closed_kind) then . else error("Не определена полная форма результата") end;
 
 # Прямая выборка позиций входа. Каждое выходное поле должно иметь
 # статический индекс, иначе оставляем только безусловные гарантии.
@@ -1072,9 +1095,12 @@ def linked_audit:
     ($calls-$keys|unique) as $missing |
     if $missing!=[] then error({missing:$missing}) else
       {definitions:$keys,calls:($calls|length)} +
-      (try {stage:"проверено",signature:inferred_signature}
-       catch ({stage:"типизация",reason:located_failure($doc)} +
-         (try ($doc|{dependent:dependent_signature}) catch {dependentFailure:located_failure($doc)})))
+      ((try (shape_signature | if (.result|closed_kind) then {stage:"проверено",signature:.}
+         else {stage:"типизация",partial:.,reason:("Не определена полная форма результата"|located_failure($doc))} end)
+        catch {stage:"типизация",reason:located_failure($doc)}) |
+       if .stage=="типизация" then
+         . + (try ($doc|{dependent:dependent_signature}) catch {dependentFailure:located_failure($doc)})
+       else . end)
     end)
   catch {stage:"связывание",reason:.};
 
