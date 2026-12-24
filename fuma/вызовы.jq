@@ -1006,11 +1006,12 @@ def preserves_source($dependent):
 
 # Гарантия результата общая для всех ветвей. Пересекаем группы позиций,
 # поскольку разные ветви могут получать равные поля из разных источников.
-def result_equalities:
+def graph_equalities($known):
   def guaranteed($facts;$env;$at):
     if type!="array" then []
     elif .[0]=="массив" then [$facts[] | select(.at==$at) | .fields]
     elif .[0]=="переменная" then $env[.[1]]//[]
+    elif .[0]=="вызвать" and length==5 then $known[(.[2:4]|tojson)]//[]
     elif .[0]=="если" and length==4 then
       (.[2]|guaranteed($facts;$env;$at+[2])) as $left |
       if $left==[] then [] else
@@ -1018,10 +1019,9 @@ def result_equalities:
         [$left[] as $a | $right[] as $b | ($a-($a-$b)) | select(length>1)]
       end
     else [] end;
-  ."шаги"[0]."аргументы"."граф" |
   if ."схема"!="fuma.граф-JSON.2" then [] else
     equal_fields as $facts |
-    if $facts==[] then [] else
+    if $facts==[] and $known=={} then [] else
       (reduce (."переменные"//[]|to_entries[]) as $v ({};
         . as $env | .[$v.value."имя"]=($v.value."значение" |
           guaranteed($facts;$env;["переменные",$v.key,"значение"])))) as $bindings |
@@ -1029,6 +1029,13 @@ def result_equalities:
     end
   end;
 
+
+# Равенства выхода по точной версии определения в порядке зависимостей.
+def result_equalities:
+  (reduce definition_order[] as $d ({};
+    . as $known | ($d."граф"|graph_equalities($known)) as $groups |
+    if $groups==[] then . else .[($d|definition_key)]=$groups end)) as $known |
+  ."шаги"[0]."аргументы"."граф" | graph_equalities($known);
 
 def preserves_equalities($before):
   if $before==[] then . else

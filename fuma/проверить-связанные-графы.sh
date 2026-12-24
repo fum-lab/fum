@@ -7,6 +7,31 @@ attention=fuma/packages/внимание
 journal=fuma/packages/обратная-связь
 source "$attention/состав.sh.inc"
 
+# Гарантии выходных полей передаются через вызовы по точной версии.
+jq -L fuma -e 'include "вызовы";
+  def call($id;$v;$arg): ["вызвать","связь",$id,$v,$arg];
+  ["переменная","вход"] as $in |
+  ."шаги"[0]."аргументы"."граф" as $graph |
+  ($graph|."переменные"=[]) as $empty |
+  def node($name;$v;$g):
+    {"идентификатор":$name,"версия":$v,"вход":"целое","выход":"массив","граф":$g};
+  ."определения"=[
+    node("передача";1;($empty|."результат"=call("цена";1;$in))),
+    (node("константа";1;($empty|."результат"=["массив",0,1]))|."вход"="массив"),
+    node("цена";2;($empty|."результат"=["массив",$in,1])),
+    node("цена";4;($empty|."результат"=["массив",$in,$in])),
+    node("цена";1;($empty|."результат"=["массив",$in,$in]))] |
+  ."шаги"[0]."аргументы"."граф"=($empty|
+    ."переменные"=[{"имя":"ответ","значение":call("передача";1;$in)}] |
+    ."результат"=["переменная","ответ"]) |
+  def replace($e): ."шаги"[0]."аргументы"."граф"."переменные"[0]."значение"=$e;
+  [linked_audit.stage,result_equalities,
+   (replace(call("константа";1;["массив",$in,$in]))|result_equalities),
+   (replace(call("цена";3;$in))|result_equalities),
+   (try (binding_edit(["ответ",call("цена";4;$in)];true)|"принято") catch .),
+   (try (binding_edit(["ответ",call("цена";2;$in)])|"принято") catch .)] |
+  .==["проверено",[[0,1]],[],[],"принято","Не доказано равенство полей результата [0,1]"]' fuma/packages/источники-состояния/два-вклада/стоимость-свойств.fuma >/dev/null
+
 # Две связки одного источника в копии графа. Правка проверяется целиком.
 jq -L fuma -e 'include "вызовы";
   ["переменная","одинаковые"] as $a | ["переменная","разные"] as $b |
@@ -100,7 +125,9 @@ while IFS= read -r src; do
        if length!=1 or ($original|length)!=1 or
           (.[0]|del(."определения"))!=($original[0]|del(."определения"))
        then error("Изменён корень сборки "+$src) else
-         .[0] | {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]}+linked_audit end'
+         .[0] | linked_audit as $audit |
+         {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]} + $audit +
+         (if $audit.stage=="связывание" then {} else {resultEqualities:result_equalities} end) end'
 done | jq -es '
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
   elif any(.[]; .stage=="типизация" and (has("dependent")==has("dependentFailure")))
