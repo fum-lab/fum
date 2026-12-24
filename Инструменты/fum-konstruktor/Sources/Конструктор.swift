@@ -51,7 +51,7 @@ struct Отказ: Error, CustomStringConvertible {
     init(_ текст: String) { description = текст }
 }
 
-func цель(_ корень: URL, _ путь: String) throws -> URL {
+func цель(_ корень: URL, _ путь: String, создание: Bool = false) throws -> URL {
     let части = путь.components(separatedBy: "/")
     guard части.count >= 4, части[0] == "fuma", части[1] == "packages",
           путь.hasSuffix(".fuma"), !путь.contains("\n"),
@@ -60,6 +60,7 @@ func цель(_ корень: URL, _ путь: String) throws -> URL {
     var адрес = корень
     for (номер, имя) in части.enumerated() {
         адрес.appendPathComponent(имя)
+        if создание && номер == части.count - 1 { return адрес }
         let свойства = try FileManager.default.attributesOfItem(atPath: адрес.path)
         let последний = номер == части.count - 1
         guard свойства[.type] as? FileAttributeType == (последний ? .typeRegular : .typeDirectory),
@@ -139,13 +140,28 @@ private func выполнить(_ команда: String, _ параметры: 
     static func запуск(_ параметры: [String]) throws {
         let повтор = параметры.first == "воспроизвести"
         guard (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
-              (параметры.count == 3 && ["прочитать", "контракт"].contains(параметры[0])) ||
+              (параметры.count == 3 && ["создать", "прочитать", "контракт"].contains(параметры[0])) ||
               (параметры.count == 4 && параметры[0] == "показать") ||
               (параметры.count == 5 && параметры[0] == "записать") ||
               (параметры.count == 6 && параметры[0] == "однократно")
-        else { throw Отказ("fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
+        else { throw Отказ("fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
+        if параметры[0] == "создать" {
+            let файл = try цель(корень, путь, создание: true)
+            let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+            guard !имя.isEmpty, !FileManager.default.fileExists(atPath: файл.path),
+                  try выполнить("git", ["-C", корень.path, "--literal-pathspecs", "ls-files", "-z", "--", путь]).isEmpty
+            else { throw Отказ("Для создания нужен новый путь") }
+            let план = URL(fileURLWithPath: параметры[2])
+            let данные = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
+                "--создание", план.path], Data((имя + "\n").utf8))
+            guard !данные.isEmpty, try цель(корень, путь, создание: true) == файл
+            else { throw Отказ("Не подтверждено создание") }
+            try данные.write(to: файл, options: .withoutOverwriting)
+            guard try Data(contentsOf: файл) == данные else { throw Отказ("Не подтверждена запись") }
+            return
+        }
         func исходник(_ путь: String) throws -> URL {
             let файл = try цель(корень, путь)
             let git = ["-C", корень.path, "--literal-pathspecs"]

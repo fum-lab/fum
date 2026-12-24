@@ -1553,3 +1553,22 @@ def compile_steps($plan):
   ."идентификатор"="цепочка-шагов" |
   ."шаги"[0]."аргументы"."граф" |=
     (."переменные"=$built.vars | ."результат"=["если",$built.ok,$built.receipts,["массив"]]);
+
+# Создание из программы конструктора с точным контрактом и примерами.
+def create_source($name):
+  . as $p |
+  if keys!=["cases","contract","create","result"] or
+     ($p.contract|keys)!=["вход","выход"] or
+     ($p.create|type)!="array" or
+     any($p.create[];type!="array" or length!=2 or (.[0]|type)!="string" or .[0]=="") or
+     ($p.cases|type)!="array" or ($p.cases|length)==0 or
+     any($p.cases[];type!="object" or keys!=["вход","ожидание"] or
+         (."вход"|data_kind)!=$p.contract."вход" or
+         (."ожидание"|data_kind("выход"))!=$p.contract."выход")
+  then error("Нужны переменные, результат и примеры точного контракта") else . end |
+  {"схема":"fum.определение-оператора.2","идентификатор":$name,"версия":1,
+   "правила":[],"определения":[],"шаги":[{"идентификатор":$name,"оператор":"вычислить-JSON",
+     "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
+       "переменные":($p.create|map({"имя":.[0],"значение":.[1]})),"результат":$p.result}}}]} |
+  if exact_result($p.contract."вход")!=$p.contract."выход"
+  then error("Результат не соответствует контракту") else . end;

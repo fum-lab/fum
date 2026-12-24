@@ -20,11 +20,24 @@ jq '.[5:6]' "$here/перелистнуть.json" > save.json
 jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 profile=(-DFUMA_VZ_STREAM)
 source "$here/граф-vz.sh.inc"
-if [[ ${1-} == --допуск || ${1-} == --связи || ${1-} == --состав ]]; then
+if [[ ${1-} == --создание || ${1-} == --допуск || ${1-} == --связи || ${1-} == --состав ]]; then
     if [[ -z ${FUMA_LLD:-} && ! -x ${link[0]} ]]; then
         link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu)
     fi
     profile=()
+    if [[ $1 == --создание ]]; then
+        [[ $# == 2 && $2 == /* && -f $2 ]] || exit 2
+        IFS= read -r name && [[ -n $name ]] || exit 2
+        cp "$2" plan.json
+        jq -es -L "$root/fuma" --arg name "$name" '
+            include "вызовы";
+            if length==1 then .[0]|create_source($name) else error("Нужен один план") end
+        ' plan.json > created.fuma
+        jq -e '.cases' plan.json > cases.json
+        check_graph created.fuma cases.json created >&2
+        cat created.fuma
+        exit
+    fi
     if [[ $1 == --состав ]]; then
         [[ $# == 4 && $2 == /* && -f $2 && $3 == /* && -f $3 && $4 == /* && -f $4 ]] || exit 2
         cp "$3" plan.json
