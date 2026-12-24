@@ -105,6 +105,14 @@ jq -L fuma 'include "вызовы"; create_source("наборы-типов-су�
 jq -L fuma 'include "вызовы"; create_source("типы-префиксов")' "$x.json" | cmp - "$x.fuma"
 jq -L fuma 'include "вызовы"; create_source("защищённый-индекс")' "$gph.json" | cmp - "$gph.fuma"
 jq -L fuma 'include "вызовы"; create_source("пустая-замена")' "$opt.json" | cmp - "$opt.fuma"
+# Данные двух последовательно проверяемых графов связаны с планами чтений.
+(
+  base=fuma/packages/внимание/пороги-двух-чтений
+  b=fuma/packages/типизация/классы-порогов
+  echo пороги-двух-чтений | bash "$v" --создание "$PWD/$base.json" | cmp - "$base.fuma"
+  echo классы-порогов | bash "$v" --создание "$PWD/$b.json" | cmp - "$b.fuma"
+  jq -es '.[0].cases[0]."ожидание"==.[1].cases[0]."вход"' "$base.json" "$b.json" >/dev/null
+)
 echo пустая-замена | bash "$v" --создание "$PWD/$opt.json" | cmp - "$opt.fuma"
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==16 and all(.cases[]; fuma_optional(."вход")==."ожидание")' "$opt.json" >/dev/null
 jq -L fuma 'include "вызовы"; create_source("общий-префикс")' "$pr.json" | cmp - "$pr.fuma"

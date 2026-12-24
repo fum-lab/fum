@@ -326,6 +326,7 @@ jq -ne -L fuma 'include "вызовы";
   plans=()
   reading_plans
   rows=$(printf '%s\n' '[]' "${plans[@]}" | jq -sc 'unique')
+  jq -e --argjson rows "$rows" '.cases[0]."вход"==[$rows[]|select(length==3)]' "$attention/пороги-двух-чтений.json" >/dev/null
   attention_graph "$attention" продолжить-два-чтения | jq -e -L fuma --argjson rows "$rows" 'include "вызовы";
     def rows: local_signatures(true) | .[("план-двух-чтений" as $id | [$id,1]|tojson)].rows;
     ($rows|length)==17 and (rows==$rows) and
