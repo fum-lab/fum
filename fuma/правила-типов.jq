@@ -128,4 +128,9 @@ def fuma_exclude_tag($arg):
   ($arg)[2] as $v2 |
   ($arg)[3] as $v3 |
   (if ($v0 == ["равно", ["переменная", $v1], $v2]) then (if ($v2 == $v3) then false else true end) else false end);
+def fuma_input_branch($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  (if ($v0 == ["равно", ["длина", ["переменная", "вход"]], $v1]) then (if ($v1 < 0) then "оставить" else (if ($v1 == $v2) then "да" else "нет" end) end) else "оставить" end);
 def fuma_fixed_stream: true;

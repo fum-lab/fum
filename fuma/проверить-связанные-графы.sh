@@ -364,6 +364,16 @@ attention_graph "$attention" согласовать-прогноз | jq -e -L fu
   (translation_check.root=="conditional") and
   all((1,["переменная","размер"]) as $tag | (."шаги"[0]."аргументы"."граф"."переменные"[6]."значение"[1]=$tag);
     translation_check.root=="dynamic")' >/dev/null
+# Каждая длина сохраняет собственные требования. При другой длине работает отказ.
+attention_graph "$attention" согласовать-прогноз | jq -e -L fuma 'include "вызовы";
+  def accepts($rules;$value): try (check_input($rules;($value|data_kind(true)))|true) catch false;
+  [[0,[]],[0,[]],[0,[]],[]] as $ok |
+  translation_check.root=="conditional" and
+  (inferred_signature.result==closed_result(inferred_environment)) and
+  (inferred_signature | .requirements as $rules |
+    ($rules|map(.nested[].outer)|unique)==[4,5] and
+    all(([],[0,0,0],$ok,$ok+[[]],[0,0,0,0,0,0]); accepts($rules;.)) and
+    all((0,[$ok[0],[],[],[]],($ok|.[0][0]="нет"),($ok|.[3]=1),($ok+[[]]|.[2][1]=1)); accepts($rules;.)|not))' >/dev/null
 # Позиции, доступные только после проверки длины, не обязательны на входе.
 for name in восстановить использовать-резерв направить-внимание согласовать-прогноз; do
     attention_graph "$attention" "$name" | jq -e -L fuma --arg name "$name" '
