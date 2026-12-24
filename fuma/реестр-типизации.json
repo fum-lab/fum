@@ -193,5 +193,9 @@
   {
     "graph": "равенство-слагаемых-длины",
     "name": "fuma_equal_length_terms"
+  },
+  {
+    "graph": "допуск-сдвига-границ",
+    "name": "fuma_can_increment"
   }
 ]

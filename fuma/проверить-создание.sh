@@ -214,6 +214,17 @@ while IFS=$'\t' read -r graph name mode; do
     check_type_rule "$graph" "$name" fuma
 done <<< "$rows"
 if emit_rules неизвестный "$t" >/dev/null 2>&1; then exit 1; fi
+# Сверяем границы с прежним условием, включая крайние точные целые.
+jq -ne -L fuma 'include "правила-типов";
+  def edge: (-9007199254740991,-9007199254740990,range(-32;33),9007199254740989,9007199254740990,9007199254740991);
+  all((edge as $a | edge as $b | [$a,$b]);
+    fuma_can_increment(.) == (.[0]<=.[1] and all(.[];fabs<9007199254740991) and .[1]<9007199254740990))' >/dev/null
+for literal in 0.5 9007199254740992 -9007199254740992; do
+    jq --argjson n "$literal" '."шаги"[0]."аргументы"."граф"."результат"=$n' \
+        fuma/packages/типизация/допуск-сдвига-границ.fuma > "$tmp/bad-bound.fuma"
+    if emit_rules допуск-сдвига-границ "$tmp/bad-bound.fuma" >/dev/null 2>"$tmp/bad-bound.err"; then exit 1; fi
+    grep -q 'Неподдерживаемый литерал' "$tmp/bad-bound.err"
+done
 jq '.+[.[0]]' "$type_registry" > "$tmp/duplicate.json"
 if type_registry="$tmp/duplicate.json" type_rules >/dev/null 2>&1; then exit 1; fi
 # Проверенная длина относится к тому же массиву.

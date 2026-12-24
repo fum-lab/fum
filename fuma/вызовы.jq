@@ -373,9 +373,9 @@ def integer_range($env):
   elif type!="array" then null
   elif .[0]=="сложить" and length==3 and .[2]==1 then
     (.[1]|integer_range($env)) as $r |
-    if $r!=null and $r.lower<=$r.upper and
-       all(($r.lower,$r.upper); type=="number" and floor==. and fabs<9007199254740991) and
-       $r.upper<9007199254740990
+    if $r!=null and
+       all(($r.lower,$r.upper); type=="number" and floor==. and fabs<=9007199254740991) and
+       fuma_can_increment([$r.lower,$r.upper])
     then fuma_successor_bounds([$r.lower,$r.upper]) | {lower:.[0],upper:.[1]}
     else null end
   elif .[0]=="вычесть" and length==3 and
