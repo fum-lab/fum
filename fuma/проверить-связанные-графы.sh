@@ -283,6 +283,15 @@ attention_graph "$attention" шаг-программы | jq -e -L fuma 'include 
     ."шаги"[0]."аргументы"."граф" |= (
       (."переменные"[] | select(."имя"=="допуск") | ."значение"[3])=["истина"] |
       ."результат" |= [.[0],.[1],.[3],.[2]]);
+  def read($i): ["меньше",0,["путь",["переменная","шаг"],$i]];
+  def column($i): input_requirements | any(.[].nested[]?; .outer==3 and .index==1 and
+      any(.rule.columns[]?; .size==2 and .index==$i));
+  def result($yes;$no): ."шаги"[0]."аргументы"."граф"."результат"=["если",["переменная","допуск"],$yes,$no];
+  (result(read(1);["ложь"]) | column(1) and (inverted|column(1))) and
+  (result(["ложь"];read(1)) | column(1)|not) and
+  (result(read(2);["ложь"]) | column(2)|not) and
+  (result(read(-1);["ложь"]) | column(-1)|not) and
+  (result(["массив",read(1)];["массив"]) | column(1)) and
   (required as $expected | inverted | required==$expected) and
   (inverted | ."шаги"[0]."аргументы"."граф"."результат" |= [.[0],.[1],.[3],.[2]] | required==[]) and
   (shape_signature.result.minimum==0) and

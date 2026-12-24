@@ -1267,18 +1267,8 @@ def graph_requirements($infer_sums;$known):
     if $m.parent==null then . else .path=[] | wrap_member($m.parent) end;
   def argument($guards;$members):
     if type=="array" and .[0]=="переменная" then $members[.[1]] else member($guards) end;
-  def member_columns($members):
-    result_nodes(false;false) | select(.[0]=="если" and (.[1]|type)=="array" and (.[1][1]|type)=="array" and
-      (.[1][1][1]|type)=="array") |
-    .[1][1][1] as $v | .[1][2] as $n |
-    select($v[0]=="переменная" and .[1]==["равно",["длина",$v],$n] and
-      ($n|type)=="number" and $n>0 and $n<9007199254740991 and ($n|floor)==$n) |
-    $members[$v[1]] as $m | select($m!=null) |
-    .[2] | result_nodes(true;false) | select(.[0]=="меньше") | .[1:][] | arrays |
-    select(.==["путь",$v,.[2]] and (.[2]|type)=="number" and .[2]>=0 and .[2]<$n and (.[2]|floor)==.[2]) |
-    {path:[],kind:"массив",minimum:0,columns:[{size:$n,index:.[2]}]} | wrap_member($m);
   # Имя допуска раскрывается только для уникальных связок результата.
-  def guarded_calls($members;$defs):
+  def guarded_members($members;$defs):
     result_nodes(false;true) | select(.[0]=="если") |
     (if (.[1]|type)=="array" and .[1][0]=="переменная" then $defs[.[1][1]] else .[1] end) as $test |
     (if ($test|type)=="array" and $test[0]=="если" then
@@ -1288,12 +1278,18 @@ def graph_requirements($infer_sums;$known):
     $proof.guard as $guard |
     select($guard!=null) | $guard[1][1] as $v | $guard[2] as $n |
     $members[$v[1]] as $m | select($m!=null and ($n|floor)==$n and $n<9007199254740991) |
-    .[$proof.branch] | result_nodes(false;true) | select(.[0]=="вызвать" and (.[4]|type)=="array" and .[4]==["путь",$v,.[4][2]]) |
-    .[4][2] as $i | select(($i|type)=="number" and ($i|floor)==$i and fuma_index([$i,$i,$n])) |
-    $known[.[2:4]|tojson].rules as $rules |
-    select(any($rules[]?; .path==[] and .kind=="массив")) |
-    $rules[] | select(.kind=="массив") |
-    {path:[],kind:"массив",minimum:0,nested:[{outer:$n,index:$i,rule:.}]} | wrap_member($m);
+    .[$proof.branch] | result_nodes(true;true) |
+    (if .[0]=="меньше" then .[1:][] | {read:.}
+     elif .[0]=="вызвать" then {read:.[4],rules:$known[.[2:4]|tojson].rules}
+     else empty end) |
+    select((.read|type)=="array" and .read==["путь",$v,.read[2]]) |
+    .read[2] as $i | select(($i|type)=="number" and ($i|floor)==$i and fuma_index([$i,$i,$n])) |
+    (if has("rules") then
+       select(any(.rules[]?; .path==[] and .kind=="массив")) |
+       .rules[] | select(.kind=="массив") |
+       {nested:[{outer:$n,index:$i,rule:.}]}
+     else {columns:[{size:$n,index:$i}]} end) |
+    {path:[],kind:"массив",minimum:0} + . | wrap_member($m);
   def member_calls($guards;$members;$tuples):
     def transfer($rule):
       argument($guards;$members) as $m |
@@ -1423,6 +1419,7 @@ def graph_requirements($infer_sums;$known):
         if .[$use.name]!=null and .[$use.name]!=$use.kind then error("Несовместимые требования к связке "+$use.name)
         else .[$use.name]=$use.kind end))
   end) as $required |
+  (if (."переменные"|length)==($defs|length) then $defs else {} end) as $stable |
   (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{},tuples:{}};
     .env as $env |
     .items+=[$v."значение"|constraints($env;$required[$v."имя"])] |
@@ -1431,7 +1428,7 @@ def graph_requirements($infer_sums;$known):
     (if ($raw|type)=="array" and $raw[0]=="если" and ($raw[2]|guarded_shape)!=null and $raw[3]==$raw[2][3]
      then $raw[2] else $raw end) as $x |
     ($x|guarded_shape) as $shape |
-    .members as $current | .items+=[$x|member_columns($current)] |
+    .members as $current | .items+=[$x|guarded_members($current;$stable)] |
     if ($x|(guarded_read=="массив")) and .members[$x[2][1][1]]!=null then
       .members[$x[2][1][1]] as $m |
       .members[$v."имя"]={path:$m.path,outer:$x[1][2],index:$x[2][2],parent:$m}
@@ -1473,8 +1470,7 @@ def graph_requirements($infer_sums;$known):
       .tuples[$v."имя"]=($x[1:]|map(argument($guards;$members)))
     else del(.tuples[$v."имя"]) end |
     .env[$v."имя"]=($v."значение"|resolve_argument($env;[])))) as $state |
-  (."переменные"|length) as $count |
-  ($state.items+[."результат"|(select($count==($defs|length))|guarded_calls($state.members;$defs)),constraints($state.env;null),member_calls($state.guards;$state.members;$state.tuples)]) |
+  ($state.items+[."результат"|guarded_members($state.members;$stable),constraints($state.env;null),member_calls($state.guards;$state.members;$state.tuples)]) |
   group_by(.path) | map(
     (if any(.[];.kind!="с-длиной") and all(.[];.kind|has_length_kind)
      then map(select(.kind!="с-длиной")) else . end) |
