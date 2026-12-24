@@ -673,6 +673,32 @@ jq -ne -L fuma 'include "правила-типов";
   (try (fuma_paired_differences([$max,-1,0,0])|false) catch startswith("Нужна точная целая разность")) and
   (try (fuma_paired_differences([(-$max),1,0,0])|false) catch startswith("Нужна точная целая разность")) and
   (try (step([$max,4,false,0];0)|false) catch startswith("Нужен точный целый аргумент"))' >/dev/null
+# Один контракт для входа и результата при переменном числе пар.
+cat > "$tmp/pairs.json" <<'EOF'
+{
+  "contract": {
+    "вход": {"minimum":0,"positions":{},"element":["массив",["целое","строка"]]},
+    "выход": {"minimum":0,"positions":{},"element":["массив",["целое","строка"]]}
+  },
+  "create": [],
+  "result": ["переменная","вход"],
+  "cases": [
+    {"вход":[],"ожидание":[]},
+    {"вход":[[1,"а"]],"ожидание":[[1,"а"]]},
+    {"вход":[[1,"а"],[2,"б"]],"ожидание":[[1,"а"],[2,"б"]]}
+  ]
+}
+EOF
+echo вернуть-пары | bash "$v" --создание "$tmp/pairs.json" >/dev/null
+jq -e -L fuma 'include "вызовы";
+  def rejected: try (create_source("вернуть-пары")|false) catch endswith("примеры точного контракта");
+  . as $plan | .contract."выход" as $v |
+  ($v|closed_kind and (scalar_vector(true)|not)) and
+  all(([[1]],[[1,"а",2]],[["а",1]],[[1,"а"],[2,3]],[1],["а"]); . as $bad |
+    ($plan|.cases[0]."вход"=$bad|rejected) and ($plan|.cases[0]."ожидание"=$bad|rejected)) and
+  ($v|.minimum=1|closed_kind and (accepts_result(["массив",[]])|not)) and
+  all(($v|(.element[1][1]="любое", .positions={"0":"строка"}, .fromInput=[0]));
+    (closed_kind|not) and (accepts_result(["массив",[]])|not))' "$tmp/pairs.json" >/dev/null
 # Обмен операндов сохраняет контракт двух независимых массивов имён.
 terms=fuma/packages/типизация/равенство-слагаемых-длины
 jq -e -L fuma --slurpfile source "$terms.fuma" '

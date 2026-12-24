@@ -324,18 +324,29 @@ def join_arrays:
   then ["варианты-массива",$shapes]
   else error("Разные типы общей позиции ветвей") end;
 
-def scalar_vector($input_rule):
+# Для массива решение узла равно локальному допуску И допуску всех детей.
+def fixed_node(children):
+  if type=="array" and length==2 and (.[0]|type)=="string" and (.[1]|type)=="array"
+  then fuma_fixed([false,.[0],(.[1]|children)])
+  else fuma_fixed([scalar_kind,"",[]]) end;
+def fixed_nodes(nodes): all(nodes;fixed_node([]));
+def fixed_kind:
+  if fuma_fixed_stream then fixed_nodes(recurse(arrays | .[1] | arrays | .[]))
+  else fixed_node(map(fixed_kind)) end;
+
+def vector_kind($input_rule; allowed):
   type=="object" and fuma_scalar_vector([
     keys==["element","minimum","positions"],
     (if (.minimum|type=="number" and fabs<9007199254740991 and floor==.) then .minimum else -1 end),
-    .positions=={}, (.element|scalar_kind), $input_rule]);
+    .positions=={}, (.element|allowed), $input_rule]);
+def scalar_vector($input_rule): vector_kind($input_rule;scalar_kind);
 
 def accepts_result($actual):
   if scalar_union then
     ($actual | type=="string" or scalar_union) and
     fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
   elif .==$actual then true
-  elif scalar_vector(false) and ($actual|type)=="array" and $actual[0]=="массив" then
+  elif vector_kind(false;fixed_kind) and ($actual|type)=="array" and $actual[0]=="массив" then
     .element as $kind | ($actual[1]|length)>=.minimum and all($actual[1][]; .==$kind)
   elif type=="array" and .[0]=="объект" and ($actual|type)=="array" and $actual[0]=="объект" then
     .[1] as $fields | ($fields|keys)==($actual[1]|keys) and
@@ -566,16 +577,6 @@ def uniform_kind($kind):
   fuma_uniform([$kind, (if type=="array" then .[1]
                         else [.element,.positions[]?] end)]);
 
-# В соединение переносим только форму без зависимостей от исходного пути.
-# Для массива решение узла равно локальному допуску И допуску всех детей.
-def fixed_node(children):
-  if type=="array" and length==2 and (.[0]|type)=="string" and (.[1]|type)=="array"
-  then fuma_fixed([false,.[0],(.[1]|children)])
-  else fuma_fixed([scalar_kind,"",[]]) end;
-def fixed_nodes(nodes): all(nodes;fixed_node([]));
-def fixed_kind:
-  if fuma_fixed_stream then fixed_nodes(recurse(arrays | .[1] | arrays | .[]))
-  else fixed_node(map(fixed_kind)) end;
 def row_requirement:
   type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной" or scalar_vector(true));
 def accepts_elements($element):
@@ -1629,7 +1630,7 @@ def located_failure($doc):
 def closed_kind:
   if type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
   elif type=="array" then all(array_shapes[];closed_kind)
-  elif type=="object" and has("minimum") then scalar_vector(false)
+  elif type=="object" and has("minimum") then vector_kind(false;fixed_kind)
   else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 
 # Разделяем только верхние проверки длины входа. Вложенные области имён
@@ -2245,9 +2246,7 @@ def matches_input($arg):
     if .==$declared then true
     elif type!="array" or .[0]!="массив" then false
     elif ($declared|type)=="object" then
-      ($declared|keys)==["element","minimum","positions"] and
-      $declared.minimum==0 and $declared.positions=={} and
-      ($declared.element|fixed_kind) and accepts_elements($declared.element)
+      ($declared|vector_kind(true;fixed_kind)) and accepts_elements($declared.element)
     elif ($declared|type)=="array" and ($declared|length)==2 and
          $declared[0]=="массив" and ($declared[1]|type)=="array" then
       .[1] as $items | ($items|length)==($declared[1]|length) and
