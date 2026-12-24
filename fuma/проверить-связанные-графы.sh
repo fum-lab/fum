@@ -266,6 +266,15 @@ jq -e -L fuma 'include "вызовы";
   (. as $doc | all((9,12); . as $n | $doc |
     ."определения"[0]."граф"."переменные"[$n]."значение"[2]=["массив"] |
     length_result==null))' fuma/packages/браузер/границы.fuma >/dev/null
+# Прямые вызовы не включают условие, аргументы и содержимое массива.
+jq -ne -L fuma 'include "вызовы";
+  def call($name): ["вызвать","место",$name,1,0];
+  ["если",call("условие"),["если",["истина"],call("первая"),call("вторая")],
+    ["массив",call("внутри")]] as $tree |
+  {"шаги":[{"аргументы":{"граф":{"переменные":[],"результат":$tree}}}]} |
+  ([direct_calls|.[2]]==["первая","вторая"]) and
+  ([$tree|result_nodes(true;true)|select(.[0]=="вызвать")|.[2]]==["условие","первая","вторая","внутри"]) and
+  ([$tree|result_nodes(false;true)|select(.[0]=="вызвать")|.[2]]==["первая","вторая","внутри"])' >/dev/null
 # Вызов внутри результата требует форму аргумента только при доказанной длине.
 attention_graph "$attention" шаг-программы | jq -e -L fuma 'include "вызовы";
   def required: input_requirements | [.[].nested[]? | select(.outer==3 and .index==1) |

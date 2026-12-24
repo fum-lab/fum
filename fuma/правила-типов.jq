@@ -177,5 +177,5 @@ def fuma_result_walk($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
-  (if ($v0 == "если") then (if $v1 then "аргументы" else "ветви" end) else (if ($v0 == "массив") then (if $v2 then "аргументы" else "стоп" end) else "стоп" end) end);
+  (if ($v0 == "если") then (if $v1 then [1, -1] else [2, 2] end) else (if ($v0 == "массив") then (if $v2 then [1, -1] else [0, 0] end) else [0, 0] end) end);
 def fuma_fixed_stream: true;
