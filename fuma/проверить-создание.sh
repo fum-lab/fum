@@ -212,3 +212,17 @@ jq -L fuma -ne 'include "вызовы";
   (optional_source($a;["массив",[["массив",["целое"]]]])==null) and
   (optional_source($a;($a|.[1][0].fromInput[0].index=0))==null) and
   (optional_source(($a|.[1][0].minimum=1);["массив",[["массив",[]]]])==null)' >/dev/null
+jq -L fuma -ne 'include "вызовы";
+def choice($reverse):
+  ["переменная","ряд"] as $v | ["массив"] as $e |
+  ["если",["истина"],(if $reverse then $v else $e end),(if $reverse then $e else $v end)];
+def probe($s;$reverse): choice($reverse) |
+  try infer_kind({"ряд":$s};true) catch "отказ";
+{minimum:0,positions:{},columns:[{size:2,index:0}],fromInput:[]} as $s |
+all([false,true][]; . as $reverse |
+  (try (["путь",choice($reverse),0] | infer_kind({"ряд":($s+{minimum:1,positions:{"0":"целое"}})};true) | false)
+   catch .=="Индекс вне гарантированной части входа") and
+  probe($s;$reverse)==($s+{orEmpty:true}) and
+  probe(($s|.minimum=1|.positions={"0":"целое"});$reverse)=={minimum:0,positions:{}} and
+  probe(($s|del(.fromInput));$reverse)==($s|del(.fromInput)) and
+  probe(($s|.orEmpty=true);$reverse)==($s+{orEmpty:true}))' >/dev/null

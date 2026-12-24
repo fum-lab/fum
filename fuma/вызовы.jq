@@ -766,7 +766,12 @@ def infer_with($env;$strict;$functions):
         if ($a[1]|length)!=$n then $b
         elif ($a[1]|matches_shape($shape)) then $a else error("Несовместимые позиции массива") end
       else null end
-    elif $strict and $a==["массив",[]] and ($b|type)=="object" and ($b|has("columns")) then $b
+    elif $strict and (($a==["массив",[]] and ($b|type)=="object" and ($b|has("minimum"))) or
+                      ($b==["массив",[]] and ($a|type)=="object" and ($a|has("minimum")))) then
+      (if ($a|type)=="object" then $a else $b end) as $open |
+      ["массив",[]] as $empty |
+      (optional_source(["массив",[$open]];["массив",[$empty]]) | .[1][0]) //
+      (if ($empty|within_shape($open)) then $open else common_prefix($open;$empty) end)
     elif $strict and optional_source($a;$b)!=null then optional_source($a;$b)
     elif $strict and optional_source($b;$a)!=null then optional_source($b;$a)
     elif $strict and ($a|within_shape($b)) then $b
