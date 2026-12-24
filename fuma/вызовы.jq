@@ -259,7 +259,7 @@ def merge_origins:
   if length==1 then .[0]
   elif all(.[];type=="object" and has("originPaths")) and (map(del(.originPaths))|unique|length)==1
   then fuma_union([.[0].originPaths,[.[1:][]|.originPaths[]]]) as $group |
-    .[0]+{originPaths:([$group[0]|to_entries[]|select(.key==$group[1][.key])|.value]|sort)}
+    .[0]+{originPaths:([fuma_first([$group[0]|to_entries[]|[.key,$group[1][.key],.value]])[][]]|sort)}
   else null end;
 def join_arrays:
   [ .[]|array_shapes ] | unique | sort_by(length) |
@@ -1688,9 +1688,9 @@ def create_source($name):
      ($p.create|type)!="array" or
      any($p.create[];type!="array" or length!=2 or (.[0]|type)!="string" or .[0]=="") or
      ($p.cases|type)!="array" or ($p.cases|length)==0 or
-     any($p.cases[];type!="object" or keys!=["вход","ожидание"] or
+     any($p.cases[];. as $case | type!="object" or keys!=["вход","ожидание"] or
          (."вход"|data_kind)!=$p.contract."вход" or
-         (."ожидание"|data_kind("выход"))!=$p.contract."выход")
+         ($p.contract."выход"|accepts_result($case."ожидание"|data_kind("выход"))|not))
   then error("Нужны переменные, результат и примеры точного контракта") else . end |
   {"схема":"fum.определение-оператора.2","идентификатор":$name,"версия":1,
    "правила":[],"определения":[],"шаги":[{"идентификатор":$name,"оператор":"вычислить-JSON",

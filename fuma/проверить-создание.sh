@@ -51,7 +51,15 @@ echo продлить-пути | bash "$v" --создание "$PWD/$pa.json" | 
 un=fuma/packages/типизация/объединить-пути
 jq -L fuma 'include "вызовы"; create_source("объединить-пути")' "$un.json" | cmp - "$un.fuma"
 echo объединить-пути | bash "$v" --создание "$PWD/$un.json" | cmp - "$un.fuma"
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" | cmp - fuma/правила-типов.jq
+fi=fuma/packages/типизация/первые-вхождения
+jq -L fuma 'include "вызовы"; create_source("первые-вхождения")' "$fi.json" | cmp - "$fi.fuma"
+echo первые-вхождения | bash "$v" --создание "$PWD/$fi.json" | cmp - "$fi.fuma"
+jq -L fuma -e 'include "вызовы";
+  def refused: try (create_source("первые-вхождения")|false) catch true;
+  (.cases[0]."ожидание"[0]=[[1],[2]]|refused) and
+  (.cases[0]."ожидание"[0]=[["ошибка"]]|refused) and
+  (.contract."выход"[1][0][1]+=[["строка"]]|refused)' "$fi.json" >/dev/null
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -290,3 +298,9 @@ jq -L fuma -e 'include "вызовы"; include "правила-типов";
     (($pair|combine)==($pair|reverse|combine))) and
   ([[],[[0],[0,1]],[[0],[]],[[1,0],[0,1]]]|combine)==[[],[0],[0,1],[1,0]] and
   fuma_union([[],[]])==[[],[]]' "$tmp/cases.json" >/dev/null
+jq -n '{firsts:[range(4) as $a|range(4) as $b|range(4) as $c|
+  [$a,$b,$c] as $xs |
+  {"вход":[$xs|to_entries[]|.value as $x|[.key,($xs|index($x)),[$x]]],
+   "ожидание":[[[$a]],(if $b==$a then [] else [[$b]] end),(if $c==$a or $c==$b then [] else [[$c]] end)]}]}' > "$tmp/cases.json"
+check_matrix "$fi" firsts 64
+jq -L fuma -e 'include "правила-типов"; all(.firsts[]; fuma_first(."вход")==."ожидание")' "$tmp/cases.json" >/dev/null
