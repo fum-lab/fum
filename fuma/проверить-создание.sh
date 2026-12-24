@@ -109,6 +109,16 @@ jq -L fuma 'include "вызовы"; create_source("пустая-замена")' 
 (
   base=fuma/packages/внимание/пороги-двух-чтений
   b=fuma/packages/типизация/классы-порогов
+  # Даже при пустом примере тип элемента должен быть задан и проверен.
+  jq -e -L fuma 'include "вызовы";
+    def refused: try (create_source("проверка")|false)
+      catch .=="Нужны переменные, результат и примеры точного контракта";
+    (.cases[0]."вход"[0]=[1,2]|refused) and
+    (.cases[0]."вход"[0]=[1,2,"3"]|refused) and
+    (.cases[0]."вход"=1|refused) and
+    (.cases=[.cases[1]]|.contract."вход".element=null|refused) and
+    (.contract."вход".minimum=1|refused) and
+    (.contract."вход"=["массив",[]]|refused)' "$base.json" >/dev/null
   echo пороги-двух-чтений | bash "$v" --создание "$PWD/$base.json" | cmp - "$base.fuma"
   echo классы-порогов | bash "$v" --создание "$PWD/$b.json" | cmp - "$b.fuma"
   jq -es '.[0].cases[0]."ожидание"==.[1].cases[0]."вход"' "$base.json" "$b.json" >/dev/null

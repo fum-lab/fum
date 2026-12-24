@@ -2267,6 +2267,13 @@ def compile_steps($plan):
 
 # Создание из программы конструктора с точным контрактом и примерами.
 def create_source($name):
+  # Контракт с произвольной длиной использует ту же форму, что и вывод типов.
+  def matches_input($arg):
+    data_kind as $actual |
+    if ($arg|type)=="object" and ($arg|keys)==["element","minimum","positions"] and
+       $arg.minimum==0 and $arg.positions=={} and ($arg.element|fixed_kind)
+    then ($actual|type)=="array" and $actual[0]=="массив" and ($actual|accepts_elements($arg.element))
+    else $actual==$arg end;
   . as $p |
   if (has("definitions") and (.definitions|type)!="array") or (del(.definitions)|keys)!=["cases","contract","create","result"] or
      ($p.contract|keys)!=["вход","выход"] or
@@ -2274,7 +2281,7 @@ def create_source($name):
      any($p.create[];type!="array" or length!=2 or (.[0]|type)!="string" or .[0]=="") or
      ($p.cases|type)!="array" or ($p.cases|length)==0 or
      any($p.cases[];. as $case | type!="object" or keys!=["вход","ожидание"] or
-         (."вход"|data_kind)!=$p.contract."вход" or
+         (."вход"|matches_input($p.contract."вход")|not) or
          ($p.contract."выход"|accepts_result($case."ожидание"|data_kind("выход"))|not))
   then error("Нужны переменные, результат и примеры точного контракта") else . end |
   {"схема":"fum.определение-оператора.2","идентификатор":$name,"версия":1,
