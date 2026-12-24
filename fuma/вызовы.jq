@@ -1194,10 +1194,18 @@ def local_signatures($dynamic):
 
 def local_signatures: local_signatures(false);
 
+def shape_signature($known):
+  graph_requirements(true;$known) as $rules | environment_for($rules) as $initial |
+  {requirements:$rules,result:graph_kind($initial;$known)};
+
 # Отказ в доказательстве не всегда означает противоречие с объявлением.
 def translation_check:
   (."определения"|length) as $count |
-  try (local_signatures(true) | {status:(if length==$count then "checked" else "dynamic" end),count:length})
+  try (local_signatures(true) as $known | ($known|length) as $checked |
+    (try (shape_signature($known) |
+      {root:(if (.result|closed_kind|not) then "dynamic" elif .requirements==[] then "checked" else "conditional" end)})
+     catch {root:"dynamic",reason:.}) |
+    . + {status:(if $checked==$count and .root=="checked" then "checked" else "dynamic" end),count:$checked})
   catch if type=="object" and .conflict==true then {status:"conflict",reason:.reason}
         else {status:"dynamic",reason:.} end;
 
@@ -1224,10 +1232,8 @@ def closed_result($initial):
   compound_kind($initial) |
   if closed_kind then . else error("Не определена полная форма результата") end;
 
-def shape_signature:
-  input_requirements as $rules | environment_for($rules) as $initial |
-  {requirements:$rules,result:compound_kind($initial)};
 
+def shape_signature: local_signatures as $known | shape_signature($known);
 def inferred_signature:
   shape_signature | if (.result|closed_kind) then . else error("Не определена полная форма результата") end;
 
