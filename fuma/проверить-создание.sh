@@ -350,3 +350,18 @@ jq -n -L fuma -e 'include "вызовы";
   (graph_requirements(true;{})==[{path:[],kind:"массив",minimum:2},{path:[0],kind:"логическое"},{path:[1],kind:"логическое"}]) and
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["сложить",["переменная","флаг"],1] |
    try (graph_requirements(true;{})|false) catch .=="Несовместимые требования к связке флаг")' >/dev/null
+jq -L fuma -e 'include "вызовы";
+  def query: constructor_start|constructor_step(["вне-результата"]);
+  def check($names): . as $doc | query |
+    (.doc==$doc and .answer==$names) and
+    (constructor_step(["проверить",$names])|.program as $program|
+      ($doc|constructor_replay($program))==.);
+  def graph: ."шаги"[0]."аргументы"."граф";
+  check([]) and
+  (graph."переменные"+=[{"имя":"итог","значение":1},{"имя":"итго","значение":["переменная","итог"]}] |
+    check(["итог","итго"]) and
+    (graph."результат"=["массив",graph."результат",["переменная","итго"]]|check([])) and
+    (graph."результат"=["отобразить",["переменная","итог"],"итго",["переменная","итго"]] |
+      check(["условие","да","нет","итго"])) and
+    (graph."результат"=["переменная","неизвестное"]|
+      try (query|false) catch startswith("Неизвестные имена в результате")))' "$t" >/dev/null

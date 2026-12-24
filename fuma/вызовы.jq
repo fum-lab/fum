@@ -833,11 +833,12 @@ def constructor_order:
     if ($row."ссылки"-.|length)>0 then error("Нарушен порядок зависимостей")
     else .+[$row."имя"] end);
 
-def graph_order:
-  ({answer:binding_catalog}|constructor_order) as $names |
+def graph_order($catalog):
+  ({answer:$catalog}|constructor_order) as $names |
   ([."шаги"[0]."аргументы"."граф"."результат"|call_refs([])]-$names|unique) as $missing |
   if $missing==[] then $names
   else error("Неизвестные имена в результате: "+($missing|tojson)) end;
+def graph_order: graph_order(binding_catalog);
 
 # Для составной замены наружу выходит только тип результата всего графа.
 # Только для вывода типов. Полный набор чтений под общим условием
@@ -1379,6 +1380,14 @@ def preview_binding($saved;$edit):
   then error("Сменился снимок") else .[1]|fromjson|binding_edit($edit) end;
 
 # Сеанс над копией. Программа не содержит выдачу запросов и весь документ.
+def unused_bindings:
+  binding_catalog as $catalog | graph_order($catalog) as $checked |
+  ([."шаги"[0]."аргументы"."граф"."результат"|call_refs([])] | INDEX(.)) as $roots |
+  (reduce ($catalog|reverse[]) as $row ($roots;
+    if has($row."имя") then reduce $row."ссылки"[] as $ref (.; .[$ref]=true)
+    else . end)) as $live |
+  [$catalog[]."имя" | select(. as $name | $live|has($name)|not)];
+
 def constructor_start:
   if (."идентификатор"|type)!="string" or (."версия"|type)!="number"
   then error("Нужны имя и версия программы") else . end |
@@ -1406,6 +1415,7 @@ def constructor_step($cmd):
   if ($cmd|type)!="array" then error("Нужна команда") else . end |
   .doc as $d | (if $cmd[0]=="проверить" then $cmd[1] else constructor_name($cmd[1]) end) as $n |
   if $cmd==["каталог"] then .answer=($d|binding_catalog)
+  elif $cmd==["вне-результата"] then .answer=($d|unused_bindings)
   elif $cmd==["контракт"] then .answer=($d|inferred_signature)
   elif ($cmd|length)==2 and $cmd[0]=="проверить" then
     if (.program.steps|length)==0 or .answer!=$n then error("Ответ не совпал с ожиданием") else . end
