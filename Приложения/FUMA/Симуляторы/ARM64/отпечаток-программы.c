@@ -26,7 +26,7 @@ uint64_t fuma_check_selector(const uint8_t *graph, intptr_t size, const uint8_t 
     }
     return fuma_guest_evaluate(graph, size, input, length, memory, available, output, capacity);
 }
-#else
+#elif !defined(FUMA_DIGEST_ONLY)
 extern void fuma_seal_code(uint8_t *code);
 
 static uint64_t write_translation(const uint8_t *code) {

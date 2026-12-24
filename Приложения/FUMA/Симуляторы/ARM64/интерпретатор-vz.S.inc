@@ -58,8 +58,14 @@
     // При загрузке программы за журналом в том же запросе идут страницы кода.
     mov x23, #FUMA_STATE_SECTORS
 #endif
+#ifdef FUMA_CALL_STORE
+    // Два сектора записей перед начальным снимком в секторе 3.
+    mov x21, #4
+    add x6, x20, #2048
+#else
     mov x21, #2
     add x6, x20, #1024
+#endif
 .LfindStateSlot:
     ldr x0, [x6]
     cbz x0, .LstateSlotReady
