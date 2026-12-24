@@ -2,13 +2,33 @@ include "правила-типов";
 include "запись";
 import "типы-интерфейса" as $interfaces;
 
-def origin($env):
-  if type!="array" then null
-  elif .[0]=="переменная" then ($env[.[1]] | if type=="array" then . else null end)
-  elif .[0]=="путь" and length>=3 and length<=11 and
-       all(.[2:][]; type=="string" or (type=="number" and .>=0 and .<9007199254740991 and floor==.)) then
-    (.[1]|origin($env)) as $base | if $base!=null then $base+.[2:] else null end
+def static_path:
+  type=="array" and .[0]=="путь" and length>=3 and length<=11 and
+  all(.[2:][]; type=="string" or (type=="number" and .>=0 and .<9007199254740991 and floor==.));
+
+# Разрешаем только запрошенную часть сборки, в области видимости её создания.
+def resolve_argument($env;$keys):
+  if type=="array" and .[0]=="переменная" then
+    $env[.[1]] as $saved |
+    if ($keys|length)==0 or $saved==null then $saved
+    elif ($saved|type)=="array" then $saved+$keys
+    else $saved.expr|resolve_argument($saved.scope;$keys) end
+  elif static_path then . as $read | .[1]|resolve_argument($env;$read[2:]+$keys)
+  elif $keys==[] then
+    if type=="object" or (type=="array" and .[0]=="массив") then
+      {expr:.,scope:(reduce (..|arrays|select(.[0]=="переменная")|.[1]|strings) as $name
+        ({}; .[$name]=$env[$name]))}
+    else null end
+  elif type=="object" and ($keys[0]|type)=="string" and has($keys[0]) then
+    .[$keys[0]]|resolve_argument($env;$keys[1:])
+  elif type=="array" and .[0]=="массив" and ($keys[0]|type)=="number" and $keys[0]+1<length then
+    .[$keys[0]+1]|resolve_argument($env;$keys[1:])
   else null end;
+
+def reference_origin($env):
+  if static_path or (type=="array" and .[0]=="переменная") then resolve_argument($env;[]) else null end;
+def origin($env):
+  reference_origin($env) | if type=="array" then . else null end;
 
 # Равенство полей при построении конкретного массива в данном выражении.
 # Путь указывает на конструктор, включая ветвь условия или аргумент вызова.
@@ -1040,18 +1060,10 @@ def graph_requirements($infer_sums;$known):
       (["путь",.,$rule.path[0]]|member($guards)) as $m |
       select($m!=null) | $rule | .path=[] | wrap_member($m)
     else select($rule.path==[] and $rule.minimum==0) | transfer($rule) end;
-  # Для составного аргумента сохраняем только использованные имена из области создания.
-  def argument_origin($env):
-    if type=="array" and .[0]=="переменная" then $env[.[1]]
-    elif type=="object" or (type=="array" and .[0]=="массив") then
-      {expr:.,scope:(reduce (..|arrays|select(.[0]=="переменная")|.[1]|strings) as $name
-        ({}; .[$name]=$env[$name]))}
-    else origin($env) end;
   def project($env;$rule):
-    origin($env) as $base |
-    if $base!=null then $rule | .path=$base+.path
-    elif type=="array" and .[0]=="переменная" and ($env[.[1]]|type)=="object" then
-      $env[.[1]] as $saved | $saved.expr | project($saved.scope;$rule)
+    reference_origin($env) as $base |
+    if ($base|type)=="array" then $rule | .path=$base+.path
+    elif ($base|type)=="object" then $base.expr|project($base.scope;$rule)
     elif type=="object" and ($rule.path[0]|type)=="string" and has($rule.path[0])
     then .[$rule.path[0]]|project($env;$rule|.path|=.[1:])
     elif type=="array" and .[0]=="если" then .[2:4][]|project($env;$rule)
@@ -1167,7 +1179,7 @@ def graph_requirements($infer_sums;$known):
     if ($x|type)=="array" and $x[0]=="массив" then
       .tuples[$v."имя"]=($x[1:]|map(argument($guards;$members)))
     else del(.tuples[$v."имя"]) end |
-    .env[$v."имя"]=($v."значение"|argument_origin($env)))) as $state |
+    .env[$v."имя"]=($v."значение"|resolve_argument($env;[])))) as $state |
   ($state.items+[."результат"|constraints($state.env;null),member_calls($state.guards;$state.members;$state.tuples)]) |
   group_by(.path) | map(
     (if any(.[];.kind!="с-длиной") and all(.[];.kind|has_length_kind)

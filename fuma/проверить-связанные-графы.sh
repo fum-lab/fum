@@ -21,6 +21,15 @@ jq -ne -L fuma 'include "вызовы";
   ["переменная","пакет"] as $box |
   ["переменная","копия"] as $copy |
   (doc(plus($x))|shape_signature) as $direct |
+  all(((call(plus($x);["путь",$box,"число"])|bind("пакет";{"число":$x})),
+       (call(plus($x);$copy)|bind("пакет";["массив",0,{"число":$x}])|bind("копия";["путь",$box,1,"число"])),
+       (call(plus($field);["путь",$box,0])|bind("пакет";["массив",{"число":$x}])),
+       (call(plus($field);$copy)|bind("пакет";["массив",{"число":$x}])|bind("копия";["путь",$box,0])),
+       (doc(plus(["путь",$box,"число"]))|bind("пакет";{"число":$x})),
+       call(plus($x);["путь",{"число":$x},"число"]));
+    shape_signature==$direct) and
+  all((["путь",$box,"0"],["путь",$box,1],["путь",$box,-1]);
+    call(plus($x);.) | bind("пакет";["массив",$x]) | translation_check.root=="dynamic") and
   all(((call(plus($field);$box)|bind("пакет";{"число":$x})),
        (call(plus($field);$copy)|bind("пакет";{"число":$x})|bind("копия";$box)),
        (call(plus(["путь",$x,0,"число"]);$copy)|bind("пакет";{"число":$x})|bind("копия";["массив",$box])));
