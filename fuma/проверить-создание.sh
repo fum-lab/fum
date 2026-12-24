@@ -94,6 +94,12 @@ def fuma_add_type($arg): if ($arg[1]|type)!="string" then error("Нарушен 
 ' fuma/правила-типов.jq > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы";
   ("проба"|scalar_kind) and all(("целое",null,1,false,[],{});scalar_kind|not)' >/dev/null
+# Выбор имён по маске и проверка связи с анализатором.
+echo выбрать-типы | bash "$v" --создание "$PWD/$select_rule.json" | cmp - "$select_rule.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_select_types(."вход")==."ожидание")' "$select_rule.json" >/dev/null
+jq '."шаги"[0]."аргументы"."граф"."результат"=["массив","","","",""]' "$select_rule.fuma" > "$tmp/no-selection.fuma"
+emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$refine.fuma" "$length_rule.fuma" "$tmp/no-selection.fuma" > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "вызовы"; [true,true,true,true]|mask_kind==null' >/dev/null
 # Именованный тип и метка структурной формы имеют разные допуски.
 echo допуск-длины | bash "$v" --создание "$PWD/$length_rule.json" | cmp - "$length_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_length_kind(."вход")==."ожидание")' "$length_rule.json" >/dev/null

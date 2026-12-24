@@ -283,7 +283,7 @@ def alternatives: if scalar_union then ."одинИз"[] else . end;
 def scalar_mask:
   reduce (.[]|alternatives) as $kind ((scalar_names|map(false)); fuma_add_type([.,$kind]));
 def mask_kind:
-  . as $mask | [scalar_names|to_entries[]|select($mask[.key])|.value] |
+  fuma_select_types([.,scalar_names]) | map(select(.!="")) |
   if length==0 then null elif length==1 then .[0] else {"одинИз":.} end;
 def combine_positions:
   unique |
