@@ -379,6 +379,16 @@ attention_graph "$attention" согласовать-прогноз | jq -e -L fu
   ."шаги"[0]."аргументы"."граф"."переменные"[2]."значение" |= .[2] |
   translation_check.root=="dynamic" and
   (try (inferred_signature|false) catch true)' >/dev/null
+# Требования и результат одной программы совпадают в корне и в локальном определении.
+attention_graph "$attention" следующий-снимок-прогноза | jq -e -L fuma 'include "вызовы";
+  (local_signatures(true) | .[(["согласовать-прогноз",2]|tojson)]) as $sig |
+  (."определения"[]|select(."идентификатор"=="согласовать-прогноз")|."граф") as $body |
+  $sig!=null and
+  ((."определения"[]|select(."идентификатор"=="согласовать-прогноз")|
+     ."граф"."переменные"[2]."значение") |= .[2] |
+    (local_signatures(true) | has((["согласовать-прогноз",2]|tojson))|not)) and
+  (."шаги"[0]."аргументы"."граф"=$body | shape_signature |
+    .requirements==$sig.rules and .result==$sig.result)' >/dev/null
 # Позиции, доступные только после проверки длины, не обязательны на входе.
 for name in восстановить использовать-резерв направить-внимание согласовать-прогноз; do
     attention_graph "$attention" "$name" | jq -e -L fuma --arg name "$name" '

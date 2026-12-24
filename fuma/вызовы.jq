@@ -1483,61 +1483,6 @@ def closed_kind:
   elif type=="object" and has("minimum") then scalar_vector(false)
   else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 
-def local_signatures($dynamic):
-  def key: definition_key;
-  # Предложение от единственного места вызова. check_input проверяет его при вызове.
-  . as $program |
-  def supplied_element($target;$pos):
-    [$program."шаги"[0]."аргументы", $program."определения"[]? |
-      . as $caller | ."граф" | .. | arrays |
-      select(.[0]=="вызвать" and (.[2:4]|tojson)==$target) |
-      {caller:$caller,arg:.[4]}] |
-    if length!=1 or (.[0].arg|type)!="array" or .[0].arg[0]!="массив" then null
-    else .[0].caller as $caller | .[0].arg[$pos+1] |
-      (if type=="array" and .[0]=="переменная" then
-         .[1] as $name | [$caller."граф"."переменные"[]? | select(."имя"==$name) | ."значение"] |
-         if length==1 then .[0] else null end
-       else . end) |
-      if type!="array" then null
-      elif length==3 and .[0]=="путь" and .[1]==["переменная","вход"] and
-           (.[2]|type)=="number" and .[2]>=0 and .[2]<9007199254740991 and (.[2]|floor)==.[2] and
-           $caller."идентификатор"!=null then supplied_element(($caller|key);.[2])
-      elif (.[0]|type)=="string" then fuma_string_signature(.[0]) |
-        if .[1]=="массив" then .[2] else null end
-      else null end
-    end;
-  reduce definition_order[] as $d ({};
-      . as $known | try (
-      ($d."вход"|interface_kind) as $arg | ($d."выход"|interface_kind) as $out |
-      {"шаги":[{"аргументы":{"граф":$d."граф"}}]} as $doc |
-      ($doc|graph_requirements(true;$known) | map(
-        if .kind=="с-длиной" and (.path|length)==1 and (.path[0]|type)=="number" and
-           (.path[0] as $i | ["путь",["переменная","вход"],$i] as $src |
-            [$d."граф"."переменные"[]? | select(."значение"==$src) | ["переменная",."имя"]] as $refs |
-            any($d."граф"|..|arrays; .[0]=="путь-или-null" and (.[1] as $x | $x==$src or any($refs[]; .==$x)))) then
-          supplied_element(($d|key);.path[0]) as $element |
-          if $element==null then . else .+{kind:"массив",minimum:0,element:$element} end
-        else . end)) as $rules |
-      if any($rules[];has("upper")) then error("Нужна проверка диапазона аргумента вызова") else . end |
-      if any($rules[]; .path==[] and $arg!="JSON" and .kind!=$arg and
-             (.kind!="с-длиной" or ($arg|has_length_kind|not)))
-      then error({conflict:true,reason:("Тело противоречит типу входа определения "+($d|key))}) else . end |
-      ($doc|graph_kind({"вход":(if $rules!=[] and ($arg=="JSON" or $rules[0].kind!="с-длиной") then (environment_for($rules)."вход")
-          elif $arg=="JSON" then "любое"
-          elif $arg=="массив" then {minimum:0,positions:{}}
-          elif $arg=="объект" then {fields:[],positions:{}}
-          else $arg end)};$known)) as $result |
-      if ($result|fits_interface($out)|not) then
-        error({conflict:(($result|closed_kind) and (any($result|alternatives; .==$out)|not)),reason:("Неверный тип выхода определения "+($d|key))})
-      else .[($d|key)]=({arg:$arg,result:$result,rules:$rules} +
-        (if ($result|closed_kind|not) then
-           {body:($d."граф"|grouped_reads),out:$out}
-         else {} end)) end)
-      catch (located_failure($d) |
-        if $dynamic and .conflict!=true then $known else error(.) end));
-
-def local_signatures: local_signatures(false);
-
 # Разделяем только верхние проверки длины входа. Вложенные области имён
 # и тела операторов остаются нетронутыми. null обозначает остальные длины.
 def length_cases($known):
@@ -1576,6 +1521,62 @@ def length_cases($known):
     {requirements:[{path:[],kind:"массив",minimum:0,nested:([.[].nested[]]|unique)}],
      result:["варианты-массива",([.[].result|array_shapes]|unique)]}
   end;
+
+def local_signatures($dynamic):
+  def key: definition_key;
+  # Предложение от единственного места вызова. check_input проверяет его при вызове.
+  . as $program |
+  def supplied_element($target;$pos):
+    [$program."шаги"[0]."аргументы", $program."определения"[]? |
+      . as $caller | ."граф" | .. | arrays |
+      select(.[0]=="вызвать" and (.[2:4]|tojson)==$target) |
+      {caller:$caller,arg:.[4]}] |
+    if length!=1 or (.[0].arg|type)!="array" or .[0].arg[0]!="массив" then null
+    else .[0].caller as $caller | .[0].arg[$pos+1] |
+      (if type=="array" and .[0]=="переменная" then
+         .[1] as $name | [$caller."граф"."переменные"[]? | select(."имя"==$name) | ."значение"] |
+         if length==1 then .[0] else null end
+       else . end) |
+      if type!="array" then null
+      elif length==3 and .[0]=="путь" and .[1]==["переменная","вход"] and
+           (.[2]|type)=="number" and .[2]>=0 and .[2]<9007199254740991 and (.[2]|floor)==.[2] and
+           $caller."идентификатор"!=null then supplied_element(($caller|key);.[2])
+      elif (.[0]|type)=="string" then fuma_string_signature(.[0]) |
+        if .[1]=="массив" then .[2] else null end
+      else null end
+    end;
+  reduce definition_order[] as $d ({};
+      . as $known | try (
+      ($d."вход"|interface_kind) as $arg | ($d."выход"|interface_kind) as $out |
+      {"шаги":[{"аргументы":{"граф":$d."граф"}}]} as $doc |
+      ($doc|length_cases($known)) as $cases |
+      ($cases.requirements // ($doc|graph_requirements(true;$known) | map(
+        if .kind=="с-длиной" and (.path|length)==1 and (.path[0]|type)=="number" and
+           (.path[0] as $i | ["путь",["переменная","вход"],$i] as $src |
+            [$d."граф"."переменные"[]? | select(."значение"==$src) | ["переменная",."имя"]] as $refs |
+            any($d."граф"|..|arrays; .[0]=="путь-или-null" and (.[1] as $x | $x==$src or any($refs[]; .==$x)))) then
+          supplied_element(($d|key);.path[0]) as $element |
+          if $element==null then . else .+{kind:"массив",minimum:0,element:$element} end
+        else . end))) as $rules |
+      if any($rules[];has("upper")) then error("Нужна проверка диапазона аргумента вызова") else . end |
+      if any($rules[]; .path==[] and $arg!="JSON" and .kind!=$arg and
+             (.kind!="с-длиной" or ($arg|has_length_kind|not)))
+      then error({conflict:true,reason:("Тело противоречит типу входа определения "+($d|key))}) else . end |
+      ($cases.result // ($doc|graph_kind({"вход":(if $rules!=[] and ($arg=="JSON" or $rules[0].kind!="с-длиной") then (environment_for($rules)."вход")
+          elif $arg=="JSON" then "любое"
+          elif $arg=="массив" then {minimum:0,positions:{}}
+          elif $arg=="объект" then {fields:[],positions:{}}
+          else $arg end)};$known))) as $result |
+      if ($result|fits_interface($out)|not) then
+        error({conflict:(($result|closed_kind) and (any($result|alternatives; .==$out)|not)),reason:("Неверный тип выхода определения "+($d|key))})
+      else .[($d|key)]=({arg:$arg,result:$result,rules:$rules} +
+        (if ($result|closed_kind|not) then
+           {body:($d."граф"|grouped_reads),out:$out}
+         else {} end)) end)
+      catch (located_failure($d) |
+        if $dynamic and .conflict!=true then $known else error(.) end));
+
+def local_signatures: local_signatures(false);
 
 def shape_signature($known):
   length_cases($known) // (
