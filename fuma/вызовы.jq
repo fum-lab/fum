@@ -426,6 +426,9 @@ def branch_environment($env;$yes):
     elif ($code|type)=="object" and $code.tagOf!=null and (($code.tag==$n)!=$yes) then
       $env | .[$code.tagOf]=$code.other |
       if $code.bounds!=null then .[$test[1][1]].checked=true else . end
+    elif ($yes|not) and $n==0 and $name!=null and ($env[$name]|type)=="object" and
+         $env[$name].minimum==0 and $env[$name].element!=null then
+      $env | .[$name].minimum=1
     elif $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].whenLength[]?;.==$n) then
       $env | .[$name]={minimum:$n,positions:{},element:"целое",whenLength:[$n]}
     elif $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].columns[]?;.size==$n) then
