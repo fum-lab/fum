@@ -628,8 +628,10 @@ def optional_source($a;$b):
     else ["массив",[$a[1]|to_entries[]|.key as $i|.value|if $actions[$i]==1 then .orEmpty=true else . end]] end
   else null end;
 def body_kind($initial; evaluate):
+  (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
+  ((."переменные"|length)==($defs|length)) as $unique |
   def checked_expression($env;$name):
-    try ({expr:.,env:$env}|evaluate)
+    try ({expr:.,env:$env,defs:(if $unique then $defs else {} end)}|evaluate)
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
   # Две проверки с одним кодом отказа доказывают 0 ≤ индекс ≤ длина.
   def limits($defs;$tag):
@@ -657,8 +659,7 @@ def body_kind($initial; evaluate):
         .[5-$i]|excluding($tag;$next;$name)
       end
     else checked_expression($env;$name) end;
-  (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
-  ((."переменные"|length)==($defs|length)) as $unique |
+
   (reduce ."переменные"[] as $v ({scope:$initial,guards:{}};
     if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
     .scope as $env | $v."имя" as $name | $v."значение" as $e |
@@ -786,8 +787,8 @@ def refinement_flags:
     ({}; if has($flag) then . else .[$flag]=true end)
   | [has("origin"),has("positions"),.=={}];
 
-def infer_with($env;$strict;$functions):
-  def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
+def infer_with($env;$strict;$functions;$defs):
+  def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{});
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k):
     if .==null or .==$k then .
@@ -800,7 +801,7 @@ def infer_with($env;$strict;$functions):
   elif type=="string" then "строка"
   elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
   elif type!="array" then null
-  elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer or (type=="object" and (has("tailOf") or has("tagOf"))) then "целое" else . end
+  elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer or (type=="object" and (has("tailOf") or has("tagOf") or has("indexTargets"))) then "целое" else . end
   elif .[0]=="ложь" or .[0]=="истина" then arity(0)|"логическое"
   elif .[0]=="null" then arity(0)|"пусто"
   elif .[0]=="массив" then (.[1:]|map(infer_kind($env;$strict))) as $children |
@@ -836,6 +837,10 @@ def infer_with($env;$strict;$functions):
         elif type=="object" and has("minimum") and ($expr|length)==3 and
           any($env[]; type=="object" and .strictIndex==true and
             $i==["переменная",.bounds.index] and $expr[1]==["переменная",.bounds.array])
+        then checked_element
+        elif type=="object" and has("minimum") and ($expr|length)==3 and
+          $i[0]=="переменная" and ($env[$i[1]]|type)=="object" and
+          any($env[$i[1]].indexTargets[]?; $expr[1]==["переменная",.])
         then checked_element
         elif ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
         else index_type($index) end
@@ -873,10 +878,24 @@ def infer_with($env;$strict;$functions):
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
     .[2] as $name | .[3] as $body |
-    ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name or .value.bounds!=null) then .value="целое" elif (.value|type)=="object" then del(.value.selected) else . end)) as $env |
+    ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name or .value.bounds!=null or .value.indexTargets!=null) then .value="целое" elif (.value|type)=="object" then del(.value.selected) else . end)) as $env |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")
     elif ($source|type)=="object" and ($source|has("minimum")) then
-      {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):($source|checked_element)};true))}
+      # Номера 0…n применимы к отображению того же массива с непустым хвостом.
+      ($source|checked_element) as $item |
+      [select($item=="целое" and .[1][0]=="переменная") |
+       $defs[.[1][1]] as $scan |
+       select(($scan|type)=="array" and $scan[0]=="префиксные-суммы" and
+              ($scan[1]|type)=="array" and $scan[1][0]=="отобразить" and
+              $scan[1][3]==1 and ($scan[1][1]|type)=="array" and $scan[1][1][0]=="переменная") |
+       $defs|to_entries[] | select(.key!=$name and (.value|type)=="array" and
+         .value[0]=="отобразить" and (.value[1]|type)=="array" and .value[1][0]=="переменная") |
+       $defs[.value[1][1]] as $joined |
+       select(($joined|type)=="array" and $joined[0]=="соединить-массивы" and
+              $joined[1]==$scan[1][1] and any($joined[2:][];type=="array" and .[0]=="массив" and length>1)) |
+       .key] as $targets |
+      (if $targets==[] then $item else {indexTargets:$targets} end) as $binding |
+      {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):$binding};true))}
     elif ($source|type)!="array" or $source[0]!="массив" then error("Нужна точная форма массива для отображения")
     else
       ($source[1]|if length==0 then ["любое"] else unique end) as $types |
@@ -1001,6 +1020,7 @@ def infer_with($env;$strict;$functions):
            form:($expr|type)})
   else . end;
 
+def infer_with($env;$strict;$functions): infer_with($env;$strict;$functions;{});
 def infer_kind($env;$strict): infer_with($env;$strict;{});
 def binding_kind($env): infer_kind($env;false);
 
@@ -1297,7 +1317,7 @@ def data_kind: data_kind(false);
 def graph_kind($initial;$functions):
   graph_order as $order |
   ."шаги"[0]."аргументы"."граф" |
-  grouped_reads | body_kind($initial; .env as $scope | .expr | infer_with($scope;true;$functions));
+  grouped_reads | body_kind($initial; .env as $scope | .defs as $defs | .expr | infer_with($scope;true;$functions;$defs));
 
 # Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
 def environment_for($rules):
