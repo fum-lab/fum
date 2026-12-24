@@ -988,9 +988,23 @@ def graph_requirements($infer_sums;$known):
   ."шаги"[0]."аргументы"."граф" |
   (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $original |
   grouped_reads | (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
+  # Передаём требование целого от потребителя к более ранним связкам.
+  def demanded($expected):
+    if type=="object" then .[]|demanded(false)
+    elif type!="array" then empty
+    elif .[0]=="переменная" then select($expected)|.[1]
+    elif .[0]=="отобразить" then
+      .[2] as $local | (.[1]|demanded(false)), (.[3]|demanded(false)|select(.!=$local))
+    elif .[0]=="если" then (.[1]|demanded(false)), (.[2:][]|demanded($expected))
+    else ((.[0]|integer_arity)!=null) as $int | .[1:][]|demanded($int) end;
+  (if (."переменные"|length)!=($defs|length) then {} else
+    reduce ([{expr:."результат"}]+([."переменные"[]|{expr:."значение",name:."имя"}]|reverse))[] as $item ({};
+      $item.expr as $expr | ($item.name!=null and has($item.name)) as $required |
+      reduce ($expr|demanded($required)) as $key (.; .[$key]=true))
+  end) as $numeric |
   (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{},tuples:{}};
     .env as $env |
-    .items+=[$v."значение"|constraints($env;null)] |
+    .items+=[$v."значение"|constraints($env;if ($numeric|has($v."имя")) then "целое" else null end)] |
     # Для требований к позициям достаточно внутренней проверки с тем же отказом.
     $v."значение" as $raw |
     (if ($raw|type)=="array" and $raw[0]=="если" and ($raw[2]|guarded_shape)!=null and $raw[3]==$raw[2][3]

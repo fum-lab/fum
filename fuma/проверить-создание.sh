@@ -304,3 +304,14 @@ jq -n '{firsts:[range(4) as $a|range(4) as $b|range(4) as $c|
    "ожидание":[[[$a]],(if $b==$a then [] else [[$b]] end),(if $c==$a or $c==$b then [] else [[$c]] end)]}]}' > "$tmp/cases.json"
 check_matrix "$fi" firsts 64
 jq -L fuma -e 'include "правила-типов"; all(.firsts[]; fuma_first(."вход")==."ожидание")' "$tmp/cases.json" >/dev/null
+attention_graph fuma/packages/внимание направить-внимание | jq -L fuma -e 'include "вызовы";
+  def rule: [input_requirements[]|select(.path[0]==5 and (.path|length)==2 and .kind=="целое")|.path[1]];
+  (rule==[0,1,2]) and
+  (dependent_signature.result[1][1][1].originPaths==[[1,1]]) and
+  (."шаги"[0]."аргументы"."граф" |=
+    (."переменные"+=[{"имя":"копия","значение":["переменная","маска"]}] |
+     ."результат"=["сложить",["переменная","копия"],1]) | rule==[0,1,2]) and
+  (."шаги"[0]."аргументы"."граф"."результат"=["отобразить",["массив",1],"маска",["сложить",["переменная","маска"],1]] |
+    rule==[0]) and
+  ((."шаги"[0]."аргументы"."граф"."переменные"[]|select(."имя"=="маска")|."значение"[2][3])="ошибка" |
+    linked_audit | .stage=="типизация" and .dependent==null and .partial==null)' >/dev/null
