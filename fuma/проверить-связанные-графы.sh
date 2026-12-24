@@ -30,6 +30,21 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Требования к длине не меняют форму элемента. Проверяем первые чтения HTTP.
+jq -e -L fuma 'include "вызовы";
+  ["массив",["строка","строка"]] as $pair |
+  [{path:[],kind:"массив",minimum:2},{path:[0],kind:"массив",minimum:0,element:$pair},
+   {path:[0],kind:"массив",minimum:1},{path:[1],kind:"строка"}] as $rules |
+  ($rules|group_by(.path)|map(if .[0].kind=="массив" then merge_array_rules else .[0] end)) as $merged |
+  ($merged[1].element==$pair) and
+  ([$rules[2],$rules[1],$rules[1]]|merge_array_rules.element==$pair) and
+  ([$rules[1],{minimum:0,element:"целое"}]|try (merge_array_rules|false) catch .=="Несовместимые типы элементов массива") and
+  (check_input($merged;["массив",[["массив",[$pair]],"строка"]])|true) and
+  (try (check_input($merged;["массив",[["массив",[["массив",["строка"]]]],"строка"]])|false) catch startswith("Контракт нарушает требование")) and
+  (. as $doc | all(("части","окончания"); . as $name | $doc |
+    ."шаги"[0]."аргументы"."граф" |= (
+      ."переменные" |= .[:(map(."имя")|index($name))+1] | ."результат"=["переменная",$name]) |
+    graph_kind(environment_for($merged);{})=={minimum:2,positions:{},element:"строка"}))' fuma/packages/браузер/границы.fuma >/dev/null
 # Отчёт указывает чтение внутри отображения без раскрытия входных данных.
 jq -ne -L fuma 'include "вызовы";
   def sample($op): {"определения":[],"шаги":[{"аргументы":{"граф":{

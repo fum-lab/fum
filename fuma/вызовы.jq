@@ -475,7 +475,10 @@ def merge_array_rules:
   (if any(.[];has("suffix")) then {suffix:([.[].suffix[]?]|unique)} else {} end) +
   (if any(.[];has("nested")) then {nested:([.[].nested[]?]|unique)} else {} end) +
   (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
-  (if any(.[];has("element")) then {element:"целое"} else {} end) +
+  ([.[] | select(has("element")) | .element] as $items |
+   if $items==[] then {}
+   elif $items[0]!=null and fuma_uniform([$items[0],$items]) then {element:$items[0]}
+   else error("Несовместимые типы элементов массива") end) +
   (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end);
 
 def nested_array($n;$i):
