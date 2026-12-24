@@ -699,6 +699,22 @@ jq -e -L fuma 'include "вызовы";
   ($v|.minimum=1|closed_kind and (accepts_result(["массив",[]])|not)) and
   all(($v|(.element[1][1]="любое", .positions={"0":"строка"}, .fromInput=[0]));
     (closed_kind|not) and (accepts_result(["массив",[]])|not))' "$tmp/pairs.json" >/dev/null
+# Пустой пример не исполняет тело отображения. Обе проверки обязаны вывести тип статически.
+jq -e -L fuma 'include "вызовы";
+  .cases=[.cases[0]] |
+  ["переменная","вход"] as $x | ["переменная","пара"] as $pair |
+  def rebuild($i): ["отобразить",$x,"пара",["массив",["путь",$pair,0],["путь",$pair,$i]]];
+  .create=[["копия",$x],["пары",rebuild(1)]] | .result=["переменная","пары"] |
+  . as $plan | create_source("проверить-пары") as $src |
+  def create($i): try ($plan | .create[1][1]=rebuild($i) | create_source("проверить-пары") | true) catch .;
+  def edit($i): try ($src | compound_session({
+    target:[."идентификатор",."версия"],contract:$plan.contract,cases:$plan.cases,
+    compound:[["копия",$x,rebuild($i)],["пары",rebuild(1),["переменная","копия"]]]
+  }) | .doc!=null) catch .;
+  (create(1)==true and edit(1)==true) and
+  (create(0)=="Результат не соответствует контракту" and edit(0)=="Сменился тип результата") and
+  (create(2)=="Индекс за границей массива" and edit(2)=="Индекс за границей массива")
+' "$tmp/pairs.json" >/dev/null
 # Обмен операндов сохраняет контракт двух независимых массивов имён.
 terms=fuma/packages/типизация/равенство-слагаемых-длины
 jq -e -L fuma --slurpfile source "$terms.fuma" '
