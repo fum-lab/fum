@@ -10,6 +10,16 @@ source "$attention/состав.sh.inc"
 # Независимые ожидания для статического вывода и проверок в коде ARM64.
 translator=Приложения/FUMA/Симуляторы/ARM64/выпустить-граф-json-a64.mjs
 jq -ne -L fuma 'include "вызовы";
+  def check: infer_kind({};true);
+  (["путь-или-null",["массив",{"a":7}],0,"a"]|check=="целое") and
+  (["путь-или-null",{"a":7},"b",0]|check=="пусто") and
+  (["путь-или-null",["массив"],0,1]|check=="пусто") and
+  (["путь-или-null",["массив",1],-1]|check=="пусто") and
+  (["путь-или-null",["массив",["null"]],0,1]|(try check catch null)==null) and
+  (["путь-или-null",["массив"],0,["сложить",1,"а"]]|(try check catch null)==null) and
+  (["путь-или-null",["переменная","x"],0]|(try infer_kind({x:{minimum:0,positions:{}}};true) catch null)==null) and
+  (["путь",["массив"],0]|(try check catch null)==null)' >/dev/null
+jq -ne -L fuma 'include "вызовы";
   def doc($r): {"определения":[],"шаги":[{"аргументы":{"граф":{"схема":"fuma.граф-JSON.2","переменные":[],"результат":$r}}}]};
   def verdict: doc(.)|translation_check;
   (["сложить",["переменная","вход"],1]|verdict|.status=="dynamic" and .root=="conditional") and

@@ -668,13 +668,16 @@ def infer_with($env;$strict;$functions):
   elif .[0]=="null" then arity(0)|"пусто"
   elif .[0]=="массив" then (.[1:]|map(infer_kind($env;$strict))) as $children |
     if $strict then ["массив",$children] else "массив" end
-  elif $strict and .[0]=="путь" then
+  elif $strict and (.[0]=="путь" or .[0]=="путь-или-null") then
     if length<3 or length>11 then error("Нужно от одного до девяти индексов") else . end |
     (.[1]|infer_kind($env;true)) as $root |
+    (.[0]=="путь-или-null") as $optional |
     reduce .[2:][] as $i ($root;
-      if ($i|type)=="string" then
+      if .=="пропуск-пути" then ($i|infer_kind($env;true)) as $checked | .
+      elif ($i|type)=="string" then
         if type=="object" and has("fields") and (.positions|has($i)) then .positions[$i]
-        elif type=="array" and .[0]=="объект" and (.[1]|has($i)) then .[1][$i]
+        elif type=="array" and .[0]=="объект" then
+          if .[1]|has($i) then .[1][$i] elif $optional then "пропуск-пути" else error("Не подтверждено поле "+$i) end
         else error("Не подтверждено поле "+$i) end
       elif ($i|type)=="array" then
         ($i|infer_kind($env;true)) as $kind |
@@ -698,8 +701,10 @@ def infer_with($env;$strict;$functions):
         if (fuma_index([$i,$i,(.[1][0]|length)])|not) then error("Индекс доступен не во всех ветвях")
         else [array_shapes | .[$i]] | unique | if length==1 then .[0] else merge_origins // join_arrays end end
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
-      elif (fuma_index([$i,$i,(.[1]|length)])|not) then error("Индекс за границей массива")
-      else .[1][$i] end)
+      elif (fuma_index([$i,$i,(.[1]|length)])|not) then
+        if $optional then "пропуск-пути" else error("Индекс за границей массива") end
+      else .[1][$i] end) |
+    if .=="пропуск-пути" then "пусто" else . end
   elif $strict and .[0]=="вызвать" then
     (arity(4)|.[2:4]|tojson) as $key |
     if (.[1]|type)!="string" or .[1]=="" then error("Нет имени места вызова")
