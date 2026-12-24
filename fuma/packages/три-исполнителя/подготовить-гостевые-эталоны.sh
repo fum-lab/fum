@@ -94,6 +94,24 @@ done >> "$output/эталоны.S" <<'FIXTURES'
 аккорд-переноса-строки:эталоны-аккорда-переноса
 редактор-с-аккордом:эталоны-редактора-с-аккордом
 FIXTURES
+# Изолированный каталог нужен и при повторной сборке в том же output.
+stored=$(mktemp -d "$output/call.XXXXXXXX")
+graph="$own/../vyidelyatj-proceduryi/привязать.json"
+jq -cj '."шаги"[0]."аргументы"."граф"' "$graph" > "$output/граф-$graph_index"
+graph_size=$(wc -c < "$output/граф-$graph_index")
+original='{"версия":1,"тело":["сложить",["умножить",["?",0],2],["?",0]],"входы":[7]}'
+address=$(printf '%s' "$original" | "$probe" сохранить-вызов "$graph" "$stored/record")
+pair=$(printf '%s' "$address" | "$probe" прочитать-вызов "$graph" "$stored/record")
+expected_pair='[["сложить",["умножить",["?",0],2],["?",0]],[7]]'
+[[ "$pair" == "$expected_pair" ]]
+input=$(jq -cn --argjson pair "$pair" --argjson call "$original" \
+    '{"эталон":{"версия":1,"тело":$pair[0],"входы":$pair[1]},"вызов":$call}')
+{
+    record "$input" "$expected_pair"
+    record "$(jq -c '."вызов"."входы"[0]=8' <<< "$input")" null
+    record "$(jq -c '."эталон"."тело"[1][1][1]=1 | ."вызов"=."эталон"' <<< "$input")" null
+} >> "$output/эталоны.S"
+graph_index=$((graph_index + 1))
 [[ $index -gt 0 ]]
 for ((i = 0; i < graph_index; i++)); do
     printf '.Lgraph_fixture_%d:\n    .incbin "%s"\n' "$i" "$output/граф-$i"
