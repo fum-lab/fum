@@ -1148,7 +1148,7 @@ case "${1:-}" in
             verify_state_sector() {
                 local event=$1 expected=$2
                 if [[ $state_mode == --vz-память-вызовов ]]; then
-                    expected=$(jq -ceS --argjson address "$event" '{"отказ":null} + . + {"адрес":$address}' <<< "$expected")
+                    expected=$(jq -ceS --argjson address "$event" '{"отказ":null,"адрес":$address} + .' <<< "$expected")
                 fi
                 write_sector "$event" > "$output/vz-state-event.raw"
                 dd if="$output/vz-state-event.raw" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
@@ -1213,6 +1213,20 @@ case "${1:-}" in
                             else
                                 verify_state_sector "$request" "{\"номер\":$number,\"ответ\":null,\"отказ\":\"размер\"}"
                             fi
+                        done
+                        # Один адрес, три представления запроса с разными байтами.
+                        local padding
+                        for padding in "" " " "максимум"; do
+                            request=$(jq -c '."запись"=("x" * 380)' <<< "$first")
+                            if [[ $padding == максимум ]]; then
+                                request+=$(printf "%*s" "$((504 - $(printf "%s" "$request" | wc -c)))" "")
+                                [[ $(printf "%s" "$request" | wc -c) -eq 504 ]]
+                            else
+                                request+=$padding
+                            fi
+                            digest=$(printf "%s" "$request" | shasum -a 256)
+                            number=$((number + 1))
+                            verify_state_sector "$request" "{\"номер\":$number,\"адрес\":null,\"ответ\":null,\"отказ\":\"запись\",\"отпечаток\":\"sha256:${digest%% *}\"}"
                         done
                     fi
                     while (( next_sector < sectors )); do
