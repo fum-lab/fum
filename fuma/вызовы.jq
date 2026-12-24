@@ -721,7 +721,12 @@ def body_kind($initial; evaluate):
     (if $kind=="целое" and ($e|type)=="array" and ($e|length)==3 and $e[0]=="путь" and
         $e[2]==0 and ($e[1]|type)=="array" and $e[1][0]=="переменная"
      then .guards[$e[1][1]] else null end) as $guard |
-    .scope[$name]=($guard // ($e|integer_range($env)) // ($e|tail_info($defs)) // $kind)) | .scope) as $env |
+    ($e|integer_range($env)) as $range |
+    (if $unique and $range!=null and ($e|type)=="array" and $e[0]=="потребовать-диапазон" and
+        ($e[1]|type)=="array" and $e[1][0]=="длина" and ($e[1][1]|type)=="array" and
+        $e[1][1][0]=="переменная" and ($range.lower|floor)==$range.lower and $range.lower<9007199254740991
+     then $range+{checkedLengthOf:$e[1][1][1]} else $range end) as $range |
+    .scope[$name]=($guard // $range // ($e|tail_info($defs)) // $kind)) | .scope) as $env |
   ."результат"|checked_expression($env;null);
 
 def exact_int64_literal:
@@ -859,7 +864,12 @@ def infer_with($env;$strict;$functions;$lengths):
         ($i|infer_kind($env;true)) as $kind |
         (($i|integer_range($env)) // $kind) as $index |
         (if ($i|tail_offset) then $env[$i[1][1]] else null end) as $tail |
-        if ($tail|type)=="object" and $tail.valid and $i[2]<$tail.window and
+        if ($tail|type)=="object" and $tail.checkedLengthOf!=null and
+           ($expr|length)==3 and $expr[1]==["переменная",$tail.checkedLengthOf] and
+           type=="object" and has("minimum") and $i[2]<9007199254740991 and
+           fuma_index([0,($i[2]-1),$tail.lower])
+        then checked_element
+        elif ($tail|type)=="object" and $tail.valid and $i[2]<$tail.window and
            ($expr|length)==3 and $expr[1]==["переменная",$tail.tailOf] and type=="object" and has("minimum") then
           [.suffix[]? | select(.window==$tail.window and .back==$i[2])] as $cols |
           if $cols==[] then checked_element else {minimum:0,positions:{},columns:$cols} end
@@ -907,7 +917,7 @@ def infer_with($env;$strict;$functions;$lengths):
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
     .[2] as $name | .[3] as $body |
-    ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name or .value.bounds!=null or .value.indexTargets!=null) then .value="целое" elif (.value|type)=="object" then del(.value.selected) else . end)) as $env |
+    ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.checkedLengthOf==$name or .value.tagOf==$name or .value.bounds!=null or .value.indexTargets!=null) then .value="целое" elif (.value|type)=="object" then del(.value.selected) else . end)) as $env |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")
     elif ($source|type)=="object" and ($source|has("minimum")) then
       # Номера 0…n применимы к отображению того же массива с непустым хвостом.
