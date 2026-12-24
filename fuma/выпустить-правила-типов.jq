@@ -86,7 +86,7 @@ def emit($name;$id):
     .env as $env | ($v."значение"|lower($env)) as $expr |
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
   .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
-if length!=24 then error("Нужны двадцать четыре правила") else
+if length!=25 then error("Нужны двадцать пять правил") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   (.[0]|emit("fuma_branch";"тип-ветвей")),
   (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
@@ -113,5 +113,6 @@ if length!=24 then error("Нужны двадцать четыре правил�
   (.[21]|emit("fuma_string_signature";"сигнатура-строки")),
   (.[22]|emit("fuma_prefix_indices";"индексы-префиксов")),
   (.[23]|emit("fuma_scalar_vector";"скалярный-вектор")),
+  (.[24]|emit("fuma_guarded_read";"чтение-по-длине")),
   "def fuma_fixed_stream: "+(.[15]|streamable|tostring)+";"
 end

@@ -94,6 +94,15 @@ def fuma_add_type($arg): if ($arg[1]|type)!="string" then error("Нарушен 
 ' fuma/правила-типов.jq > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы";
   ("проба"|scalar_kind) and all(("целое",null,1,false,[],{});scalar_kind|not)' >/dev/null
+# Проверенная длина относится к тому же массиву.
+echo чтение-по-длине | bash "$v" --создание "$PWD/$read_rule.json" | cmp - "$read_rule.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_guarded_read(."вход")==."ожидание")' "$read_rule.json" >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  def read: ["если",["равно",["длина",["переменная","а"]],2],["путь",["переменная","а"],1],0];
+  (read|guarded_read=="целое") and
+  (read|.[3]=["массив"]|guarded_read=="массив") and
+  all((read|(.[1][1][1][1]="б",.[2][2]=2,.[2][2]= -1,.[1][2]=2.5,.[2][1]+=[0],.[3]="нет"));
+    guarded_read=="")' >/dev/null
 # Входной и выходной режимы проверяются одним графом.
 echo скалярный-вектор | bash "$v" --создание "$PWD/$vector_rule.json" | cmp - "$vector_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_scalar_vector(."вход")==."ожидание")' "$vector_rule.json" >/dev/null

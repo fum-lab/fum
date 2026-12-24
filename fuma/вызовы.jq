@@ -590,16 +590,15 @@ def check_input($rules;$declared):
         else $actual==$r.kind end) then .
     else error("Контракт нарушает требование "+($r|tostring)) end end) end;
 
-def guarded_index:
-  type=="array" and length==4 and .[0]=="если" and (.[3]|type)=="number" and
-  (.[2]|type)=="array" and (.[2]|length)==3 and .[2][0]=="путь" and
-  (.[2][1]|type)=="array" and .[2][1][0]=="переменная" and
-  (.[1]|type)=="array" and .[1]==["равно",["длина",.[2][1]],.[1][2]] and
-  (.[1][2]|type)=="number" and (.[2][2]|type)=="number" and
-  (.[2][2]|floor)==.[2][2] and .[2][2]>=0 and .[2][2]<.[1][2];
-
-def guarded_array:
-  type=="array" and .[3]==["массив"] and (.[3]=0 | guarded_index);
+def guarded_read:
+  if type=="array" and length==4 and .[0]=="если" and
+     (.[2]|type)=="array" and (.[2]|length)==3 and .[2][0]=="путь" and
+     (.[2][1]|type)=="array" and (.[2][1]|length)==2 and .[2][1][0]=="переменная" and
+     (.[2][1][1]|type)=="string" and (.[1]|type)=="array" and
+     all((.[1][2],.[2][2]);type=="number" and floor==. and fabs<9007199254740991)
+  then fuma_guarded_read([.[1],.[2][1][1],.[1][2],.[2][2],
+    (if (.[3]|type)=="number" then "целое" elif .[3]==["массив"] then "массив" else "" end)])
+  else "" end;
 
 # Может ли каждый результат этой ветви использоваться при указанной форме?
 # Для пустого массива проверяем условные требования без переноса происхождения.
@@ -1025,16 +1024,16 @@ def infer_with($env;$strict;$functions;$lengths):
       ($env|.[$length.lengthOf]={minimum:$n,positions:{},element:"целое"}) as $hypothesis |
       (.[2]|infer_kind($hypothesis;true)) as $checked |
       .[3]|infer_kind($env;true)
-    elif $strict and guarded_array and ($env[.[2][1][1]]|type)=="object" then
+    elif $strict and (guarded_read=="массив") and ($env[.[2][1][1]]|type)=="object" then
       .[1][2] as $n | .[2][2] as $i | $env[.[2][1][1]] as $source |
       if any($source.shapes[]?; length==$n and .[$i]=="массив") then
         ($source|nested_array($n;$i)) as $child |
         if $child.minimum==0 then $child else error("Запасной массив короче требуемого") end
       else error("Не доказан тип вложенного массива") end
-    elif $strict and guarded_index and ($env[.[2][1][1]]|type)=="object" and
+    elif $strict and (guarded_read=="целое") and ($env[.[2][1][1]]|type)=="object" and
        (. as $read | any($env[$read[2][1][1]].columns[]?; .size==$read[1][2] and .index==$read[2][2]))
     then .[3]|infer_kind($env;true)|needs("целое")
-    elif $strict and guarded_index and
+    elif $strict and (guarded_read=="целое") and
        ((.[1][1]|integer_range($env)) as $r | $r!=null and $r.upper!=.[1][2])
     then .[3]|infer_kind($env;true)
     elif $strict and .[2]==["массив"] and (.[1]|type)=="array" and
@@ -1169,7 +1168,7 @@ def grouped_reads:
       (try $expr[1][1] catch null) as $key |
       (if ($key|type)=="string" then .seen[$key] else null end) as $guard |
       .vars += [if $guard!=null and $expr[0]=="если" and $expr[1]==["переменная",$key] and
-                   ($expr|.[1]=$guard|guarded_index) and ([$k,$key,$guard[1][1][1]]-$shadow|length)==3
+                   ($expr|.[1]=$guard|(guarded_read=="целое")) and ([$k,$key,$guard[1][1][1]]-$shadow|length)==3
                 then $var|."значение"=($reads[$k] // ($expr|.[1]=$guard))
                 else $var end] |
       .seen[$k]=$guards[$k])) as $state |
@@ -1271,7 +1270,7 @@ def graph_requirements($infer_sums;$known):
         (.[2]|origin($env)) as $key | select($key!=null) |
         if (.[1]|length)<2 then error("Пустая таблица")
         else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)} end)
-     elif guarded_index then
+     elif (guarded_read=="целое") then
        (.[2][1]|origin($env)|select(.!=null)|{path:.,kind:"массив",minimum:0})
      elif .[0]=="если" or (.[0]|integer_arity)!=null or (.[0]|IN("массив","равно","путь-или-null")) then
        (arguments_with_demand($expected) | .kind as $k | .expr|constraints($env;if $k=="любое" then null else $k end)),
@@ -1338,11 +1337,11 @@ def graph_requirements($infer_sums;$known):
      then $raw[2] else $raw end) as $x |
     ($x|guarded_shape) as $shape |
     .members as $current | .items+=[$x|member_columns($current)] |
-    if ($x|guarded_array) and .members[$x[2][1][1]]!=null then
+    if ($x|(guarded_read=="массив")) and .members[$x[2][1][1]]!=null then
       .members[$x[2][1][1]] as $m |
       .members[$v."имя"]={path:$m.path,outer:$x[1][2],index:$x[2][2],parent:$m}
-    elif ($x|guarded_index) then
-      if ($original[$v."имя"]|guarded_index|not) then
+    elif ($x|(guarded_read=="целое")) then
+      if ($original[$v."имя"]|(guarded_read=="целое")|not) then
         .items+=[$x[2][1]|origin($env)|select(.!=null)|
           {path:.,kind:"массив",minimum:0,columns:[{size:$x[1][2],index:$x[2][2]}]}]
       else . end |

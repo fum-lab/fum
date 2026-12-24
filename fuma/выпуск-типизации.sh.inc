@@ -24,4 +24,5 @@ variants_rule=fuma/packages/типизация/допуск-вариантов
 string_rule=fuma/packages/типизация/сигнатура-строки
 index_rule=fuma/packages/типизация/индексы-префиксов
 vector_rule=fuma/packages/типизация/скалярный-вектор
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}" "${4:-$origins.fuma}" "${5:-$refine.fuma}" "${6:-$length_rule.fuma}" "${7:-$select_rule.fuma}" "${8:-$variants_rule.fuma}" "${9:-$string_rule.fuma}" "${10:-$index_rule.fuma}" "${11:-$vector_rule.fuma}"; }
+read_rule=fuma/packages/типизация/чтение-по-длине
+emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}" "${4:-$origins.fuma}" "${5:-$refine.fuma}" "${6:-$length_rule.fuma}" "${7:-$select_rule.fuma}" "${8:-$variants_rule.fuma}" "${9:-$string_rule.fuma}" "${10:-$index_rule.fuma}" "${11:-$vector_rule.fuma}" "${12:-$read_rule.fuma}"; }

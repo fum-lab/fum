@@ -110,4 +110,11 @@ def fuma_scalar_vector($arg):
   ($arg)[3] as $v3 |
   ($arg)[4] as $v4 |
   (if $v0 then (if $v2 then (if $v3 then (if $v4 then ($v1 == 0) else (if ($v1 < 0) then false else true end) end) else false end) else false end) else false end);
+def fuma_guarded_read($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  ($arg)[4] as $v4 |
+  (if ($v0 == ["равно", ["длина", ["переменная", $v1]], $v2]) then (if ($v3 < 0) then "" else (if ($v3 < $v2) then $v4 else "" end) end) else "" end);
 def fuma_fixed_stream: true;
