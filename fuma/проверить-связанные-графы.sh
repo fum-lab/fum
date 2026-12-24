@@ -9,6 +9,16 @@ source "$attention/состав.sh.inc"
 
 # Независимые ожидания для статического вывода и проверок в коде ARM64.
 translator=Приложения/FUMA/Симуляторы/ARM64/выпустить-граф-json-a64.mjs
+jq -ne -L fuma 'include "покрытие-типов";
+  def row($r;$n;$k;$c): {definitions:[range($n)],translation:{root:$r,count:$k,closed:$c,status:(if $r=="checked" and $k==$n then "checked" else "dynamic" end)}};
+  [row("checked";1;1;1),row("conditional";2;1;0),row("dynamic";1;1;0)] as $rows |
+  ($rows|type_coverage|
+    .localSignatures=={count:3,total:4,percent:75} and .closedLocalResults.percent==25 and
+    .allLocalSignatures.percent==66.7 and .inferredRoots.count==2 and
+    .conditionalRoots.count==1 and .dynamicRoots.count==1 and .checkedGraphs.percent==33.3) and
+  ([row("dynamic";0;0;0)]|type_coverage|.localSignatures.percent==null) and
+  ((try ([row("dynamic";1;2;0)]|type_coverage) catch null)==null) and
+  ((try ([row("dynamic";2;1;2)]|type_coverage) catch null)==null)' >/dev/null
 jq -ne -L fuma 'include "вызовы";
   def read_at($a;$i): ["путь-или-null",["переменная","a"],$i]|infer_kind({a:$a};true);
   {minimum:1,element:"целое",positions:{}} as $a |
@@ -325,11 +335,12 @@ while IFS= read -r src; do
          .[0] | linked_audit as $audit |
          {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]} + $audit + {translation:translation_check} +
          (if $audit.stage=="связывание" then {} else {resultEqualities:result_equalities} end) end'
-done | jq -es '
+done | jq -L fuma -es '
+  include "покрытие-типов";
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
   elif any(.[]; .translation.status=="conflict") then error("Противоречие типов при выпуске ARM64")
   elif any(.[]; .stage=="проверено" and (.translation.root|IN("checked","conditional")|not))
   then error("Расхождение вывода корневого типа при выпуске ARM64")
   elif any(.[]; .stage=="типизация" and (has("dependent")==has("dependentFailure")))
   then error("Нужна зависимая сигнатура или причина отказа")
-  else {total:length,counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'
+  else {total:length,coverage:type_coverage,counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'

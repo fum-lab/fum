@@ -604,3 +604,6 @@ jq -ne -L "$tmp" -L fuma 'include "правила-типов"; include "вызо
   ("любое"|fixed_kind|not)' >/dev/null
 jq 'walk(if .=="части" then "потомки" else . end)' "$fix.fuma" > "$tmp/renamed.fuma"
 emit_rules "$u.fuma" "$uni.fuma" "$tmp/renamed.fuma" | cmp - fuma/правила-типов.jq
+
+# Публикуем только сводку текущей выборки, полный отчёт доступен отдельной командой.
+bash fuma/проверить-связанные-графы.sh | jq -ce '{coverage:.coverage}'

@@ -1258,7 +1258,7 @@ def translation_check:
     (try (shape_signature($known) |
       {root:(if (.result|closed_kind|not) then "dynamic" elif .requirements==[] then "checked" else "conditional" end)})
      catch {root:"dynamic",reason:.}) |
-    . + {status:(if $checked==$count and .root=="checked" then "checked" else "dynamic" end),count:$checked})
+    . + {status:(if $checked==$count and .root=="checked" then "checked" else "dynamic" end),count:$checked,closed:([$known[]|select(.result|closed_kind)]|length)})
   catch if type=="object" and .conflict==true then {status:"conflict",reason:.reason}
         else {status:"dynamic",reason:.} end;
 
