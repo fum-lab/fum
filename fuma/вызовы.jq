@@ -269,13 +269,15 @@ def accepts_result($actual):
   else false end;
 
 def bounded_integer: type=="object" and has("lower") and has("upper");
-# Маска задаёт все скалярные варианты одновременно. Пустой ответ означает отказ.
-def sum_step($item):
-  def mask:
-    if bounded_integer then "целое" else . end |
+# Граф вычисляет три ряда признаков от нулевого префикса до полной суммы.
+def sum_prefix_types:
+  map(if bounded_integer then "целое" else . end |
     if scalar_kind or scalar_union then [.]|scalar_mask
-    else error("Неверный тип слагаемого") end;
-  fuma_sum_sets([mask,($item|mask)]) | mask_kind // error("Неверный тип слагаемого");
+    else error("Неверный тип слагаемого") end) |
+  fuma_sum_scan(.) as $rows |
+  if $rows[0][-1]!=true then error("Неверный тип слагаемого") else
+    [range(0;length+1) as $i | [false,$rows[1][$i],false,$rows[2][$i]] | mask_kind]
+  end;
 
 # Выражение уже проверено. Границы действуют при успешном вычислении.
 def integer_range($env):
@@ -666,8 +668,7 @@ def infer_with($env;$strict;$functions):
     (arity(1)|.[1]|infer_kind($env;true)) as $items |
     if .[0]=="сумма" and ($items|type)=="object" and $items.element=="целое" then "целое"
     elif ($items|type)!="array" or $items[0]!="массив" then error("Нужна точная форма массива для суммы")
-    else (reduce $items[1][] as $item (["целое"];
-      .+[(.[-1]|sum_step($item))])) as $prefix |
+    else ($items[1]|sum_prefix_types) as $prefix |
       if .[0]=="сумма" then $prefix[-1] else ["массив",$prefix] end
     end
   elif .[0]=="длина" then

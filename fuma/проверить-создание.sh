@@ -33,7 +33,9 @@ s=fuma/packages/типизация/тип-суммы
 jq -L fuma 'include "вызовы"; create_source("тип-суммы")' "$s.json" | cmp - "$s.fuma"
 m=fuma/packages/типизация/наборы-типов-суммы
 jq -L fuma 'include "вызовы"; create_source("наборы-типов-суммы")' "$m.json" | cmp - "$m.fuma"
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$m.fuma" | cmp - fuma/правила-типов.jq
+x=fuma/packages/типизация/типы-префиксов
+jq -L fuma 'include "вызовы"; create_source("типы-префиксов")' "$x.json" | cmp - "$x.fuma"
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -121,7 +123,7 @@ jq -n -L fuma 'include "вызовы";
   def check($a;$b):
     ([$a[] as $x | $b[] as $y | expected($x;$y)]|unique|
       if index("ошибка-суммы")!=null then "ошибка-суммы" else as_kind end) as $want |
-    (try ($a|as_kind|sum_step($b|as_kind)) catch
+    (try ([($a|as_kind),($b|as_kind)]|sum_prefix_types|.[-1]) catch
       if .=="Неверный тип слагаемого" then "ошибка-суммы" else error(.) end) as $got |
     if $got!=$want then error([$a,$b,$want,$got]) else true end;
   if all(subsets; . as $a | all(subsets; check($a;.)))
@@ -152,3 +154,28 @@ jq -ne -L fuma 'include "вызовы";
   (["префиксные-суммы",$items]|infer==["массив",["целое",$maybe,$maybe,"пусто","пусто"]]) and
   (["сумма",["массив",["null"],["путь",["массив",1,"текст"],["переменная","и"]]]] |
     (try infer catch .)=="Неверный тип слагаемого")' >/dev/null
+# Сравнение каждого префикса с последовательным переходом на множестве типов.
+jq -n -L fuma 'include "правила-типов";
+  def masks: (false,true) as $a | (false,true) as $b | (false,true) as $c |
+    (false,true) as $d | [$a,$b,$c,$d];
+  def step($item):
+    if .==[] or $item[0] or $item[2] or ($item[1] or $item[3]|not) then []
+    else [ .[] as $acc | (if $item[1] then null else empty end),
+      (if $item[3] then $acc else empty end) ] | unique end;
+  def trial:
+    . as $input |
+    (reduce .[] as $item ([[0]]; .+[(.[-1]|step($item))])) as $sets |
+    [$sets|map(length>0),map(index(null)!=null),map(index(0)!=null)] as $expected |
+    (fuma_sum_scan($input) | transpose | map(if .[0] then . else [false,false,false] end) | transpose) as $got |
+    if $got!=$expected then error([$input,$expected,$got]) else true end;
+  if ([]|trial) and ([masks]|trial) and all(masks; . as $a |
+    all(masks; . as $b | all(masks; [$a,$b,.]|trial)))
+  then true else error("Неверные типы префиксов") end' >/dev/null
+echo типы-префиксов | bash "$v" --создание "$PWD/$x.json" | cmp - "$x.fuma"
+jq -n '
+  def item: [false,false,false,true],[false,true,false,false],
+    [false,true,false,true],[false,false,true,false];
+  {scan:[item as $a|item as $b|item as $c|[$a,$b,$c] as $in |
+    {"вход":$in, "ожидание":([range(4) as $n | $in[:$n] |
+      [all(.[];.[2]|not),any(.[];.[1]),all(.[];.[3])]] | transpose)}]}' > "$tmp/cases.json"
+check_matrix "$x" scan 64

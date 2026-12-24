@@ -18,10 +18,8 @@ def fuma_add_type($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   [(if ($v1 == "логическое") then true else ($v0)[0] end), (if ($v1 == "пусто") then true else ($v0)[1] end), (if ($v1 == "строка") then true else ($v0)[2] end), (if ($v1 == "целое") then true else ($v0)[3] end)];
-def fuma_sum_sets($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  (if (if ($v0)[0] then false else (if ($v0)[2] then false else (if ($v0)[1] then true else ($v0)[3] end) end) end) then (if ($v1)[0] then false else (if ($v1)[2] then false else (if ($v1)[1] then true else ($v1)[3] end) end) end) else false end) as $v2 |
-  (if ($v0)[1] then true else ($v1)[1] end) as $v3 |
-  (if ($v0)[3] then ($v1)[3] else false end) as $v4 |
-  (if $v2 then [false, $v3, false, $v4] else [false, false, false, false] end);
+def fuma_sum_scan($arg):
+  (reduce (($arg | map(. as $item1 | (if ($item1)[0] then 1 else (if ($item1)[2] then 1 else (if ($item1)[1] then 0 else (if ($item1)[3] then 0 else 1 end) end) end) end))))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v0 |
+  (reduce (($arg | map(. as $item2 | (if ($item2)[1] then 1 else 0 end))))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v1 |
+  (reduce (($arg | map(. as $item3 | (if ($item3)[3] then 0 else 1 end))))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v2 |
+  [($v0 | map(. as $item4 | ($item4 == 0))), ($v1 | map(. as $item4 | (0 < $item4))), ($v2 | map(. as $item4 | ($item4 == 0)))];

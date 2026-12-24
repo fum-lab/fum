@@ -2,6 +2,14 @@
 def lower($env):
   if type=="string" then tojson
   elif .==0 then "0"
+  elif .==1 then "1"
+  elif type=="array" and .[0]=="отобразить" and length==4 and (.[2]|type)=="string" and
+       (.[2] as $name | $env|has($name)|not) then
+    ("$item"+($env|length|tostring)) as $var |
+    .[2] as $name | (.[3]|lower($env+{($name):$var})) as $body |
+    "(\(.[1]|lower($env)) | map(. as \($var) | \($body)))"
+  elif type=="array" and .[0]=="префиксные-суммы" and length==2 then
+    "(reduce (\(.[1]|lower($env)))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error(\"Нужен признак 0 или 1\") end))"
   elif type!="array" then error("Неподдерживаемый литерал")
   elif .==["истина"] then "true"
   elif .==["ложь"] then "false"
@@ -34,5 +42,5 @@ if length!=5 then error("Нужны пять правил") else
   (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
   (.[2]|emit("fuma_index";"диапазон-индекса")),
   (.[3]|emit("fuma_add_type";"добавить-тип")),
-  (.[4]|emit("fuma_sum_sets";"наборы-типов-суммы"))
+  (.[4]|emit("fuma_sum_scan";"типы-префиксов"))
 end
