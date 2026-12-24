@@ -940,12 +940,14 @@ def joined_kind: reduce .[] as $kind (["массив",[]];append_array_kind($kin
 
 # Один обход аргумента. Сохраняем только наличие признаков для графа FUMA.
 def refinement_flags:
+  (type=="array" and .[0]=="массив") as $tuple |
   reduce (.. | if type=="object" then
       if has("fromInput") or has("originPaths") then "origin"
-      elif keys==["minimum","positions"] and (.positions|length)>0 then "positions"
+      elif keys==["minimum","positions"] and ($tuple or (.positions|length)>0) then "positions"
       else "open" end
     elif .=="любое" or .=="с-длиной" then "open" else empty end) as $flag
     ({}; if has($flag) then . else .[$flag]=true end)
+  # У кортежа известны позиции даже при неполной длине одного из массивов.
   | [has("origin"),has("positions"),.=={}];
 
 def infer_with($env;$strict;$functions;$lengths):

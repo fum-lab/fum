@@ -569,7 +569,8 @@ jq -ne -L fuma 'include "вызовы";
   all((samples, (samples as $a | samples as $b | ["массив",[$a,["массив",[$b]]]]));
     refinement_flags==[
       any(..|objects;has("fromInput") or has("originPaths")),
-      any(..|objects;keys==["minimum","positions"] and (.positions|length)>0),
+      (any(..|objects;keys==["minimum","positions"] and (.positions|length)>0) or
+       (type=="array" and .[0]=="массив" and any(..|objects;keys==["minimum","positions"]))),
       all(..; .!="любое" and .!="с-длиной" and type!="object")
     ])' >/dev/null
 
@@ -615,6 +616,16 @@ attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы
   (reduced($unknown;size(4))|.[0]=="если" and .[2][1]=="интервал" and .[3][0]=="массив") and
   (reduced(size(2);$unknown)|.[0]=="массив") and
   (reduced($unknown;$unknown)==."шаги"[0]."аргументы"."граф"."результат")' >/dev/null
+# Возвращается ссылка из запроса. Неизвестная длина ссылки события
+# не стирает тип запроса, обратное направление не даёт такой гарантии.
+attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы";
+  def partial($i):
+    ([[17,["а",100,7],8],[80,81,84],[0,["а",100,7],8,90]]|data_kind(true) |
+      .[1][$i][1][1]={minimum:0,positions:{}}) as $t | exact_result($t);
+  (partial(2)==["варианты-массива",[
+    ["целое","целое",["массив",[]]],
+    ["целое","целое",["массив",["целое","целое",["массив",["строка","целое","целое"]],"целое","целое"]]]]]) and
+  (try (partial(0)|false) catch .=="Не определена полная форма результата")' >/dev/null
 # Корневое определение выбирает те же ветви длины, что и вложенный вызов.
 attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы";
   def exact($r): ([[17,$r,8],[80,81,84],[0,$r,8,90]]|data_kind(true)) as $input | exact_result($input);
