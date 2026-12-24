@@ -28,7 +28,16 @@ def lower($env):
   elif .[0]=="путь" and length==3 and (.[2]|IN(0,1,2,3)) then
     "(\(.[1]|lower($env)))[\(.[2])]"
   elif .[0]=="равно" and length==3 then
-    "(\(.[1]|lower($env)) == \(.[2]|lower($env)))"
+    # Сравнение массива с его постоянным отображением. Локальная переменная
+    # не должна затенять внешнюю или участвовать в теле отображения.
+    if (.[1]|type)=="array" and .[1][0]=="переменная" and
+       (.[2]|type)=="array" and (.[2]|length)==4 and .[2][0]=="отобразить" and
+       .[2][1]==.[1] and (.[2][2]|type)=="string" and
+       (.[2][2] as $name | $env|has($name)|not) and
+       (.[2][3]|type)=="array" and .[2][3][0]=="переменная" and .[2][3][1]!=.[2][2]
+    then "(\(.[1]|lower($env)) | if type==\"array\" then all(.[]; .==\(.[2][3]|lower($env))) else error(\"Нужен массив\") end)"
+    else
+      "(\(.[1]|lower($env)) == \(.[2]|lower($env)))" end
   elif .[0]=="массив" then "["+(.[1:]|map(lower($env))|join(", "))+"]"
   elif .[0]=="если" and length==4 then
     "(if \(.[1]|lower($env)) then \(.[2]|lower($env)) else \(.[3]|lower($env)) end)"

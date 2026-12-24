@@ -86,7 +86,7 @@ len=fuma/packages/типизация/минимальная-длина
 jq -L fuma 'include "вызовы"; create_source("минимальная-длина")' "$len.json" | cmp - "$len.fuma"
 uni=fuma/packages/типизация/однородность-типов
 jq -L fuma 'include "вызовы"; create_source("однородность-типов")' "$uni.json" | cmp - "$uni.fuma"
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "$uni.fuma"; }
+emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}"; }
 emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
@@ -482,3 +482,13 @@ for n in 0 1 3 8; do
     ' "$uni.json" > "$tmp/width.json"
     basename "$uni" | bash "$v" --создание "$tmp/width.json" | cmp - "$uni.fuma"
 done
+# Сравнение с постоянным отображением не должно строить копию массива.
+sed -n '/^def fuma_uniform(/,/;$/p' fuma/правила-типов.jq | grep -F 'all(' >/dev/null
+jq -ne -L fuma 'include "правила-типов";
+  [range(262144)|"целое"] as $a |
+  fuma_uniform(["целое",$a]) and
+  all((0,131072,262143); . as $i | fuma_uniform(["целое",($a|.[$i]="строка")])|not)' >/dev/null
+# Тождественное отображение зависит от элемента. Оно сохраняет смешанный массив.
+jq '."шаги"[0]."аргументы"."граф"."результат"[2] |= (.[3]=["переменная",.[2]])' "$uni.fuma" > "$tmp/identity.fuma"
+emit_rules "$u.fuma" "$tmp/identity.fuma" > "$tmp/identity.jq"
+jq -ne -L "$tmp" 'include "identity"; fuma_uniform(["целое",["строка","целое"]])' >/dev/null

@@ -66,4 +66,4 @@ def fuma_min_length($arg):
 def fuma_uniform($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
-  ($v1 == ($v1 | map(. as $item3 | $v0)));
+  ($v1 | if type=="array" then all(.[]; .==$v0) else error("Нужен массив") end);
