@@ -745,7 +745,7 @@ def body_kind($initial; evaluate):
           (($guard|length_test(true)) or (($guard|type)=="array" and $guard[0]=="если" and ($guard[1]|length_test(true))))
        then .[1]=$guard else . end
      else . end) |
-    try ({expr:.,env:$env,lengths:$lengths}|evaluate)
+    try ({expr:.,env:$env,lengths:$lengths,final:($name==null)}|evaluate)
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
   # Две проверки с одним кодом отказа доказывают 0 ≤ индекс ≤ длина.
   def limits($defs;$tag):
@@ -1536,9 +1536,47 @@ def data_kind($fields):
 def data_kind: data_kind(false);
 
 def graph_kind($initial;$functions):
+  # Только у результата с пустой ветвью отказа оба чтения требуют ненулевой маски.
+  # Имена берём из связей графа. Незнакомая форма оставляет обычный вывод.
+  def mask_ranges:
+    def ref($x): $x==["переменная",$x[1]] and ($x[1]|type)=="string";
+    try (
+      ."результат" as $out | $out[1][1] as $mask |
+      (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
+      $defs[$mask[1]] as $pick | $pick[2][1][1] as $bit |
+      $pick[2][2][1] as $row | $defs[$row[1]] as $guard | $guard[2] as $plan |
+      $defs[$plan[1]] as $call | $functions[$call[2:4]|tojson].rows as $rows |
+      $out[3][2][2] as $no | $out[3][3][2] as $yes |
+      $defs[$yes[1]][1] as $pair | $defs[$pair[1]] as $split |
+      $split[2] as $first | $split[3][1] as $total |
+      if ($defs|length)==(."переменные"|length) and
+         all(($mask,$bit,$row,$plan,$no,$yes,$pair,$first);ref(.)) and
+         $out==["если",["равно",$mask,0],["массив"],$out[3]] and
+         $pick==["если",$pick[1],["если",["равно",$bit,0],["путь",$row,1],
+           ["если",["равно",$bit,1],["путь",$row,2],0]],0] and
+         $guard==["если",["равно",["длина",$plan],3],$plan,["массив",0,0,0]] and
+         $call[0]=="вызвать" and ($rows|type)=="array" and
+         $defs[$first[1]]==["путь",$row,0] and
+         $split==["если",["равно",$bit,1],$first,["вычесть",$total,$first]] and
+         ($total|type)=="number" and $total>=0 and $total<=65535 and
+         $defs[$yes[1]]==["побитовое-и",$pair,$mask] and
+         $defs[$no[1]]==["вычесть",$pair,$yes]
+      then
+        [$rows[]|select(length==3)|fuma_mask_indices(.+[$total])] as $indices |
+        if $indices==[] then {} else
+          def bounds: {lower:min,upper:max};
+          {($no[1]):([$indices[]|.[0,2]]|bounds),($yes[1]):([$indices[]|.[1,3]]|bounds)}
+        end
+      else {} end
+    ) catch {};
   graph_order as $order |
   ."шаги"[0]."аргументы"."граф" |
-  grouped_reads | body_kind($initial; .env as $scope | .lengths as $lengths | .expr | infer_with($scope;true;$functions;$lengths));
+  grouped_reads | (if any($functions[];has("rows")) then mask_ranges else {} end) as $ranges |
+  body_kind($initial;
+    .env as $base |
+    (if .final and all($ranges|keys[]; . as $k | ($initial|has($k)|not) and $base[$k]=="целое")
+     then $base+$ranges else $base end) as $scope |
+    .lengths as $lengths | .expr | infer_with($scope;true;$functions;$lengths));
 
 # Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
 def definition_key: [."идентификатор",."версия"]|tojson;

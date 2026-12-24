@@ -198,4 +198,10 @@ def fuma_successor_bounds($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   [($v0 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), ($v1 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end)];
+def fuma_mask_indices($arg):
+  ($arg)[0] as $v0 |
+  ([($arg)[3],$v0] | if all(.[]; type=="number" and floor==. and fabs<9007199254740991) and ((.[0]-.[1])|fabs<9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v1 |
+  ([$v1,($arg)[1]] | if all(.[]; type=="number" and floor==. and .>=0 and .<=65535) then . as $ab | reduce range(16) as $bit (0; pow(2;$bit) as $p | . + $p*(($ab[0]/$p|floor)%2)*(($ab[1]/$p|floor)%2)) else error("Нужны две беззнаковые 16-битные маски") end) as $v2 |
+  ([$v0,($arg)[2]] | if all(.[]; type=="number" and floor==. and .>=0 and .<=65535) then . as $ab | reduce range(16) as $bit (0; pow(2;$bit) as $p | . + $p*(($ab[0]/$p|floor)%2)*(($ab[1]/$p|floor)%2)) else error("Нужны две беззнаковые 16-битные маски") end) as $v3 |
+  [([$v1,$v2] | if all(.[]; type=="number" and floor==. and fabs<9007199254740991) and ((.[0]-.[1])|fabs<9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), $v2, ([$v0,$v3] | if all(.[]; type=="number" and floor==. and fabs<9007199254740991) and ((.[0]-.[1])|fabs<9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), $v3];
 def fuma_fixed_stream: true;
