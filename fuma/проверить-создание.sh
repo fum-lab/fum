@@ -512,3 +512,20 @@ jq -ne -L fuma 'include "вызовы";
     ["путь",["переменная","а"],.] |
     (infer("целое")=="целое") and
     (try (infer("строка")|false) catch .=="Неоднородные позиции массива"))' >/dev/null
+jq -L fuma 'include "вызовы";
+  .cases=[("целое","строка") as $x | ("целое","строка") as $y |
+    ("целое","строка") as $z | ("целое","строка") as $w |
+    {"вход":[["массив",["целое","строка"]],[["массив",[$x,$y]],["массив",[$z,$w]]]],
+     "ожидание":($x=="целое" and $y=="строка" and $z=="целое" and $w=="строка")}] |
+  .contract."вход"=(.cases[0]."вход"|data_kind)' "$uni.json" > "$tmp/nested.json"
+basename "$uni" | bash "$v" --создание "$tmp/nested.json" | cmp - "$uni.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_uniform(."вход")==."ожидание")' "$tmp/nested.json" >/dev/null
+# Одинаковые формы вложенных массивов сохраняются при соединении.
+jq -ne -L fuma 'include "вызовы";
+  def infer: infer_kind({"а":{minimum:2,positions:{},element:"целое"}};true);
+  ["отобразить",["переменная","а"],"х",["массив",["переменная","х"],"текст"]] as $pairs |
+  ["соединить-массивы",$pairs,["массив",["массив",1,"а"]]] as $joined |
+  ($joined|infer.element==["массив",["целое","строка"]]) and
+  (["путь",$joined,2,1]|infer=="строка") and
+  all((["массив",1],["массив",1,2],["массив","а",1]);
+    ["соединить-массивы",$pairs,["массив",.]]|infer|has("element")|not)' >/dev/null

@@ -441,15 +441,15 @@ def nested_array($n;$i):
    (if $source==null then {} else {fromInput:($source+[{size:$n,index:$i}])} + (if $optional then {orEmpty:true} else {} end) end);
 
 # Для общей гарантии учитываем также уточнения отдельных позиций.
-def uniform_scalar($kind):
-  ($kind|scalar_kind) and
+def uniform_kind($kind):
   fuma_uniform([$kind, (if type=="array" then .[1]
                         else [.element,.positions[]?] end)]);
 
-def uniform_kind($kind):
-  if ($kind|scalar_kind) then uniform_scalar($kind)
-  elif type=="array" then all(.[1][]; .==$kind)
-  else .element==$kind and all(.positions[]?; .==$kind) end;
+# В соединение переносим только форму без зависимостей от исходного пути.
+def fixed_kind:
+  scalar_kind or (type=="array" and length==2 and .[0]=="массив" and
+                  (.[1]|type)=="array" and all(.[1][];fixed_kind));
+def uniform_fixed($kind): ($kind|fixed_kind) and uniform_kind($kind);
 
 def checked_element:
   .element as $kind |
@@ -726,14 +726,14 @@ def infer_with($env;$strict;$functions):
         if ($kind|type)=="array" and $kind[0]=="массив" then
           ($kind[1]|length) as $size |
           if type=="object" then
-            .element as $e | (if ($kind|uniform_scalar($e)) then . else del(.element) end) |
+            .element as $e | (if ($kind|uniform_fixed($e)) then . else del(.element) end) |
             .minimum=([.minimum+$size,9007199254740991]|min)
           elif (.[1]|length)+$size>262144 then error("Превышен предел развёртки формы соединения")
           else .[1]+=$kind[1] end
         elif ($kind|type)=="object" and ($kind|has("minimum")) then
           # После первого участка переменной длины смещения остальных неизвестны.
           $kind.element as $e |
-          (uniform_scalar($e) and ($kind|uniform_scalar($e))) as $same |
+          (uniform_fixed($e) and ($kind|uniform_fixed($e))) as $same |
           (if type=="array" then
             {minimum:(.[1]|length),positions:(.[1]|to_entries|map(.key|=tostring)|from_entries)}
            else . end) | (if $same then .element=$e else del(.element) end) |
