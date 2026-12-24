@@ -360,6 +360,11 @@ def sum_prefix_types:
 def integer_range($env):
   if type=="number" and floor==. and fabs<9007199254740991 then {lower:.,upper:.}
   elif type!="array" then null
+  elif .[0]=="побитовое-и" and length==3 then
+    [.[1:][] | integer_range($env) |
+      if all((.lower,.upper); type=="number" and floor==. and fabs<9007199254740991)
+      then .lower,.upper else -1,-1 end] |
+    fuma_and_bound(.) | if .<0 then null else {lower:0,upper:.} end
   elif .[0]=="если" and .[2]== -1 and
        (try ((.[1][1][1]|type)=="string" and (.[3][1][2]|type)=="number" and
          .[3][1][2]<9007199254740991 and (.[3][1][2]|floor)==.[3][1][2] and

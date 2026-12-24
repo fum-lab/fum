@@ -178,4 +178,12 @@ def fuma_result_walk($arg):
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
   (if ($v0 == "если") then (if $v1 then [1, -1] else [2, 2] end) else (if ($v0 == "массив") then (if $v2 then [1, -1] else [0, 0] end) else [0, 0] end) end);
+def fuma_and_bound($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  (if ($v0 < 0) then -1 else (if ($v1 < $v0) then -1 else $v1 end) end) as $v4 |
+  (if ($v2 < 0) then -1 else (if ($v3 < $v2) then -1 else $v3 end) end) as $v5 |
+  (if ($v4 < 0) then $v5 else (if ($v5 < 0) then $v4 else (if ($v4 < $v5) then $v4 else $v5 end) end) end);
 def fuma_fixed_stream: true;

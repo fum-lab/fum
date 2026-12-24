@@ -152,6 +152,19 @@ jq -ne -L fuma 'include "вызовы";
   (test(2)|branch_environment((env|."а".minimum=4);true)."а".minimum==4) and
   (test(9007199254740992)|branch_environment(env;true)==env)' >/dev/null
 
+# Любой заведомо неотрицательный операнд И ограничивает результат сверху.
+jq -ne -L fuma 'include "вызовы";
+  def x: ["переменная","х"];
+  def mask($a;$b): ["побитовое-и",$a,$b];
+  def env: {"х":"целое","м":{lower:1,upper:3}};
+  def read($e): ["путь",["массив",0,1,2,3],$e]|infer_kind(env;true);
+  def rejected($e): try (read($e)|false) catch true;
+  (read(mask(x;3))=="целое") and (read(mask(3;x))=="целое") and
+  (read(mask(x;["переменная","м"]))=="целое") and
+  (mask(3;1)|integer_range(env)=={lower:0,upper:1}) and
+  (mask(-1;0)|integer_range(env)=={lower:0,upper:0}) and
+  rejected(mask(x;-1)) and rejected(mask(x;4)) and rejected(mask(x;x)) and
+  rejected(["побитовое-или",x,3]) and rejected(mask("строка";1))' >/dev/null
 # Отступ от проверенной длины относится только к исходному массиву.
 jq -e -L fuma 'include "вызовы";
   def prefix: ."определения" [1]."граф" |

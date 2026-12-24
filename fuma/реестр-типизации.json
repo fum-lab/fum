@@ -161,5 +161,9 @@
   {
     "graph": "обход-результата",
     "name": "fuma_result_walk"
+  },
+  {
+    "graph": "граница-побитового-и",
+    "name": "fuma_and_bound"
   }
 ]
