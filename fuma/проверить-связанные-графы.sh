@@ -570,6 +570,11 @@ attention_graph "$attention" направить-внимание | jq -e -L fuma
     check_input($s.requirements;$input) | graph_kind({"вход":$input};$known);
   def expected($left;$right): ["варианты-массива",[[],["целое",["массив",[$left,"целое",$right,"целое"]],"целое"]]];
   ($s.result|closed_kind|not) and
+  def exact($r): (packet($r)|data_kind(true)) as $input | exact_result($input);
+  (length_requirements | map([.target,.paths])==[[["наблюдать-ссылку",1],[[1,1],[3,1]]]]) and
+  (exact([1,100,7])==["варианты-массива",[[],["целое",["массив",["целое","целое","целое"]],"целое"]]]) and
+  (exact([1,100,7,104])==expected("целое";"целое")) and
+  (try (exact([1,100,7,"b"])|false) catch startswith("Контракт нарушает требование")) and
   (specialized([1,100,7,104])==expected("целое";"целое")) and
   (specialized(["a",100,"b",104])==expected("строка";"строка")) and
   (specialized(["a",100,7,104])==expected("строка";"целое")) and

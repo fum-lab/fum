@@ -2099,25 +2099,43 @@ def constructor_selected($program;$number;$request;$answer):
   (constructor_replay($program | .steps[$number-1][0][1]."имя"=$name)) |
   {doc,answer,selected:$name};
 
-def direct_calls:
-  [..|arrays|select(.[0]=="вызвать")|.[2:4]] as $calls |
-  ."шаги"[0]."аргументы"."граф" as $root |
-  ($root."переменные"[]."значение",$root."результат") |
+# BEGIN TYPE CORE
+def call_targets: [..|arrays|select(.[0]=="вызвать")|.[2:4]];
+def unique_calls($calls):
+  (."переменные"[]."значение",."результат") |
   result_nodes(false;false) | select(.[0]=="вызвать") | .[2:4] as $key |
   select(([$calls[]|select(.==$key)]|length)==1);
+def direct_calls:
+  call_targets as $calls | ."шаги"[0]."аргументы"."граф" | unique_calls($calls);
 
-# BEGIN TYPE CORE
-def project_type($base):
+def project_env($env):
     if type!="array" then null
-    elif .==["переменная","вход"] then $base
-    elif .[0]=="массив" then ["массив",(.[1:]|map(project_type($base)))]
+    elif .[0]=="переменная" then $env[.[1]]
+    elif .[0]=="массив" then ["массив",(.[1:]|map(project_env($env)))]
     elif .[0]=="путь" and length>=3 then
-      reduce .[2:][] as $i ((.[1]|project_type($base));
+      reduce .[2:][] as $i ((.[1]|project_env($env));
         if type=="object" and has("origin") and ($i|type)=="number" and
            $i>=0 and $i<9007199254740991 and ($i|floor)==$i then .origin+=[$i]
         elif type=="array" and .[0]=="массив" and ($i|type)=="number" and
            $i>=0 and $i< (.[1]|length) and ($i|floor)==$i then .[1][$i] else null end)
     else null end;
+def project_type($base): project_env({"вход":$base});
+
+# Через единственное место вызова форма однозначно относится к определению.
+def projected_calls($arg):
+  . as $doc | call_targets as $calls |
+  def descend($inputType):
+    . as $graph |
+    (reduce ."переменные"[] as $v ({"вход":$inputType};
+      . as $env | .[$v."имя"]=($v."значение"|project_env($env)))) as $scope |
+    $graph | unique_calls($calls) | .[2:4] as $key |
+    (.[4]|project_env($scope)) as $actual |
+    select($actual!=null) |
+    {target:$key,actual:$actual},
+    ($doc."определения"[]? | select([."идентификатор",."версия"]==$key) |
+     ."граф"|descend($actual));
+  ."шаги"[0]."аргументы"."граф" | descend($arg);
+
 def compared_lengths($name):
   if type=="array" and length==4 and .[0]=="если" and
      (.[1]|type)=="array" and (.[1]|length)==3 and .[1][0]=="равно" then
@@ -2142,13 +2160,13 @@ def length_requirements:
       (.[3]|split($name;$excluded+[$sizes]))
     else {except:$excluded,expr:.} end;
   local_signatures as $checked | . as $doc |
-  [direct_calls as $call | ($call[4]|project_type({origin:[]})) as $base |
-   ."определения" | to_entries[] | select([.value."идентификатор",.value."версия"]==$call[2:4]) |
+  [projected_calls({origin:[]}) as $call | $call.actual as $base |
+   ."определения" | to_entries[] | select([.value."идентификатор",.value."версия"]==$call.target) |
    .key as $index | .value."граф" | length_vectors as $v |
    select(."результат"|compared_lengths($v."имя")!=null) |
    ($v."значение"[1:]|map(.[1]|project_type($base))) as $types |
    select(all($types[];type=="object" and has("origin"))) |
-   {target:$call[2:4],paths:($types|map(.origin)),branches:[
+   {target:$call.target,paths:($types|map(.origin)),branches:[
      ."результат"|split($v."имя";[]) | . as $b |
      del(.expr)+{requirements:($doc|."определения"[$index]."граф"."результат"=$b.expr|input_requirements)}
    ]}];
@@ -2181,10 +2199,8 @@ def specialize_lengths($arg):
         if all($types[];type=="array" and .[0]=="массив") then
           ."результат" |= choose($v."имя";($types|map(.[1]|length)))
         else . end);
-  # Один прямой вызов без затенения входа. Общие определения не меняем.
-  reduce direct_calls as $call (.;
-        ($call[4]|project_type($arg)) as $actual |
-        (."определения"[]? | select([."идентификатор",."версия"]==$call[2:4])."граф") |= specialize($actual));
+  reduce projected_calls($arg) as $call (.;
+    (."определения"[]? | select([."идентификатор",."версия"]==$call.target)."граф") |= specialize($call.actual));
 
 def exact_result($arg):
   local_signatures as $checked |
