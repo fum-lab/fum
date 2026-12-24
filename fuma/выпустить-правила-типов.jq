@@ -1,0 +1,30 @@
+# Только чистые операции правил типов. Имена из графа не входят в текст jq.
+def lower($env):
+  if type=="string" then tojson
+  elif type!="array" then error("Неподдерживаемый литерал")
+  elif .[0]=="переменная" and length==2 then $env[.[1]] // error("Неизвестная переменная")
+  elif .[0]=="путь" and length==3 and (.[2]|IN(0,1,2)) then
+    "(\(.[1]|lower($env)))[\(.[2])]"
+  elif .[0]=="равно" and length==3 then
+    "(\(.[1]|lower($env)) == \(.[2]|lower($env)))"
+  elif .[0]=="массив" then "["+(.[1:]|map(lower($env))|join(", "))+"]"
+  elif .[0]=="если" and length==4 then
+    "(if \(.[1]|lower($env)) then \(.[2]|lower($env)) else \(.[3]|lower($env)) end)"
+  else error("Неподдерживаемая операция правила типов") end;
+def emit($name;$id):
+  if ."идентификатор"!=$id or ."версия"!=1 or ."определения"!=[] or ."правила"!=[] or
+     (."шаги"|length)!=1 or ."шаги"[0]."оператор"!="вычислить-JSON"
+  then error("Нужен один граф правила") else . end |
+  ."шаги"[0]."аргументы"."граф" as $g |
+  if $g."схема"!="fuma.граф-JSON.2" then error("Неизвестная схема") else . end |
+  reduce $g."переменные"[] as $v ({env:{"вход":"$arg"},lines:[]};
+    ("$v"+(.lines|length|tostring)) as $var |
+    if (.env|has($v."имя")) then error("Повтор переменной") else . end |
+    .env as $env | ($v."значение"|lower($env)) as $expr |
+    .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
+  .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
+if length!=2 then error("Нужны два правила") else
+  "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
+  (.[0]|emit("fuma_branch";"тип-ветвей")),
+  (.[1]|emit("fuma_binary";"тип-бинарной-операции"))
+end

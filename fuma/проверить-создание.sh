@@ -23,16 +23,35 @@ reject() {
 }
 reject '.result=1' 'Результат не соответствует контракту'
 reject '.cases[0]."ожидание"="строка"' 'Ошибка графа created'
-# Для 4³ выражений ожидания вычисляет прежний анализатор, граф исполняет FUMOS.
-jq -L fuma 'include "вызовы"; .cases=(def sample:
-  {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
+# Сверка производного модуля и двух путей исполнения с независимым эталоном.
+b=fuma/packages/типизация/тип-бинарной-операции
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" | cmp - fuma/правила-типов.jq
+jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
+jq -n -L fuma 'include "вызовы";
+def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
 def scalar: sample|keys[];
-[scalar as $c | scalar as $a | scalar as $b |
-  ["если",sample[$c],sample[$a],sample[$b]] as $expr |
+def test($input;$expr;$expected):
   (try ($expr|infer_kind({};true)) catch
-    if .=="Неверный тип аргумента" then "ошибка-условия"
+    if .=="Неверный тип аргумента" then
+      if $expr[0]=="если" then "ошибка-условия" else "ошибка-аргумента" end
     elif type=="object" and .operation=="если" and .reason=="Не выведен тип вложенного выражения"
     then "разные-типы" else error(.) end) as $result |
-  {"вход":[$c,$a,$b],"ожидание":$result}])' "$p" > "$tmp/matrix.json"
-jq -e '(.cases|length)==64 and (.cases|unique_by(."вход")|length)==64' "$tmp/matrix.json" >/dev/null
-echo тип-ветвей | bash "$v" --создание "$tmp/matrix.json" | cmp - "$t"
+  if $result!=$expected then error({input:$input,actual:$result,expected:$expected})
+  else {"вход":$input,"ожидание":$expected} end;
+{branch:[scalar as $c | scalar as $a | scalar as $b |
+  test([$c,$a,$b]; ["если",sample[$c],sample[$a],sample[$b]];
+    if $c!="логическое" then "ошибка-условия" elif $a!=$b then "разные-типы" else $a end)],
+ binary:[("сложить","вычесть","умножить","разделить-точно","разделить-неотрицательные-вниз",
+          "побитовое-и","побитовое-или","побитовое-исключающее-или","меньше") as $op |
+  scalar as $a | scalar as $b |
+  test([$op,$a,$b]; [$op,sample[$a],sample[$b]];
+    if [$a,$b]!=["целое","целое"] then "ошибка-аргумента"
+    elif $op=="меньше" then "логическое" else "целое" end)]}' > "$tmp/cases.json"
+check_matrix() {
+    jq -e --slurpfile matrix "$tmp/cases.json" --arg key "$2" --argjson count "$3" '
+      .cases=$matrix[0][$key] | select((.cases|length)==$count and (.cases|unique_by(."вход")|length)==$count)
+    ' "$1.json" > "$tmp/matrix.json"
+    basename "$1" | bash "$v" --создание "$tmp/matrix.json" | cmp - "$1.fuma"
+}
+check_matrix "${t%.fuma}" branch 64
+check_matrix "$b" binary 144

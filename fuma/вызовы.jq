@@ -1,3 +1,4 @@
+include "правила-типов";
 include "запись";
 import "типы-интерфейса" as $interfaces;
 
@@ -521,6 +522,8 @@ def exact_int64_literal:
      else . <= "9223372036854775807" or length<19 end) and
     (ltrimstr("-")|length)<=19);
 
+def scalar_kind: IN("целое","строка","логическое","пусто");
+
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -679,7 +682,10 @@ def infer_with($env;$strict;$functions):
     (.[1]|branch_environment($env;true)) as $yes |
     (.[1]|branch_environment($env;false)) as $no |
     (.[2]|infer_kind($yes;$strict)) as $a | (.[3]|infer_kind($no;$strict)) as $b |
-    if $a==$b then $a
+    if all([$condition,$a,$b][];scalar_kind) then
+      fuma_branch([$condition,$a,$b]) |
+      if .=="разные-типы" then null elif .=="ошибка-условия" then error("Неверный тип аргумента") else . end
+    elif $a==$b then $a
     elif $strict and guarded_shape!=null then
       guarded_shape as $shape | ($shape|length) as $n |
       if ($a|type)=="object" and
@@ -704,8 +710,11 @@ def infer_with($env;$strict;$functions):
     else null end end
   elif .[0]=="равно" then (arity(2)|.[1:]|map(infer_kind($env;$strict))) as $args | "логическое"
   elif (.[0]|integer_arity)!=null then
-    (arity(.[0]|integer_arity)|.[1:]|map(infer_kind($env;$strict)|needs("целое"))) as $args |
-    if .[0]=="меньше" then "логическое" elif all($args[];.=="целое") then "целое" else null end
+    (arity(.[0]|integer_arity)|.[1:]|map(infer_kind($env;$strict))) as $args |
+    if ($args|length)==2 and all($args[];scalar_kind) then
+      fuma_binary([.[0]]+$args) | if .=="ошибка-аргумента" then error("Неверный тип аргумента") else . end
+    else ($args|map(needs("целое"))) as $checked |
+      if .[0]=="меньше" then "логическое" elif all($checked[];.=="целое") then "целое" else null end end
   else null end |
   if $strict and .==null then
     error({reason:"Не выведен тип вложенного выражения",
