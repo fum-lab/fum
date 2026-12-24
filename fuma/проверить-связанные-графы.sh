@@ -661,6 +661,14 @@ jq -ne -L fuma 'include "правила-типов";
   all((range(4)|rows(.)); . as $pairs |
     all((true,false); . as $same |
       fuma_vector_fits([$same,$pairs])==($same and ($pairs|length)>0 and all($pairs[]; .[0]>=.[1] and .[1]>=0))))' >/dev/null
+# Отбор по длине не объединяет одинаковые формы и не переставляет поля.
+jq -ne -L fuma 'include "вызовы";
+  def lists($n): if $n==0 then [] else ([],["целое"],["строка"],["целое","строка"]) as $row |
+    lists($n-1)+[$row] end;
+  all((range(5)|lists(.)); . as $rows |
+    all(range(-1;4); . as $n |
+      all((true,false); . as $yes |
+        ($rows|forms_by_length($n;$yes))==($rows|map(select((length==$n)==$yes))))))' >/dev/null
 # Последняя истина указывает на первое совпадение или конец списка.
 jq -ne -L fuma 'include "правила-типов";
   def sizes: [],[0],[3,3],[3,4],[4,4];

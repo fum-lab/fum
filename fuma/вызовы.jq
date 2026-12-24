@@ -294,6 +294,10 @@ def combine_positions:
     scalar_mask | mask_kind
   else error("Разные типы в диапазоне индекса") end;
 
+# Граф получает только длины. Исходные типы с происхождением остаются без преобразований.
+def forms_by_length($n;$yes):
+  fuma_length_mask([$n,$yes,map(length)]) as $mask |
+  [range(length) as $i | select($mask[$i]) | .[$i]];
 def array_shapes:
   if type!="array" then error("Ожидался тип массива")
   elif .[0]=="массив" then .[1]
@@ -551,7 +555,7 @@ def branch_environment($env;$yes):
         reduce ($source.columns[]?|select(.size==$n)) as $c (.; .[$name].positions[$c.index|tostring]="целое")
       else . end
     elif $name!=null and ($env[$name]|type)=="array" and $env[$name][0]=="варианты-массива" then
-      ($env[$name][1]|map(select((length==$n)==$yes))) as $kept |
+      ($env[$name][1]|forms_by_length($n;$yes)) as $kept |
       if ($kept|length)==0 then $env
       else $env | .[$name]=(if ($kept|length)==1 then ["массив",$kept[0]] else ["варианты-массива",$kept] end) end
     elif ($yes|not) or $r.lengthOf==null or $n<=$r.upper then $env
@@ -1146,7 +1150,7 @@ def infer_with($env;$strict;$functions;$lengths):
             if $path==[] then
               if type=="array" and (.[0]|IN("массив","варианты-массива")) then
                 if $size==null then . else
-                  [array_shapes|select(length==$size)] as $rows |
+                  ([array_shapes]|forms_by_length($size;true)) as $rows |
                   if ($rows|length)==1 then ["массив",$rows[0]]
                   elif ($rows|length)>1 then ["варианты-массива",$rows]
                   else error("Нет формы требуемой длины") end end
@@ -1527,7 +1531,7 @@ def graph_requirements($infer_sums;$known):
     elif type=="array" and .[0]=="массив" and $rule.path==[] and $rule.kind=="массив" then
       (length-1) as $n |
       . as $items |
-      ($rule.shapes[]? | select(length==$n) | to_entries[] | . as $item |
+      (($rule.shapes // []) | forms_by_length($n;true)[] | to_entries[] | . as $item |
        $items[$item.key+1] | project($env;
          if $item.value=="массив" then {path:[],kind:"массив",minimum:0}
          else {path:[],kind:$item.value} end)),
@@ -1725,7 +1729,7 @@ def graph_kind($initial;$functions):
          $defs[$yes[1]]==["побитовое-и",$pair,$mask] and
          $defs[$no[1]]==["вычесть",$pair,$yes]
       then
-        [$rows[]|select(length==3)|fuma_mask_indices(.+[$total])] as $indices |
+        [$rows|forms_by_length(3;true)[]|fuma_mask_indices(.+[$total])] as $indices |
         if $indices==[] then {} else
           def bounds: {lower:min,upper:max};
           {($no[1]):([$indices[]|.[0,2]]|bounds),($yes[1]):([$indices[]|.[1,3]]|bounds)}

@@ -233,5 +233,9 @@
   {
     "graph": "доступные-ветви-по-длинам",
     "name": "fuma_possible_arms"
+  },
+  {
+    "graph": "отбор-форм-по-длине",
+    "name": "fuma_length_mask"
   }
 ]
