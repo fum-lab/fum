@@ -99,6 +99,10 @@ def call_context($p;$name;$version):
     ({bound:["вход"],refs:[],frames:[]};
       ($doc|getpath($p[:$j])) as $v |
       if ($v|type)!="array" then .
+      elif $v[0]=="обойти-множество-целых" and $p[$j]==6 then
+        .bound as $b | .refs+=[($v[1],$v[3])|call_refs($b)] |
+        .bound+=$v[4:6] |
+        .frames+=[[$v[0],($v[1]|text_exact),$v[2],($v[3]|text_exact),$v[4],$v[5]]]
       elif ($v[0]=="если" and ($p[$j]==2 or $p[$j]==3)) or
            ($v[0]=="отобразить" and $p[$j]==3) then
         .bound as $b | .refs+=[$v[1]|call_refs($b)] |
