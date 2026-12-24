@@ -51,7 +51,8 @@ jq -nr '
 cat >> graph.c <<'END'
 };
 _Static_assert(sizeof programs / sizeof *programs == 256, "tables");
-static int verify(const Program *set, int minimal) {
+static int verify(const Program *set, unsigned expected, unsigned max_steps) {
+    int minimal=set!=programs;
     unsigned steps=0, stored=0, peak=0, raw=0;
     for (unsigned t=0;t<256;t++) {
         const Program *p=&set[t];
@@ -60,7 +61,7 @@ static int verify(const Program *set, int minimal) {
         for (unsigned x=0;x<4;x++) {
             unsigned a=x>>1, b=x&1, pc=p->count?1:0, n=0;
             while (pc) {
-                if (++n>(minimal?4u*p->count:4u) || pc>p->count || pc>6) return 1;
+                if (++n>(max_steps?max_steps:4u*p->count) || pc>p->count || pc>6) return 1;
                 Op op=p->ops[pc-1];
                 if (op.bit>1) return 2;
                 unsigned input[]={a,b,op.bit,op.zero,op.one};
@@ -75,10 +76,12 @@ static int verify(const Program *set, int minimal) {
             }
             if (2*a+b!=((t>>(2*x))&3)) return 5;
             if (!minimal && n<2) return 7;
-            if (!minimal) raw+=n-2; steps+=n;
+            if (!minimal) raw+=n-2;
+            if (minimal && t==0 && n!=4-(x>>1)-(x&1)) return 14;
+            steps+=n;
         }
     }
-    if (minimal) return stored==810 && peak==5 ? 0 : 8;
+    if (minimal) return stored==expected && peak==5 ? 0 : 8;
     return steps==3072 && peak==6 && stored==1358 && raw==1792 ? 0 : 6;
 }
 // Свидетели верхней границы для таблиц, недостижимых четырьмя командами.
@@ -100,15 +103,17 @@ static const Program five[256]={
     [252]={5,{{0,2,4},{0,3,3},{1,2,4},{0,5,0},{1,0,1}}},
 };
 static Program shortest[256];
-static unsigned char known[256];
+static Program forward[256];
 
 // Независимый оракул на ARM64. Перебираем и недостижимые команды, и циклы.
 // Больше 4*n шагов без остановки означают повтор пары (адрес, память).
-static unsigned table(const Op *ops, unsigned n) {
+static unsigned table(const Op *ops, unsigned n, unsigned *cost) {
+    *cost=0;
     unsigned t=0;
     for (unsigned x=0;x<4;x++) {
         unsigned pc=1, s=x;
         for (unsigned k=0;k<4*n && pc;k++) {
+            ++*cost;
             Op op=ops[pc-1];
             unsigned mask=2u>>op.bit;
             pc=(s&mask)?op.one:op.zero;
@@ -119,32 +124,48 @@ static unsigned table(const Op *ops, unsigned n) {
     }
     return t;
 }
-static int search(void) {
-    const unsigned coverage[]={1,7,52,168,242};
-    unsigned total=1;
-    known[228]=1; // 0,1,2,3 — тождественная пустая программа.
-    for (unsigned n=1;n<=4;n++) {
-        unsigned q=n+1, radix=2*q*q, limit=1;
-        for (unsigned i=0;i<n;i++) limit*=radix;
+static int enumerate(Program *out, unsigned max, const unsigned *coverage, int acyclic) {
+    unsigned total=1, best[256];
+    // В топологическом порядке допустимы только остановка и более поздние адреса.
+    for (unsigned n=1;n<=max;n++) {
+        unsigned limit=1;
+        for (unsigned i=0;i<n;i++) {
+            unsigned q=acyclic?n-i:n+1;
+            limit*=2*q*q;
+        }
         for (unsigned code=0;code<limit;code++) {
-            Op ops[4];
+            Op ops[5];
             unsigned v=code;
             for (unsigned i=0;i<n;i++) {
+                unsigned q=acyclic?n-i:n+1, radix=2*q*q;
                 unsigned digit=v%radix;
                 v/=radix;
-                ops[i]=(Op){digit/(q*q),digit%q,(digit/q)%q};
+                unsigned l=digit%q, r=(digit/q)%q;
+                if (acyclic) {
+                    if (l) l+=i+1;
+                    if (r) r+=i+1;
+                }
+                ops[i]=(Op){digit/(q*q),l,r};
             }
-            unsigned t=table(ops,n);
-            if (t==256 || known[t]) continue;
-            known[t]=1;
-            total++;
-            shortest[t].count=n;
-            for (unsigned i=0;i<n;i++) shortest[t].ops[i]=ops[i];
+            unsigned cost;
+            unsigned t=table(ops,n,&cost);
+            if (t==256 || t==228) continue;
+            if (out[t].count && (out[t].count<n || best[t]<=cost)) continue;
+            if (!out[t].count) total++;
+            best[t]=cost;
+            out[t].count=n;
+            for (unsigned i=0;i<n;i++) out[t].ops[i]=ops[i];
         }
         if (total!=coverage[n]) return 9;
     }
+    return 0;
+}
+static int search(void) {
+    const unsigned unrestricted[]={1,7,52,168,242};
+    const unsigned dag[]={1,3,12,60,204,256};
+    if (enumerate(shortest,4,unrestricted,0) || enumerate(forward,5,dag,1)) return 9;
     for (unsigned t=0;t<256;t++) {
-        if (known[t]) {
+        if (t==228 || shortest[t].count) {
             if (five[t].count) return 10;
         } else {
             if (five[t].count!=5) return 11;
@@ -152,10 +173,21 @@ static int search(void) {
             for (unsigned i=0;i<5;i++) shortest[t].ops[i]=five[t].ops[i];
         }
     }
-    return verify(shortest,1);
+    int result=verify(shortest,810,0);
+    if (result) return result;
+    result=verify(forward,1000,5);
+    if (result) return result;
+    if (shortest[0].count!=2 || forward[0].count!=4) return 15;
+    unsigned savings[3]={0};
+    for (unsigned t=0;t<256;t++) {
+        unsigned delta=forward[t].count-shortest[t].count;
+        if (delta>2) return 12;
+        savings[delta]++;
+    }
+    return savings[0]==90 && savings[1]==142 && savings[2]==24 ? 0 : 13;
 }
 int fuma_check_graph(void) {
-    int status=verify(programs,0);
+    int status=verify(programs,1358,4);
     if (status) return status;
     return search();
 }
