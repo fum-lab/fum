@@ -22,6 +22,13 @@ reject() {
     grep -q "$2" "$tmp/error"
 }
 reject '.create[0][0]="вход"' 'Нельзя переопределять вход'
+reject '.result=["переменная","опечатка"]' 'Неизвестные имена в результате.*опечатка'
+jq -L fuma -e 'include "вызовы";
+  .create=[["итог",1],["итго",2]] | .result=["переменная","итог"] |
+  .contract."выход"="целое" | .cases|=map(."ожидание"=1) | create_source("проверка") |
+  (binding_impact("итго")."результат"==false) and binding_impact("итог")."результат" and
+  (."шаги"[0]."аргументы"."граф"."результат"=["отобразить",["массив",1],"местное",["переменная","местное"]] |
+   graph_order==["вход","итог","итго"])' "$p" >/dev/null
 jq -L fuma -e 'include "вызовы";
   def bindings: ."шаги"[0]."аргументы"."граф"."переменные";
   def ordered: {answer:binding_catalog}|constructor_order;

@@ -833,6 +833,12 @@ def constructor_order:
     if ($row."ссылки"-.|length)>0 then error("Нарушен порядок зависимостей")
     else .+[$row."имя"] end);
 
+def graph_order:
+  ({answer:binding_catalog}|constructor_order) as $names |
+  ([."шаги"[0]."аргументы"."граф"."результат"|call_refs([])]-$names|unique) as $missing |
+  if $missing==[] then $names
+  else error("Неизвестные имена в результате: "+($missing|tojson)) end;
+
 # Для составной замены наружу выходит только тип результата всего графа.
 # Только для вывода типов. Полный набор чтений под общим условием
 # равносилен чтениям из выбранного массива с запасными значениями.
@@ -1082,7 +1088,7 @@ def data_kind($fields):
 def data_kind: data_kind(false);
 
 def graph_kind($initial;$functions):
-  binding_catalog as $catalog | ({answer:$catalog}|constructor_order) as $order |
+  graph_order as $order |
   ."шаги"[0]."аргументы"."граф" |
   grouped_reads | body_kind($initial; .env as $scope | .expr | infer_with($scope;true;$functions));
 
@@ -1713,6 +1719,6 @@ def create_source($name):
    "правила":[],"определения":[],"шаги":[{"идентификатор":$name,"оператор":"вычислить-JSON",
      "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
        "переменные":($p.create|map({"имя":.[0],"значение":.[1]})),"результат":$p.result}}}]} |
-  ({answer:binding_catalog}|constructor_order) as $order |
+  graph_order as $order |
   if exact_result($p.contract."вход")!=$p.contract."выход"
   then error("Результат не соответствует контракту") else . end;
