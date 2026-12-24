@@ -217,5 +217,9 @@
   {
     "graph": "продолжения-форм",
     "name": "fuma_shape_extensions"
+  },
+  {
+    "graph": "общие-границы-векторов",
+    "name": "fuma_vector_bounds"
   }
 ]

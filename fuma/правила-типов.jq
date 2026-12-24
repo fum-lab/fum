@@ -267,4 +267,7 @@ def fuma_shape_extensions($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   ($v0 | map(. as $item3 | ($v1 | map(. as $item4 | ([$item3, [$item4]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)))));
+def fuma_vector_bounds($arg):
+  $arg as $v0 |
+  ($v0 | map(. as $item2 | (if (($item2)[0] < ($item2)[1]) then ($item2)[0] else ($item2)[1] end)));
 def fuma_fixed_stream: true;

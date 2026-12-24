@@ -593,9 +593,21 @@ def uniform_kind($kind):
 
 def row_requirement:
   type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной" or scalar_vector(true));
+# На входе два проверенных вектора. При разных листьях или глубине
+# гарантирована лишь нижняя граница внешнего массива.
+def common_vector($a;$b):
+  def layers: [recurse(select(type=="object") | .element)];
+  ($a|layers) as $x | ($b|layers) as $y |
+  if ($x|length)!=($y|length) or $x[-1]!=$y[-1] then
+    {minimum:fuma_vector_bounds([[$a.minimum,$b.minimum]])[0],positions:{}}
+  else
+    fuma_vector_bounds([range(0;($x|length)-1) as $i | [$x[$i].minimum,$y[$i].minimum]]) as $bounds |
+    reduce ($bounds|reverse[]) as $n ($x[-1];{minimum:$n,positions:{},element:.})
+  end;
+
 def accepts_elements($element):
   def matches_vector($v):
-    if result_vector then .minimum>=$v.minimum and .element==$v.element
+    if result_vector then common_vector(.;$v)==$v
     elif type=="array" and .[0]=="массив" then . as $item | $v|accepts_result($item)
     else false end;
   if $element==null then true
@@ -697,6 +709,8 @@ def within_shape($wide):
   else false end;
 
 def common_prefix($a;$other):
+  if ($a|result_vector) and ($other|result_vector) then common_vector($a;$other)
+  else
   (if ($other|type)=="array" then
      {minimum:($other[1]|length),positions:($other[1]|to_entries|map(.key|=tostring)|from_entries)}
    else $other end) as $b |
@@ -708,14 +722,10 @@ def common_prefix($a;$other):
      select(fuma_prefix([$a.minimum,$b.minimum,($key|tonumber),($merged!=null and $merged!="любое")])[1]) |
      {key:$key,value:$merged}]|from_entries)} +
   (if ($a|result_vector) and $other==["массив",[]] then {element:$a.element}
-   elif ($a|result_vector) and ($b|result_vector) then
-     if $a.element==$b.element then {element:$a.element}
-     elif ($a.element|result_vector) and ($b.element|result_vector) then
-       common_prefix($a.element;$b.element) | if result_vector then {element:.} else {} end
-     else {} end
    else {} end) +
   (if $a.whenLength!=null and $b.whenLength!=null then
-     {whenLength:(($a.whenLength-($a.whenLength-$b.whenLength))|unique)} else {} end);
+     {whenLength:(($a.whenLength-($a.whenLength-$b.whenLength))|unique)} else {} end)
+  end;
 
 # Ветка отказа может заменить входной массив только пустым значением.
 def optional_source($a;$b):

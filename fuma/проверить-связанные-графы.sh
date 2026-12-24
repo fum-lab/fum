@@ -639,6 +639,16 @@ jq -ne -L fuma 'include "правила-типов";
   all(range(9); . as $n | all(range(9); . as $m |
     fuma_shape_extensions([[range($n)|[.]],[range($m)]])==
       [range($n) as $i | [range($m) as $j | [$i,$j]]]))' >/dev/null
+# Более сильная гарантия на любом уровне удовлетворяет более слабой.
+jq -ne -L fuma 'include "вызовы";
+  def nest($dims;$leaf): reduce ($dims|reverse[]) as $n ($leaf; {minimum:$n,positions:{},element:.});
+  def accepts($a;$b): ["массив",[$a]] | accepts_elements($b);
+  nest([1,2,3];"целое") as $required |
+  accepts(nest([1,3,4];"целое");$required) and
+  (accepts(nest([2,3,2];"целое");$required)|not) and
+  (accepts(nest([2,3,4];"строка");$required)|not) and
+  (accepts(nest([2,3];"целое");$required)|not) and
+  (common_prefix(nest([2,1,4];"целое");$required)==nest([1,1,3];"целое"))' >/dev/null
 # Гарантия каждой строки не зависит от порядка пакетов и ветвей.
 jq -ne -L fuma 'include "вызовы";
   def batch($n): {minimum:0,positions:{},element:{minimum:$n,positions:{},element:"целое"}};
