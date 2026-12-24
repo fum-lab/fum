@@ -266,5 +266,5 @@ def fuma_shape_step($arg):
 def fuma_shape_extensions($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
-  ($v1 | map(. as $item3 | ([$v0, [$item3]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)));
+  ($v0 | map(. as $item3 | ($v1 | map(. as $item4 | ([$item3, [$item4]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)))));
 def fuma_fixed_stream: true;

@@ -624,12 +624,21 @@ attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы
 jq -e -L fuma 'include "вызовы";
   def refused: try (create_source("проверка")|false) catch true;
   (refused|not) and
-  (.cases[0]."ожидание"[0]=[] | refused) and
-  (.cases[0]."ожидание"[1]=["текст"] | refused) and
-  (.contract."выход".element.minimum=2 | refused)' "$attention/../типизация/продолжения-форм.json" >/dev/null
+  (.cases[0]."ожидание"[0][0]=[] | refused) and
+  (.cases[0]."ожидание"[0][1]=["текст"] | refused) and
+  (.cases[0]."вход"[0][0]=["текст"] | refused) and
+  (.cases[0]."вход"[0][0]=1 | refused) and
+  (.contract."выход".element.element.minimum=2 | refused) and
+  (."contract"."выход".element as $rows |
+   ([[0],[1,2]]|matches_input($rows)) and
+   ([[]]|matches_input($rows)|not) and
+   ([[0],["текст"]]|matches_input($rows)|not))' "$attention/../типизация/продолжения-форм.json" >/dev/null
 jq -ne -L fuma 'include "правила-типов";
   all(range(0;65); . as $n |
-    fuma_shape_extensions([[2,1],[range($n)]])==[range($n) as $i | [2,1,$i]])' >/dev/null
+    fuma_shape_extensions([[[2,1]],[range($n)]])==[[range($n) as $i | [2,1,$i]]]) and
+  all(range(9); . as $n | all(range(9); . as $m |
+    fuma_shape_extensions([[range($n)|[.]],[range($m)]])==
+      [range($n) as $i | [range($m) as $j | [$i,$j]]]))' >/dev/null
 # Отказ на промежуточном шаге сохраняется при добавлении следующей оси.
 jq -ne -L fuma 'include "правила-типов";
   all(range(-1;67); . as $n | all(range(-1;67); . as $m |

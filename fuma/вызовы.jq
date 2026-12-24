@@ -2318,7 +2318,7 @@ def exact_result($arg):
       # FUMA строит пути выбора. Подставляем формы только для полного пути.
       [ (reduce $cases[] as $c ([[]];
           ($c.shapes|keys) as $indices |
-          [.[] | fuma_shape_extensions([.,$indices])[]]))[] as $choice |
+          [fuma_shape_extensions([.,$indices])[][]]))[] as $choice |
         (reduce ($cases|keys[]) as $i ($arg;
           $cases[$i] as $c | setpath($c.path;["массив",$c.shapes[$choice[$i]]]))) as $one |
         [$doc | verify($one)] | if length==1 then .[0] else error($reason) end] | unique |
@@ -2344,7 +2344,8 @@ def matches_input($arg):
     if .==$declared then true
     elif type!="array" or .[0]!="массив" then false
     elif ($declared|type)=="object" then
-      ($declared|vector_kind(true;fixed_kind)) and accepts_elements($declared.element)
+      ($declared|vector_kind(true;(fixed_kind or result_vector))) and
+      all(.[1][]; . as $item | $declared.element|accepts_result($item))
     elif ($declared|type)=="array" and ($declared|length)==2 and
          $declared[0]=="массив" and ($declared[1]|type)=="array" then
       .[1] as $items | ($items|length)==($declared[1]|length) and
