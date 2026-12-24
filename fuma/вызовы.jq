@@ -655,8 +655,8 @@ def body_kind($initial; evaluate):
     elif $e[1][0]!="переменная" then .
     elif $e[0]=="соединить-массивы" then
       .[$key]={base:$e[1][1],tail:([$e[2:][]|select(type=="array" and .[0]=="массив")|length-1]|add // 0)}
-    elif ($e[0]|IN("отобразить","индекс-равных")) and .[$e[1][1]]!=null then
-      .[$e[1][1]] as $source |
+    elif ($e[0]|IN("отобразить","индекс-равных","префиксные-суммы")) then
+      (.[$e[1][1]] // {base:$e[1][1],tail:0}) as $source |
       .[$key]={base:$source.base,tail:fuma_min_length([$e[0],$source.tail]),mapped:true}
     else . end)) as $lengths |
   def checked_expression($env;$name):
