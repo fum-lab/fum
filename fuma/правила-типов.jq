@@ -217,5 +217,13 @@ def fuma_prefix_boundary($arg):
   ($arg)[2] as $v2 |
   ($arg)[3] as $v3 |
   ($arg)[4] as $v4 |
-  (if ($v1 < $v0) then "стоп" else (if ($v2 < $v3) then "дальше" else (if ($v2 == $v3) then (if $v4 then (if ($v0 == $v1) then "граница" else "дальше" end) else "стоп" end) else "стоп" end) end) end);
+  ($v0)[0] as $v5 |
+  ($v0)[1] as $v6 |
+  ($v0)[2] as $v7 |
+  ($v1)[0] as $v8 |
+  ($v1)[1] as $v9 |
+  (if $v7 then $v5 else ($v5 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end) end) as $v10 |
+  [$v10, $v6, true] as $v11 |
+  [$v10, $v6, false] as $v12 |
+  (if $v7 then $v0 else (if ($v9 < $v8) then $v11 else (if ($v2 < $v3) then $v12 else (if ($v2 == $v3) then (if $v4 then (if ($v8 == $v9) then [$v10, $v10, false] else $v12 end) else $v11 end) else $v11 end) end) end) end);
 def fuma_fixed_stream: true;

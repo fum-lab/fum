@@ -907,23 +907,20 @@ def prefix_boundary($index):
   ($index|index_terms|length_formula) as $target |
   if $target==null or $target.terms==[] then null else
     ($target.terms|length) as $needed |
-    reduce .[1:][] as $part ({terms:[],count:0,offset:0,matched:false};
-      if .done then . else
+    # Нулевая граница означает, что ещё нет совпадения.
+    reduce .[1:][] as $part ({terms:[],state:[0,0,false],offset:0,matched:false};
+      if .state[2] then . else
         ($part|size_terms|length_formula) as $delta |
-        .count+=1 | .offset+=($delta.offset // 0) |
+        .offset+=($delta.offset // 0) |
         # Постоянные части меняют только смещение. Равенство с учётом
         # кратности проверяем при достижении нужного числа слагаемых.
         if ($delta.terms|length)>0 then
           .terms+=$delta.terms |
           .matched=((.terms|length)==$needed and (.terms|sort)==$target.terms)
         else . end |
-        (if $delta==null or .offset>9007199254740991 then "стоп" else
-          fuma_prefix_boundary([.offset,$target.offset,(.terms|length),$needed,.matched])
-         end) as $action |
-        if $action=="граница" then .boundary=.count
-        elif $action=="стоп" then .done=true
-        elif $action=="дальше" then .
-        else error("Неизвестное решение о границе префикса") end end) | .boundary
+        if $delta==null or .offset>9007199254740991 then .state[2]=true
+        else .state=fuma_prefix_boundary([.state,[.offset,$target.offset],(.terms|length),$needed,.matched])
+        end end) | .state[1] | if .==0 then null else . end
   end;
 
 def joined_kind: reduce .[] as $kind (["массив",[]];append_array_kind($kind));
