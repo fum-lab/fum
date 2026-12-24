@@ -654,10 +654,13 @@ def body_kind($initial; evaluate):
     then .[$key]={base:$e[1][1][1],tail:1,step:$e[1][3]}
     elif $e[1][0]!="переменная" then .
     elif $e[0]=="соединить-массивы" then
-      .[$key]={base:$e[1][1],tail:([$e[2:][]|select(type=="array" and .[0]=="массив")|length-1]|add // 0)}
+      (.[$e[1][1]] // {base:$e[1][1],tail:0}) as $source |
+      ([$e[2:][]|select(type=="array" and .[0]=="массив")|length-1]|add // 0) as $extra |
+      .[$key]={base:$source.base,tail:($source.tail+$extra),direct:$e[1][1],extra:$extra,mapped:true}
     elif ($e[0]|IN("отобразить","индекс-равных","префиксные-суммы")) then
       (.[$e[1][1]] // {base:$e[1][1],tail:0}) as $source |
-      .[$key]={base:$source.base,tail:fuma_min_length([$e[0],$source.tail]),mapped:true}
+      .[$key]=({base:$source.base,tail:fuma_min_length([$e[0],$source.tail]),mapped:true} +
+        (if $source.direct!=null then {direct:$source.direct,extra:fuma_min_length([$e[0],$source.extra])} else {} end))
     else . end)) as $lengths |
   def checked_expression($env;$name):
     try ({expr:.,env:$env,lengths:$lengths}|evaluate)
@@ -936,7 +939,8 @@ def infer_with($env;$strict;$functions;$lengths):
       [select($item=="целое" and .[1][0]=="переменная") |
        $lengths[.[1][1]] as $scan | select($scan.step!=null) |
        $lengths|to_entries[] | select(.key!=$name and .value.mapped and
-         fuma_prefix_indices([$scan.base,.value.base,$scan.step,.value.tail])) |
+         (fuma_prefix_indices([$scan.base,.value.base,$scan.step,.value.tail]) or
+          (.value.direct!=null and fuma_prefix_indices([$scan.base,.value.direct,$scan.step,.value.extra])))) |
        .key] as $targets |
       (if $targets==[] then $item else {indexTargets:$targets} end) as $binding |
       {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):$binding};true))}
