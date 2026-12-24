@@ -27,7 +27,9 @@ reject '.cases[0]."ожидание"="строка"' 'Ошибка графа cr
 b=fuma/packages/типизация/тип-бинарной-операции
 r=fuma/packages/типизация/диапазон-индекса
 jq -L fuma 'include "вызовы"; create_source("диапазон-индекса")' "$r.json" | cmp - "$r.fuma"
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" | cmp - fuma/правила-типов.jq
+u=fuma/packages/типизация/добавить-тип
+jq -L fuma 'include "вызовы"; create_source("добавить-тип")' "$u.json" | cmp - "$u.fuma"
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -80,6 +82,27 @@ def read: index_type({lower:0,upper:2});
 ({minimum:3,positions:{"0":"целое","1":"целое","2":"целое"}} |
 (read=="целое") and
 ((del(.positions["1"]) | try read catch .)=="Разные типы в диапазоне индекса") and
-((.positions["1"]="строка" | try read catch .)=="Разные типы в диапазоне индекса") and
+((.positions["1"]="строка" | try read catch .)=={"одинИз":["строка","целое"]}) and
 ({minimum:1000000000,positions:{},element:"строка"} |
   index_type({lower:0,upper:999999999})=="строка"))' >/dev/null
+# Все подмножества четырёх скалярных типов и каждый добавляемый тип.
+jq -n '
+  ["логическое","пусто","строка","целое"] as $types |
+  {sets:[(false,true) as $a | (false,true) as $b | (false,true) as $c | (false,true) as $d |
+    range(4) as $i | [$a,$b,$c,$d] as $mask |
+    {"вход":[$mask,$types[$i]],"ожидание":($mask|.[$i]=true)}]}' > "$tmp/cases.json"
+check_matrix "$u" sets 64
+jq -ne -L fuma 'include "вызовы";
+  def read($a;$l;$h):
+    ["путь",$a,["переменная","и"]] | infer_kind({"и":{lower:$l,upper:$h}};true);
+  ["массив",1,"текст",["истина"],1] as $a |
+  {"одинИз":["логическое","строка","целое"]} as $all |
+  {"одинИз":["строка","целое"]} as $part |
+  (read($a;1;1)=="строка") and (read($a;0;1)==$part) and (read($a;0;3)==$all) and
+  ([$part,"логическое","строка"]|combine_positions==$all) and
+  ($part|within_shape($all)) and ($all|within_shape($part)|not) and
+  ($all|closed_kind and accepts_result("строка") and (accepts_result("пусто")|not)) and
+  (["массив",[$all]]|accepts_result(["массив",["целое"]])) and
+  ((try (["сложить",["путь",$a,["переменная","и"]],1] |
+      infer_kind({"и":{lower:0,upper:2}};true)) catch .)=="Неверный тип аргумента") and
+  ((try read($a;0;4) catch .)=="Диапазон индекса выходит за таблицу")' >/dev/null

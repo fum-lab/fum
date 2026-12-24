@@ -14,3 +14,7 @@ def fuma_index($arg):
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
   (if ($v0 < 0) then false else (if ($v1 < $v0) then false else ($v1 < $v2) end) end);
+def fuma_add_type($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  [(if ($v1 == "логическое") then true else ($v0)[0] end), (if ($v1 == "пусто") then true else ($v0)[1] end), (if ($v1 == "строка") then true else ($v0)[2] end), (if ($v1 == "целое") then true else ($v0)[3] end)];

@@ -223,6 +223,21 @@ def has_length_kind:
   IN("с-длиной","строка","массив","объект") or
   (type=="array" and (.[0]|IN("массив","варианты-массива","объект"))) or (type=="object" and has("positions"));
 
+def scalar_names: ["логическое","пусто","строка","целое"];
+def scalar_kind: . as $kind | any(scalar_names[]; .==$kind);
+def scalar_union:
+  type=="object" and keys==["одинИз"] and
+  (."одинИз"|type=="array" and length>=2 and .==unique and all(.[];scalar_kind));
+def alternatives: if scalar_union then ."одинИз"[] else . end;
+def combine_positions:
+  unique |
+  if length==1 then .[0]
+  elif all(.[];scalar_kind or scalar_union) then
+    (reduce (.[]|alternatives) as $kind ([false,false,false,false];
+      fuma_add_type([.,$kind]))) as $mask |
+    {"одинИз":[scalar_names|to_entries[]|select($mask[.key])|.value]}
+  else error("Разные типы в диапазоне индекса") end;
+
 def array_shapes:
   if type!="array" then error("Ожидался тип массива")
   elif .[0]=="массив" then .[1]
@@ -240,7 +255,8 @@ def join_arrays:
   else error("Разные типы общей позиции ветвей") end;
 
 def accepts_result($actual):
-  if .==$actual then true
+  if scalar_union then . as $expected | all($actual|alternatives; . as $t | any($expected|alternatives; .==$t))
+  elif .==$actual then true
   elif type=="array" and .[0]=="объект" and ($actual|type)=="array" and $actual[0]=="объект" then
     .[1] as $fields | ($fields|keys)==($actual[1]|keys) and
       all($fields|keys[]; . as $key | $fields[$key]|accepts_result($actual[1][$key]))
@@ -441,6 +457,7 @@ def guarded_array:
 def within_shape($wide):
   . as $actual |
   if .==$wide then true
+  elif ($wide|scalar_union) then $wide|accepts_result($actual)
   elif ($wide|type)=="array" and $wide[0]=="массив" and
        type=="array" and .[0]=="массив" and (.[1]|length)==($wide[1]|length)
   then all(range(0;($wide[1]|length)); . as $i | $actual[1][$i]|within_shape($wide[1][$i]))
@@ -522,19 +539,17 @@ def exact_int64_literal:
      else . <= "9223372036854775807" or length<19 end) and
     (ltrimstr("-")|length)<=19);
 
-def scalar_kind: IN("целое","строка","логическое","пусто");
 # Проверяем включённый диапазон без материализации промежутков разреженного массива.
 def index_type($index):
   if any([$index.lower,$index.upper][]; type!="number" or floor!=. or fabs>9007199254740991)
   then error("Не доказан диапазон индекса") else . end |
-  def uniform: unique | if length==1 then .[0] else error("Разные типы в диапазоне индекса") end;
   if type=="object" and has("minimum") and fuma_index([$index.lower,$index.upper,.minimum]) then
     (.positions // {} | to_entries | map(select((.key|tonumber) as $i |
       $i>=$index.lower and $i<=$index.upper)) | map(.value)) as $known |
-    if ($known|length)==($index.upper-$index.lower+1) then $known|uniform
-    else ($known+[.element // "любое"])|uniform end
+    if ($known|length)==($index.upper-$index.lower+1) then $known|combine_positions
+    else ($known+[.element // "любое"])|combine_positions end
   elif type=="array" and .[0]=="массив" and fuma_index([$index.lower,$index.upper,(.[1]|length)])
-  then .[1][$index.lower:($index.upper+1)]|uniform
+  then .[1][$index.lower:($index.upper+1)]|combine_positions
   else error("Диапазон индекса выходит за таблицу") end;
 
 
@@ -998,7 +1013,7 @@ def located_failure($doc):
 def closed_kind:
   if type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
   elif type=="array" then all(array_shapes[];closed_kind)
-  else type=="string" and .!="любое" and .!="с-длиной" end;
+  else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 
 def local_signatures($dynamic):
   def key: definition_key;
@@ -1017,7 +1032,7 @@ def local_signatures($dynamic):
           elif $arg=="объект" then {fields:[],positions:{}}
           else $arg end)};$known)) as $result |
       if ($result|fits_interface($out)|not) then
-        error({conflict:($result|closed_kind),reason:("Неверный тип выхода определения "+($d|key))})
+        error({conflict:(($result|closed_kind) and (any($result|alternatives; .==$out)|not)),reason:("Неверный тип выхода определения "+($d|key))})
       else .[($d|key)]=({arg:$arg,result:$result,rules:$rules} +
         (if ($result|closed_kind|not) then
            {body:($d."граф"|grouped_reads),out:$out}
