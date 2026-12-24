@@ -477,6 +477,11 @@ def merge_array_rules:
   (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
   ([.[] | select(has("element")) | .element] as $items |
    if $items==[] then {}
+   elif all($items[];type=="object" and has("minimum") and has("positions")) then
+     {element:{minimum:($items|map(.minimum)|max),
+       positions:([$items[].positions|to_entries[]]|group_by(.key)|map(
+         if fuma_uniform([.[0].value,map(.value)]) then .[0]
+         else error("Несовместимые типы позиции элемента") end)|from_entries)}}
    elif $items[0]!=null and fuma_uniform([$items[0],$items]) then {element:$items[0]}
    else error("Несовместимые типы элементов массива") end) +
   (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end);
@@ -512,6 +517,13 @@ def checked_element:
   then $kind else error("Неоднородные позиции массива") end;
 
 def check_input($rules;$declared):
+  def accepts_elements($element):
+    if $element==null then true
+    elif ($element|type)=="object" and ($element|has("minimum")) then
+      all(.[1][]; . as $row |
+        type=="array" and .[0]=="массив" and (.[1]|length)>=$element.minimum and
+        all($element.positions|to_entries[]; $row[1][.key|tonumber]==.value))
+    else uniform_kind($element) end;
   # Закрытый объект и вход с известными полями проверяются по одной таблице.
   (if ($declared|type)=="array" and $declared[0]=="объект"
    then {fields:($declared[1]|keys),positions:$declared[1]}
@@ -535,7 +547,7 @@ def check_input($rules;$declared):
           (($r.columns//[])-($actual.columns//[])==[]) and
           (($r.suffix//[])-($actual.suffix//[])==[])
         elif $r.kind=="массив" then ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length)>=$r.minimum
-          and ($r.element==null or ($actual|uniform_kind($r.element)))
+          and ($actual|accepts_elements($r.element))
           and all($r.columns[]?; . as $c | ($actual[1]|length)!=$c.size or $actual[1][$c.index]=="целое")
           and all($r.suffix[]?; . as $s |
             ($actual[1]|length)<$s.window or
@@ -1148,8 +1160,12 @@ def graph_requirements($infer_sums;$known):
        .[2] as $name | (.[1]|constraints($env;"массив")), (.[3]|constraints($env|del(.[$name]);null)),
        ((.[1]|origin($env)) as $p | select($p!=null) |
         .[3]|constraints({($name):[]};null) |
-        select(.path==[] and (.kind|scalar_kind)) |
-        {path:$p,kind:"массив",minimum:0,element:.kind})
+        select(.kind|scalar_kind) |
+        if .path==[] then {path:$p,kind:"массив",minimum:0,element:.kind}
+        elif (.path|length)==1 and (.path[0]|type=="number" and .>=0 and .<9007199254740991 and floor==.) and (has("upper")|not) then
+          {path:$p,kind:"массив",minimum:0,
+           element:{minimum:(.path[0]+1),positions:{(.path[0]|tostring):.kind}}}
+        else empty end)
      elif (.[0]|IN("соединить-массивы","индекс-равных")) then .[1:][]|constraints($env;"массив")
      elif (fuma_string_signature(.[0])[0]!="") then
        fuma_string_signature(.[0])[0] as $input_kind | .[1]|constraints($env;$input_kind)

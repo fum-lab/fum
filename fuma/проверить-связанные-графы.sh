@@ -30,6 +30,19 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Требуем только читаемые позиции каждой строки, сохраняя свободный хвост.
+jq -ne -L fuma 'include "вызовы";
+  def doc($body): {"шаги":[{"аргументы":{"граф":{"переменные":[],
+    "результат":["отобразить",["переменная","вход"],"х",$body]}}}]};
+  def at($i): ["путь",["переменная","х"],$i];
+  (doc(["если",at(2),["число-графем",at(0)],0])|shape_signature({})) as $s |
+  $s=={requirements:[{path:[],kind:"массив",minimum:0,element:{minimum:3,positions:{"0":"строка","2":"логическое"}}}],
+       result:{minimum:0,positions:{},element:"целое"}} and
+  all(([],[["а",null,true],["б",[],false,1]]); . as $v | check_input($s.requirements;($v|data_kind(true)))==$v) and
+  all(([1],[["а",0]],[["а",0,1]],[["а",0,true],[1,0,false]]); . as $v |
+    try (check_input($s.requirements;($v|data_kind(true)))|false) catch startswith("Контракт нарушает требование")) and
+  (doc(["если",at(0),["число-графем",at(0)],0])|
+    try (graph_requirements(true;{})|false) catch .=="Несовместимые типы позиции элемента")' >/dev/null
 # Тип каждого элемента следует из тела отображения, включая пустой вход.
 jq -ne -L fuma 'include "вызовы";
   def doc($body): {"шаги":[{"аргументы":{"граф":{"переменные":[],
