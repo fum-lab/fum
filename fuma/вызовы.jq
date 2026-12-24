@@ -274,7 +274,8 @@ def has_length_kind:
   ]);
 
 def scalar_names: fuma_scalar_names;
-def scalar_kind: . as $kind | any(scalar_names[]; .==$kind);
+def scalar_kind:
+  type=="string" and (fuma_add_type([(scalar_names|map(false)),.]) | any);
 def scalar_union:
   type=="object" and keys==["одинИз"] and
   (."одинИз"|type=="array" and length>=2 and .==unique and all(.[];scalar_kind));

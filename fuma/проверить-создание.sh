@@ -88,6 +88,12 @@ echo уточнять-вызов | bash "$v" --создание "$PWD/$refine.js
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==8 and
   ([.cases[]."вход"]|unique|length)==8 and all(.cases[]; fuma_refine(."вход")==."ожидание")' "$refine.json" >/dev/null
 emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
+# Подмена результата выявляет независимое распознавание имён в анализаторе.
+sed '/^def fuma_add_type(/,/;$/c\
+def fuma_add_type($arg): if ($arg[1]|type)!="string" then error("Нарушен контракт") else [false,false,false,($arg[1]=="проба")] end;
+' fuma/правила-типов.jq > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "вызовы";
+  ("проба"|scalar_kind) and all(("целое",null,1,false,[],{});scalar_kind|not)' >/dev/null
 # Именованный тип и метка структурной формы имеют разные допуски.
 echo допуск-длины | bash "$v" --создание "$PWD/$length_rule.json" | cmp - "$length_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_length_kind(."вход")==."ожидание")' "$length_rule.json" >/dev/null
