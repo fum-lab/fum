@@ -686,6 +686,10 @@ def common_prefix($a;$other):
      ([$left,$right]|unique|merge_origins) as $merged |
      select(fuma_prefix([$a.minimum,$b.minimum,($key|tonumber),($merged!=null and $merged!="любое")])[1]) |
      {key:$key,value:$merged}]|from_entries)} +
+  (if ($a|vector_kind(false;fixed_kind)) and
+      ($other==["массив",[]] or
+       (($b|vector_kind(false;fixed_kind)) and $a.element==$b.element))
+   then {element:$a.element} else {} end) +
   (if $a.whenLength!=null and $b.whenLength!=null then
      {whenLength:(($a.whenLength-($a.whenLength-$b.whenLength))|unique)} else {} end);
 

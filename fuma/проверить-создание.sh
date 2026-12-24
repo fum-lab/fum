@@ -733,6 +733,20 @@ jq -e -L fuma 'include "вызовы";
   ($v|.minimum=1|closed_kind and (accepts_result(["массив",[]])|not)) and
   all(($v|(.element[1][1]="любое", .positions={"0":"строка"}, .fromInput=[0]));
     (closed_kind|not) and (accepts_result(["массив",[]])|not))' "$tmp/pairs.json" >/dev/null
+# Пустая ветвь снимает требование непустоты, сохраняя тип каждой пары.
+jq -ne -L fuma 'include "вызовы";
+  def pair: ["массив",["целое","строка"]];
+  def vector($n): {minimum:$n,positions:{},element:pair};
+  def choose($a;$b):
+    ["если",["переменная","флаг"],$a,$b] |
+    infer_kind({"флаг":"логическое","ряд":vector(2),"ещё":vector(1)};true);
+  ["переменная","ряд"] as $v | ["массив"] as $empty |
+  (choose($v;$empty)==vector(0)) and (choose($empty;$v)==vector(0)) and
+  (choose($v;["переменная","ещё"])==vector(1)) and
+  (choose($v;["массив",1])|.element==null)' >/dev/null
+jq '.result=["если",["равно",["длина",.result],1],.result,["массив"]] |
+    .cases[2]."ожидание"=[]' "$tmp/pairs.json" > "$tmp/one-pair.json"
+echo одна-пара | bash "$v" --создание "$tmp/one-pair.json" >/dev/null
 # Пустой пример не исполняет тело отображения. Обе проверки обязаны вывести тип статически.
 jq -e -L fuma 'include "вызовы";
   .cases=[.cases[0]] |
