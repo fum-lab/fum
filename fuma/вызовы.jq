@@ -906,13 +906,19 @@ def length_formula:
 def prefix_boundary($index):
   ($index|index_terms|length_formula) as $target |
   if $target==null or $target.terms==[] then null else
-    reduce .[1:][] as $part ({terms:[],count:0};
+    ($target.terms|length) as $needed |
+    reduce .[1:][] as $part ({terms:[],count:0,offset:0,matched:false};
       if .done then . else
-        .terms+=($part|size_terms) | .count+=1 |
-        (.terms|length_formula) as $sum |
-        (if $sum==null then "стоп" else
-          fuma_prefix_boundary([$sum.offset,$target.offset,($sum.terms|length),
-                                ($target.terms|length),$sum.terms==$target.terms])
+        ($part|size_terms|length_formula) as $delta |
+        .count+=1 | .offset+=($delta.offset // 0) |
+        # Постоянные части меняют только смещение. Равенство с учётом
+        # кратности проверяем при достижении нужного числа слагаемых.
+        if ($delta.terms|length)>0 then
+          .terms+=$delta.terms |
+          .matched=((.terms|length)==$needed and (.terms|sort)==$target.terms)
+        else . end |
+        (if $delta==null or .offset>9007199254740991 then "стоп" else
+          fuma_prefix_boundary([.offset,$target.offset,(.terms|length),$needed,.matched])
          end) as $action |
         if $action=="граница" then .boundary=.count
         elif $action=="стоп" then .done=true
@@ -954,19 +960,18 @@ def infer_with($env;$strict;$functions;$lengths):
   elif $strict and (.[0]=="путь" or .[0]=="путь-или-null") then
     if length<3 or length>11 then error("Нужно от одного до девяти индексов") else . end |
     # На границе A ++ B индекс длина(A) равен нулю относительно B.
-    # Проверяем каждое соединение в исходной группировке. Для поиска
-    # границы используем уже проверенные листья, сохраняя порядок и повторы.
+    # Ограничение арности проверяется у каждого узла. Листья собираются
+    # один раз после проверки дерева, с сохранением порядка и повторов.
     def parts:
       if type=="array" and .[0]=="соединить-массивы" then
         if length>65 then error("Нужно не более 64 массивов") else
           .[1:] | map(parts) as $children |
-          [limit(65;$children[].items[])] as $leaves |
-          {kind:($children|map(.kind)|joined_kind),
-           items:(if ($leaves|length)<=64 then $leaves
-             else [keys[] as $i | {expr:.[$i],kind:$children[$i].kind}] end)}
+          {kind:($children|map(.kind)|joined_kind),children:$children}
         end
-      else (infer_kind($env;true)) as $kind | {kind:$kind,items:[{expr:.,kind:$kind}]} end;
-    (if (.[1]|type)=="array" and .[1][0]=="соединить-массивы" then .[1]|parts
+      else {kind:infer_kind($env;true),expr:.} end;
+    def leaves: if has("children") then .children[] | leaves else . end;
+    (if (.[1]|type)=="array" and .[1][0]=="соединить-массивы" then
+       .[1]|parts|{kind,items:[leaves]}
      else null end) as $join |
     (if $join!=null then .[2] as $i |
        ["соединить-массивы",$join.items[].expr]|prefix_boundary($i)

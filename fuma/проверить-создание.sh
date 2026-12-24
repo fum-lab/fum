@@ -679,6 +679,13 @@ jq -ne -L fuma 'include "вызовы";
     ($root|infer($n))=="строка" and
     ($root|infer(["сложить",$n,1]))=="целое" and
     (try ($root|infer(["сложить",$n,2])|false) catch true)) and
+  # Два допустимых соединения по 64 части. Граница до и после 64-й части.
+  ([([$a,$b] + [range(62)|$c] | join_parts),
+    ([range(64)|$c] | join_parts)] | join_parts |
+    infer($n)=="строка" and infer(["сложить",$n,64])=="целое" and
+    (try (infer(["сложить",$n,127])|false) catch .=="Индекс за границей массива")) and
+  ([([range(64)|$c]|join_parts),([$a,$b]|join_parts)] | join_parts |
+    infer(["сложить",$n,64])=="строка") and
   (try ([([$a,$b]|join_parts),1]|join_parts|infer($n)|false)
    catch startswith("Нужна точная форма соединяемого массива")) and
   (try ([(([$a,$b]+[range(63)|["массив"]])|join_parts),$c]|join_parts|infer($n)|false)
