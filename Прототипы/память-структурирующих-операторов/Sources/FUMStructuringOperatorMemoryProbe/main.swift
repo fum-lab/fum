@@ -484,6 +484,14 @@ struct FUMStructuringOperatorMemoryProbe {
     }
     let началоРазбора = DispatchTime.now().uptimeNanoseconds
     let определение = try ОпределениеОператора.разобрать(данные)
+    func правило(_ имя: String) throws -> Data {
+      guard let url = Bundle.module.resourceURL?.appendingPathComponent(имя + ".fuma") else {
+        throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: имя])
+      }
+      return try Data(contentsOf: url)
+    }
+    try определение.проверитьОперанды(
+      бинарная: правило("тип-бинарной-операции"))
     let вход = try параметры.значение(входныеДанные)
     if параметры.профиль {
       let запись = ЗамерИсполнения(

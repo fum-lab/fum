@@ -30,6 +30,36 @@ try{
 fs.writeFileSync(path,JSON.stringify(src),{flag:'wx'})
 assert.deepEqual(run(path,input),expected)
 assert.deepEqual(expected,[true,c])
+const graph = src.шаги[0].аргументы.граф
+function reject(expression, data, code, before) {
+  graph.результат = expression
+  fs.writeFileSync(path,JSON.stringify(src))
+  const p = cp.spawnSync(probe,['исполнить','--определение',path,'--вход','текст'],
+    {input:JSON.stringify(data),encoding:'utf8'})
+  assert.equal(p.status,1)
+  assert.equal(p.stdout,'')
+  const error = JSON.parse(p.stderr)
+  assert.equal(error.код,code)
+  assert.equal(error.пояснение.startsWith('До исполнения'),before)
+}
+const ops = ['меньше','сложить','вычесть','умножить','побитовое-и','побитовое-или','побитовое-исключающее-или']
+for (const op of ops) {
+  for (const args of [[1,'текст'],['текст',1]]) {
+    reject(['если',['переменная','допуск'],42,[op,...args]],input,'тип-JSON',true)
+  }
+}
+graph.переменные = []
+const x = ['переменная','вход']
+for (const op of ops) {
+  for (const args of [[1,x],[x,1]]) {
+    reject([op,...args],'текст',op==='меньше'?'схема':'тип-JSON',false)
+  }
+}
+graph.результат = ['сложить',x,1]
+fs.writeFileSync(path,JSON.stringify(src))
+assert.equal(run(path,41),42)
+assert.equal(run(path,null),null)
+console.log('PASS 14 static, 14 dynamic, integer and null')
 console.log('PASS candidate',expected)
 }finally{fs.unlinkSync(path);fs.rmdirSync(dir)}
 END
