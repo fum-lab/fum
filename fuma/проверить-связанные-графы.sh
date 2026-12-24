@@ -560,6 +560,24 @@ jq -ne -L fuma 'include "вызовы";
       all(..; .!="любое" and .!="с-длиной" and type!="object")
     ])' >/dev/null
 
+# Тип возвращаемой ссылки зависит от двух свободных полей входа.
+attention_graph "$attention" направить-внимание | jq -e -L fuma '
+  include "вызовы";
+  def packet($r): [[1,82,[17,80,82]],[17,$r,13],81,[0,$r,1,49],[1,81,[80,17,$r,1,49]],[50,4,8]];
+  local_signatures(true) as $known | shape_signature($known) as $s |
+  def specialized($ref):
+    (packet($ref)|data_kind(true)) as $input |
+    check_input($s.requirements;$input) | graph_kind({"вход":$input};$known);
+  def expected($left;$right): ["варианты-массива",[[],["целое",["массив",[$left,"целое",$right,"целое"]],"целое"]]];
+  ($s.result|closed_kind|not) and
+  (specialized([1,100,7,104])==expected("целое";"целое")) and
+  (specialized(["a",100,"b",104])==expected("строка";"строка")) and
+  (specialized(["a",100,7,104])==expected("строка";"целое")) and
+  all(([1,"a",7,104],[1,100,7,"b"]); . as $bad |
+    try (packet($bad)|data_kind(true) as $input | check_input($s.requirements;$input) | false)
+    catch startswith("Контракт нарушает требование"))
+' >/dev/null
+
 # Обе ветви сохраняют границы, субъект и нагрузка зависят от входа.
 for name in диапазон добавить ссылка использовать-резерв; do
     subject=любое
