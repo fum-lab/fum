@@ -43,7 +43,7 @@ def lower($env):
   elif .[0]=="меньше" and length==3 then
     "(\(.[1]|lower($env)) < \(.[2]|lower($env)))"
   elif .[0]=="переменная" and length==2 then $env[.[1]] // error("Неизвестная переменная")
-  elif .[0]=="путь" and length==3 and (.[2]|IN(0,1,2,3)) then
+  elif .[0]=="путь" and length==3 and (.[2]|IN(0,1,2,3,4)) then
     "(\(.[1]|lower($env)))[\(.[2])]"
   elif .[0]=="равно" and length==3 then
     # Сравнение массива с его постоянным отображением. Локальная переменная
@@ -86,7 +86,7 @@ def emit($name;$id):
     .env as $env | ($v."значение"|lower($env)) as $expr |
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
   .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
-if length!=23 then error("Нужны двадцать три правила") else
+if length!=24 then error("Нужны двадцать четыре правила") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   (.[0]|emit("fuma_branch";"тип-ветвей")),
   (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
@@ -112,5 +112,6 @@ if length!=23 then error("Нужны двадцать три правила") el
   (.[20]|emit("fuma_accept_variants";"допуск-вариантов")),
   (.[21]|emit("fuma_string_signature";"сигнатура-строки")),
   (.[22]|emit("fuma_prefix_indices";"индексы-префиксов")),
+  (.[23]|emit("fuma_scalar_vector";"скалярный-вектор")),
   "def fuma_fixed_stream: "+(.[15]|streamable|tostring)+";"
 end

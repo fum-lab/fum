@@ -94,6 +94,13 @@ def fuma_add_type($arg): if ($arg[1]|type)!="string" then error("Нарушен 
 ' fuma/правила-типов.jq > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы";
   ("проба"|scalar_kind) and all(("целое",null,1,false,[],{});scalar_kind|not)' >/dev/null
+# Входной и выходной режимы проверяются одним графом.
+echo скалярный-вектор | bash "$v" --создание "$PWD/$vector_rule.json" | cmp - "$vector_rule.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_scalar_vector(."вход")==."ожидание")' "$vector_rule.json" >/dev/null
+jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$vector_rule.fuma" > "$tmp/no-vector.fuma"
+emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$refine.fuma" "$length_rule.fuma" "$select_rule.fuma" "$variants_rule.fuma" "$string_rule.fuma" "$index_rule.fuma" "$tmp/no-vector.fuma" > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "вызовы";
+  {minimum:0,positions:{},element:"строка"} | (closed_kind or scalar_vector(true))|not' >/dev/null
 # Допуск префиксных индексов проверяется на госте и в анализаторе.
 echo индексы-префиксов | bash "$v" --создание "$PWD/$index_rule.json" | cmp - "$index_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_prefix_indices(."вход")==."ожидание")' "$index_rule.json" >/dev/null

@@ -103,4 +103,11 @@ def fuma_prefix_indices($arg):
   ($arg)[2] as $v2 |
   ($arg)[3] as $v3 |
   (if ($v0 == $v1) then (if ($v2 == 1) then (0 < $v3) else false end) else false end);
+def fuma_scalar_vector($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  ($arg)[4] as $v4 |
+  (if $v0 then (if $v2 then (if $v3 then (if $v4 then ($v1 == 0) else (if ($v1 < 0) then false else true end) end) else false end) else false end) else false end);
 def fuma_fixed_stream: true;

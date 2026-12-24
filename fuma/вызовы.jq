@@ -325,17 +325,18 @@ def join_arrays:
   then ["варианты-массива",$shapes]
   else error("Разные типы общей позиции ветвей") end;
 
-def scalar_vector:
-  type=="object" and keys==["element","minimum","positions"] and
-  (.minimum|type=="number" and .>=0 and .<9007199254740991 and floor==.) and
-  .positions=={} and (.element|scalar_kind);
+def scalar_vector($input_rule):
+  type=="object" and fuma_scalar_vector([
+    keys==["element","minimum","positions"],
+    (if (.minimum|type=="number" and fabs<9007199254740991 and floor==.) then .minimum else -1 end),
+    .positions=={}, (.element|scalar_kind), $input_rule]);
 
 def accepts_result($actual):
   if scalar_union then
     ($actual | type=="string" or scalar_union) and
     fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
   elif .==$actual then true
-  elif scalar_vector and ($actual|type)=="array" and $actual[0]=="массив" then
+  elif scalar_vector(false) and ($actual|type)=="array" and $actual[0]=="массив" then
     .element as $kind | ($actual[1]|length)>=.minimum and all($actual[1][]; .==$kind)
   elif type=="array" and .[0]=="объект" and ($actual|type)=="array" and $actual[0]=="объект" then
     .[1] as $fields | ($fields|keys)==($actual[1]|keys) and
@@ -523,13 +524,12 @@ def fixed_nodes(nodes): all(nodes;fixed_node([]));
 def fixed_kind:
   if fuma_fixed_stream then fixed_nodes(recurse(arrays | .[1] | arrays | .[]))
   else fixed_node(map(fixed_kind)) end;
-def scalar_array_requirement: scalar_vector and .minimum==0;
 def row_requirement:
-  type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной" or scalar_array_requirement);
+  type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной" or scalar_vector(true));
 def accepts_elements($element):
   def matches_vector($v): .==$v or (type=="array" and .[0]=="массив" and uniform_kind($v.element));
   if $element==null then true
-  elif ($element|scalar_array_requirement) then
+  elif ($element|scalar_vector(true)) then
     all((if type=="array" then .[1][] else (.element,.positions[]) end);
       matches_vector($element))
   elif ($element|row_requirement) then
@@ -538,7 +538,7 @@ def accepts_elements($element):
       (type=="array" and .[0]=="массив" and (.[1]|length)>=$element.minimum and
        all($element.positions|to_entries[]; $row[1][.key|tonumber] as $actual |
          if .value=="с-длиной" then ($actual|has_length_kind)
-         elif (.value|scalar_array_requirement) then .value as $v | $actual|matches_vector($v)
+         elif (.value|scalar_vector(true)) then .value as $v | $actual|matches_vector($v)
          else $actual==.value end)))
   else uniform_kind($element) end;
 def uniform_fixed($kind): ($kind|fixed_kind or row_requirement) and accepts_elements($kind);
@@ -1239,7 +1239,7 @@ def graph_requirements($infer_sums;$known):
     elif type=="array" and .[0]=="если" then .[2:4][]|project($env;$rule)
     elif type=="array" and .[0]=="массив" and ($rule.path[0]|type)=="number"
     then .[$rule.path[0]+1]|project($env;$rule|.path|=.[1:])
-    elif mapped_position and $rule.path==[] and ($rule.element|scalar_array_requirement or scalar_kind) then
+    elif mapped_position and $rule.path==[] and ($rule.element|scalar_vector(true) or scalar_kind) then
       .[3][2] as $i | .[1] | project($env;{path:[],kind:"массив",minimum:0,
         element:{minimum:($i+1),positions:{($i|tostring):$rule.element}}})
     elif type=="array" and .[0]=="соединить-массивы" and $rule.path==[] and $rule.element!=null then
@@ -1247,7 +1247,7 @@ def graph_requirements($infer_sums;$known):
     elif type=="array" and .[0]=="массив" and $rule.path==[] and ($rule.element|row_requirement) then
       .[1:][] | $rule.element.positions as $fields |
       ($fields|to_entries[]) as $field | project($env;{path:[($field.key|tonumber)]} +
-        (if ($field.value|scalar_array_requirement) then {kind:"массив",minimum:0,element:$field.value.element}
+        (if ($field.value|scalar_vector(true)) then {kind:"массив",minimum:0,element:$field.value.element}
          else {kind:$field.value} end))
     elif type=="array" and .[0]=="массив" and $rule.path==[] and $rule.kind=="массив" then
       (length-1) as $n |
@@ -1445,7 +1445,7 @@ def located_failure($doc):
 def closed_kind:
   if type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
   elif type=="array" then all(array_shapes[];closed_kind)
-  elif type=="object" and has("minimum") then scalar_vector
+  elif type=="object" and has("minimum") then scalar_vector(false)
   else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 
 def local_signatures($dynamic):
