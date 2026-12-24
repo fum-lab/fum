@@ -92,19 +92,24 @@ private func допускГрафа(_ режим: String, _ имя: String, _ з
     else { throw Отказ("Нет допуска FUMOS") }
 }
 
-func планКонтракта(_ снимок: Data) throws -> Data {
+enum Запрос: String {
+    case контракт
+    case внеРезультата = "вне-результата"
+}
+
+func планЗапроса(_ снимок: Data, _ запрос: Запрос) throws -> Data {
     // Снимок может превышать ёмкость канала. jq читает проверенные байты с начала файла.
     guard let файл = tmpfile() else { throw Отказ("Не удалось открыть временный файл") }
     defer { fclose(файл) }
     let ввод = FileHandle(fileDescriptor: fileno(файл), closeOnDealloc: false)
     try ввод.write(contentsOf: снимок)
     try ввод.seek(toOffset: 0)
-    return try выполнить("jq", ["-L", "fuma", "-cse", #"""
+    return try выполнить("jq", ["-L", "fuma", "-cse", "--arg", "query", запрос.rawValue, #"""
         include "вызовы";
         if length!=1 then error("Нужен один граф") else .[0] end |
         constructor_start | .program.preserveInputs=true |
-        constructor_step(["контракт"]) | .answer as $signature |
-        constructor_step(["проверить",$signature]) | .program
+        constructor_step([$query]) | .answer as $answer |
+        constructor_step(["проверить",$answer]) | .program
         """#], файл: ввод)
 }
 
@@ -138,13 +143,14 @@ private func выполнить(_ команда: String, _ параметры: 
     }
 
     static func запуск(_ параметры: [String]) throws {
+        let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
         let повтор = параметры.first == "воспроизвести"
         guard (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
-              (параметры.count == 3 && ["создать", "прочитать", "контракт"].contains(параметры[0])) ||
+              (параметры.count == 3 && (запрос != nil || ["создать", "прочитать"].contains(параметры[0]))) ||
               (параметры.count == 4 && параметры[0] == "показать") ||
               (параметры.count == 5 && параметры[0] == "записать") ||
               (параметры.count == 6 && параметры[0] == "однократно")
-        else { throw Отказ("fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
+        else { throw Отказ("fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
         if параметры[0] == "создать" {
@@ -183,9 +189,9 @@ private func выполнить(_ команда: String, _ параметры: 
                 try Data(contentsOf: исходник(путь))
             }
         }
-        if параметры[0] == "прочитать" || параметры[0] == "контракт" {
+        if параметры[0] == "прочитать" || запрос != nil {
             let снимок = try прочитать(адрес(параметры[2]), путь)
-            try FileHandle.standardOutput.write(contentsOf: параметры[0] == "контракт" ? планКонтракта(снимок) : снимок)
+            try FileHandle.standardOutput.write(contentsOf: запрос.map { try планЗапроса(снимок, $0) } ?? снимок)
             return
         }
         func применить(_ путь: String, _ журнал: URL, _ имя: String, _ снимок: Data, _ план: String,

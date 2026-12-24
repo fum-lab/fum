@@ -4,10 +4,10 @@ import Testing
 
 @Test func контрактСнимка() throws {
     let источник = try Data(contentsOf: URL(fileURLWithPath: "fuma/packages/внимание/допуск-связи.fuma"))
-    let план = try планКонтракта(источник)
-    #expect(try планКонтракта(Data(repeating: 32, count: 262144) + источник) == план)
-    #expect(throws: Отказ.self) { try планКонтракта(источник + источник) }
-    #expect(throws: Отказ.self) { try планКонтракта(Data()) }
+    let план = try планЗапроса(источник, .контракт)
+    #expect(try планЗапроса(Data(repeating: 32, count: 262144) + источник, .контракт) == план)
+    #expect(throws: Отказ.self) { try планЗапроса(источник + источник, .контракт) }
+    #expect(throws: Отказ.self) { try планЗапроса(Data(), .контракт) }
     let объект = try #require(JSONSerialization.jsonObject(with: план) as? [String: Any])
     #expect(объект["preserveInputs"] as? Bool == true)
     let шаги = try #require(объект["steps"] as? [[[Any]]])
@@ -72,4 +72,16 @@ import Testing
     #expect(try Data(contentsOf: файл) == снимок)
     try записать(корень, путь, снимок, итог)
     #expect(try Data(contentsOf: файл) == итог)
+}
+
+@Test func значенияВнеРезультата() throws {
+    let источник = try Data(contentsOf: URL(fileURLWithPath: "fuma/packages/внимание/сверить-повтор.fuma"))
+    let план = try планЗапроса(источник, .внеРезультата)
+    let объект = try #require(JSONSerialization.jsonObject(with: план) as? [String: Any])
+    #expect(объект["preserveInputs"] as? Bool == true)
+    let шаги = try #require(объект["steps"] as? [[[Any]]])
+    #expect(шаги.count == 2)
+    #expect(шаги.first?.first as? [String] == ["вне-результата"])
+    #expect(шаги.last?.first?.first as? String == "проверить")
+    #expect(шаги.last?.first?.last as? [String] == ["размер"])
 }
