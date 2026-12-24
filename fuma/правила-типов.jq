@@ -150,4 +150,10 @@ def fuma_type_match($arg):
   ($v3)[1] as $v6 |
   ($v3)[2] as $v7 |
   (if $v4 then (if ($v0 == "массив") then (if ($v1 == "массив") then (if ($v2 == "варианты-массива") then true else ($v2 == "массив") end) else (if ($v1 == "объект") then $v6 else false end) end) else (if ($v1 == "строка") then ($v0 == $v2) else false end) end) else (if ($v0 == "JSON") then true else (if ($v1 == "массив") then (if ($v0 == "массив") then (if ($v2 == "варианты-массива") then true else ($v2 == "массив") end) else ($v0 == $v2) end) else (if ($v1 == "объект") then (if $v5 then ($v0 == "объект") else (if ($v0 == "массив") then (if $v6 then true else $v7 end) else false end) end) else (if ($v1 == "строка") then ($v0 == $v2) else false end) end) end) end) end);
+def fuma_length_bound($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  (if $v0 then (if ($v1 < 0) then "оставить" else (if ($v2 < $v1) then "оставить" else (if $v3 then "целые" else "позиции" end) end) end) else "оставить" end);
 def fuma_fixed_stream: true;

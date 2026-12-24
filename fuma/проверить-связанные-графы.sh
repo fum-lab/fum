@@ -37,6 +37,17 @@ jq -ne -L fuma 'include "вызовы";
   ({element:"целое"}|fits_interface("массив") and ([.]|matches_shape(["массив"])|not)) and
   (["варианты-массива",[[]]]|fits_interface("массив") and ([.]|matches_shape(["массив"]))) and
   ({fields:[]}|fits_interface("объект") and (fits_interface("массив")|not))' >/dev/null
+# Проверенная длина даёт границу и без сведений о типе столбцов.
+jq -ne -L fuma 'include "вызовы";
+  def env: {"а":{minimum:0,positions:{}}};
+  def test($n): ["равно",["длина",["переменная","а"]],$n];
+  def read($n;$i): ["если",test($n),["равно",["путь",["переменная","а"],$i],0],["ложь"]];
+  (read(2;1)|infer_kind(env;true)=="логическое") and
+  (try (read(2;2)|infer_kind(env;true)|false) catch true) and
+  (test(2)|branch_environment(env;false)==env) and
+  (test(2)|branch_environment((env|."а".minimum=4);true)."а".minimum==4) and
+  (test(9007199254740992)|branch_environment(env;true)==env)' >/dev/null
+
 # Отступ от проверенной длины относится только к исходному массиву.
 jq -e -L fuma 'include "вызовы";
   def prefix: ."определения" [1]."граф" |

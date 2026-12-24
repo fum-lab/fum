@@ -433,11 +433,17 @@ def branch_environment($env;$yes):
     elif ($yes|not) and $n==0 and $name!=null and ($env[$name]|type)=="object" and
          $env[$name].minimum==0 and $env[$name].element!=null then
       $env | .[$name].minimum=1
-    elif $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].whenLength[]?;.==$n) then
-      $env | .[$name]={minimum:$n,positions:{},element:"целое",whenLength:[$n]}
-    elif $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].columns[]?;.size==$n) then
-      $env | .[$name].minimum=$n |
-      reduce ($env[$name].columns[]|select(.size==$n)) as $c (.; .[$name].positions[$c.index|tostring]="целое")
+    elif $name!=null and ($env[$name]|type)=="object" and
+         ($env[$name].minimum|type=="number" and floor==. and fabs<9007199254740991) and
+         ($n|fabs)<9007199254740991 then
+      $env[$name] as $source |
+      fuma_length_bound([$yes,$source.minimum,$n,any($source.whenLength[]?;.==$n)]) as $mode |
+      $env | if $mode=="целые" then
+        .[$name]={minimum:$n,positions:{},element:"целое",whenLength:[$n]}
+      elif $mode=="позиции" then
+        .[$name].minimum=$n |
+        reduce ($source.columns[]?|select(.size==$n)) as $c (.; .[$name].positions[$c.index|tostring]="целое")
+      else . end
     elif $name!=null and ($env[$name]|type)=="array" and $env[$name][0]=="варианты-массива" then
       ($env[$name][1]|map(select((length==$n)==$yes))) as $kept |
       if ($kept|length)==0 then $env

@@ -141,5 +141,9 @@
   {
     "graph": "совместимость-типа",
     "name": "fuma_type_match"
+  },
+  {
+    "graph": "граница-после-сравнения",
+    "name": "fuma_length_bound"
   }
 ]
