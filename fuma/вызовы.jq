@@ -1004,7 +1004,22 @@ def preserves_source($dependent):
     else preserves_rules($dependent.requirements;$next.requirements) end
   end;
 
+# Только безусловные поля корневого массива. Локальные факты из ветвей
+# и аргументов вызова не задают контракт результата.
+def result_equalities:
+  [."шаги"[0]."аргументы"."граф" | select(."схема"=="fuma.граф-JSON.2") |
+   equal_fields[] | select(.at==["результат"]) | .fields];
+
+def preserves_equalities($before):
+  if $before==[] then . else
+    result_equalities as $after |
+    reduce $before[] as $group (.;
+      if any($after[]; ($group-.)==[]) then .
+      else error("Не доказано равенство полей результата "+($group|tostring)) end)
+  end;
+
 def binding_edit($edit;$strict):
+  result_equalities as $equal |
   if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
   then error("Нужны имя и выражение") else . end |
   binding_path($edit[0]) as $p |
@@ -1014,6 +1029,7 @@ def binding_edit($edit;$strict):
       {env:$env,rules:$rules,result:closed_result($env)}) catch if $strict then error(.) else null end) as $before |
     (if $before==null then try dependent_signature catch null else null end) as $dependent |
     binding_types($p;$edit[1]) | setpath($p;$edit[1]) |
+    preserves_equalities($equal) |
     if $before==null then preserves_source($dependent)
     elif (preserves_inputs($before.rules)|closed_result($before.env))!=$before.result then error("Сменился тип результата")
     elif inferred_signature.result!=$before.result then error("Потерян вывод типа результата")
@@ -1233,6 +1249,7 @@ def check_admission($cases):
     catch error("Вход допуска №"+(($i+1)|tostring)+": "+.));
 
 def compound_session($p):
+  result_equalities as $equal |
   if ($p|del(.contract,.preserveInputs)|keys)!=["cases","compound","target"] or
      (($p|has("preserveInputs")) and $p.preserveInputs!=true) or $p.target!=[."идентификатор",."версия"] or
      ($p.cases|type)!="array" or ($p.cases|length)==0 or
@@ -1266,6 +1283,7 @@ def compound_session($p):
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
     else setpath($path;$edit[2]) end) |
   preserves_lengths($lengths) |
+  preserves_equalities($equal) |
   preserves_source($dependent) |
   (if $before!=null then preserves_inputs($before) else . end) |
   if $general!=null and closed_result($general.env)!=$general.result
