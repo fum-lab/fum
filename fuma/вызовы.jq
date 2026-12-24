@@ -1300,7 +1300,8 @@ def translation_check:
   (."определения"|length) as $count |
   try (local_signatures(true) as $known | ($known|length) as $checked |
     (try (shape_signature($known) |
-      {root:(if (.result|closed_kind|not) then "dynamic" elif .requirements==[] then "checked" else "conditional" end)})
+      if (.result|closed_kind|not) then {root:"dynamic",reason:{partialResult:.result}}
+      else {root:(if .requirements==[] then "checked" else "conditional" end)} end)
      catch {root:"dynamic",reason:.}) |
     . + {status:(if $checked==$count and .root=="checked" then "checked" else "dynamic" end),count:$checked,closed:([$known[]|select(.result|closed_kind)]|length)})
   catch if type=="object" and .conflict==true then {status:"conflict",reason:.reason}

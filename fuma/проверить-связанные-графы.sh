@@ -149,8 +149,9 @@ jq -ne -L fuma 'include "вызовы";
   def doc($r): {"определения":[],"шаги":[{"аргументы":{"граф":{"схема":"fuma.граф-JSON.2","переменные":[],"результат":$r}}}]};
   def verdict: doc(.)|translation_check;
   (["сложить",["переменная","вход"],1]|verdict|.status=="dynamic" and .root=="conditional") and
-  (["переменная","вход"]|verdict|.status=="dynamic" and .root=="dynamic" and .count==0) and
-  (["массив",1,"текст"]|verdict|.status=="checked" and .root=="checked" and .count==0) and
+  (["переменная","вход"]|verdict|.status=="dynamic" and .root=="dynamic" and .count==0 and .reason.partialResult=="любое") and
+  (["массив",1,"текст"]|verdict|.status=="checked" and .root=="checked" and .count==0 and (has("reason")|not)) and
+  (["массив",1,["переменная","вход"]]|verdict|.root=="dynamic" and .reason.partialResult==["массив",["целое","любое"]]) and
   (["сложить",1,"текст"]|verdict|.status=="dynamic" and .root=="dynamic" and has("reason")) and
   (doc(["переменная","вход"]) | ."определения"=[{"идентификатор":"пример","версия":1,
     "вход":"целое","выход":"целое","граф":."шаги"[0]."аргументы"."граф"}] |
@@ -439,6 +440,7 @@ while IFS= read -r src; do
 done | jq -L fuma -es '
   include "покрытие-типов";
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
+  elif any(.[]; .translation.root=="dynamic" and .translation.reason==null) then error("Не указана причина динамического результата")
   elif any(.[]; .translation.status=="conflict") then error("Противоречие типов при выпуске ARM64")
   elif any(.[]; .stage=="проверено" and (.translation.root|IN("checked","conditional")|not))
   then error("Расхождение вывода корневого типа при выпуске ARM64")
