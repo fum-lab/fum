@@ -105,6 +105,10 @@ jq -L fuma 'include "вызовы"; create_source("наборы-типов-су�
 jq -L fuma 'include "вызовы"; create_source("типы-префиксов")' "$x.json" | cmp - "$x.fuma"
 jq -L fuma 'include "вызовы"; create_source("защищённый-индекс")' "$gph.json" | cmp - "$gph.fuma"
 jq -L fuma 'include "вызовы"; create_source("пустая-замена")' "$opt.json" | cmp - "$opt.fuma"
+(
+  d=fuma/packages/vyidelyatj-proceduryi/окупаемость
+  echo окупаемость | bash "$v" --создание "$PWD/$d.json" | cmp - "$d.fuma"
+)
 # Данные двух последовательно проверяемых графов связаны с планами чтений.
 (
   base=fuma/packages/внимание/пороги-двух-чтений
