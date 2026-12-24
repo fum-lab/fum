@@ -945,8 +945,14 @@ def infer_with($env;$strict;$functions;$lengths):
     end
   elif (fuma_string_signature(.[0])[0]!="") then
     fuma_string_signature(.[0]) as $sig |
-    (arity(if $sig[3]=="" then 1 else 2 end)|.[1]|infer_kind($env;$strict)|needs($sig[0])) as $arg |
-    (if $sig[3]=="" then true else
+    (arity(if $sig[3]=="" then 1 elif $sig[3]=="пара-ASCII" then 3 else 2 end)|.[1]|infer_kind($env;$strict)|needs($sig[0])) as $arg |
+    (if $sig[3]=="" then true
+     elif $sig[3]=="пара-ASCII" then
+       [.[2,3] | (infer_kind($env;$strict)|needs("целое")) as $code |
+         integer_range($env) as $r |
+         if $r!=null and ($r.upper<0 or $r.lower>127) then error("Нужны два кода ASCII")
+         else $code!=null end] | all
+     else
        .[2]|infer_kind($env;$strict) |
        if .==null then false
        elif fits_interface("массив") and accepts_elements($sig[3]) then true
@@ -1243,7 +1249,8 @@ def graph_requirements($infer_sums;$known):
      elif (fuma_string_signature(.[0])[0]!="") then
        fuma_string_signature(.[0]) as $sig |
        (.[1]|constraints($env;$sig[0])),
-       (select($sig[3]!="") | .[2] | constraints($env;"массив"),
+       (select($sig[3]=="пара-ASCII") | .[2,3] | constraints($env;"целое")),
+       (select($sig[3]!="" and $sig[3]!="пара-ASCII") | .[2] | constraints($env;"массив"),
          project($env;{path:[],kind:"массив",minimum:0,element:$sig[3]}))
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
      elif .[0]=="вызвать" then

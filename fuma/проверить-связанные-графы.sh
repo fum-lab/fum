@@ -30,6 +30,18 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Разбиение допускает пустой результат и требует двух кодов ASCII.
+jq -ne -L fuma 'include "вызовы";
+  def split_text: ["разбить-перед-и-после","",0,127];
+  (split_text|infer_kind({};true)=={minimum:0,positions:{},element:"строка"}) and
+  all((split_text| (.[1]=1,.[2]="а",.[3]="б"));
+      try (infer_kind({};true)|false) catch .=="Неверный тип аргумента") and
+  all((split_text| (.[2]=-1,.[3]=128));
+      try (infer_kind({};true)|false) catch .=="Нужны два кода ASCII") and
+  all((split_text| (.[:3],.+[1]));
+      try (infer_kind({};true)|false) catch .=="Неверное число аргументов") and
+  (try (["путь",split_text,0]|infer_kind({};true)|false)
+   catch .=="Индекс вне гарантированной части входа")' >/dev/null
 # Разделитель и все части должны быть строками.
 jq -ne -L fuma 'include "вызовы";
   def join_text($parts): ["соединить-строки",",",$parts];
