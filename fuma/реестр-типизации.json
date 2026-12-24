@@ -185,5 +185,9 @@
   {
     "graph": "сторона-сравнения-длин",
     "name": "fuma_length_operand"
+  },
+  {
+    "graph": "граница-составного-префикса",
+    "name": "fuma_prefix_boundary"
   }
 ]

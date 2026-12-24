@@ -211,4 +211,11 @@ def fuma_length_operand($arg):
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
   (if ($v0 == "равно") then (if ($v1 == $v2) then 0 else (if $v1 then 2 else 1 end) end) else 0 end);
+def fuma_prefix_boundary($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  ($arg)[4] as $v4 |
+  (if ($v1 < $v0) then "стоп" else (if ($v2 < $v3) then "дальше" else (if ($v2 == $v3) then (if $v4 then (if ($v0 == $v1) then "граница" else "дальше" end) else "стоп" end) else "стоп" end) end) end);
 def fuma_fixed_stream: true;

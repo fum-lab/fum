@@ -910,9 +910,14 @@ def prefix_boundary($index):
       if .done then . else
         .terms+=($part|size_terms) | .count+=1 |
         (.terms|length_formula) as $sum |
-        if $sum==$target then .boundary=.count
-        elif $sum==null or $sum.offset>$target.offset or ($sum.terms|length)>($target.terms|length)
-        then .done=true else . end end) | .boundary
+        (if $sum==null then "стоп" else
+          fuma_prefix_boundary([$sum.offset,$target.offset,($sum.terms|length),
+                                ($target.terms|length),$sum.terms==$target.terms])
+         end) as $action |
+        if $action=="граница" then .boundary=.count
+        elif $action=="стоп" then .done=true
+        elif $action=="дальше" then .
+        else error("Неизвестное решение о границе префикса") end end) | .boundary
   end;
 
 def joined_kind: reduce .[] as $kind (["массив",[]];append_array_kind($kind));
