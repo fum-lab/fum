@@ -211,6 +211,11 @@ jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_select_ty
 jq '."шаги"[0]."аргументы"."граф"."результат"=["массив","","","",""]' "$select_rule.fuma" > "$tmp/no-selection.fuma"
 emit_rules выбрать-типы "$tmp/no-selection.fuma" > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы"; [true,true,true,true]|mask_kind==null' >/dev/null
+# Одно решение FUMA для распознавания имени и сборки объединения.
+jq '."шаги"[0]."аргументы"."граф"."результат"="нет"' fuma/packages/типизация/класс-маски.fuma > "$tmp/no-class.fuma"
+emit_rules класс-маски "$tmp/no-class.fuma" > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "вызовы";
+  ("целое"|scalar_kind|not) and ([true,true,true,true]|mask_kind==null)' >/dev/null
 # Именованный тип и метка структурной формы имеют разные допуски.
 echo допуск-длины | bash "$v" --создание "$PWD/$length_rule.json" | cmp - "$length_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_length_kind(."вход")==."ожидание")' "$length_rule.json" >/dev/null

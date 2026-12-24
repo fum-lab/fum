@@ -156,4 +156,10 @@ def fuma_length_bound($arg):
   ($arg)[2] as $v2 |
   ($arg)[3] as $v3 |
   (if $v0 then (if ($v1 < 0) then "оставить" else (if ($v2 < $v1) then "оставить" else (if $v3 then "целые" else "позиции" end) end) end) else "оставить" end);
+def fuma_mask_class($arg):
+  (if ($arg)[0] then "один" else "нет" end) as $v0 |
+  (if ($arg)[1] then (if ($v0 == "нет") then "один" else "несколько" end) else $v0 end) as $v1 |
+  (if ($arg)[2] then (if ($v1 == "нет") then "один" else "несколько" end) else $v1 end) as $v2 |
+  (if ($arg)[3] then (if ($v2 == "нет") then "один" else "несколько" end) else $v2 end) as $v3 |
+  $v3;
 def fuma_fixed_stream: true;

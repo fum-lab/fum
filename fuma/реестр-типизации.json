@@ -145,5 +145,9 @@
   {
     "graph": "граница-после-сравнения",
     "name": "fuma_length_bound"
+  },
+  {
+    "graph": "класс-маски",
+    "name": "fuma_mask_class"
   }
 ]

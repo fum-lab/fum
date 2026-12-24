@@ -274,7 +274,7 @@ def has_length_kind:
   ]);
 
 def scalar_kind:
-  type=="string" and (fuma_add_type([(fuma_scalar_names|map(false)),.]) | any);
+  type=="string" and fuma_mask_class(fuma_add_type([(fuma_scalar_names|map(false)),.]))!="нет";
 def scalar_union:
   type=="object" and keys==["одинИз"] and
   (."одинИз"|type=="array" and length>=2 and .==unique and all(.[];scalar_kind));
@@ -282,8 +282,11 @@ def alternatives: if scalar_union then ."одинИз"[] else . end;
 def scalar_mask:
   reduce (.[]|alternatives) as $kind ((fuma_scalar_names|map(false)); fuma_add_type([.,$kind]));
 def mask_kind:
-  fuma_select_types([.,fuma_scalar_names]) | map(select(.!="")) |
-  if length==0 then null elif length==1 then .[0] else {"одинИз":.} end;
+  fuma_select_types([.,fuma_scalar_names]) |
+  fuma_mask_class(map(.!="")) as $class |
+  if $class=="нет" then null
+  elif $class=="один" then first(.[]|select(.!=""))
+  else {"одинИз":map(select(.!=""))} end;
 def combine_positions:
   unique |
   if length==1 then .[0]
