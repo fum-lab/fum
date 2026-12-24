@@ -815,7 +815,7 @@ JSON
         receipt_cases "$(jq -cn '[range(64)|48]')" "$(jq -cn '[range(64)|49]')"
         check_attention согласовать 6
         range_cases
-        check_attention диапазон 48
+        check_attention диапазон 52
         threshold_cases 0
         threshold_cases 1
         invalid_threshold_cases
