@@ -545,3 +545,15 @@ jq '.contract."вход"[1][2][1]=[] |
           {"вход":[false,"массив",[]],"ожидание":true}]' "$fix.json" > "$tmp/leaves.json"
 basename "$fix" | bash "$v" --создание "$tmp/leaves.json" | cmp - "$fix.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_fixed(."вход")==."ожидание")' "$tmp/leaves.json" >/dev/null
+# Поток узлов обязан остановиться на первом отказе.
+jq -ne -L fuma 'include "вызовы"; include "правила-типов";
+  def bottom_up:
+    if type=="array" and length==2 and (.[0]|type)=="string" and (.[1]|type)=="array"
+    then fuma_fixed([false,.[0],(.[1]|map(bottom_up))])
+    else fuma_fixed([scalar_kind,"",[]]) end;
+  def samples: "целое","строка","любое",null,["массив",[]],["массив",["целое","пусто"]],
+    ["массив",["строка",{originPaths:[[1]]}]],["объект",[]],["массив",1];
+  (fixed_nodes(("целое","любое",error("Лишнее чтение")))|not) and
+  all(samples as $a|samples as $b|samples as $c|["массив",[$a,["массив",[$b,$c]]]];
+    fixed_kind==bottom_up) and
+  (reduce range(512) as $i ("целое"; ["массив",[.]])|fixed_kind)' >/dev/null
