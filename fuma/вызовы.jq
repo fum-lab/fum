@@ -826,7 +826,7 @@ def infer_with($env;$strict;$functions):
     .[2] as $name | .[3] as $body |
     ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name or .value.bounds!=null) then .value="целое" elif (.value|type)=="object" then del(.value.selected) else . end)) as $env |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")
-    elif ($source|type)=="object" and ($source|has("element")) then
+    elif ($source|type)=="object" and ($source|has("minimum")) then
       {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):($source|checked_element)};true))}
     elif ($source|type)!="array" or $source[0]!="массив" then error("Нужна точная форма массива для отображения")
     else
@@ -1856,7 +1856,7 @@ def compile_steps($plan):
 # Создание из программы конструктора с точным контрактом и примерами.
 def create_source($name):
   . as $p |
-  if keys!=["cases","contract","create","result"] or
+  if (has("definitions") and (.definitions|type)!="array") or (del(.definitions)|keys)!=["cases","contract","create","result"] or
      ($p.contract|keys)!=["вход","выход"] or
      ($p.create|type)!="array" or
      any($p.create[];type!="array" or length!=2 or (.[0]|type)!="string" or .[0]=="") or
@@ -1866,7 +1866,7 @@ def create_source($name):
          ($p.contract."выход"|accepts_result($case."ожидание"|data_kind("выход"))|not))
   then error("Нужны переменные, результат и примеры точного контракта") else . end |
   {"схема":"fum.определение-оператора.2","идентификатор":$name,"версия":1,
-   "правила":[],"определения":[],"шаги":[{"идентификатор":$name,"оператор":"вычислить-JSON",
+   "правила":[],"определения":($p.definitions // []),"шаги":[{"идентификатор":$name,"оператор":"вычислить-JSON",
      "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
        "переменные":($p.create|map({"имя":.[0],"значение":.[1]})),"результат":$p.result}}}]} |
   graph_order as $order |

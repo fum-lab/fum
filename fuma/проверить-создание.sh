@@ -91,6 +91,12 @@ jq -L fuma 'include "вызовы"; create_source("фиксированная-ф
 origins=fuma/packages/типизация/совместимость-источников
 jq -L fuma 'include "вызовы"; create_source("совместимость-источников")' "$origins.json" | cmp - "$origins.fuma"
 echo совместимость-источников | bash "$v" --создание "$PWD/$origins.json" | cmp - "$origins.fuma"
+# Проверяем на FUMA наборы разной длины. Встроенное правило должно совпасть с исходником.
+probe=fuma/packages/типизация/проверить-источники
+jq -e --slurpfile source "$origins.fuma" '
+  .definitions == [($source[0] | {"идентификатор","версия","вход":"массив",
+    "выход":"логическое","граф":."шаги"[0]."аргументы"."граф"})]' "$probe.json" >/dev/null
+echo проверить-источники | bash "$v" --создание "$PWD/$probe.json" | cmp - "$probe.fuma"
 jq -ne -L fuma 'include "правила-типов";
   (fuma_sources([])|not) and
   all((["путь"],["сборка","сборка"],["путь","путь","путь"]);fuma_sources(.)) and
