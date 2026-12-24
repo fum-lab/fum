@@ -845,7 +845,9 @@ def graph_order: graph_order(binding_catalog);
 # равносилен чтениям из выбранного массива с запасными значениями.
 def grouped_reads:
   # Подстановка длины только при однозначных именах без затенения.
-  ([..|arrays|select(.[0]=="отобразить")|.[2]] + (."переменные"|map(."имя")|group_by(.)|map(select(length>1)|.[0]))) as $shadow |
+  ([..|arrays|if .[0]=="отобразить" then .[2]
+                elif .[0]=="обойти-множество-целых" then .[4],.[5]
+                else empty end] + (."переменные"|map(."имя")|group_by(.)|map(select(length>1)|.[0]))) as $shadow |
   ([."переменные"[] | ."значение" as $v | select(($v|type)=="array" and ($v[1]|type)=="array" and
      $v==["длина",["переменная",$v[1][1]]] and ([$v[1][1],."имя"]-$shadow|length)==2) |
      {key:."имя",value:$v}]|from_entries) as $lengths |
