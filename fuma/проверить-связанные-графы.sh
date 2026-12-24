@@ -673,6 +673,14 @@ jq -ne -L fuma 'include "правила-типов";
   all((range(4)|rows(.)); . as $pairs |
     all((true,false); . as $same |
       fuma_vector_fits([$same,$pairs])==($same and ($pairs|length)>0 and all($pairs[]; .[0]>=.[1] and .[1]>=0))))' >/dev/null
+journal_graph "$journal/испытать-пример-журнала.fuma" | jq -e -L fuma 'include "вызовы";
+  dependent_signature as $sig |
+  ."шаги"[0]."аргументы"."граф"."переменные"[0]."значение" as $old |
+  ["входы",($old|.[1]="повтор")] as $edit |
+  (binding_edit($edit;true)|dependent_signature==$sig) and
+  ((try (binding_edit(["входы",["массив"]];true)|false) catch .)=="Сменился источник формы результата") and
+  (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
+    try (binding_edit($edit;true)|false) catch true)' >/dev/null
 # Две сигнатуры выводятся без примеров и сохраняются при правке одной ветви.
 journal_graph "$journal/испытать-пример-журнала.fuma" | jq -e -L fuma 'include "вызовы";
   dependent_signature as $sig |

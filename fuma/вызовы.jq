@@ -2214,10 +2214,11 @@ def binding_edit($edit;$strict):
   binding_path($edit[0]) as $p |
   if getpath($p)==$edit[1] then error("Нет изменения")
   else
-    (try shape_signature catch if $strict then error(.) else null end) as $before |
+    (if object_modes then try dependent_signature catch null else null end) as $modes |
+    (if $modes!=null then null else try shape_signature catch if $strict then error(.) else null end end) as $before |
     ($before!=null and ($before.result|closed_kind)) as $closed |
-    (if $closed then null else try dependent_signature catch null end) as $dependent |
-    if $strict and ($closed|not) and $dependent.parameter!=true
+    (if $modes!=null then $modes elif $closed then null else try dependent_signature catch null end) as $dependent |
+    if $strict and ($closed|not) and $dependent.parameter!=true and $modes==null
     then error("Не определена полная форма результата") else . end |
     binding_types($p;$edit[1]) | setpath($p;$edit[1]) |
     preserves_equalities($equal) |
