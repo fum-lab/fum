@@ -43,6 +43,7 @@ let package = Package(
       resources: [
         .copy("тип-бинарной-операции.fuma"),
         .copy("допуск-операндов.fuma"),
+        .copy("тип-ветвей.fuma"),
       ],
       swiftSettings: [.unsafeFlags(["-parse-as-library"])]
     ),

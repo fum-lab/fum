@@ -4,7 +4,7 @@ cd "$(dirname "$0")/../../.."
 r=fuma/packages/конструктор/заменить-индекс
 z=$(dirname "$r")/переставить-входы
 probe=Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe
-for rule in тип-бинарной-операции допуск-операндов; do
+for rule in тип-бинарной-операции допуск-операндов тип-ветвей; do
     cmp "fuma/packages/типизация/$rule.fuma" "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/$rule.fuma"
 done
 before=$(shasum -a 256 "$probe")
@@ -67,6 +67,29 @@ graph.результат = ['сложить',x,1]
 fs.writeFileSync(path,JSON.stringify(src))
 assert.equal(run(path,41),42)
 assert.equal(run(path,null),null)
+const ref = name => ["переменная",name]
+graph.переменные = [
+  {имя:"метка",значение:["если",x,"а","б"]},
+  {имя:"копия",значение:ref("метка")}
+]
+reject(["если",["истина"],42,["сложить",ref("копия"),1]],true,"тип-JSON",true)
+reject(["если",["истина"],42,["если",ref("копия"),1,2]],true,"тип-JSON",true)
+graph.переменные[0].значение = ["если",x,41,"б"]
+graph.результат = ["сложить",ref("копия"),1]
+fs.writeFileSync(path,JSON.stringify(src))
+assert.equal(run(path,true),42)
+reject(graph.результат,false,"тип-JSON",false)
+graph.переменные[0].значение = ["если",x,40,41]
+fs.writeFileSync(path,JSON.stringify(src))
+assert.equal(run(path,false),42)
+const nested = JSON.parse(fs.readFileSync(z+'.fuma'))
+nested.определения[0].граф.переменные.push({имя:"метка",значение:"строка"})
+nested.шаги[0].аргументы.граф.переменные.push(
+  {имя:"метка",значение:41},{имя:"итог",значение:["сложить",ref("метка"),1]})
+fs.writeFileSync(path,JSON.stringify(nested))
+assert.deepEqual(run(path,[b,c,input]),[ok,pair,expected])
+console.log("PASS branch bindings and independent scopes")
+graph.переменные = []
 for (const args of [[["null"],x],[x,["null"]]]) {
   reject(["сложить",...args],"текст","тип-JSON",false)
 }

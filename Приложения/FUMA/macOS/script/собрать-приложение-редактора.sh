@@ -42,7 +42,7 @@ unix_replay_sources=(
 )
 
 sources_to_build=(
-    fuma/packages/типизация/{тип-бинарной-операции,допуск-операндов}.fuma
+    fuma/packages/типизация/{тип-бинарной-операции,допуск-операндов,тип-ветвей}.fuma
     "${unix_replay_sources[@]}"
     "$url_graph"/{адрес.mjs,поле.json}
     "$mac/Package.swift" "$mac/Sources" "$mac/Tests" "$mac/Xcode/FUM-Text-Editor-Info.plist"
@@ -239,7 +239,7 @@ if [[ -n $cache ]]; then
     /usr/bin/rsync -rlpc --delete -- "$sources/" "$build_sources/"
 fi
 # Ресурс SwiftPM выпускается копированием правила FUMA без преобразований.
-for rule in тип-бинарной-операции допуск-операндов; do
+for rule in тип-бинарной-операции допуск-операндов тип-ветвей; do
     cmp "$sources/fuma/packages/типизация/$rule.fuma" \
         "$sources/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/$rule.fuma"
 done
