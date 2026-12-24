@@ -954,14 +954,28 @@ def infer_with($env;$strict;$functions;$lengths):
   elif $strict and (.[0]=="путь" or .[0]=="путь-или-null") then
     if length<3 or length>11 then error("Нужно от одного до девяти индексов") else . end |
     # На границе A ++ B индекс длина(A) равен нулю относительно B.
-    (if (.[1]|type)=="array" and .[1][0]=="соединить-массивы" and (.[1]|length)<=65
-     then .[2] as $i | .[1]|prefix_boundary($i) else null end) as $boundary |
+    # Проверяем каждое соединение в исходной группировке. Для поиска
+    # границы используем уже проверенные листья, сохраняя порядок и повторы.
+    def parts:
+      if type=="array" and .[0]=="соединить-массивы" then
+        if length>65 then error("Нужно не более 64 массивов") else
+          .[1:] | map(parts) as $children |
+          [limit(65;$children[].items[])] as $leaves |
+          {kind:($children|map(.kind)|joined_kind),
+           items:(if ($leaves|length)<=64 then $leaves
+             else [keys[] as $i | {expr:.[$i],kind:$children[$i].kind}] end)}
+        end
+      else (infer_kind($env;true)) as $kind | {kind:$kind,items:[{expr:.,kind:$kind}]} end;
+    (if (.[1]|type)=="array" and .[1][0]=="соединить-массивы" then .[1]|parts
+     else null end) as $join |
+    (if $join!=null then .[2] as $i |
+       ["соединить-массивы",$join.items[].expr]|prefix_boundary($i)
+     else null end) as $boundary |
     (if $boundary!=null then
        (.[2]|infer_kind($env;true)) as $checked_index |
-       (.[1][1:]|map(infer_kind($env;true))) as $parts |
-       ($parts|joined_kind) as $checked |
-       ($parts[$boundary:]) as $suffix |
+       ($join.items[$boundary:]|map(.kind)) as $suffix |
        [(if ($suffix|length)==1 then $suffix[0] else $suffix|joined_kind end),[0]+.[3:]]
+     elif $join!=null then [$join.kind,.[2:]]
      else [(.[1]|infer_kind($env;true)),.[2:]] end) as [$root,$indices] |
     (.[0]=="путь-или-null") as $optional |
     reduce $indices[] as $i ([$root]; [.[] |

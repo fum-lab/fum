@@ -667,6 +667,22 @@ def fuma_prefix_boundary($arg): "стоп";
 jq -ne -L "$tmp" -L fuma 'include "вызовы";
   ["переменная","а"] as $a |
   (["соединить-массивы",$a,["массив",1]]|prefix_boundary(["длина",$a]))==null' >/dev/null
+# Скобки соединения не должны скрывать границу внутри одной из частей.
+jq -ne -L fuma 'include "вызовы";
+  def join_parts: ["соединить-массивы"]+.;
+  def infer($i): ["путь",.,$i]|infer_kind({"а":{minimum:0,positions:{}}};true);
+  ["переменная","а"] as $a | ["массив","x"] as $b | ["массив",1] as $c |
+  ["длина",$a] as $n |
+  all(([$a,$b,$c],[([$a,$b]|join_parts),$c],[$a,([$b,$c]|join_parts)],
+       [([["соединить-массивы"],$a,$b]|join_parts),$c]);
+    join_parts as $root |
+    ($root|infer($n))=="строка" and
+    ($root|infer(["сложить",$n,1]))=="целое" and
+    (try ($root|infer(["сложить",$n,2])|false) catch true)) and
+  (try ([([$a,$b]|join_parts),1]|join_parts|infer($n)|false)
+   catch startswith("Нужна точная форма соединяемого массива")) and
+  (try ([(([$a,$b]+[range(63)|["массив"]])|join_parts),$c]|join_parts|infer($n)|false)
+   catch startswith("Нужно не более 64 массивов"))' >/dev/null
 # Начальный ноль гарантирован даже при неизвестной длине входа.
 jq -ne -L fuma 'include "вызовы";
   def prefix: ["префиксные-суммы",["переменная","вход"]];
