@@ -181,5 +181,9 @@
   {
     "graph": "тип-операции-над-значением",
     "name": "fuma_value_result"
+  },
+  {
+    "graph": "сторона-сравнения-длин",
+    "name": "fuma_length_operand"
   }
 ]

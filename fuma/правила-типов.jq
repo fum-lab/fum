@@ -206,4 +206,9 @@ def fuma_mask_indices($arg):
   [([$v1,$v2] | if all(.[]; type=="number" and floor==. and fabs<9007199254740991) and ((.[0]-.[1])|fabs<9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), $v2, ([$v0,$v3] | if all(.[]; type=="number" and floor==. and fabs<9007199254740991) and ((.[0]-.[1])|fabs<9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), $v3];
 def fuma_value_result($arg):
   (if ($arg == "байтов-JSON") then "целое" else (if ($arg == "не-null") then "логическое" else (if ($arg == "допустимый-граф-JSON") then "логическое" else "" end) end) end);
+def fuma_length_operand($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  (if ($v0 == "равно") then (if ($v1 == $v2) then 0 else (if $v1 then 2 else 1 end) end) else 0 end);
 def fuma_fixed_stream: true;

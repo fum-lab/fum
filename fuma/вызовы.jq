@@ -2138,9 +2138,10 @@ def projected_calls($arg):
 
 def compared_lengths($name):
   if type=="array" and length==4 and .[0]=="если" and
-     (.[1]|type)=="array" and (.[1]|length)==3 and .[1][0]=="равно" then
+     (.[1]|type)=="array" and (.[1]|length)==3 and (.[1][0]|type)=="string" then
     .[1] | ["переменная",$name] as $v |
-    (if .[1]==$v then .[2] elif .[2]==$v then .[1] else null end) |
+    fuma_length_operand([.[0],.[1]==$v,.[2]==$v]) as $side |
+    (if $side==0 then null else .[$side] end) |
     if type=="array" and .[0]=="массив" and
        all(.[1:][];type=="number" and .>=0 and .<9007199254740991 and floor==.)
     then .[1:] else null end
