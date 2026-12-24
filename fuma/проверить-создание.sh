@@ -21,6 +21,17 @@ reject() {
     [[ ! -e "$target" ]]
     grep -q "$2" "$tmp/error"
 }
+reject '.create[0][0]="вход"' 'Нельзя переопределять вход'
+jq -L fuma -e 'include "вызовы";
+  def bindings: ."шаги"[0]."аргументы"."граф"."переменные";
+  def ordered: {answer:binding_catalog}|constructor_order;
+  def fails(f; $message): try (f|false) catch .==$message;
+  ((bindings[0]."имя"="вход") | fails(binding_catalog;"Нельзя переопределять вход")) and
+  ((bindings[1]."имя"="условие") | fails(binding_catalog;"Неоднозначные имена")) and
+  ((bindings[0]."значение"=["переменная","условие"]) | fails(ordered;"Нарушен порядок зависимостей")) and
+  ((bindings[0]."значение"=["переменная","да"]) | fails(ordered;"Нарушен порядок зависимостей")) and
+  ((bindings[1]."значение"=["отобразить",["переменная","условие"],"да",["переменная","да"]]) |
+    (binding_catalog[1]."ссылки"==["условие"]) and (ordered==["вход","условие","да","нет"]))' "$t" >/dev/null
 reject '.result=1' 'Результат не соответствует контракту'
 reject '.cases[0]."ожидание"="строка"' 'Ошибка графа created'
 # Сверка производного модуля и двух путей исполнения с независимым эталоном.

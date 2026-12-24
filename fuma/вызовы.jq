@@ -180,6 +180,7 @@ def binding_catalog:
   if (."шаги"|type)!="array" or (."шаги"|length)!=1
   then error("Нужен один шаг") else ."шаги"[0]."аргументы"."граф"."переменные" end |
   if type!="array" then error("Нужен массив связок") else . end |
+  if any(.[]; ."имя"=="вход") then error("Нельзя переопределять вход") else . end |
   if length!=(map(."имя")|unique|length) then error("Неоднозначные имена") else . end |
   map(
     if (."имя"|type)!="string" or ."имя"=="" or (has("значение")|not)
@@ -1712,5 +1713,6 @@ def create_source($name):
    "правила":[],"определения":[],"шаги":[{"идентификатор":$name,"оператор":"вычислить-JSON",
      "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
        "переменные":($p.create|map({"имя":.[0],"значение":.[1]})),"результат":$p.result}}}]} |
+  ({answer:binding_catalog}|constructor_order) as $order |
   if exact_result($p.contract."вход")!=$p.contract."выход"
   then error("Результат не соответствует контракту") else . end;
