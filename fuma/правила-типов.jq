@@ -244,4 +244,11 @@ def fuma_length_group($arg):
   ($arg)[1] as $v1 |
   true as $v2 |
   (if ($v0 == []) then false else (if ($v0 == $v1) then ($v0 | if type=="array" then all(.[]; .==$v2) else error("Нужен массив") end) else false end) end);
+def fuma_partial_lengths($arg):
+  $arg as $v0 |
+  true as $v1 |
+  false as $v2 |
+  ($v0 | map(. as $item4 | (($item4)[0] == ($item4)[1]))) as $v3 |
+  ($v0 | map(. as $item5 | (if (($item5)[0] < 0) then false else (if (($item5)[0] == ($item5)[1]) then false else true end) end))) as $v4 |
+  (if ($v4 | if type=="array" then all(.[]; .==$v2) else error("Нужен массив") end) then (if ($v3 | if type=="array" then all(.[]; .==$v1) else error("Нужен массив") end) then "да" else "?" end) else "нет" end);
 def fuma_fixed_stream: true;

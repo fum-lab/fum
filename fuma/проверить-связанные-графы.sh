@@ -596,6 +596,25 @@ attention_graph "$attention" направить-внимание | jq -e -L fuma
     catch startswith("Контракт нарушает требование"))
 ' >/dev/null
 
+# Перебираем все дополнения неизвестных длин. 2 представляет длину вне {0,1}.
+jq -ne -L fuma 'include "правила-типов";
+  def cases($n): if $n==0 then [] else range(-1;3) as $x | range(2) as $y | cases($n-1)+[[$x,$y]] end;
+  def complete: if .<0 then range(3) else . end;
+  def outcomes:
+    if length==0 then true else . as $row |
+      (.[0][0]|complete) as $n | .[1:]|outcomes and ($n==$row[0][1]) end;
+  all((range(5)|cases(.)); ([outcomes]|unique) as $answers |
+    fuma_partial_lengths(.)==(if $answers==[true] then "да" elif $answers==[false] then "нет" else "?" end))' >/dev/null
+attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы";
+  def reduced($a;$b):
+    specialize_lengths(["массив",[["массив",["целое",$a]],"любое",["массив",["целое",$b]]]]) |
+    ."шаги"[0]."аргументы"."граф"."результат";
+  def size($n): ["массив",[range($n)|"целое"]];
+  {minimum:0,positions:{}} as $unknown |
+  (reduced(size(3);$unknown)|.[0]=="если" and .[2][1]=="точка" and .[3][0]=="массив") and
+  (reduced($unknown;size(4))|.[0]=="если" and .[2][1]=="интервал" and .[3][0]=="массив") and
+  (reduced(size(2);$unknown)|.[0]=="массив") and
+  (reduced($unknown;$unknown)==."шаги"[0]."аргументы"."граф"."результат")' >/dev/null
 # Корневое определение выбирает те же ветви длины, что и вложенный вызов.
 attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы";
   def exact($r): ([[17,$r,8],[80,81,84],[0,$r,8,90]]|data_kind(true)) as $input | exact_result($input);

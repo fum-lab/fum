@@ -201,5 +201,9 @@
   {
     "graph": "совместное-доказательство-длин",
     "name": "fuma_length_group"
+  },
+  {
+    "graph": "сравнение-частичных-длин",
+    "name": "fuma_partial_lengths"
   }
 ]

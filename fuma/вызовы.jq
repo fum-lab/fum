@@ -2256,16 +2256,21 @@ def preserves_lengths($before):
 def specialize_lengths($arg):
   def choose($name;$sizes):
     compared_lengths($name) as $expected |
-    if $expected!=null
-    then (if $expected==$sizes then .[2] else .[3] end)|choose($name;$sizes)
-    else . end;
+    if $expected==null then . else
+      (if ($sizes|length)!=($expected|length) then "нет"
+       else fuma_partial_lengths([range(0;($sizes|length)) as $i | [$sizes[$i],$expected[$i]]]) end) as $answer |
+      if $answer=="да" then .[2]|choose($name;$sizes)
+      elif $answer=="нет" then .[3]|choose($name;$sizes)
+      else .[3]|=choose($name;$sizes) end
+    end;
   def specialize($actual):
     reduce length_vectors as $v (.;
       $v."значение" as $e |
         ($e[1:]|map(.[1]|project_type($actual))) as $types |
-        if all($types[];type=="array" and .[0]=="массив") then
-          ."результат" |= choose($v."имя";($types|map(.[1]|length)))
-        else . end);
+        # Неизвестная длина не подтверждает совпадение. Доказанное отличие
+        # другой позиции исключает ветвь даже при неполном входном типе.
+        ($types|map(if type=="array" and .[0]=="массив" then .[1]|length else -1 end)) as $sizes |
+        ."результат" |= choose($v."имя";$sizes));
   reduce length_sites($arg) as $call (.;
     setpath($call.path; (getpath($call.path)|specialize($call.actual))));
 
