@@ -59,7 +59,7 @@ def emit($name;$id):
     .env as $env | ($v."значение"|lower($env)) as $expr |
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
   .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
-if length!=14 then error("Нужны четырнадцать правил") else
+if length!=15 then error("Нужны пятнадцать правил") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   (.[0]|emit("fuma_branch";"тип-ветвей")),
   (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
@@ -75,5 +75,6 @@ if length!=14 then error("Нужны четырнадцать правил") els
   (.[10]|emit("fuma_first";"первые-вхождения")),
   (.[11]|emit("fuma_demand";"требования-аргументов")),
   (.[12]|emit("fuma_integer_arity";"арность-целочисленной-операции")),
-  (.[13]|emit("fuma_min_length";"минимальная-длина"))
+  (.[13]|emit("fuma_min_length";"минимальная-длина")),
+  (.[14]|emit("fuma_uniform";"однородность-типов"))
 end

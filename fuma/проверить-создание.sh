@@ -84,7 +84,9 @@ ar=fuma/packages/типизация/арность-целочисленной-о
 jq -L fuma 'include "вызовы"; create_source("арность-целочисленной-операции")' "$ar.json" | cmp - "$ar.fuma"
 len=fuma/packages/типизация/минимальная-длина
 jq -L fuma 'include "вызовы"; create_source("минимальная-длина")' "$len.json" | cmp - "$len.fuma"
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma"; }
+uni=fuma/packages/типизация/однородность-типов
+jq -L fuma 'include "вызовы"; create_source("однородность-типов")' "$uni.json" | cmp - "$uni.fuma"
+emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "$uni.fuma"; }
 emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
@@ -461,3 +463,22 @@ jq -ne -L fuma 'include "вызовы";
        ["соединить-массивы",["массив","а"],$a],
        ["соединить-массивы",$a,["переменная","в"]]);
     infer|has("element")|not)' >/dev/null
+jq -n '{uniform:[("целое","строка","пусто","логическое") as $kind |
+  ("целое","строка","пусто","логическое") as $a |
+  ("целое","строка","пусто","логическое") as $b |
+  {"вход":[$kind,[$a,$b]],"ожидание":($kind==$a and $kind==$b)}]}' > "$tmp/cases.json"
+check_matrix "$uni" uniform 64
+jq -e -L fuma 'include "правила-типов";
+  all(.uniform[]; fuma_uniform(."вход")==."ожидание") and
+  fuma_uniform(["целое",[]]) and
+  (fuma_uniform(["целое",["целое","целое","строка"]])|not)' "$tmp/cases.json" >/dev/null
+# Для каждой длины свой точный контракт. Байты графа должны совпасть.
+for n in 0 1 3 8; do
+    jq --argjson n "$n" '
+      .contract."вход"[1][1][1]=[range($n)|"строка"] |
+      .cases=[([range($n)|"целое"]) as $same |
+        {"вход":["целое",$same],"ожидание":true},
+        (range($n) as $i | {"вход":["целое",($same|.[$i]="строка")],"ожидание":false})]
+    ' "$uni.json" > "$tmp/width.json"
+    basename "$uni" | bash "$v" --создание "$tmp/width.json" | cmp - "$uni.fuma"
+done

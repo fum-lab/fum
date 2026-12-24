@@ -625,8 +625,8 @@ def index_type($index):
 # После участка неизвестной длины общий тип допустим лишь для всех позиций.
 def uniform_scalar($kind):
   ($kind|scalar_kind) and
-  (if type=="array" then all(.[1][]; .==$kind)
-   else .element==$kind and all(.positions[]?; .==$kind) end);
+  fuma_uniform([$kind, (if type=="array" then .[1]
+                        else [.element,.positions[]?] end)]);
 
 def minimum_for($source):
   fuma_min_length([.[0],($source.minimum // 0)]) |

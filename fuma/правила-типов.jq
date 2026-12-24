@@ -63,3 +63,7 @@ def fuma_min_length($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   (if ($v1 < 0) then -1 else (if ($v0 == "префиксные-суммы") then ($v1 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end) else (if ($v0 == "отобразить") then $v1 else (if ($v0 == "индекс-равных") then $v1 else -1 end) end) end) end);
+def fuma_uniform($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($v1 == ($v1 | map(. as $item3 | $v0)));
