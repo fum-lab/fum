@@ -67,8 +67,37 @@ graph.результат = ['сложить',x,1]
 fs.writeFileSync(path,JSON.stringify(src))
 assert.equal(run(path,41),42)
 assert.equal(run(path,null),null)
+for (const args of [[["null"],x],[x,["null"]]]) {
+  reject(["сложить",...args],"текст","тип-JSON",false)
+}
+console.log("PASS null does not mask invalid operand")
 console.log('PASS 28 static, 14 dynamic, integer and null')
 console.log('PASS candidate',expected)
 }finally{fs.unlinkSync(path);fs.rmdirSync(dir)}
 END
 test "$before" = "$(shasum -a 256 "$probe")"
+
+compile_pair() {
+    swiftc -typecheck -I "$(dirname "$probe")" - <<END
+@testable import FUMStructuringOperatorMemory
+func проверить(_ вход: [ЗначениеГрафаJSON]) throws {
+  let действие = ЦелочисленнаяПара.вычесть
+  let левый = try действие.план.левый.проверить(вход)
+  let правый = try действие.план.правый.проверить(вход)
+  _ = try действие.применить($1)
+}
+END
+}
+compile_pair 'левый, правый'
+for pair in 'левый, вход[1].узел' 'вход[0].узел, правый' 'правый, левый' 'левый, левый'; do
+    if log=$(compile_pair "$pair" 2>&1); then exit 1; fi
+    grep -q 'cannot convert .*expected .*ype' <<< "$log" || { echo "$log" >&2; exit 1; }
+done
+echo 'PASS 4 compile-time rejections'
+if log=$(swiftc -typecheck -I "$(dirname "$probe")" - 2>&1 <<'SWIFT'
+@testable import FUMStructuringOperatorMemory
+let обход = ЦелочисленнаяПара.сложить.проверяемоеДействие
+SWIFT
+); then exit 1; fi
+grep -q "inaccessible due to 'private'" <<< "$log"
+echo 'PASS private primitive'
