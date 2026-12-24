@@ -707,10 +707,13 @@ def common_prefix($a;$other):
      ([$left,$right]|unique|merge_origins) as $merged |
      select(fuma_prefix([$a.minimum,$b.minimum,($key|tonumber),($merged!=null and $merged!="любое")])[1]) |
      {key:$key,value:$merged}]|from_entries)} +
-  (if ($a|vector_kind(false;fixed_kind)) and
-      ($other==["массив",[]] or
-       (($b|vector_kind(false;fixed_kind)) and $a.element==$b.element))
-   then {element:$a.element} else {} end) +
+  (if ($a|result_vector) and $other==["массив",[]] then {element:$a.element}
+   elif ($a|result_vector) and ($b|result_vector) then
+     if $a.element==$b.element then {element:$a.element}
+     elif ($a.element|result_vector) and ($b.element|result_vector) then
+       common_prefix($a.element;$b.element) | if result_vector then {element:.} else {} end
+     else {} end
+   else {} end) +
   (if $a.whenLength!=null and $b.whenLength!=null then
      {whenLength:(($a.whenLength-($a.whenLength-$b.whenLength))|unique)} else {} end);
 
@@ -903,11 +906,16 @@ def append_array_kind($kind):
     else .[1]+=$kind[1] end
   elif ($kind|type)=="object" and ($kind|has("minimum")) then
     # После первого участка переменной длины смещения остальных неизвестны.
-    $kind.element as $e |
-    (uniform_fixed($e) and ($kind|uniform_fixed($e))) as $same |
-    (if type=="array" then
-      {minimum:(.[1]|length),positions:(.[1]|to_entries|map(.key|=tostring)|from_entries)}
-     else . end) | (if $same then .element=$e else del(.element) end) |
+    # Требования к отдельной строке общие для обеих частей, длины пакетов складываются.
+    (if result_vector and ($kind|result_vector) then
+       common_prefix(.;$kind) as $shared | del(.element) + ($shared|{element}|select(.element!=null) // {})
+     else
+       $kind.element as $e |
+       (uniform_fixed($e) and ($kind|uniform_fixed($e))) as $same |
+       (if type=="array" then
+          {minimum:(.[1]|length),positions:(.[1]|to_entries|map(.key|=tostring)|from_entries)}
+        else . end) | (if $same then .element=$e else del(.element) end)
+     end) |
     .minimum=([.minimum+$kind.minimum,9007199254740991]|min)
   else error("Нужна точная форма соединяемого массива") end;
 

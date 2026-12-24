@@ -639,6 +639,20 @@ jq -ne -L fuma 'include "правила-типов";
   all(range(9); . as $n | all(range(9); . as $m |
     fuma_shape_extensions([[range($n)|[.]],[range($m)]])==
       [range($n) as $i | [range($m) as $j | [$i,$j]]]))' >/dev/null
+# Гарантия каждой строки не зависит от порядка пакетов и ветвей.
+jq -ne -L fuma 'include "вызовы";
+  def batch($n): {minimum:0,positions:{},element:{minimum:$n,positions:{},element:"целое"}};
+  all(range(9); . as $a | all(range(9); . as $b |
+    batch(([$a,$b]|min)) as $expected |
+    (batch($a)|append_array_kind(batch($b)))==$expected and
+    common_prefix(batch($a);batch($b))==$expected)) and
+  (batch(2)|append_array_kind(batch(1)|.element.element="строка")|has("element")|not) and
+  (common_prefix(batch(1);(batch(2)|.element.element="строка"))|has("element")|not) and
+  (common_prefix(batch(2);["массив",[]])==batch(2))' >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  def cube($n;$m): {minimum:1,positions:{},element:{minimum:$n,positions:{},element:{minimum:$m,positions:{},element:"целое"}}};
+  (cube(1;3)|append_array_kind(cube(2;1)))==(cube(1;1)|.minimum=2) and
+  common_prefix(cube(2;1);cube(1;3))==cube(1;1)' >/dev/null
 # Соединение двух пакетов сохраняет гарантии каждой строки.
 jq -e -L fuma 'include "вызовы";
   .contract."выход".element as $rows |
