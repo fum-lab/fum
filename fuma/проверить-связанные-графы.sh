@@ -661,6 +661,14 @@ jq -ne -L fuma 'include "правила-типов";
   all((range(4)|rows(.)); . as $pairs |
     all((true,false); . as $same |
       fuma_vector_fits([$same,$pairs])==($same and ($pairs|length)>0 and all($pairs[]; .[0]>=.[1] and .[1]>=0))))' >/dev/null
+# Последняя истина указывает на первое совпадение или конец списка.
+jq -ne -L fuma 'include "правила-типов";
+  def sizes: [],[0],[3,3],[3,4],[4,4];
+  def lists($n): if $n==0 then [] else sizes as $s | lists($n-1)+[$s] end;
+  all((range(5)|lists(.)); . as $arms |
+    all(sizes; . as $s |
+      fuma_choose_arm([$s,$arms])[-1]==
+        (first(range($arms|length) as $i | select($arms[$i]==[] or $arms[$i]==$s) | $i) // ($arms|length))))' >/dev/null
 # Вызов читает гарантированные позиции однородного массива так же, как путь.
 jq -ne -L fuma 'include "вызовы";
   def admits($type;$path): try (check_input([{path:$path,kind:"целое"}];$type)|true) catch false;

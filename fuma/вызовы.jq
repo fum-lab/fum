@@ -1115,7 +1115,7 @@ def infer_with($env;$strict;$functions;$lengths):
               if type=="array" and .[0]=="массив" then .[1][$i] else null end) |
             if type=="array" and .[0]=="массив" then (.[1]|length) else null end] as $sizes |
           if ($sizes|index(null))!=null then null
-          else first($fn.arms[] | select(.sizes==$sizes or .sizes==[])) end
+          else $fn.arms[fuma_choose_arm([$sizes,($fn.arms|map(.sizes))])[-1]] end
         end) as $chosen |
         def specialize:
           body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
