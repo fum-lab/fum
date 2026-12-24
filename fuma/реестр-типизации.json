@@ -153,5 +153,9 @@
   {
     "graph": "следствие-условия",
     "name": "fuma_implication"
+  },
+  {
+    "graph": "порядок-сравнения-длины",
+    "name": "fuma_length_order"
   }
 ]

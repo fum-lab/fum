@@ -401,18 +401,21 @@ def tail_offset:
   type=="array" and length==3 and .[0]=="вычесть" and (.[1]|type)=="array" and .[1][0]=="переменная" and
   (.[2]|type)=="number" and (.[2]|floor)==.[2] and .[2]>=0;
 
-def length_equality:
-  if type=="array" and length==3 and .[0]=="равно" and
-     (.[1]|type)=="number" and (.[2]|type)=="array" and .[2][0]=="длина"
-  then [.[0],.[2],.[1]] else . end;
-# Через имя раскрываем только сравнение длины в корне условия.
-def length_guard:
-  type=="array" and length==3 and .[0]=="равно" and (.[2]|type)=="number" and
-  (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|type)=="array" and
-  .[1][1][0]=="переменная";
+# Для раскрытия имени нужна длина конкретной переменной.
+def length_test($named):
+  def operand:
+    if type=="number" then "число"
+    elif type=="array" and length==2 and .[0]=="длина" and
+      (($named|not) or ((.[1]|type)=="array" and (.[1]|length)==2 and
+       .[1][0]=="переменная" and (.[1][1]|type)=="string")) then "длина"
+    else "" end;
+  if type=="array" and length==3 and (.[0]|type)=="string" then
+    fuma_length_order([.[0],(.[1]|operand),(.[2]|operand)]) as $order |
+    if $order=="прямой" then . elif $order=="обратный" then [.[0],.[2],.[1]] else null end
+  else null end;
 def branch_environment($env;$yes):
   def outcome: if .==["истина"] then "да" elif .==["ложь"] then "нет" else "?" end;
-  if type=="array" and length==4 and .[0]=="если" and (.[1]|length_guard) then
+  if type=="array" and length==4 and .[0]=="если" and (.[1]|length_test(true)) then
     fuma_implication([$yes,(.[2]|outcome),(.[3]|outcome)]) as $fact |
     if $fact=="?" then $env else .[1]|branch_environment($env;$fact=="да") end
   else
@@ -423,7 +426,7 @@ def branch_environment($env;$yes):
        ($env[$v[1]]|type)=="array" and $env[$v[1]][0]=="варианты-массива"
     then ["равно",["длина",$v],0] else . end
   else . end |
-  length_equality |
+  (length_test(false) // .) |
   . as $test |
   if ($yes|not) and type=="array" and .[0]=="равно" and (.[2]|type)=="array" then
     $env | with_entries(
@@ -703,7 +706,7 @@ def body_kind($initial; evaluate):
         .[1][0]=="переменная" and (.[1][1]|type)=="string" then
        .[1][1] as $id | $defs[$id] as $guard |
        if $env[$id]=="логическое" and
-          (($guard|length_guard) or (($guard|type)=="array" and $guard[0]=="если" and ($guard[1]|length_guard)))
+          (($guard|length_test(true)) or (($guard|type)=="array" and $guard[0]=="если" and ($guard[1]|length_test(true))))
        then .[1]=$guard else . end
      else . end) |
     try ({expr:.,env:$env,lengths:$lengths}|evaluate)
@@ -1198,12 +1201,10 @@ def grouped_reads:
     ."переменные"=$state.vars | ."результат"|=expand_lengths($state.known)
   end) |
   # Канонизируем лишь сравнение длины с числовым литералом в копии для анализа.
-  walk(length_equality) |
+  walk(length_test(false) // .) |
   ."переменные" as $vars |
   ([$vars[] | ."значение" as $v |
-    select(($v|type)=="array" and $v[0]=="равно" and ($v[2]|type)=="number" and
-           ($v[1]|type)=="array" and ($v[1][1]|type)=="array" and $v[1][1][0]=="переменная" and
-           $v==["равно",["длина",$v[1][1]],$v[2]]) |
+    select($v|length_test(true)) |
     {key:."имя",value:$v}] | from_entries) as $guards |
   if $guards=={} then . else
     ([$vars[] | ."значение" as $v |
