@@ -120,6 +120,13 @@ jq -L fuma 'include "вызовы"; create_source("пустая-замена")' 
     (.contract."вход".minimum=1|refused) and
     (.contract."вход"=["массив",[]]|refused)' "$base.json" >/dev/null
   echo пороги-двух-чтений | bash "$v" --создание "$PWD/$base.json" | cmp - "$base.fuma"
+  jq -e -L fuma 'include "вызовы";
+    def refused: try (create_source("границы")|false) catch
+      (IN("Диапазон индекса выходит за таблицу","Не доказан диапазон индекса"));
+    (.create[0][1][1]=["массив",0,9,1]|refused) and
+    (.create[0][1][1]=["массив",0,-1,1]|refused) and
+    (.create[0][1][1]=["массив",0,["путь",["переменная","вход"],0]]|refused) and
+    (["сложить",9007199254740990,1]|integer_range({})==null)' "$b.json" >/dev/null
   echo классы-порогов | bash "$v" --создание "$PWD/$b.json" | cmp - "$b.fuma"
   jq -es '.[0].cases[0]."ожидание"==.[1].cases[0]."вход"' "$base.json" "$b.json" >/dev/null
 )

@@ -194,4 +194,8 @@ def fuma_paired_differences($arg):
   ([$v0,$v1] | if all(.[]; type=="number" and floor==. and fabs<9007199254740991) and ((.[0]-.[1])|fabs<9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v4 |
   ([$v2,$v3] | if all(.[]; type=="number" and floor==. and fabs<9007199254740991) and ((.[0]-.[1])|fabs<9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v5 |
   (if ($v4 < $v5) then [$v4, $v5] else [$v5, $v4] end);
+def fuma_successor_bounds($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  [($v0 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), ($v1 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end)];
 def fuma_fixed_stream: true;

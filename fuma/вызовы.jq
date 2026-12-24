@@ -360,6 +360,13 @@ def sum_prefix_types:
 def integer_range($env):
   if type=="number" and floor==. and fabs<9007199254740991 then {lower:.,upper:.}
   elif type!="array" then null
+  elif .[0]=="сложить" and length==3 and .[2]==1 then
+    (.[1]|integer_range($env)) as $r |
+    if $r!=null and $r.lower<=$r.upper and
+       all(($r.lower,$r.upper); type=="number" and floor==. and fabs<9007199254740991) and
+       $r.upper<9007199254740990
+    then fuma_successor_bounds([$r.lower,$r.upper]) | {lower:.[0],upper:.[1]}
+    else null end
   elif .[0]=="вычесть" and length==3 and
        all(.[1:][]; type=="array" and length==4 and .[0]=="если") and
        .[1][1]==.[2][1] then
@@ -1044,6 +1051,12 @@ def infer_with($env;$strict;$functions;$lengths):
       (if $targets==[] then $item else {indexTargets:$targets} end) as $binding |
       {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):$binding};true))}
     elif ($source|type)!="array" or $source[0]!="массив" then error("Нужна точная форма массива для отображения")
+    elif (.[1]|type)=="array" and .[1][0]=="массив" and (.[1]|length)>1 and
+         all(.[1][1:][]; type=="number" and floor==. and fabs<9007199254740991) then
+      # У непустого литерала все значения известны. Проверяем тело один раз.
+      .[1][1:] as $items |
+      ($body|infer_kind($env+{($name):{lower:($items|min),upper:($items|max)}};true)) as $result |
+      ["массив",($items|map($result))]
     else
       ($source[1]|if length==0 then ["любое"] else unique end) as $types |
       ($types|map(. as $item | $body|infer_kind($env+{($name):$item};true))) as $results |
