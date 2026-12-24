@@ -59,7 +59,10 @@ jq -L fuma -e 'include "вызовы";
   (.cases[0]."ожидание"[0]=[[1],[2]]|refused) and
   (.cases[0]."ожидание"[0]=[["ошибка"]]|refused) and
   (.contract."выход"[1][0][1]+=[["строка"]]|refused)' "$fi.json" >/dev/null
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" | cmp - fuma/правила-типов.jq
+dm=fuma/packages/типизация/требования-аргументов
+jq -L fuma 'include "вызовы"; create_source("требования-аргументов")' "$dm.json" | cmp - "$dm.fuma"
+echo требования-аргументов | bash "$v" --создание "$PWD/$dm.json" | cmp - "$dm.fuma"
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -315,3 +318,17 @@ attention_graph fuma/packages/внимание направить-внимани
     rule==[0]) and
   ((."шаги"[0]."аргументы"."граф"."переменные"[]|select(."имя"=="маска")|."значение"[2][3])="ошибка" |
     linked_audit | .stage=="типизация" and .dependent==null and .partial==null)' >/dev/null
+jq -n '{demands:[("любое","логическое","целое") as $t |
+  {"вход":["если",false,$t],"ожидание":["логическое",$t]},
+  (("меньше","сложить","побитовое-и") as $op | {"вход":[$op,true,$t],"ожидание":["целое","целое"]}),
+  (("равно","массив") as $op | {"вход":[$op,false,$t],"ожидание":["любое","любое"]})]}' > "$tmp/cases.json"
+check_matrix "$dm" demands 18
+jq -L fuma -e 'include "правила-типов"; all(.demands[]; fuma_demand(."вход")==."ожидание")' "$tmp/cases.json" >/dev/null
+jq -n -L fuma -e 'include "вызовы";
+  {"шаги":[{"аргументы":{"граф":{"переменные":[
+    {"имя":"флаг","значение":["если",["истина"],["путь",["переменная","вход"],0],["путь",["переменная","вход"],1]]},
+    {"имя":"копия","значение":["переменная","флаг"]}],
+    "результат":["если",["переменная","копия"],1,0]}}}]} |
+  (graph_requirements(true;{})==[{path:[],kind:"массив",minimum:2},{path:[0],kind:"логическое"},{path:[1],kind:"логическое"}]) and
+  (."шаги"[0]."аргументы"."граф"."результат"[2]=["сложить",["переменная","флаг"],1] |
+   try (graph_requirements(true;{})|false) catch .=="Несовместимые требования к связке флаг")' >/dev/null

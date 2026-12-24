@@ -51,3 +51,8 @@ def fuma_union($arg):
   [$v0, ($v0 | if type=="array" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error("Нужен массив") end)];
 def fuma_first($arg):
   ($arg | map(. as $item1 | (if (($item1)[0] == ($item1)[1]) then [($item1)[2]] else [] end)));
+def fuma_demand($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  (if ($v0 == "если") then ["логическое", $v2] else (if $v1 then ["целое", "целое"] else ["любое", "любое"] end) end);
