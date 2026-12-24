@@ -101,8 +101,21 @@ jq -ne -L fuma 'include "правила-типов";
   (fuma_sources([])|not) and
   all((["путь"],["сборка","сборка"],["путь","путь","путь"]);fuma_sources(.)) and
   all((["путь","сборка"],["сборка","путь"],["нет","нет"],["путь","нет"]);fuma_sources(.)|not)' >/dev/null
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}" "${4:-$origins.fuma}"; }
+refine=fuma/packages/типизация/уточнять-вызов
+echo уточнять-вызов | bash "$v" --создание "$PWD/$refine.json" | cmp - "$refine.fuma"
+jq -e -L fuma 'include "правила-типов"; (.cases|length)==8 and
+  ([.cases[]."вход"]|unique|length)==8 and all(.cases[]; fuma_refine(."вход")==."ожидание")' "$refine.json" >/dev/null
+emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}" "${4:-$origins.fuma}" "${5:-$refine.fuma}"; }
 emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
+# При отключении уточнения вызов возвращает общий тип объекта.
+jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$refine.fuma" > "$tmp/no-refine.fuma"
+emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$tmp/no-refine.fuma" > "$tmp/правила-типов.jq"
+(
+  attention=fuma/packages/внимание
+  source "$attention/состав.sh.inc"
+  attention_graph "$attention" диапазон | jq -e -L "$tmp" -L fuma 'include "вызовы";
+    translation_check.reason.partialResult[1][1][2][1][2]=="любое"' >/dev/null
+)
 # Подмена решения графа должна менять допуск объединения в анализаторе.
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$origins.fuma" > "$tmp/no-sources.fuma"
 emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$tmp/no-sources.fuma" > "$tmp/правила-типов.jq"
