@@ -15,6 +15,9 @@ def static_path:
   all(.[2:][]; type=="string" or (type=="number" and .>=0 and .<9007199254740991 and floor==.));
 
 # Альтернативы служат переносу требований. Они не доказывают равенство значений.
+def mapped_position:
+  type=="array" and .[0]=="отобразить" and (.[3]|static_path) and
+  (.[3]|length)==3 and .[3][1]==["переменная",.[2]] and (.[3][2]|type=="number");
 def origin_options:
   if type=="object" and has("options") then .options[] else . end;
 # Запасное значение не доказывает доступность пути в другой ветви.
@@ -38,7 +41,7 @@ def resolve_argument($env;$keys):
     [.[2:4][]|resolve_argument($env;$keys)]|merged_options
   elif static_path then . as $read | .[1]|resolve_argument($env;$read[2:]+$keys)
   elif $keys==[] then
-    if type=="object" or (type=="array" and (.[0]|IN("массив","соединить-массивы"))) then
+    if type=="object" or mapped_position or (type=="array" and (.[0]|IN("массив","соединить-массивы"))) then
       {expr:.,scope:(reduce (..|arrays|select(.[0]=="переменная")|.[1]|strings) as $name
         ({}; .[$name]=$env[$name]))}
     else null end
@@ -477,7 +480,7 @@ def merge_array_rules:
   (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
   ([.[] | select(has("element")) | .element] as $items |
    if $items==[] then {}
-   elif all($items[];type=="object" and has("minimum") and has("positions")) then
+   elif all($items[];type=="object" and keys==["minimum","positions"]) then
      {element:{minimum:($items|map(.minimum)|max),
        positions:([$items[].positions|to_entries[]]|group_by(.key)|map(
          (if any(.[];.value!="с-длиной") and all(.[];.value|has_length_kind)
@@ -510,16 +513,25 @@ def fixed_nodes(nodes): all(nodes;fixed_node([]));
 def fixed_kind:
   if fuma_fixed_stream then fixed_nodes(recurse(arrays | .[1] | arrays | .[]))
   else fixed_node(map(fixed_kind)) end;
+def scalar_array_requirement:
+  type=="object" and keys==["element","minimum","positions"] and .minimum==0 and
+  .positions=={} and (.element|scalar_kind);
 def row_requirement:
-  type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной");
+  type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной" or scalar_array_requirement);
 def accepts_elements($element):
+  def matches_vector($v): .==$v or (type=="array" and .[0]=="массив" and uniform_kind($v.element));
   if $element==null then true
+  elif ($element|scalar_array_requirement) then
+    all((if type=="array" then .[1][] else (.element,.positions[]) end);
+      matches_vector($element))
   elif ($element|row_requirement) then
     all((if type=="array" then .[1][] else (.element,.positions[]) end);
       . as $row | .==$element or
       (type=="array" and .[0]=="массив" and (.[1]|length)>=$element.minimum and
        all($element.positions|to_entries[]; $row[1][.key|tonumber] as $actual |
-         if .value=="с-длиной" then ($actual|has_length_kind) else $actual==.value end)))
+         if .value=="с-длиной" then ($actual|has_length_kind)
+         elif (.value|scalar_array_requirement) then .value as $v | $actual|matches_vector($v)
+         else $actual==.value end)))
   else uniform_kind($element) end;
 def uniform_fixed($kind): ($kind|fixed_kind or row_requirement) and accepts_elements($kind);
 
@@ -1164,11 +1176,16 @@ def graph_requirements($infer_sums;$known):
     elif type=="array" and .[0]=="если" then .[2:4][]|project($env;$rule)
     elif type=="array" and .[0]=="массив" and ($rule.path[0]|type)=="number"
     then .[$rule.path[0]+1]|project($env;$rule|.path|=.[1:])
+    elif mapped_position and $rule.path==[] and ($rule.element|scalar_array_requirement) then
+      .[3][2] as $i | .[1] | project($env;{path:[],kind:"массив",minimum:0,
+        element:{minimum:($i+1),positions:{($i|tostring):$rule.element}}})
     elif type=="array" and .[0]=="соединить-массивы" and $rule.path==[] and $rule.element!=null then
       .[1:][] | project($env;{path:[],kind:"массив",minimum:0,element:$rule.element})
     elif type=="array" and .[0]=="массив" and $rule.path==[] and ($rule.element|row_requirement) then
       .[1:][] | $rule.element.positions as $fields |
-      ($fields|to_entries[]) as $field | project($env;{path:[($field.key|tonumber)],kind:$field.value})
+      ($fields|to_entries[]) as $field | project($env;{path:[($field.key|tonumber)]} +
+        (if ($field.value|scalar_array_requirement) then {kind:"массив",minimum:0,element:$field.value.element}
+         else {kind:$field.value} end))
     elif type=="array" and .[0]=="массив" and $rule.path==[] and $rule.kind=="массив" then
       (length-1) as $n |
       (($rule.element | select(scalar_kind)), (if any($rule.whenLength[]?;.==$n) then "целое" else empty end)) as $kind |
@@ -1203,6 +1220,8 @@ def graph_requirements($infer_sums;$known):
         if .path==[] and .kind=="массив" and .minimum>0 and
            $body==["путь",["переменная",$name],.minimum-1] then
           {path:[],kind:"массив",minimum:0,element:{minimum:.minimum,positions:{}}}
+        elif .path==[] and .kind=="массив" and .minimum==0 and (.element|scalar_kind) then
+          {path:[],kind:"массив",minimum:0,element:{minimum:0,positions:{},element:.element}}
         elif (.kind|scalar_kind|not) and (.kind!="с-длиной" or .path==[]) then empty
         elif .path==[] then {path:[],kind:"массив",minimum:0,element:.kind}
         elif (.path|length)==1 and (.path[0]|type=="number" and .>=0 and .<9007199254740991 and floor==.) and (has("upper")|not) then

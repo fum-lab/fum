@@ -42,6 +42,17 @@ jq -e -L fuma 'include "вызовы";
       elif $case==2 then .[2]."значение"[1][1]=["переменная","вход"]
       else .[9]."значение"[3]=["отобразить",["переменная","пройдено"],"номер",["путь",["переменная","окончания"],["переменная","номер"]]] end) |
     try (shape_signature({})|false) catch .=="Не доказан диапазон индекса"))' fuma/packages/браузер/границы.fuma >/dev/null
+# Отображение по извлечённому полю требует массив скаляров в каждой исходной записи.
+jq -e -L fuma 'include "вызовы";
+  ."шаги"[0]."аргументы"."граф" |= (
+    ."переменные" |= .[:12] | ."результат"=["переменная","ширины"]) |
+  shape_signature({}) as $s |
+  $s.result=={minimum:1,positions:{},element:{minimum:0,positions:{},element:"целое"}} and
+  any($s.requirements[]; .path==[0] and .element=={minimum:2,positions:{"0":{minimum:0,positions:{},element:"строка"}}}) and
+  any($s.requirements[]; .path==[1] and .element=="строка") and
+  all(([[],[]],[[[["а","б"],0],[[],null]],["ё"]]); . as $v | check_input($s.requirements;($v|data_kind(true)))==$v) and
+  all(([[["а",0]],[]],[[[[1],0]],[]],[[],[1]],[[[[],0],[["а",1],0]],[]]); . as $v |
+    try (check_input($s.requirements;($v|data_kind(true)))|false) catch startswith("Контракт нарушает требование"))' fuma/packages/браузер/границы.fuma >/dev/null
 # Длина первой позиции требуется каждой записи, без ограничения на строку.
 jq -e -L fuma 'include "вызовы";
   ."шаги"[0]."аргументы"."граф" |= (
