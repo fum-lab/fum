@@ -62,6 +62,14 @@ jq -ne -L fuma 'include "вызовы";
       try (infer_kind({};true)|false) catch .=="Неверное число аргументов") and
   (try (["путь",split_text,0]|infer_kind({};true)|false)
    catch .=="Индекс вне гарантированной части входа")' >/dev/null
+# Однородные строковые аргументы и их допустимое число.
+jq -ne -L fuma 'include "вызовы";
+  def concat($n): ["соединить", (range($n)|"ё")];
+  all((1,2,64); concat(.)|infer_kind({};true)=="строка") and
+  all((0,65); try (concat(.)|infer_kind({};true)|false) catch .=="Неверное число аргументов") and
+  all((1,32,64); . as $i | try (concat(64)|.[$i]=1|infer_kind({};true)|false) catch .=="Неверный тип аргумента") and
+  ({"шаги":[{"аргументы":{"граф":{"переменные":[],"результат":["соединить","а","б",["переменная","вход"]]}}}]} |
+   shape_signature({})=={requirements:[{path:[],kind:"строка"}],result:"строка"})' >/dev/null
 # Разделитель и все части должны быть строками.
 jq -ne -L fuma 'include "вызовы";
   def join_text($parts): ["соединить-строки",",",$parts];

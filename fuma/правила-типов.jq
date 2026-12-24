@@ -96,7 +96,7 @@ def fuma_accept_variants($arg):
   ($arg)[1] as $v1 |
   (if ($v1 == [false, false, false, false]) then false else ([(if ($v1)[0] then ($v0)[0] else false end), (if ($v1)[1] then ($v0)[1] else false end), (if ($v1)[2] then ($v0)[2] else false end), (if ($v1)[3] then ($v0)[3] else false end)] == $v1) end);
 def fuma_string_signature($arg):
-  (if ($arg == "скаляры-строки") then ["строка", "массив", "целое", ""] else (if ($arg == "число-графем") then ["строка", "целое", "", ""] else (if ($arg == "в-строку") then ["целое", "строка", "", ""] else (if ($arg == "соединить-строки") then ["строка", "строка", "", "строка"] else (if ($arg == "разбить-перед-и-после") then ["строка", "массив", "строка", "пара-ASCII"] else ["", "", "", ""] end) end) end) end) end);
+  (if ($arg == "скаляры-строки") then ["строка", "массив", "целое", "", 1, 1] else (if ($arg == "число-графем") then ["строка", "целое", "", "", 1, 1] else (if ($arg == "в-строку") then ["целое", "строка", "", "", 1, 1] else (if ($arg == "соединить-строки") then ["строка", "строка", "", "строка", 2, 2] else (if ($arg == "разбить-перед-и-после") then ["строка", "массив", "строка", "пара-ASCII", 3, 3] else (if ($arg == "соединить") then ["строка", "строка", "", "повтор", 1, 64] else ["", "", "", "", 0, 0] end) end) end) end) end) end);
 def fuma_prefix_indices($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
