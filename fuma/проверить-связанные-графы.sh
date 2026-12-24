@@ -10,6 +10,15 @@ source "$attention/состав.sh.inc"
 # У массива неизвестной длины сохраняется только доказанная часть формы.
 attention_graph "$attention" опубликовать | jq -L fuma -e '
   include "вызовы";
+  # Изолируем чтение третьего поля от независимого вычисляемого индекса.
+  def guarded:
+    ."шаги"[0]."аргументы"."граф"."результат" |=
+      ["если",.[1],["длина",["путь",["переменная","отбор"],2]],0] |
+    linked_audit;
+  (guarded.signature.result=="целое") and
+  ((."шаги"[0]."аргументы"."граф"."переменные"[] |
+    select(."имя"=="отбор")."значение"[3][2][1])=1 |
+    guarded.reason.reason=="Индекс доступен не во всех ветвях") and
   (input_requirements|any(.path==[0,3] and .kind=="массив"))' >/dev/null
 jq -L fuma -ne 'include "вызовы";
   def kind: try infer_kind({"вход":{minimum:2,positions:{}}};true) catch .;

@@ -437,6 +437,18 @@ def body_kind($initial; evaluate):
   def checked_expression($env;$name):
     try ({expr:.,env:$env}|evaluate)
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
+  # Отбрасываем только ответы с тем же исключённым кодом.
+  # Каждое оставшееся подвыражение проверяется в окружении своей ветви.
+  def excluding($tag;$env;$name):
+    if type=="array" and .[0]=="если" then
+      . as $expr |
+      (first((2,3) | select(($expr[.]|type)=="array" and
+        $expr[.][0]=="массив" and $expr[.][1]==$tag)) // null) as $i |
+      if $i==null then checked_expression($env;$name)
+      else (.[1]|branch_environment($env;$i==3)) as $next |
+        .[5-$i]|excluding($tag;$next;$name)
+      end
+    else checked_expression($env;$name) end;
   (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
   (reduce ."переменные"[] as $v ({scope:$initial,guards:{}};
     if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
@@ -449,8 +461,7 @@ def body_kind($initial; evaluate):
       (if ($e[2]|type)=="array" and $e[2][0]=="массив" then 2 else 3 end) as $i |
       if ($e[$i]|type)=="array" and $e[$i][0]=="массив" and ($e[$i][1]|type)=="number" and
          ($e[$i][1]|fabs)<9007199254740991 then
-        ($e[1]|branch_environment($env;$i==3)) as $otherEnv |
-        ($e[5-$i]|checked_expression($otherEnv;$name)) as $other |
+        ($e|excluding($e[$i][1];$env;$name)) as $other |
         if ($other|type)=="array" and ($other[0]|IN("массив","варианты-массива"))
         then .guards[$name]={tagOf:$name,tag:$e[$i][1],other:$other} else . end
       else . end
