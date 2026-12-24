@@ -197,5 +197,9 @@
   {
     "graph": "допуск-сдвига-границ",
     "name": "fuma_can_increment"
+  },
+  {
+    "graph": "совместное-доказательство-длин",
+    "name": "fuma_length_group"
   }
 ]

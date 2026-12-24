@@ -117,6 +117,19 @@ jq -ne -L fuma 'include "вызовы";
   ({element:"целое"}|fits_interface("массив") and ([.]|matches_shape(["массив"])|not)) and
   (["варианты-массива",[[]]]|fits_interface("массив") and ([.]|matches_shape(["массив"]))) and
   ({fields:[]}|fits_interface("объект") and (fits_interface("массив")|not))' >/dev/null
+# Совпадение всех проверок длины с истиной уточняет только положительную ветвь.
+jq -ne -L fuma 'include "вызовы";
+  def env: {"а":{minimum:0,positions:{}},"б":{minimum:0,positions:{}}};
+  def eq($v;$n): ["равно",["длина",["переменная",$v]],$n];
+  def group: ["равно",["массив",eq("а";2),eq("б";3)],["массив",["истина"],["истина"]]];
+  def read: ["равно",["путь",["переменная","а"],1],["путь",["переменная","б"],2]];
+  def run($c;$yes): {"переменные":[{"имя":"формат","значение":$c}],
+    "результат":(["если",["переменная","формат"]]+(if $yes then [read,["ложь"]] else [["ложь"],read] end))} |
+    body_kind(env; .env as $s|.expr|infer_kind($s;true));
+  def fails($c;$yes): try (run($c;$yes)|false) catch true;
+  (run(group;true)=="логическое") and fails(group;false) and
+  fails((group|.[2][2]=["ложь"]);true) and fails((group|.[2]|=.[0:2]);true) and
+  fails((group|.[1][2]=eq("а";3));true)' >/dev/null
 # Отказ составного условия не доказывает обратного сравнения длины.
 jq -ne -L fuma 'include "вызовы";
   def env: {"а":{minimum:0,positions:{}},"флаг":"логическое"};

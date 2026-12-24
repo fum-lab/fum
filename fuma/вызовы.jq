@@ -485,7 +485,16 @@ def nested_array($n;$i):
 def branch_fact($yes):
   fuma_implication([$yes,(.[2,3] |
     if type=="array" and length==1 and (.[0]|type)=="string" then .[0] else "" end)]);
+# Равенство двух массивов доказывает каждую длину только при совпадении всех признаков.
+def length_group:
+  type=="array" and length==3 and .[0]=="равно" and
+  all(.[1:][]; type=="array" and .[0]=="массив") and
+  fuma_length_group([(.[1][1:]|map(length_test(true)!=null)),(.[2][1:]|map(.==["истина"]))]);
 def branch_environment($env;$yes):
+  if length_group then
+    if $yes then reduce .[1][1:][] as $test ($env; . as $scope | $test|branch_environment($scope;true))
+    else $env end
+  else
   if type=="array" and length==4 and .[0]=="если" and (.[1]|length_test(true)) then
     branch_fact($yes) as $fact |
     if $fact=="?" then $env else .[1]|branch_environment($env;$fact=="да") end
@@ -556,7 +565,7 @@ def branch_environment($env;$yes):
     elif $yes then $env | .[$name].upper=($limit-1)
     elif $limit>=0 then $env | .[$name].lower=([$limit,($r.nonnegative // $limit)]|max)
     else $env | .[$name].lower=$limit end
-  else $env end end;
+  else $env end end end;
 
 def fits_interface($kind;$position):
   fuma_type_match([$kind,({string:"строка",array:"массив",object:"объект"}[type] // ""),
@@ -747,7 +756,7 @@ def body_kind($initial; evaluate):
         .[1][0]=="переменная" and (.[1][1]|type)=="string" then
        .[1][1] as $id | $defs[$id] as $guard |
        if $env[$id]=="логическое" and
-          (($guard|length_test(true)) or (($guard|type)=="array" and $guard[0]=="если" and ($guard[1]|length_test(true))))
+          (($guard|length_test(true)) or ($guard|length_group) or (($guard|type)=="array" and $guard[0]=="если" and ($guard[1]|length_test(true))))
        then .[1]=$guard else . end
      else . end) |
     try ({expr:.,env:$env,lengths:$lengths,final:($name==null)}|evaluate)

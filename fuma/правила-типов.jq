@@ -239,4 +239,9 @@ def fuma_can_increment($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   (if ($v1 < $v0) then false else (if ($v0 < -9007199254740990) then false else ($v1 < 9007199254740990) end) end);
+def fuma_length_group($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  true as $v2 |
+  (if ($v0 == []) then false else (if ($v0 == $v1) then ($v0 | if type=="array" then all(.[]; .==$v2) else error("Нужен массив") end) else false end) end);
 def fuma_fixed_stream: true;
