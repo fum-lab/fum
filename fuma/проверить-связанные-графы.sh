@@ -19,6 +19,8 @@ if [[ ${1-} == --реестр || ${1-} == --прогресс ]]; then
       s/closedLocalResults/Определённые типы локальных результатов/
       s/allLocalSignatures/Графы со всеми локальными сигнатурами/
       s/inferredRoots/Выведен тип результата корня/
+      s/contractOnlyRoots/Тип подтверждён только явным контрактом/
+      s/coveredRoots/Тип выведен или подтверждён контрактом/
       s/conditionalRoots/В том числе с условиями на вход/
       s/dynamicRoots/Динамический результат корня/
       s/checkedGraphs/Безусловно проверенные графы/')
@@ -1059,6 +1061,12 @@ jq -ne -L fuma 'include "покрытие-типов";
     .localSignatures=={count:3,total:4,percent:75} and .closedLocalResults.percent==25 and
     .allLocalSignatures.percent==66.7 and .inferredRoots.count==2 and
     .conditionalRoots.count==1 and .dynamicRoots.count==1 and .checkedGraphs.percent==33.3) and
+  ($rows | .[0,2].declaredContract={verified:true,cases:1} | type_coverage |
+    .coveredRoots=={count:3,total:3,percent:100} and .contractOnlyRoots.count==1 and
+    .inferredRoots.count==2 and .checkedGraphs.count==1) and
+  ($rows | type_coverage | .coveredRoots==.inferredRoots and .contractOnlyRoots.count==0) and
+  (all((null,{verified:false,cases:1},{verified:true,cases:0},{verified:true,cases:1.5});
+    . as $bad | (try ($rows|.[2].declaredContract=$bad|type_coverage) catch null)==null)) and
   ([row("dynamic";0;0;0)]|type_coverage|.localSignatures.percent==null) and
   ((try ([row("dynamic";1;2;0)]|type_coverage) catch null)==null) and
   ((try ([row("dynamic";2;1;2)]|type_coverage) catch null)==null)' >/dev/null

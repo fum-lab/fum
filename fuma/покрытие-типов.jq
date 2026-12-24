@@ -7,6 +7,8 @@ def type_coverage:
   def natural: type=="number" and .>=0 and floor==.;
   if length==0 or any(.[];
     (.definitions|type)!="array" or
+    (has("declaredContract") and (.declaredContract |
+      type!="object" or .verified!=true or (.cases|natural|not) or .cases==0)) or
     (.translation|(.root|IN("checked","conditional","dynamic")|not) or
       (.status|IN("checked","dynamic")|not) or (.count|natural|not) or
       (.closed|natural|not) or .closed>.count) or .translation.count>(.definitions|length))
@@ -16,6 +18,8 @@ def type_coverage:
      closedLocalResults:metric((map(.translation.closed)|add);$total),
      allLocalSignatures:graphs(.translation.count==(.definitions|length)),
      inferredRoots:graphs(.translation.root!="dynamic"),
+     contractOnlyRoots:graphs(.translation.root=="dynamic" and has("declaredContract")),
+     coveredRoots:graphs(.translation.root!="dynamic" or has("declaredContract")),
      conditionalRoots:graphs(.translation.root=="conditional"),
      dynamicRoots:graphs(.translation.root=="dynamic"),
      checkedGraphs:graphs(.translation.status=="checked")}
@@ -49,5 +53,6 @@ def progress_bar($n;$total):
 def type_progress:
   def row($name): "\($name)  \(progress_bar(.count;.total))  \(.percent)%  (\(.count)/\(.total))";
   (.migration | row("Перенос jq → FUMA")),
-  (.coverage.inferredRoots | row("Покрытие графов  ")),
+  (.coverage.inferredRoots | row("Вывод без подсказок")),
+  (.coverage.coveredRoots | row("С учётом контрактов")),
   "Функций на jq — \(.migration.total-.migration.count). Графов с условиями на вход — \(.coverage.conditionalRoots.count), без условий — \(.coverage.inferredRoots.count-.coverage.conditionalRoots.count).";
