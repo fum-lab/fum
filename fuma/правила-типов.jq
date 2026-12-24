@@ -56,3 +56,5 @@ def fuma_demand($arg):
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
   (if ($v0 == "если") then ["логическое", $v2] else (if $v1 then ["целое", "целое"] else ["любое", "любое"] end) end);
+def fuma_integer_arity($arg):
+  (if ($arg == "потребовать-диапазон") then 3 else (if ($arg == "побитовое-исключающее-или") then 2 else (if ($arg == "побитовое-или") then 2 else (if ($arg == "побитовое-и") then 2 else (if ($arg == "разделить-неотрицательные-вниз") then 2 else (if ($arg == "разделить-точно") then 2 else (if ($arg == "умножить") then 2 else (if ($arg == "вычесть") then 2 else (if ($arg == "сложить") then 2 else (if ($arg == "меньше") then 2 else 0 end) end) end) end) end) end) end) end) end) end);

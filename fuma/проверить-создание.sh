@@ -80,7 +80,9 @@ jq -L fuma -e 'include "вызовы";
 dm=fuma/packages/типизация/требования-аргументов
 jq -L fuma 'include "вызовы"; create_source("требования-аргументов")' "$dm.json" | cmp - "$dm.fuma"
 echo требования-аргументов | bash "$v" --создание "$PWD/$dm.json" | cmp - "$dm.fuma"
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" | cmp - fuma/правила-типов.jq
+ar=fuma/packages/типизация/арность-целочисленной-операции
+jq -L fuma 'include "вызовы"; create_source("арность-целочисленной-операции")' "$ar.json" | cmp - "$ar.fuma"
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -390,3 +392,10 @@ jq -ne -L fuma 'include "вызовы";
     [["обойти-множество-целых","(переменная набор)","модуль-целого-затем-целое@1","(переменная начало)","элемент","сумма"]]]) and
   (."переменные"=."переменные"[2:] | context[0]|length==2) and
   (."результат"[6]=0 | ."результат"[3]=call(ref("сумма")) | context[0:2]==[[["сумма","42"]],[]])' >/dev/null
+jq -n '{arities:[(("меньше","сложить","вычесть","умножить","разделить-точно","разделить-неотрицательные-вниз",
+  "побитовое-и","побитовое-или","побитовое-исключающее-или") as $op | {"вход":$op,"ожидание":2}),
+  {"вход":"потребовать-диапазон","ожидание":3},
+  (("равно","если","сложить-ещё","неизвестно") as $op | {"вход":$op,"ожидание":0})]}' > "$tmp/cases.json"
+check_matrix "$ar" arities 14
+jq -L fuma -e 'include "правила-типов"; include "вызовы"; all(.arities[];
+  fuma_integer_arity(."вход")==."ожидание" and (."вход"|integer_arity)==(if ."ожидание"==0 then null else ."ожидание" end))' "$tmp/cases.json" >/dev/null
