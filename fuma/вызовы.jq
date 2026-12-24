@@ -642,8 +642,22 @@ def optional_source($a;$b):
 def body_kind($initial; evaluate):
   (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
   ((."переменные"|length)==($defs|length)) as $unique |
+  # Один проход по связкам. Номера принадлежат только исходному сканированию.
+  (reduce (."переменные"[] | select($unique)) as $v ({};
+    $v."значение" as $e | $v."имя" as $key |
+    if ($e|type)!="array" or ($e[1]|type)!="array" then .
+    elif $e[0]=="префиксные-суммы" and $e[1][0]=="отобразить" and
+         ($e[1][1]|type)=="array" and $e[1][1][0]=="переменная" and ($e[1][3]|type)=="number"
+    then .[$key]={base:$e[1][1][1],tail:1,step:$e[1][3]}
+    elif $e[1][0]!="переменная" then .
+    elif $e[0]=="соединить-массивы" then
+      .[$key]={base:$e[1][1],tail:([$e[2:][]|select(type=="array" and .[0]=="массив")|length-1]|add // 0)}
+    elif ($e[0]|IN("отобразить","индекс-равных")) and .[$e[1][1]]!=null then
+      .[$e[1][1]] as $source |
+      .[$key]={base:$source.base,tail:fuma_min_length([$e[0],$source.tail]),mapped:true}
+    else . end)) as $lengths |
   def checked_expression($env;$name):
-    try ({expr:.,env:$env,defs:(if $unique then $defs else {} end)}|evaluate)
+    try ({expr:.,env:$env,lengths:$lengths}|evaluate)
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
   # Две проверки с одним кодом отказа доказывают 0 ≤ индекс ≤ длина.
   def limits($defs;$tag):
@@ -799,7 +813,7 @@ def refinement_flags:
     ({}; if has($flag) then . else .[$flag]=true end)
   | [has("origin"),has("positions"),.=={}];
 
-def infer_with($env;$strict;$functions;$defs):
+def infer_with($env;$strict;$functions;$lengths):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{});
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k):
@@ -896,17 +910,9 @@ def infer_with($env;$strict;$functions;$defs):
       # Номера 0…n применимы к отображению того же массива с непустым хвостом.
       ($source|checked_element) as $item |
       [select($item=="целое" and .[1][0]=="переменная") |
-       $defs[.[1][1]] as $scan |
-       select(($scan|type)=="array" and $scan[0]=="префиксные-суммы" and
-              ($scan[1]|type)=="array" and $scan[1][0]=="отобразить" and
-              ($scan[1][3]|type)=="number" and ($scan[1][1]|type)=="array" and $scan[1][1][0]=="переменная") |
-       $defs|to_entries[] | select(.key!=$name and (.value|type)=="array" and
-         .value[0]=="отобразить" and (.value[1]|type)=="array" and .value[1][0]=="переменная") |
-       $defs[.value[1][1]] as $joined |
-       select(($joined|type)=="array" and $joined[0]=="соединить-массивы" and
-              ($joined[1]|type)=="array" and $joined[1][0]=="переменная") |
-       ([$joined[2:][]|select(type=="array" and .[0]=="массив")|length-1]|add // 0) as $tailSize |
-       select(fuma_prefix_indices([$scan[1][1][1],$joined[1][1],$scan[1][3],$tailSize])) |
+       $lengths[.[1][1]] as $scan | select($scan.step!=null) |
+       $lengths|to_entries[] | select(.key!=$name and .value.mapped and
+         fuma_prefix_indices([$scan.base,.value.base,$scan.step,.value.tail])) |
        .key] as $targets |
       (if $targets==[] then $item else {indexTargets:$targets} end) as $binding |
       {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):$binding};true))}
@@ -1338,7 +1344,7 @@ def data_kind: data_kind(false);
 def graph_kind($initial;$functions):
   graph_order as $order |
   ."шаги"[0]."аргументы"."граф" |
-  grouped_reads | body_kind($initial; .env as $scope | .defs as $defs | .expr | infer_with($scope;true;$functions;$defs));
+  grouped_reads | body_kind($initial; .env as $scope | .lengths as $lengths | .expr | infer_with($scope;true;$functions;$lengths));
 
 # Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
 def environment_for($rules):
