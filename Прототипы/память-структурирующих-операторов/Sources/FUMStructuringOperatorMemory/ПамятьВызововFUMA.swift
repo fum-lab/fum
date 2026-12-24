@@ -97,3 +97,37 @@ public actor ПамятьВызововFUMA {
     return эталон
   }
 }
+
+/// Хранит исходные байты запроса до передачи гостю. Каталог задаёт владелец.
+public enum АрхивЗапросовFUMA {
+  private static func файл(_ ключ: String, в каталог: URL) throws -> URL {
+    guard ключ.utf8.count == 71, ключ.hasPrefix("sha256:"),
+      ключ.utf8.dropFirst(7).allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
+    else { throw ОшибкаИсполнения("адрес", "Неверный отпечаток запроса") }
+    return каталог.appendingPathComponent(String(ключ.dropFirst(7)))
+  }
+
+  public static func сохранить(_ данные: Data, в каталог: URL) throws -> String {
+    guard (1...504).contains(данные.count) else {
+      throw ОшибкаИсполнения("размер", "Запрос должен помещаться в сектор")
+    }
+    let ключ = sha256Digest(данные)
+    let путь = try файл(ключ, в: каталог)
+    do {
+      _ = try ВоспроизводимыйГраф.байтыЗаписи(путь, ожидается: данные)
+    } catch let ошибка as POSIXError where ошибка.code == .EEXIST {
+      guard try прочитать(ключ, из: каталог) == данные else {
+        throw ОшибкаИсполнения("адрес", "Адрес занят другим запросом")
+      }
+    }
+    return ключ
+  }
+
+  public static func прочитать(_ ключ: String, из каталог: URL) throws -> Data {
+    let данные = try ВоспроизводимыйГраф.байтыЗаписи(файл(ключ, в: каталог), ожидается: nil)
+    guard (1...504).contains(данные.count), sha256Digest(данные) == ключ else {
+      throw ОшибкаИсполнения("отпечаток-запроса", "Запрос не соответствует отпечатку")
+    }
+    return данные
+  }
+}

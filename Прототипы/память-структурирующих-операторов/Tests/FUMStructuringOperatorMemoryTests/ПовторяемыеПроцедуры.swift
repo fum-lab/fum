@@ -93,6 +93,30 @@ import FUMStructuringOperatorMemory
   }
 
   #if !os(Windows)
+  @Test func архивЗапросовСохраняетБайтыИОтвергаетПодмену() throws {
+    let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let архив = АрхивЗапросовFUMA.self
+    let запрос = Data("{}".utf8)
+    let ключ = try архив.сохранить(запрос, в: каталог)
+    #expect(try архив.сохранить(запрос, в: каталог) == ключ)
+    #expect(try архив.сохранить(Data("{} ".utf8), в: каталог) != ключ)
+    #expect(try архив.прочитать(ключ, из: каталог) == запрос)
+    for размер in [0, 505] {
+      #expect(throws: ОшибкаИсполнения.self) {
+        try архив.сохранить(Data(repeating: 32, count: размер), в: каталог)
+      }
+    }
+    #expect(throws: ОшибкаИсполнения.self) { try архив.прочитать("../файл", из: каталог) }
+    let путь = каталог.appendingPathComponent(String(ключ.dropFirst(7)))
+    let подмена = Data("[]".utf8)
+    try подмена.write(to: путь)
+    #expect(throws: ОшибкаИсполнения.self) { try архив.прочитать(ключ, из: каталог) }
+    #expect(throws: ОшибкаИсполнения.self) { try архив.сохранить(запрос, в: каталог) }
+    #expect(try Data(contentsOf: путь) == подмена)
+  }
+
   @Test func восстанавливаетПослеЗакрытияИПроверяетБайты() async throws {
     let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)

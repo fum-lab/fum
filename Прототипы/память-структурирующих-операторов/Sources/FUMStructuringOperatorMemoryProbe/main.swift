@@ -251,6 +251,17 @@ struct FUMStructuringOperatorMemoryProbe {
         try исполнитьБлоки(arguments[1], начало: начало, конец: конец, серия: команда != "исполнить-блоки", сеанс: команда == "исполнить-сеанс")
         return
       }
+      if arguments.first == "сохранить-запрос", arguments.count == 2 {
+        let ввод = try КонечныйВвод.прочитать(.standardInput, предел: 504)
+        let ключ = try АрхивЗапросовFUMA.сохранить(ввод, в: URL(fileURLWithPath: arguments[1]))
+        print(ключ)
+        return
+      }
+      if arguments.first == "прочитать-запрос", arguments.count == 3 {
+        let данные = try АрхивЗапросовFUMA.прочитать(arguments[2], из: URL(fileURLWithPath: arguments[1]))
+        try FileHandle.standardOutput.write(contentsOf: данные)
+        return
+      }
       if let команда = arguments.first, ["сохранить-вызов", "прочитать-вызов"].contains(команда) {
         guard arguments.count == 3 else { throw CocoaError(.fileReadInvalidFileName) }
         let правило = try ОпределениеОператора.разобрать(Data(contentsOf: URL(fileURLWithPath: arguments[1])))
@@ -366,6 +377,8 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe экспорт-редакции-ttf <графы> <sha256:архив> <sha256:графы> <новый.ttf> <sha256:редакция> < архив.json
             FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf
             FUMStructuringOperatorMemoryProbe происхождение-глифа-sfnt <скаляр> [--профиль] < шрифт.ttf
+            FUMStructuringOperatorMemoryProbe сохранить-запрос <каталог> < запрос.json
+            FUMStructuringOperatorMemoryProbe прочитать-запрос <каталог> <отпечаток>
             FUMStructuringOperatorMemoryProbe сохранить-вызов <правило> <новый файл> < запись.json
             FUMStructuringOperatorMemoryProbe прочитать-вызов <правило> <файл> < адрес.json
             FUMStructuringOperatorMemoryProbe исполнить-блоки|исполнить-серию|исполнить-сеанс <определение> <начало> <конец>

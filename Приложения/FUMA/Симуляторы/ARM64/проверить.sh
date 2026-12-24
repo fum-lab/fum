@@ -1148,6 +1148,7 @@ case "${1:-}" in
             verify_state_sector() {
                 local event=$1 expected=$2
                 if [[ $state_mode == --vz-память-вызовов ]]; then
+                    printf "%s" "$event" | "$probe" сохранить-запрос "$stored" > /dev/null
                     expected=$(jq -ceS --argjson address "$event" '{"отказ":null,"адрес":$address} + .' <<< "$expected")
                 fi
                 write_sector "$event" > "$output/vz-state-event.raw"
@@ -1216,6 +1217,7 @@ case "${1:-}" in
                         done
                         # Один адрес, три представления запроса с разными байтами.
                         local padding
+                        local first_overflow=$next_sector
                         for padding in "" " " "максимум"; do
                             request=$(jq -c '."запись"=("x" * 380)' <<< "$first")
                             if [[ $padding == максимум ]]; then
@@ -1224,6 +1226,7 @@ case "${1:-}" in
                             else
                                 request+=$padding
                             fi
+                            printf "%s" "$request" > "$output/request-$((next_sector - first_overflow)).raw"
                             digest=$(printf "%s" "$request" | shasum -a 256)
                             number=$((number + 1))
                             verify_state_sector "$request" "{\"номер\":$number,\"адрес\":null,\"ответ\":null,\"отказ\":\"запись\",\"отпечаток\":\"sha256:${digest%% *}\"}"
@@ -1236,6 +1239,13 @@ case "${1:-}" in
                     # Запрос уже в секторе 0. Повтор при заполнении не меняет ни байта.
                     cp "$disk" "$output/vz-state-expected.raw"
                     verify_state_shutdown
+                done
+                # Сектор 0 уже перезаписан. Читаем ключи из фактического журнала.
+                local index key
+                for index in 0 1 2; do
+                    key=$(dd if="$disk" bs=512 skip="$((first_overflow + index))" count=1 2>/dev/null |
+                        perl -0777 -ne 'print substr($_,8,unpack("V",$_))' | jq -er '."отпечаток"')
+                    "$probe" прочитать-запрос "$stored" "$key" | cmp - "$output/request-$index.raw"
                 done
                 printf "Apple VM: %s ответов, полный журнал сохранён, продолжение после расширения\n" "$number"
                 exit 0
