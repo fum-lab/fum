@@ -593,20 +593,24 @@ def uniform_kind($kind):
 
 def row_requirement:
   type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной" or scalar_vector(true));
-# На входе два проверенных вектора. При разных листьях или глубине
-# гарантирована лишь нижняя граница внешнего массива.
-def common_vector($a;$b):
+# На входе два проверенных вектора. Отсутствующий уровень обозначается
+# числом −1, чтобы отличить его от допустимой нулевой границы.
+def vector_layers($a;$b):
   def layers: [recurse(select(type=="object") | .element)];
   ($a|layers) as $x | ($b|layers) as $y |
-  if ($x|length)!=($y|length) or $x[-1]!=$y[-1] then
-    {minimum:fuma_vector_bounds([[$a.minimum,$b.minimum]])[0],positions:{}}
-  else
-    fuma_vector_bounds([range(0;($x|length)-1) as $i | [$x[$i].minimum,$y[$i].minimum]]) as $bounds |
-    reduce ($bounds|reverse[]) as $n ($x[-1];{minimum:$n,positions:{},element:.})
-  end;
+  {leaf:$x[-1],same:($x[-1]==$y[-1]),depth:(($x|length)==($y|length)),
+   pairs:[range(0;([$x,$y]|map(length)|max)-1) as $i |
+     [($x[$i]|objects|.minimum) // -1, ($y[$i]|objects|.minimum) // -1]]};
+
+def common_vector($a;$b):
+  vector_layers($a;$b) |
+  if .depth and .same then
+    fuma_vector_bounds(.pairs) as $bounds |
+    reduce ($bounds|reverse[]) as $n (.leaf;{minimum:$n,positions:{},element:.})
+  else {minimum:fuma_vector_bounds([.pairs[0]])[0],positions:{}} end;
 
 def matches_vector($v):
-  if result_vector then common_vector(.;$v)==$v
+  if result_vector then vector_layers(.;$v) | fuma_vector_fits([.same,.pairs])
   elif type=="array" and .[0]=="массив" then . as $item | $v|accepts_result($item)
   else false end;
 

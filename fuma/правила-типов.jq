@@ -270,4 +270,10 @@ def fuma_shape_extensions($arg):
 def fuma_vector_bounds($arg):
   $arg as $v0 |
   ($v0 | map(. as $item2 | (if (($item2)[0] < ($item2)[1]) then ($item2)[0] else ($item2)[1] end)));
+def fuma_vector_fits($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  true as $v2 |
+  ($v1 | map(. as $item4 | (if (($item4)[1] < 0) then false else (if (($item4)[0] < ($item4)[1]) then false else true end) end))) as $v3 |
+  (if $v0 then (if ($v1 == []) then false else ($v3 | if type=="array" then all(.[]; .==$v2) else error("Нужен массив") end) end) else false end);
 def fuma_fixed_stream: true;

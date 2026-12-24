@@ -656,6 +656,11 @@ jq -e -L fuma 'include "вызовы";
   (allowed(["массив"];false)|not) and (allowed(["массив","текст"];true)|not) and
   ($rows|.element.minimum=2|within_shape($rows)) and
   ($rows|.element.minimum=0|within_shape($rows)|not)' "$attention/../типизация/продолжения-форм.json" >/dev/null
+jq -ne -L fuma 'include "правила-типов";
+  def rows($n): if $n==0 then [] else range(-1;3) as $a | range(-1;3) as $b | rows($n-1)+[[$a,$b]] end;
+  all((range(4)|rows(.)); . as $pairs |
+    all((true,false); . as $same |
+      fuma_vector_fits([$same,$pairs])==($same and ($pairs|length)>0 and all($pairs[]; .[0]>=.[1] and .[1]>=0))))' >/dev/null
 # Более сильная гарантия на любом уровне удовлетворяет более слабой.
 jq -ne -L fuma 'include "вызовы";
   def nest($dims;$leaf): reduce ($dims|reverse[]) as $n ($leaf; {minimum:$n,positions:{},element:.});

@@ -221,5 +221,9 @@
   {
     "graph": "общие-границы-векторов",
     "name": "fuma_vector_bounds"
+  },
+  {
+    "graph": "совместимость-вложенных-векторов",
+    "name": "fuma_vector_fits"
   }
 ]
