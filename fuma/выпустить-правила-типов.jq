@@ -1,7 +1,11 @@
 # Только чистые операции правил типов. Имена из графа не входят в текст jq.
 def lower($env):
   if type=="string" then tojson
+  elif .==0 then "0"
   elif type!="array" then error("Неподдерживаемый литерал")
+  elif .==["ложь"] then "false"
+  elif .[0]=="меньше" and length==3 then
+    "(\(.[1]|lower($env)) < \(.[2]|lower($env)))"
   elif .[0]=="переменная" and length==2 then $env[.[1]] // error("Неизвестная переменная")
   elif .[0]=="путь" and length==3 and (.[2]|IN(0,1,2)) then
     "(\(.[1]|lower($env)))[\(.[2])]"
@@ -23,8 +27,9 @@ def emit($name;$id):
     .env as $env | ($v."значение"|lower($env)) as $expr |
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
   .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
-if length!=2 then error("Нужны два правила") else
+if length!=3 then error("Нужны три правила") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   (.[0]|emit("fuma_branch";"тип-ветвей")),
-  (.[1]|emit("fuma_binary";"тип-бинарной-операции"))
+  (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
+  (.[2]|emit("fuma_index";"диапазон-индекса"))
 end

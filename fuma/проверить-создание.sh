@@ -25,7 +25,9 @@ reject '.result=1' 'Результат не соответствует конт�
 reject '.cases[0]."ожидание"="строка"' 'Ошибка графа created'
 # Сверка производного модуля и двух путей исполнения с независимым эталоном.
 b=fuma/packages/типизация/тип-бинарной-операции
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" | cmp - fuma/правила-типов.jq
+r=fuma/packages/типизация/диапазон-индекса
+jq -L fuma 'include "вызовы"; create_source("диапазон-индекса")' "$r.json" | cmp - "$r.fuma"
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -55,3 +57,29 @@ check_matrix() {
 }
 check_matrix "${t%.fuma}" branch 64
 check_matrix "$b" binary 144
+# Эталон перечисляет допустимые отрезки, включая пустое множество для длины 0.
+jq -n -L fuma 'include "вызовы";
+def read_at($array;$l;$h):
+  ["путь",["переменная","а"],["переменная","и"]] |
+  infer_kind({"а":$array,"и":{lower:$l,upper:$h}};true);
+def accepted($array;$l;$h):
+  try (read_at($array;$l;$h)=="целое") catch
+    if .=="Диапазон индекса выходит за таблицу" then false else error(.) end;
+{bounds:[range(4) as $n |
+  [[range($n)] as $keys | $keys[] as $i | $keys[$i:][] | [$i,.]] as $valid |
+  range(-2;5) as $l | range(-2;5) as $h |
+  (($valid|index([[$l,$h]]))!=null) as $ok |
+  (["массив",[range($n)|"целое"]]) as $fixed |
+  ({minimum:$n,positions:{},element:"целое"}) as $open |
+  if accepted($fixed;$l;$h)!=$ok or accepted($open;$l;$h)!=$ok then error([$n,$l,$h])
+  else {"вход":[$l,$h,$n],"ожидание":$ok} end]}' > "$tmp/cases.json"
+check_matrix "$r" bounds 196
+jq -ne -L fuma 'include "вызовы";
+def read: index_type({lower:0,upper:2});
+((["массив",["целое"]] | try index_type({lower:0,upper:0.5}) catch .)=="Не доказан диапазон индекса") and
+({minimum:3,positions:{"0":"целое","1":"целое","2":"целое"}} |
+(read=="целое") and
+((del(.positions["1"]) | try read catch .)=="Разные типы в диапазоне индекса") and
+((.positions["1"]="строка" | try read catch .)=="Разные типы в диапазоне индекса") and
+({minimum:1000000000,positions:{},element:"строка"} |
+  index_type({lower:0,upper:999999999})=="строка"))' >/dev/null

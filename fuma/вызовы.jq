@@ -523,6 +523,20 @@ def exact_int64_literal:
     (ltrimstr("-")|length)<=19);
 
 def scalar_kind: IN("целое","строка","логическое","пусто");
+# Проверяем включённый диапазон без материализации промежутков разреженного массива.
+def index_type($index):
+  if any([$index.lower,$index.upper][]; type!="number" or floor!=. or fabs>9007199254740991)
+  then error("Не доказан диапазон индекса") else . end |
+  def uniform: unique | if length==1 then .[0] else error("Разные типы в диапазоне индекса") end;
+  if type=="object" and has("minimum") and fuma_index([$index.lower,$index.upper,.minimum]) then
+    (.positions // {} | to_entries | map(select((.key|tonumber) as $i |
+      $i>=$index.lower and $i<=$index.upper)) | map(.value)) as $known |
+    if ($known|length)==($index.upper-$index.lower+1) then $known|uniform
+    else ($known+[.element // "любое"])|uniform end
+  elif type=="array" and .[0]=="массив" and fuma_index([$index.lower,$index.upper,(.[1]|length)])
+  then .[1][$index.lower:($index.upper+1)]|uniform
+  else error("Диапазон индекса выходит за таблицу") end;
+
 
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
@@ -564,19 +578,16 @@ def infer_with($env;$strict;$functions):
             $i==["переменная",.bounds.index] and $expr[1]==["переменная",.bounds.array])
         then .element // "любое"
         elif ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
-        elif type!="array" or .[0]!="массив" or $index.lower<0 or $index.upper>=(.[1]|length)
-        then error("Диапазон индекса выходит за таблицу")
-        else (.[1][$index.lower:($index.upper+1)]|unique) |
-          if length==1 then .[0] else error("Разные типы в диапазоне индекса") end end
+        else index_type($index) end
       elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
       elif type=="object" and has("minimum") then
-        if $i<0 or $i>=.minimum then error("Индекс вне гарантированной части входа")
+        if (fuma_index([$i,$i,.minimum])|not) then error("Индекс вне гарантированной части входа")
         else .positions[$i|tostring] // .element // "любое" end
       elif type=="array" and .[0]=="варианты-массива" then
-        if $i<0 or $i>=(.[1][0]|length) then error("Индекс доступен не во всех ветвях")
+        if (fuma_index([$i,$i,(.[1][0]|length)])|not) then error("Индекс доступен не во всех ветвях")
         else [array_shapes | .[$i]] | unique | if length==1 then .[0] else join_arrays end end
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
-      elif $i<0 or $i>=(.[1]|length) then error("Индекс за границей массива")
+      elif (fuma_index([$i,$i,(.[1]|length)])|not) then error("Индекс за границей массива")
       else .[1][$i] end)
   elif $strict and .[0]=="вызвать" then
     (arity(4)|.[2:4]|tojson) as $key |
