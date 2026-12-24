@@ -395,6 +395,16 @@ publish_split_cases() {
     other="${pin//82,9/83,9}"
     check "[$pin,$pin,[]]" "[1,82,$entry]"
     check "[$pin,$pin,[$entry]]" '[4,82,[]]'
+    # Публикация сохраняет тип нагрузки. Повтор совпадает только с точной записью.
+    local payload changed expected
+    for payload in '"90"' '[7,8]' '[]' 'true'; do
+        changed="${pin/90/$payload}"
+        expected="[$trace,[81,17,$ref,8,$payload]]"
+        check "[$changed,$changed,[]]" "[1,82,$expected]"
+        check "[$changed,$changed,[$expected]]" '[4,82,[]]'
+        check "[$changed,$changed,[$entry]]" '[]'
+        check "[$pin,$pin,[$expected]]" '[]'
+    done
     check "[$pin,$pin,[${entry//82,9/83,9}]]" '[]'
     check "[$other,$other,[$entry]]" '[]'
     for index in 2 3; do
