@@ -65,10 +65,43 @@ while IFS= read -r src; do
 done
 }
 
+audit_inputs() {
+    jq -L "$1" -ce '
+       include "вызовы";
+       .source as $src | .graph | linked_audit as $audit |
+         {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]} + $audit + {translation:translation_check} +
+         (if $audit.stage=="связывание" then {} else {resultEqualities:result_equalities} end)'
+}
+
 # Один и тот же поток для сравнения версий вывода типов.
 if [[ $# -gt 0 && $1 == --входы ]]; then
     [[ $# == 1 ]] || exit 64
     linked_inputs
+    exit
+fi
+
+# Сравниваем анализаторы на текущих входах, включая ещё не выпущенные правила.
+if [[ $# -gt 0 ]]; then
+    [[ $1 == --сравнить && $# == 2 ]] || exit 64
+    base=$(git -C "$root" rev-parse --verify --end-of-options "$2^{commit}")
+    tmp=$(mktemp -d "$root/.build/type-compare.XXXXXXXX")
+    trap 'rm -rf -- "$tmp"' EXIT
+    mkdir "$tmp/base" "$tmp/current"
+    for file in вызовы.jq запись.jq типы-интерфейса.json правила-типов.jq; do
+        git -C "$root" show "$base:fuma/$file" > "$tmp/base/$file"
+        if [[ $file != правила-типов.jq ]]; then cp "fuma/$file" "$tmp/current/"; fi
+    done
+    source fuma/выпуск-типизации.sh.inc
+    emit_rules > "$tmp/current/правила-типов.jq"
+    linked_inputs > "$tmp/input"
+    jq -es 'length>0 and (map(.source)|unique|length)==length' "$tmp/input" >/dev/null
+    count=$(wc -l < "$tmp/input")
+    for version in base current; do
+        audit_inputs "$tmp/$version" < "$tmp/input" > "$tmp/$version.out"
+        [[ $(wc -l < "$tmp/$version.out") -eq $count ]] || exit 1
+    done
+    diff -u "$tmp/base.out" "$tmp/current.out"
+    printf 'Совпали отчёты для %d графов с %s\n' "$count" "$base"
     exit
 fi
 
@@ -826,11 +859,7 @@ jq -L fuma -e 'include "вызовы";
   ."шаги"[0]."аргументы"."граф" |
   equal_fields==[{at:["результат",3,4,1],fields:[1,2,3]}]' "$attention/порог-после-ответа.fuma" >/dev/null
 
-linked_inputs | jq -L fuma -ce '
-       include "вызовы";
-       .source as $src | .graph | linked_audit as $audit |
-         {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]} + $audit + {translation:translation_check} +
-         (if $audit.stage=="связывание" then {} else {resultEqualities:result_equalities} end)' | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile manual fuma/вызовы.jq '
+linked_inputs | audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile manual fuma/вызовы.jq '
   include "покрытие-типов";
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
   elif any(.[]; .translation.root=="dynamic" and .translation.reason==null) then error("Не указана причина динамического результата")
