@@ -1004,6 +1004,22 @@ def preserves_source($dependent):
     else preserves_rules($dependent.requirements;$next.requirements) end
   end;
 
+# Прямая выборка позиций входа. Каждое выходное поле должно иметь
+# статический индекс, иначе оставляем только безусловные гарантии.
+def field_projection:
+  if any(."переменные"[]?; ."имя"=="вход") then null else
+  ."результат" |
+  if type=="array" and .[0]=="массив" and length>2 then
+    (.[1:]|map(origin({"вход":[-1]}))) as $paths |
+    if all($paths[]; type=="array" and length==2 and .[0]==-1 and (.[1]|type)=="number")
+    then $paths|map(.[1]) else null end
+  else null end end;
+
+def projected_groups($input):
+  to_entries | group_by(.value as $i |
+    (first($input[] | select(index($i)!=null) | .[0]) // $i)) |
+  map(select(length>1)|map(.key));
+
 # Гарантия результата общая для всех ветвей. Пересекаем группы позиций,
 # поскольку разные ветви могут получать равные поля из разных источников.
 def graph_equalities($known):
@@ -1011,7 +1027,12 @@ def graph_equalities($known):
     if type!="array" then []
     elif .[0]=="массив" then [$facts[] | select(.at==$at) | .fields]
     elif .[0]=="переменная" then $env[.[1]]//[]
-    elif .[0]=="вызвать" and length==5 then $known[(.[2:4]|tojson)]//[]
+    elif .[0]=="вызвать" and length==5 then
+      $known[(.[2:4]|tojson)] as $summary |
+      if $summary.projection!=null then
+        (.[4]|guaranteed($facts;$env;$at+[4])) as $input |
+        $summary.projection | projected_groups($input)
+      else $summary.groups//[] end
     elif .[0]=="если" and length==4 then
       (.[2]|guaranteed($facts;$env;$at+[2])) as $left |
       if $left==[] then [] else
@@ -1034,7 +1055,9 @@ def graph_equalities($known):
 def result_equalities:
   (reduce definition_order[] as $d ({};
     . as $known | ($d."граф"|graph_equalities($known)) as $groups |
-    if $groups==[] then . else .[($d|definition_key)]=$groups end)) as $known |
+    ($d."граф"|field_projection) as $projection |
+    if $groups==[] and $projection==null then .
+    else .[($d|definition_key)]={groups:$groups,projection:$projection} end)) as $known |
   ."шаги"[0]."аргументы"."граф" | graph_equalities($known);
 
 def preserves_equalities($before):

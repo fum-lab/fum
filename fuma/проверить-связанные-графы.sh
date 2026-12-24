@@ -7,6 +7,31 @@ attention=fuma/packages/внимание
 journal=fuma/packages/обратная-связь
 source "$attention/состав.sh.inc"
 
+# Обмен сохраняет равенство только для связанной пары.
+jq -L fuma -e 'include "вызовы";
+  ["переменная","вход"] as $in |
+  (."шаги"[0]."аргументы"."граф"|."переменные"=[]) as $empty |
+  def swap($arg): ["вызвать","связь","обмен",1,$arg];
+  ."определения"=[{"идентификатор":"обмен","версия":1,"вход":"массив","выход":"массив",
+    "граф":($empty|."результат"=["массив",["путь",$in,1],["путь",$in,0]])}] |
+  ."шаги"[0]."аргументы"."граф"=($empty|
+    ."переменные"=[{"имя":"пара","значение":["массив",$in,$in]}] |
+    ."результат"=swap(["переменная","пара"])) |
+  ["массив",$in,0] as $other |
+  [result_equalities,
+   (."шаги"[0]."аргументы"."граф"."результат"=swap($other)|result_equalities),
+   (try (binding_edit(["пара",$other])|"принято") catch .)] |
+  .==[[[0,1]],[],"Не доказано равенство полей результата [0,1]"]' fuma/packages/источники-состояния/два-вклада/стоимость-свойств.fuma >/dev/null
+
+# Для каждого набора значений сравниваем выборку с прямым чтением.
+jq -L fuma -ne 'include "вызовы";
+  def triple($n): [range(3) as $i|($n/pow(3;$i)|floor)%3];
+  def classes: to_entries|group_by(.value)|map(select(length>1)|map(.key))|sort;
+  all(range(27); triple(.) as $values |
+    all(range(27); triple(.) as $indices |
+      ($indices|projected_groups($values|classes)|sort)==
+      ([$indices[] as $i|$values[$i]]|classes)))' >/dev/null
+
 # Гарантии выходных полей передаются через вызовы по точной версии.
 jq -L fuma -e 'include "вызовы";
   def call($id;$v;$arg): ["вызвать","связь",$id,$v,$arg];
