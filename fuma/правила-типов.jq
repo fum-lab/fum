@@ -162,4 +162,10 @@ def fuma_mask_class($arg):
   (if ($arg)[2] then (if ($v1 == "нет") then "один" else "несколько" end) else $v1 end) as $v2 |
   (if ($arg)[3] then (if ($v2 == "нет") then "один" else "несколько" end) else $v2 end) as $v3 |
   $v3;
+def fuma_implication($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  (if $v0 then "нет" else "да" end) as $v3 |
+  (if ($v1 == $v3) then (if ($v2 == $v3) then "?" else "нет" end) else (if ($v2 == $v3) then "да" else "?" end) end);
 def fuma_fixed_stream: true;

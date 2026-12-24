@@ -405,7 +405,17 @@ def length_equality:
   if type=="array" and length==3 and .[0]=="равно" and
      (.[1]|type)=="number" and (.[2]|type)=="array" and .[2][0]=="длина"
   then [.[0],.[2],.[1]] else . end;
+# Через имя раскрываем только сравнение длины в корне условия.
+def length_guard:
+  type=="array" and length==3 and .[0]=="равно" and (.[2]|type)=="number" and
+  (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|type)=="array" and
+  .[1][1][0]=="переменная";
 def branch_environment($env;$yes):
+  def outcome: if .==["истина"] then "да" elif .==["ложь"] then "нет" else "?" end;
+  if type=="array" and length==4 and .[0]=="если" and (.[1]|length_guard) then
+    fuma_implication([$yes,(.[2]|outcome),(.[3]|outcome)]) as $fact |
+    if $fact=="?" then $env else .[1]|branch_environment($env;$fact=="да") end
+  else
   if type=="array" and length==3 and .[0]=="равно" and
      (.[1]==["массив"] or .[2]==["массив"]) then
     (if .[1]==["массив"] then .[2] else .[1] end) as $v |
@@ -470,7 +480,7 @@ def branch_environment($env;$yes):
     elif $yes then $env | .[$name].upper=($limit-1)
     elif $limit>=0 then $env | .[$name].lower=([$limit,($r.nonnegative // $limit)]|max)
     else $env | .[$name].lower=$limit end
-  else $env end;
+  else $env end end;
 
 def fits_interface($kind;$position):
   fuma_type_match([$kind,({string:"строка",array:"массив",object:"объект"}[type] // ""),
@@ -687,7 +697,15 @@ def body_kind($initial; evaluate):
       .[$key]=({base:$source.base,tail:fuma_min_length([$e[0],$source.tail]),mapped:true} +
         (if $source.direct!=null then {direct:$source.direct,extra:fuma_min_length([$e[0],$source.extra])} else {} end))
     else . end)) as $lengths |
+  ($unique and all($defs|keys[]; . as $key | $initial|has($key)|not)) as $stable |
   def checked_expression($env;$name):
+    (if $stable and type=="array" and .[0]=="если" and (.[1]|type)=="array" and
+        .[1][0]=="переменная" and (.[1][1]|type)=="string" then
+       .[1][1] as $id | $defs[$id] as $guard |
+       if $env[$id]=="логическое" and
+          (($guard|length_guard) or (($guard|type)=="array" and $guard[0]=="если" and ($guard[1]|length_guard)))
+       then .[1]=$guard else . end
+     else . end) |
     try ({expr:.,env:$env,lengths:$lengths}|evaluate)
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
   # Две проверки с одним кодом отказа доказывают 0 ≤ индекс ≤ длина.

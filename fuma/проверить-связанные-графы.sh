@@ -117,6 +117,27 @@ jq -ne -L fuma 'include "вызовы";
   ({element:"целое"}|fits_interface("массив") and ([.]|matches_shape(["массив"])|not)) and
   (["варианты-массива",[[]]]|fits_interface("массив") and ([.]|matches_shape(["массив"]))) and
   ({fields:[]}|fits_interface("объект") and (fits_interface("массив")|not))' >/dev/null
+# Отказ составного условия не доказывает обратного сравнения длины.
+jq -ne -L fuma 'include "вызовы";
+  def env: {"а":{minimum:0,positions:{}},"флаг":"логическое"};
+  def eq: ["равно",["длина",["переменная","а"]],2];
+  def check($fallback): ["если",eq,["переменная","флаг"],$fallback];
+  def read: ["равно",["путь",["переменная","а"],1],0];
+  def run($c;$yes): {"переменные":[{"имя":"допуск","значение":$c}],
+    "результат":(if $yes then ["если",["переменная","допуск"],read,["ложь"]]
+      else ["если",["переменная","допуск"],["ложь"],read] end)} |
+    body_kind(env; .env as $s|.expr|infer_kind($s;true));
+  def fails($c;$yes): try (run($c;$yes)|false) catch true;
+  (try ({"переменные":[{"имя":"допуск","значение":eq},{"имя":"а","значение":["массив"]}],
+    "результат":["если",["переменная","допуск"],read,["ложь"]]} |
+    body_kind(env; .env as $s|.expr|infer_kind($s;true)) | false) catch true) and
+  (run(eq;true)=="логическое") and
+  (run(check(["ложь"]);true)=="логическое") and
+  (run(check(["истина"]);false)=="логическое") and
+  fails(check(["истина"]);true) and fails(check(["ложь"]);false) and
+  fails(check(["переменная","флаг"]);true) and
+  (check(["ложь"])|branch_environment(env;true)."а".minimum==2) and
+  (check(["ложь"])|branch_environment(env;false)==env)' >/dev/null
 # Проверенная длина даёт границу и без сведений о типе столбцов.
 jq -ne -L fuma 'include "вызовы";
   def env: {"а":{minimum:0,positions:{}}};

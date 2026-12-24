@@ -149,5 +149,9 @@
   {
     "graph": "класс-маски",
     "name": "fuma_mask_class"
+  },
+  {
+    "graph": "следствие-условия",
+    "name": "fuma_implication"
   }
 ]
