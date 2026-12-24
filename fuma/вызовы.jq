@@ -1004,11 +1004,31 @@ def preserves_source($dependent):
     else preserves_rules($dependent.requirements;$next.requirements) end
   end;
 
-# Только безусловные поля корневого массива. Локальные факты из ветвей
-# и аргументов вызова не задают контракт результата.
+# Гарантия результата общая для всех ветвей. Пересекаем группы позиций,
+# поскольку разные ветви могут получать равные поля из разных источников.
 def result_equalities:
-  [."шаги"[0]."аргументы"."граф" | select(."схема"=="fuma.граф-JSON.2") |
-   equal_fields[] | select(.at==["результат"]) | .fields];
+  def guaranteed($facts;$env;$at):
+    if type!="array" then []
+    elif .[0]=="массив" then [$facts[] | select(.at==$at) | .fields]
+    elif .[0]=="переменная" then $env[.[1]]//[]
+    elif .[0]=="если" and length==4 then
+      (.[2]|guaranteed($facts;$env;$at+[2])) as $left |
+      if $left==[] then [] else
+        (.[3]|guaranteed($facts;$env;$at+[3])) as $right |
+        [$left[] as $a | $right[] as $b | ($a-($a-$b)) | select(length>1)]
+      end
+    else [] end;
+  ."шаги"[0]."аргументы"."граф" |
+  if ."схема"!="fuma.граф-JSON.2" then [] else
+    equal_fields as $facts |
+    if $facts==[] then [] else
+      (reduce (."переменные"//[]|to_entries[]) as $v ({};
+        . as $env | .[$v.value."имя"]=($v.value."значение" |
+          guaranteed($facts;$env;["переменные",$v.key,"значение"])))) as $bindings |
+      ."результат" | guaranteed($facts;$bindings;["результат"])
+    end
+  end;
+
 
 def preserves_equalities($before):
   if $before==[] then . else
