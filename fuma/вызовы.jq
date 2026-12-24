@@ -622,6 +622,10 @@ def index_type($index):
   else error("Диапазон индекса выходит за таблицу") end;
 
 
+def minimum_for($source):
+  fuma_min_length([.[0],($source.minimum // 0)]) |
+  if .<0 then error("Не подтверждена минимальная длина") else . end;
+
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -691,7 +695,7 @@ def infer_with($env;$strict;$functions):
     ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name or .value.bounds!=null) then .value="целое" elif (.value|type)=="object" then del(.value.selected) else . end)) as $env |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")
     elif ($source|type)=="object" and ($source|has("element")) then
-      {element:($body|infer_kind($env+{($name):$source.element};true))}
+      {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):$source.element};true))}
     elif ($source|type)!="array" or $source[0]!="массив" then error("Нужна точная форма массива для отображения")
     else
       ($source[1]|if length==0 then ["любое"] else unique end) as $types |
@@ -719,13 +723,13 @@ def infer_with($env;$strict;$functions):
     if ($kind|type)=="array" and $kind[0]=="массив" then
       ["массив",($kind[1]|map("целое"))]
     elif ($kind|type)=="object" and ($kind|has("minimum")) then
-      {minimum:$kind.minimum,positions:{},element:"целое"}
+      {minimum:minimum_for($kind),positions:{},element:"целое"}
     else error("Нужна точная форма массива для индексов равных") end
   elif $strict and (.[0]|IN("сумма","префиксные-суммы")) then
     (arity(1)|.[1]|infer_kind($env;true)) as $items |
     if ($items|type)=="object" and $items.element=="целое" then
       if .[0]=="сумма" then "целое"
-      else {minimum:(($items.minimum // 0)+1),positions:{},element:"целое"} end
+      else {minimum:minimum_for($items),positions:{},element:"целое"} end
     elif ($items|type)!="array" or $items[0]!="массив" then error("Нужна точная форма массива для суммы")
     else ($items[1]|sum_prefix_types) as $prefix |
       if .[0]=="сумма" then $prefix[-1] else ["массив",$prefix] end

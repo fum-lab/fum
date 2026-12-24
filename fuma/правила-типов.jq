@@ -59,3 +59,7 @@ def fuma_demand($arg):
   (if ($v0 == "если") then ["логическое", $v2] else (if $v1 then ["целое", "целое"] else ["любое", "любое"] end) end);
 def fuma_integer_arity($arg):
   (if ($arg == "потребовать-диапазон") then 3 else (if ($arg == "побитовое-исключающее-или") then 2 else (if ($arg == "побитовое-или") then 2 else (if ($arg == "побитовое-и") then 2 else (if ($arg == "разделить-неотрицательные-вниз") then 2 else (if ($arg == "разделить-точно") then 2 else (if ($arg == "умножить") then 2 else (if ($arg == "вычесть") then 2 else (if ($arg == "сложить") then 2 else (if ($arg == "меньше") then 2 else 0 end) end) end) end) end) end) end) end) end) end);
+def fuma_min_length($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  (if ($v1 < 0) then -1 else (if ($v0 == "префиксные-суммы") then ($v1 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end) else (if ($v0 == "отобразить") then $v1 else (if ($v0 == "индекс-равных") then $v1 else -1 end) end) end) end);

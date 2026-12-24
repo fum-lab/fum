@@ -82,7 +82,9 @@ jq -L fuma 'include "вызовы"; create_source("требования-аргу
 echo требования-аргументов | bash "$v" --создание "$PWD/$dm.json" | cmp - "$dm.fuma"
 ar=fuma/packages/типизация/арность-целочисленной-операции
 jq -L fuma 'include "вызовы"; create_source("арность-целочисленной-операции")' "$ar.json" | cmp - "$ar.fuma"
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma"; }
+len=fuma/packages/типизация/минимальная-длина
+jq -L fuma 'include "вызовы"; create_source("минимальная-длина")' "$len.json" | cmp - "$len.fuma"
+emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma"; }
 emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
@@ -426,3 +428,21 @@ jq -ne -L fuma 'include "вызовы";
   (prefix|try (infer_kind({"вход":{minimum:2,positions:{},element:"строка"}};true)|false) catch .=="Нужна точная форма массива для суммы") and
   (doc|graph_requirements(true;{})==[{path:[],kind:"массив",minimum:0,element:"целое"}]) and
   (doc|graph_requirements(false;{})==[])' >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  def infer: infer_kind({"вход":{minimum:3,positions:{},element:"целое"}};true);
+  ["отобразить",["переменная","вход"],"х",["переменная","х"]] as $map |
+  ["индекс-равных",$map] as $indices |
+  ["префиксные-суммы",$indices] as $prefix |
+  ($map|infer=={minimum:3,positions:{},element:"целое"}) and
+  ($indices|infer.minimum==3) and ($prefix|infer.minimum==4) and
+  (["путь",$prefix,3]|infer=="целое") and
+  (["путь",$prefix,4]|try (infer|false) catch .=="Индекс вне гарантированной части входа")' >/dev/null
+jq -n '{lengths:[(-1,0,1,7,1000000000) as $n |
+  ("отобразить","индекс-равных","префиксные-суммы","сумма") as $op |
+  {"вход":[$op,$n],"ожидание":(if $n<0 or $op=="сумма" then -1
+    elif $op=="префиксные-суммы" then $n+1 else $n end)}]}' > "$tmp/cases.json"
+check_matrix "$len" lengths 20
+jq -e -L fuma 'include "правила-типов";
+  all(.lengths[]; fuma_min_length(."вход")==."ожидание") and
+  (try (fuma_min_length(["префиксные-суммы",9007199254740991])|false)
+   catch .=="Нужен точный целый аргумент приращения")' "$tmp/cases.json" >/dev/null

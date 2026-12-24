@@ -20,6 +20,8 @@ def lower($env):
   elif type!="array" then error("Неподдерживаемый литерал")
   elif .==["истина"] then "true"
   elif .==["ложь"] then "false"
+  elif .[0]=="сложить" and length==3 and .[2]==1 then
+    "(\(.[1]|lower($env)) | if type==\"number\" and floor==. and fabs<9007199254740991 then .+1 else error(\"Нужен точный целый аргумент приращения\") end)"
   elif .[0]=="меньше" and length==3 then
     "(\(.[1]|lower($env)) < \(.[2]|lower($env)))"
   elif .[0]=="переменная" and length==2 then $env[.[1]] // error("Неизвестная переменная")
@@ -57,7 +59,7 @@ def emit($name;$id):
     .env as $env | ($v."значение"|lower($env)) as $expr |
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
   .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
-if length!=13 then error("Нужны тринадцать правил") else
+if length!=14 then error("Нужны четырнадцать правил") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   (.[0]|emit("fuma_branch";"тип-ветвей")),
   (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
@@ -72,5 +74,6 @@ if length!=13 then error("Нужны тринадцать правил") else
   (.[9]|emit("fuma_union";"объединить-пути")),
   (.[10]|emit("fuma_first";"первые-вхождения")),
   (.[11]|emit("fuma_demand";"требования-аргументов")),
-  (.[12]|emit("fuma_integer_arity";"арность-целочисленной-операции"))
+  (.[12]|emit("fuma_integer_arity";"арность-целочисленной-операции")),
+  (.[13]|emit("fuma_min_length";"минимальная-длина"))
 end
