@@ -492,3 +492,23 @@ jq -ne -L fuma 'include "правила-типов";
 jq '."шаги"[0]."аргументы"."граф"."результат"[2] |= (.[3]=["переменная",.[2]])' "$uni.fuma" > "$tmp/identity.fuma"
 emit_rules "$u.fuma" "$tmp/identity.fuma" > "$tmp/identity.jq"
 jq -ne -L "$tmp" 'include "identity"; fuma_uniform(["целое",["строка","целое"]])' >/dev/null
+# Явное исключение не позволяет распространить общий тип на весь массив.
+jq -ne -L fuma 'include "вызовы";
+  def shape($t): {minimum:2,element:"целое",positions:{"1":$t}};
+  def infer($t): infer_kind({"а":shape($t)};true);
+  def require_int($t): check_input([{path:[],kind:"массив",minimum:0,element:"целое"}];shape($t));
+  ["переменная","а"] as $a |
+  all((["сумма",$a],["префиксные-суммы",$a],["отобразить",$a,"х",["переменная","х"]]);
+    (try (infer("строка")|false) catch .=="Неоднородные позиции массива") and
+    (infer("целое")|.=="целое" or .element=="целое")) and
+  (try (require_int("строка")|false) catch startswith("Контракт нарушает требование")) and
+  (require_int("целое")|true) and
+  (["путь",$a,1]|infer("строка")=="строка")' >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  def infer($t): infer_kind({"а":{minimum:2,element:"целое",positions:{"1":$t}},
+    "проверка":{strictIndex:true,bounds:{index:"и",array:"а"}},"и":"целое",
+    "конец":{tailOf:"а",valid:true,window:2}};true);
+  all((["переменная","и"],["вычесть",["переменная","конец"],0]);
+    ["путь",["переменная","а"],.] |
+    (infer("целое")=="целое") and
+    (try (infer("строка")|false) catch .=="Неоднородные позиции массива"))' >/dev/null

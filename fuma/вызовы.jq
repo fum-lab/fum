@@ -440,6 +440,23 @@ def nested_array($n;$i):
    merge_array_rules | del(.path,.kind)+{positions:{}}) +
    (if $source==null then {} else {fromInput:($source+[{size:$n,index:$i}])} + (if $optional then {orEmpty:true} else {} end) end);
 
+# Для общей гарантии учитываем также уточнения отдельных позиций.
+def uniform_scalar($kind):
+  ($kind|scalar_kind) and
+  fuma_uniform([$kind, (if type=="array" then .[1]
+                        else [.element,.positions[]?] end)]);
+
+def uniform_kind($kind):
+  if ($kind|scalar_kind) then uniform_scalar($kind)
+  elif type=="array" then all(.[1][]; .==$kind)
+  else .element==$kind and all(.positions[]?; .==$kind) end;
+
+def checked_element:
+  .element as $kind |
+  if $kind==null then "любое"
+  elif uniform_kind($kind)
+  then $kind else error("Неоднородные позиции массива") end;
+
 def check_input($rules;$declared):
   if ($declared|type)=="array" and $declared[0]=="варианты-массива" then
     reduce $declared[1][] as $shape (.;check_input($rules;["массив",$shape]))
@@ -454,13 +471,13 @@ def check_input($rules;$declared):
     else $declared as $actual |
     if (if $r.kind=="массив" and ($actual|type)=="object" then
           ($actual|has("minimum")) and $actual.minimum>=$r.minimum and
-          ($r.element==null or $actual.element==$r.element) and
+          ($r.element==null or ($actual|uniform_kind($r.element))) and
           (($r.shapes//[])-($actual.shapes//[])==[]) and (($r.whenLength//[])-($actual.whenLength//[])==[]) and
           (($r.nested//[])-($actual.nested//[])==[]) and
           (($r.columns//[])-($actual.columns//[])==[]) and
           (($r.suffix//[])-($actual.suffix//[])==[])
         elif $r.kind=="массив" then ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length)>=$r.minimum
-          and ($r.element==null or all($actual[1][];.==$r.element))
+          and ($r.element==null or ($actual|uniform_kind($r.element)))
           and all($r.columns[]?; . as $c | ($actual[1]|length)!=$c.size or $actual[1][$c.index]=="целое")
           and all($r.suffix[]?; . as $s |
             ($actual[1]|length)<$s.window or
@@ -622,12 +639,6 @@ def index_type($index):
   else error("Диапазон индекса выходит за таблицу") end;
 
 
-# После участка неизвестной длины общий тип допустим лишь для всех позиций.
-def uniform_scalar($kind):
-  ($kind|scalar_kind) and
-  fuma_uniform([$kind, (if type=="array" then .[1]
-                        else [.element,.positions[]?] end)]);
-
 def minimum_for($source):
   fuma_min_length([.[0],($source.minimum // 0)]) |
   if .<0 then error("Не подтверждена минимальная длина") else . end;
@@ -666,11 +677,11 @@ def infer_with($env;$strict;$functions):
         if ($tail|type)=="object" and $tail.valid and $i[2]<$tail.window and
            ($expr|length)==3 and $expr[1]==["переменная",$tail.tailOf] and type=="object" and has("minimum") then
           [.suffix[]? | select(.window==$tail.window and .back==$i[2])] as $cols |
-          if $cols==[] then .element // "любое" else {minimum:0,positions:{},columns:$cols} end
+          if $cols==[] then checked_element else {minimum:0,positions:{},columns:$cols} end
         elif type=="object" and has("minimum") and ($expr|length)==3 and
           any($env[]; type=="object" and .strictIndex==true and
             $i==["переменная",.bounds.index] and $expr[1]==["переменная",.bounds.array])
-        then .element // "любое"
+        then checked_element
         elif ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
         else index_type($index) end
       elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
@@ -701,7 +712,7 @@ def infer_with($env;$strict;$functions):
     ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name or .value.bounds!=null) then .value="целое" elif (.value|type)=="object" then del(.value.selected) else . end)) as $env |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")
     elif ($source|type)=="object" and ($source|has("element")) then
-      {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):$source.element};true))}
+      {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):($source|checked_element)};true))}
     elif ($source|type)!="array" or $source[0]!="массив" then error("Нужна точная форма массива для отображения")
     else
       ($source[1]|if length==0 then ["любое"] else unique end) as $types |
@@ -738,7 +749,7 @@ def infer_with($env;$strict;$functions):
     else error("Нужна точная форма массива для индексов равных") end
   elif $strict and (.[0]|IN("сумма","префиксные-суммы")) then
     (arity(1)|.[1]|infer_kind($env;true)) as $items |
-    if ($items|type)=="object" and $items.element=="целое" then
+    if ($items|type)=="object" and ($items|checked_element)=="целое" then
       if .[0]=="сумма" then "целое"
       else {minimum:minimum_for($items),positions:{},element:"целое"} end
     elif ($items|type)!="array" or $items[0]!="массив" then error("Нужна точная форма массива для суммы")
