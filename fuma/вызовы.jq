@@ -605,11 +605,12 @@ def common_vector($a;$b):
     reduce ($bounds|reverse[]) as $n ($x[-1];{minimum:$n,positions:{},element:.})
   end;
 
+def matches_vector($v):
+  if result_vector then common_vector(.;$v)==$v
+  elif type=="array" and .[0]=="массив" then . as $item | $v|accepts_result($item)
+  else false end;
+
 def accepts_elements($element):
-  def matches_vector($v):
-    if result_vector then common_vector(.;$v)==$v
-    elif type=="array" and .[0]=="массив" then . as $item | $v|accepts_result($item)
-    else false end;
   if $element==null then true
   elif ($element|result_vector) then
     all((if type=="array" then .[1][] else (.element,.positions[]) end);
@@ -695,6 +696,7 @@ def within_shape($wide):
        ($wide|keys-["minimum","positions","nested","columns","shapes","whenLength","suffix"])==[]
   then try (check_input([$wide|del(.positions)+{path:[],kind:"массив"}];$actual)|true) catch false
   elif ($wide|scalar_union) then $wide|accepts_result($actual)
+  elif ($wide|result_vector) then matches_vector($wide)
   elif ($wide|type)=="array" and $wide[0]=="массив" and
        type=="array" and .[0]=="массив" and (.[1]|length)==($wide[1]|length)
   then all(range(0;($wide[1]|length)); . as $i | $actual[1][$i]|within_shape($wide[1][$i]))

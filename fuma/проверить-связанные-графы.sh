@@ -639,6 +639,23 @@ jq -ne -L fuma 'include "правила-типов";
   all(range(9); . as $n | all(range(9); . as $m |
     fuma_shape_extensions([[range($n)|[.]],[range($m)]])==
       [range($n) as $i | [range($m) as $j | [$i,$j]]]))' >/dev/null
+# При составной правке обе ветви обязаны сохранять тип непустых строк.
+jq -e -L fuma 'include "вызовы";
+  .contract."выход".element as $rows |
+  ["переменная","вход"] as $x | ["переменная","строки"] as $r |
+  {contract:{"вход":$rows,"выход":$rows},
+   create:[["строки",$x],["выбор",["если",["меньше",0,["длина",$r]],$r,$r]]],result:["переменная","выбор"],
+   cases:[{"вход":[[1]],"ожидание":[[1]]}]} as $p |
+  ($p|create_source("проверка")) |
+  def allowed($row;$flip):
+    (if $flip then [["массив",$row],$r] else [$r,["массив",$row]] end) as $arms |
+    try (compound_session({target:["проверка",1],cases:$p.cases,contract:$p.contract,
+      compound:[["строки",$x,["соединить-массивы",$x,["массив"]]],
+        ["выбор",$p.create[1][1],(["если",["меньше",0,["длина",$r]]]+$arms)]]})|true) catch false;
+  allowed(["массив",1];false) and allowed(["массив",1];true) and
+  (allowed(["массив"];false)|not) and (allowed(["массив","текст"];true)|not) and
+  ($rows|.element.minimum=2|within_shape($rows)) and
+  ($rows|.element.minimum=0|within_shape($rows)|not)' "$attention/../типизация/продолжения-форм.json" >/dev/null
 # Более сильная гарантия на любом уровне удовлетворяет более слабой.
 jq -ne -L fuma 'include "вызовы";
   def nest($dims;$leaf): reduce ($dims|reverse[]) as $n ($leaf; {minimum:$n,positions:{},element:.});
