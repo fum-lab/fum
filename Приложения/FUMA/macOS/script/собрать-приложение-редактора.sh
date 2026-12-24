@@ -42,6 +42,7 @@ unix_replay_sources=(
 )
 
 sources_to_build=(
+    fuma/packages/типизация/тип-бинарной-операции.fuma
     "${unix_replay_sources[@]}"
     "$url_graph"/{адрес.mjs,поле.json}
     "$mac/Package.swift" "$mac/Sources" "$mac/Tests" "$mac/Xcode/FUM-Text-Editor-Info.plist"
