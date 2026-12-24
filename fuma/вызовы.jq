@@ -887,12 +887,14 @@ def infer_with($env;$strict;$functions;$defs):
        $defs[.[1][1]] as $scan |
        select(($scan|type)=="array" and $scan[0]=="префиксные-суммы" and
               ($scan[1]|type)=="array" and $scan[1][0]=="отобразить" and
-              $scan[1][3]==1 and ($scan[1][1]|type)=="array" and $scan[1][1][0]=="переменная") |
+              ($scan[1][3]|type)=="number" and ($scan[1][1]|type)=="array" and $scan[1][1][0]=="переменная") |
        $defs|to_entries[] | select(.key!=$name and (.value|type)=="array" and
          .value[0]=="отобразить" and (.value[1]|type)=="array" and .value[1][0]=="переменная") |
        $defs[.value[1][1]] as $joined |
        select(($joined|type)=="array" and $joined[0]=="соединить-массивы" and
-              $joined[1]==$scan[1][1] and any($joined[2:][];type=="array" and .[0]=="массив" and length>1)) |
+              ($joined[1]|type)=="array" and $joined[1][0]=="переменная") |
+       ([$joined[2:][]|select(type=="array" and .[0]=="массив")|length-1]|add // 0) as $tailSize |
+       select(fuma_prefix_indices([$scan[1][1][1],$joined[1][1],$scan[1][3],$tailSize])) |
        .key] as $targets |
       (if $targets==[] then $item else {indexTargets:$targets} end) as $binding |
       {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):$binding};true))}
