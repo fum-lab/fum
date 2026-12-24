@@ -30,6 +30,23 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Тип каждого элемента следует из тела отображения, включая пустой вход.
+jq -ne -L fuma 'include "вызовы";
+  def doc($body): {"шаги":[{"аргументы":{"граф":{"переменные":[],
+    "результат":["отобразить",["переменная","вход"],"х",$body]}}}]};
+  ["переменная","х"] as $x |
+  doc(["число-графем",$x]) as $d |
+  ($d|shape_signature({})) as $s |
+  $s=={requirements:[{path:[],kind:"массив",minimum:0,element:"строка"}],
+       result:{minimum:0,positions:{},element:"целое"}} and
+  all(([],["ё","a"]); . as $v | check_input($s.requirements;($v|data_kind(true)))==$v) and
+  all((["ё",1],[null],[true]); . as $v |
+    try (check_input($s.requirements;($v|data_kind(true)))|false) catch startswith("Контракт нарушает требование")) and
+  ($d | ."шаги"[0]."аргументы"."граф"."результат"=["вызвать","определение","ф",1,["массив",["переменная","вход"]]] |
+    graph_requirements(true;{(["ф",1]|tojson):{arg:"массив",rules:$s.requirements}})==[{path:[],kind:"строка"}]) and
+  (doc(["если",$x,1,0])|graph_requirements(true;{})==[{path:[],kind:"массив",minimum:0,element:"логическое"}]) and
+  (doc(["массив",["число-графем",$x],["сложить",$x,1]])|
+    try (graph_requirements(true;{})|false) catch .=="Несовместимые типы элементов массива")' >/dev/null
 # Требования к длине не меняют форму элемента. Проверяем первые чтения HTTP.
 jq -e -L fuma 'include "вызовы";
   ["массив",["строка","строка"]] as $pair |

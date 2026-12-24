@@ -1118,8 +1118,9 @@ def graph_requirements($infer_sums;$known):
     elif type=="array" and .[0]=="массив" and ($rule.path[0]|type)=="number"
     then .[$rule.path[0]+1]|project($env;$rule|.path|=.[1:])
     elif type=="array" and .[0]=="массив" and $rule.path==[] and $rule.kind=="массив" then
-      (length-1) as $n | select($rule.element=="целое" or any($rule.whenLength[]?;.==$n)) |
-      .[1:][] | project($env;{path:[],kind:"целое"})
+      (length-1) as $n |
+      (($rule.element | select(scalar_kind)), (if any($rule.whenLength[]?;.==$n) then "целое" else empty end)) as $kind |
+      .[1:][] | project($env;{path:[],kind:$kind})
     else empty end;
   def constraints($env;$expected):
     if type=="object" then .[]|constraints($env;null) else
@@ -1147,8 +1148,8 @@ def graph_requirements($infer_sums;$known):
        .[2] as $name | (.[1]|constraints($env;"массив")), (.[3]|constraints($env|del(.[$name]);null)),
        ((.[1]|origin($env)) as $p | select($p!=null) |
         .[3]|constraints({($name):[]};null) |
-        select(.path==[] and .kind=="целое") |
-        {path:$p,kind:"массив",minimum:0,element:"целое"})
+        select(.path==[] and (.kind|scalar_kind)) |
+        {path:$p,kind:"массив",minimum:0,element:.kind})
      elif (.[0]|IN("соединить-массивы","индекс-равных")) then .[1:][]|constraints($env;"массив")
      elif (fuma_string_signature(.[0])[0]!="") then
        fuma_string_signature(.[0])[0] as $input_kind | .[1]|constraints($env;$input_kind)
