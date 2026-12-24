@@ -1,3 +1,15 @@
+# Проверяем сохранённую десятичную запись до округления арифметикой jq.
+def exact_safe_integer:
+  type=="number" and fabs<=9007199254740991 and floor==. and
+  (tostring |
+    if test("^-?[0-9]+$") then true
+    else
+      capture("^-?(?<whole>[0-9]+)(?:[.](?<frac>[0-9]+))?(?:[Ee](?<exp>[+-]?[0-9]+))?$") |
+      (.frac // "") as $fraction | (.whole+$fraction) as $digits |
+      ($digits|test("^0+$")) or
+      (($digits|sub("0+$";"")|length) <= ((.whole|length)+((.exp // "0")|ltrimstr("+")|tonumber)))
+    end);
+
 # Короткая запись значений графа. Слова true, false и null зарезервированы.
 def path_word: "[\\p{L}_][\\p{L}\\p{M}0-9_-]*(?:\\.(?:0|[1-9][0-9]*)){1,9}";
 def is_path_word: test("\\A"+path_word+"\\z");

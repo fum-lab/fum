@@ -944,7 +944,7 @@ def infer_with($env;$strict;$functions;$lengths):
     else error("Неверный тип аргумента") end;
   . as $expr |
   if type=="number" then
-    if (floor==. and .>=-9007199254740991 and .<=9007199254740991) or exact_int64_literal
+    if exact_safe_integer or exact_int64_literal
     then "целое" else error("Неточное число") end
   elif type=="string" then "строка"
   elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
@@ -1021,7 +1021,7 @@ def infer_with($env;$strict;$functions;$lengths):
           else error("Не доказан тип элемента массива") end
         elif ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
         else index_type($index) end
-      elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
+      elif ($i|exact_safe_integer|not) then error("Нужен целый индекс")
       elif type=="object" and has("minimum") then
         if $optional and $i<0 then "пропуск-пути"
         elif $optional and $i>=.minimum and .element!=null then (checked_element,"пропуск-пути")
@@ -2338,7 +2338,7 @@ def compile_steps($plan):
   def v($s): ["переменная",$s];
   def bind($s;$x): {"имя":$s,"значение":$x};
   def arg:
-    if type=="number" and floor==. and .>= -9007199254740991 and .<=9007199254740991 then .
+    if exact_safe_integer then .
     elif type=="array" and .[0]=="переменная" and length==2 and (.[1]|type)=="string" then .
     elif type=="array" and .[0]=="массив" then .[1:] |= map(arg)
     elif type=="array" and .[0]=="путь" and length==3 and (.[2]|type)=="number"

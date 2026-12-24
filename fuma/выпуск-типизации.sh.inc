@@ -26,5 +26,5 @@ emit_rules() {
         fi
     done <<< "$rows"
     [[ $# == 0 || $found == 1 ]] || return 64
-    jq -rs --slurpfile registry "$type_registry" -f fuma/выпустить-правила-типов.jq "${files[@]}"
+    jq -L fuma -rs --slurpfile registry "$type_registry" -f fuma/выпустить-правила-типов.jq "${files[@]}"
 }

@@ -1,3 +1,4 @@
+include "запись";
 # Только чистые операции правил типов. Имена из графа не входят в текст jq.
 # Поток допустим, если для внутреннего узла возможны только отказ
 # и конъюнкция всех детей. Разрешаем переименование локальных связок.
@@ -28,7 +29,7 @@ def frequency_map($env):
   ) catch false;
 def lower($env):
   if type=="string" then tojson
-  elif type=="number" and floor==. and fabs<=9007199254740991 then floor|tojson
+  elif type=="number" then floor|tojson
   elif type=="array" and .[0]=="индекс-равных" and length==2 then
     "(\(.[1]|lower($env)) | if type==\"array\" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error(\"Нужен массив\") end)"
   elif type=="array" and .[0]=="соединить-массивы" and length<=65 then
@@ -93,6 +94,8 @@ def emit($name;$id):
   then error("Нужен один граф правила") else . end |
   ."шаги"[0]."аргументы"."граф" as $g |
   if $g."схема"!="fuma.граф-JSON.2" then error("Неизвестная схема") else . end |
+  # Проверяем и числа, которые оптимизация заменяет константами без вызова lower.
+  if any($g|..|numbers; exact_safe_integer|not) then error("Неподдерживаемый литерал") else . end |
   reduce $g."переменные"[] as $v ({env:{"вход":"$arg"},lines:[]};
     ("$v"+(.lines|length|tostring)) as $var |
     if (.env|has($v."имя")) then error("Повтор переменной") else . end |

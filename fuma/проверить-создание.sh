@@ -219,7 +219,14 @@ jq -ne -L fuma 'include "правила-типов";
   def edge: (-9007199254740991,-9007199254740990,range(-32;33),9007199254740989,9007199254740990,9007199254740991);
   all((edge as $a | edge as $b | [$a,$b]);
     fuma_can_increment(.) == (.[0]<=.[1] and all(.[];fabs<9007199254740991) and .[1]<9007199254740990))' >/dev/null
-for literal in 0.5 9007199254740992 -9007199254740992; do
+# Дробная часть может исчезнуть при переводе в двоичное число ещё до floor.
+jq -ne -L fuma 'include "вызовы";
+  def refused: try (infer_kind({};true)|false) catch .=="Неточное число";
+  all(("0","-1","1.00","10e-1","1.22e3","0e-400","9007199254740991");
+    fromjson | data_kind=="целое") and
+  all(("0.5","9007199254740990.5","-9007199254740990.5","1.0000000000000001","1e-400");
+    fromjson | refused and (try (matches_input("целое")|false) catch .=="Неточное число"))' >/dev/null
+for literal in 0.5 9007199254740990.5 1.0000000000000001 1e-400 9007199254740992 -9007199254740992; do
     jq --argjson n "$literal" '."шаги"[0]."аргументы"."граф"."результат"=$n' \
         fuma/packages/типизация/допуск-сдвига-границ.fuma > "$tmp/bad-bound.fuma"
     if emit_rules допуск-сдвига-границ "$tmp/bad-bound.fuma" >/dev/null 2>"$tmp/bad-bound.err"; then exit 1; fi
