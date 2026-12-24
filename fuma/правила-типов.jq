@@ -1,4 +1,5 @@
 # Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.
+include "запись";
 def fuma_branch($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
@@ -20,9 +21,9 @@ def fuma_add_type($arg):
   [(if ($v1 == "логическое") then true else ($v0)[0] end), (if ($v1 == "пусто") then true else ($v0)[1] end), (if ($v1 == "строка") then true else ($v0)[2] end), (if ($v1 == "целое") then true else ($v0)[3] end)];
 def fuma_scalar_names: ["логическое","пусто","строка","целое"];
 def fuma_sum_scan($arg):
-  (reduce (($arg | map(. as $item1 | (if ($item1)[0] then 1 else (if ($item1)[2] then 1 else (if ($item1)[1] then 0 else (if ($item1)[3] then 0 else 1 end) end) end) end))))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v0 |
-  (reduce (($arg | map(. as $item2 | (if ($item2)[1] then 1 else 0 end))))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v1 |
-  (reduce (($arg | map(. as $item3 | (if ($item3)[3] then 0 else 1 end))))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v2 |
+  (reduce (($arg | map(. as $item1 | (if ($item1)[0] then 1 else (if ($item1)[2] then 1 else (if ($item1)[1] then 0 else (if ($item1)[3] then 0 else 1 end) end) end) end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v0 |
+  (reduce (($arg | map(. as $item2 | (if ($item2)[1] then 1 else 0 end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v1 |
+  (reduce (($arg | map(. as $item3 | (if ($item3)[3] then 0 else 1 end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v2 |
   [($v0 | map(. as $item4 | ($item4 == 0))), ($v1 | map(. as $item4 | (0 < $item4))), ($v2 | map(. as $item4 | ($item4 == 0)))];
 def fuma_guard($arg):
   ($arg)[0] as $v0 |
@@ -62,7 +63,7 @@ def fuma_integer_arity($arg):
 def fuma_min_length($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
-  (if ($v1 < 0) then -1 else (if ($v0 == "префиксные-суммы") then ($v1 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end) else (if ($v0 == "отобразить") then $v1 else (if ($v0 == "индекс-равных") then $v1 else -1 end) end) end) end);
+  (if ($v1 < 0) then -1 else (if ($v0 == "префиксные-суммы") then ($v1 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end) else (if ($v0 == "отобразить") then $v1 else (if ($v0 == "индекс-равных") then $v1 else -1 end) end) end) end);
 def fuma_uniform($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
@@ -191,19 +192,19 @@ def fuma_paired_differences($arg):
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
   ($arg)[3] as $v3 |
-  ([$v0,$v1] | if all(.[]; type=="number" and floor==. and fabs<=9007199254740991) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v4 |
-  ([$v2,$v3] | if all(.[]; type=="number" and floor==. and fabs<=9007199254740991) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v5 |
+  ([$v0,$v1] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v4 |
+  ([$v2,$v3] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v5 |
   (if ($v4 < $v5) then [$v4, $v5] else [$v5, $v4] end);
 def fuma_successor_bounds($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
-  [($v0 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), ($v1 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end)];
+  [($v0 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), ($v1 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end)];
 def fuma_mask_indices($arg):
   ($arg)[0] as $v0 |
-  ([($arg)[3],$v0] | if all(.[]; type=="number" and floor==. and fabs<=9007199254740991) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v1 |
-  ([$v1,($arg)[1]] | if all(.[]; type=="number" and floor==. and .>=0 and .<=65535) then . as $ab | reduce range(16) as $bit (0; pow(2;$bit) as $p | . + $p*(($ab[0]/$p|floor)%2)*(($ab[1]/$p|floor)%2)) else error("Нужны две беззнаковые 16-битные маски") end) as $v2 |
-  ([$v0,($arg)[2]] | if all(.[]; type=="number" and floor==. and .>=0 and .<=65535) then . as $ab | reduce range(16) as $bit (0; pow(2;$bit) as $p | . + $p*(($ab[0]/$p|floor)%2)*(($ab[1]/$p|floor)%2)) else error("Нужны две беззнаковые 16-битные маски") end) as $v3 |
-  [([$v1,$v2] | if all(.[]; type=="number" and floor==. and fabs<=9007199254740991) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), $v2, ([$v0,$v3] | if all(.[]; type=="number" and floor==. and fabs<=9007199254740991) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), $v3];
+  ([($arg)[3],$v0] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v1 |
+  ([$v1,($arg)[1]] | if all(.[]; exact_safe_integer and .>=0 and .<=65535) then . as $ab | reduce range(16) as $bit (0; pow(2;$bit) as $p | . + $p*(($ab[0]/$p|floor)%2)*(($ab[1]/$p|floor)%2)) else error("Нужны две беззнаковые 16-битные маски") end) as $v2 |
+  ([$v0,($arg)[2]] | if all(.[]; exact_safe_integer and .>=0 and .<=65535) then . as $ab | reduce range(16) as $bit (0; pow(2;$bit) as $p | . + $p*(($ab[0]/$p|floor)%2)*(($ab[1]/$p|floor)%2)) else error("Нужны две беззнаковые 16-битные маски") end) as $v3 |
+  [([$v1,$v2] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), $v2, ([$v0,$v3] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), $v3];
 def fuma_value_result($arg):
   (if ($arg == "байтов-JSON") then "целое" else (if ($arg == "не-null") then "логическое" else (if ($arg == "допустимый-граф-JSON") then "логическое" else "" end) end) end);
 def fuma_length_operand($arg):
@@ -222,8 +223,8 @@ def fuma_prefix_boundary($arg):
   ($v0)[2] as $v7 |
   ($v0)[3] as $v8 |
   (if $v7 then true else (if ($v1 < 0) then true else ($v8 < $v1) end) end) as $v9 |
-  (if $v9 then $v8 else ([$v8,$v1] | if all(.[]; type=="number" and floor==. and fabs<=9007199254740991) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) end) as $v10 |
-  (if $v7 then $v5 else ($v5 | if type=="number" and floor==. and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end) end) as $v11 |
+  (if $v9 then $v8 else ([$v8,$v1] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) end) as $v10 |
+  (if $v7 then $v5 else ($v5 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end) end) as $v11 |
   [$v11, $v6, true, $v10] as $v12 |
   [$v11, $v6, false, $v10] as $v13 |
   (if $v7 then $v0 else (if $v9 then $v12 else (if ($v2 < $v3) then $v13 else (if ($v2 == $v3) then (if $v4 then (if ($v1 == $v8) then [$v11, $v11, false, $v10] else $v13 end) else $v12 end) else $v12 end) end) end) end);

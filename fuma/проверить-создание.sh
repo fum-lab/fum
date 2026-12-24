@@ -35,7 +35,7 @@ check_type_rule() {
     local graph=$1 name=$2 module=$3
     local base=fuma/packages/типизация/$graph
     echo "$graph" | bash "$v" --создание "$PWD/$base.json" | cmp - "$base.fuma"
-    jq -e -L "$module" "include \"правила-типов\"; (.cases|length)>0 and all(.cases[]; $name(.\"вход\")==.\"ожидание\")" "$base.json" >/dev/null
+    jq -e -L "$module" -L fuma "include \"правила-типов\"; (.cases|length)>0 and all(.cases[]; $name(.\"вход\")==.\"ожидание\")" "$base.json" >/dev/null
 }
 # Быстрый цикл редактирования проверяет свежий выпуск без перезаписи отслеживаемого файла.
 if [[ ${1-} == --правило ]]; then
@@ -214,6 +214,13 @@ while IFS=$'\t' read -r graph name mode; do
     check_type_rule "$graph" "$name" fuma
 done <<< "$rows"
 if emit_rules неизвестный "$t" >/dev/null 2>&1; then exit 1; fi
+# Проверяем входы уже выпущенных правил отдельно от проверки исходного графа.
+jq -ne -L fuma 'include "правила-типов";
+  all(("1.0000000000000001","1e-400"); fromjson as $n |
+    (try (fuma_successor_bounds([$n,2])|false) catch startswith("Нужен точный целый")) and
+    (try (fuma_paired_differences([12,4,3,$n])|false) catch .=="Нужна точная целая разность") and
+    (try (fuma_mask_indices([3,4,$n,15])|false) catch startswith("Нужны две беззнаковые"))) and
+  (fuma_successor_bounds([("1.00"|fromjson),2])==[2,3])' >/dev/null
 # Сверяем границы с прежним условием, включая крайние точные целые.
 jq -ne -L fuma 'include "правила-типов";
   def edge: (-9007199254740991,-9007199254740990,range(-32;33),9007199254740989,9007199254740990,9007199254740991);
@@ -920,7 +927,7 @@ jq -ne -L fuma 'include "правила-типов";
 # Тождественное отображение зависит от элемента. Оно сохраняет смешанный массив.
 jq '."шаги"[0]."аргументы"."граф"."результат"[2] |= (.[3]=["переменная",.[2]])' "$uni.fuma" > "$tmp/identity.fuma"
 emit_rules однородность-типов "$tmp/identity.fuma" > "$tmp/identity.jq"
-jq -ne -L "$tmp" 'include "identity"; fuma_uniform(["целое",["строка","целое"]])' >/dev/null
+jq -ne -L "$tmp" -L fuma 'include "identity"; fuma_uniform(["целое",["строка","целое"]])' >/dev/null
 # Явное исключение не позволяет распространить общий тип на весь массив.
 jq -ne -L fuma 'include "вызовы";
   def shape($t): {minimum:2,element:"целое",positions:{"1":$t}};
