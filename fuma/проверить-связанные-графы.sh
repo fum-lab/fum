@@ -7,6 +7,17 @@ attention=fuma/packages/внимание
 journal=fuma/packages/обратная-связь
 source "$attention/состав.sh.inc"
 
+# Позиции, доступные только после проверки длины, не обязательны на входе.
+for name in восстановить использовать-резерв направить-внимание согласовать-прогноз; do
+    attention_graph "$attention" "$name" | jq -e -L fuma --arg name "$name" '
+      include "вызовы";
+      (if $name=="восстановить" then [2,0]
+       elif $name=="согласовать-прогноз" then []
+       else [0,2] end) as $prefix |
+      graph_requirements(true;local_signatures(true)) |
+      all(.[]; (.path[:($prefix|length)]!=$prefix or (.path|length)<=($prefix|length) or
+        ($name=="согласовать-прогноз" and .path[0]>=3)))' >/dev/null
+done
 # Независимые ожидания для статического вывода и проверок в коде ARM64.
 translator=Приложения/FUMA/Симуляторы/ARM64/выпустить-граф-json-a64.mjs
 jq -ne -L fuma 'include "вызовы";

@@ -16,7 +16,11 @@ def static_path:
 # Альтернативы служат переносу требований. Они не доказывают равенство значений.
 def origin_options:
   if type=="object" and has("options") then .options[] else . end;
-def merged_options: {options:([.[]|origin_options]|unique)};
+# Запасное значение не доказывает доступность пути в другой ветви.
+def merged_options:
+  [.[]|origin_options] |
+  if all(.[];type=="array") or all(.[];type=="object" and has("expr"))
+  then {options:unique} else null end;
 
 # Разрешаем только запрошенную часть сборки, в области видимости её создания.
 def resolve_argument($env;$keys):
