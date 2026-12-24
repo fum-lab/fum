@@ -1261,29 +1261,32 @@ def graph_requirements($infer_sums;$known):
     if $m.parent==null then . else .path=[] | wrap_member($m.parent) end;
   def argument($guards;$members):
     if type=="array" and .[0]=="переменная" then $members[.[1]] else member($guards) end;
+  def results($test;$array):
+    recurse(select(type=="array" and (.[0]|type)=="string") |
+      fuma_result_walk([.[0],$test,$array]) as $mode |
+      if $mode=="ветви" then .[2:4][] elif $mode=="аргументы" then .[1:][] else empty end) | arrays;
   def member_columns($members):
-    recurse(if type=="array" and .[0]=="если" then .[2:4][] else empty end) |
-    arrays | select(.[0]=="если" and (.[1]|type)=="array" and (.[1][1]|type)=="array" and
+    results(false;false) | select(.[0]=="если" and (.[1]|type)=="array" and (.[1][1]|type)=="array" and
       (.[1][1][1]|type)=="array") |
     .[1][1][1] as $v | .[1][2] as $n |
     select($v[0]=="переменная" and .[1]==["равно",["длина",$v],$n] and
       ($n|type)=="number" and $n>0 and $n<9007199254740991 and ($n|floor)==$n) |
     $members[$v[1]] as $m | select($m!=null) |
-    .[2] | recurse(if type=="array" and .[0]=="если" then .[1:][] else empty end) |
-    arrays | select(.[0]=="меньше") | .[1:][] | arrays |
+    .[2] | results(true;false) | select(.[0]=="меньше") | .[1:][] | arrays |
     select(.==["путь",$v,.[2]] and (.[2]|type)=="number" and .[2]>=0 and .[2]<$n and (.[2]|floor)==.[2]) |
     {path:[],kind:"массив",minimum:0,columns:[{size:$n,index:.[2]}]} | wrap_member($m);
   # Имя допуска раскрывается только для уникальных связок результата.
   def guarded_calls($members;$defs):
-    def results: recurse(if type=="array" and .[0]=="если" then .[2:4][]
-                         elif type=="array" and .[0]=="массив" then .[1:][] else empty end) | arrays;
-    results | select(.[0]=="если") |
+    results(false;true) | select(.[0]=="если") |
     (if (.[1]|type)=="array" and .[1][0]=="переменная" then $defs[.[1][1]] else .[1] end) as $test |
-    (if ($test|type)=="array" and $test[0]=="если" and ($test|branch_fact(true))=="да"
-     then $test[1] else $test end | length_test(true)) as $guard |
+    (if ($test|type)=="array" and $test[0]=="если" then
+       (true,false) as $yes | select(($test|branch_fact($yes))=="да") |
+       {guard:($test[1]|length_test(true)),branch:(if $yes then 2 else 3 end)}
+     else {guard:($test|length_test(true)),branch:2} end) as $proof |
+    $proof.guard as $guard |
     select($guard!=null) | $guard[1][1] as $v | $guard[2] as $n |
     $members[$v[1]] as $m | select($m!=null and ($n|floor)==$n and $n<9007199254740991) |
-    .[2] | results | select(.[0]=="вызвать" and (.[4]|type)=="array" and .[4]==["путь",$v,.[4][2]]) |
+    .[$proof.branch] | results(false;true) | select(.[0]=="вызвать" and (.[4]|type)=="array" and .[4]==["путь",$v,.[4][2]]) |
     .[4][2] as $i | select(($i|type)=="number" and ($i|floor)==$i and fuma_index([$i,$i,$n])) |
     $known[.[2:4]|tojson].rules as $rules |
     select(any($rules[]?; .path==[] and .kind=="массив")) |
@@ -1298,8 +1301,7 @@ def graph_requirements($infer_sums;$known):
         $rule.nested[]? | select(.outer==($items|length)) |
         $items[.index] as $child | select($child!=null) | .rule | wrap_member($child)
       else empty end;
-    recurse(if type=="array" and .[0]=="если" then .[2:4][] else empty end) |
-    arrays | select(.[0]=="вызвать") |
+    results(false;false) | select(.[0]=="вызвать") |
     $known[.[2:4]|tojson].rules[]? as $rule | select($rule.kind=="массив") |
     .[4] |
     if type=="array" and .[0]=="массив" then

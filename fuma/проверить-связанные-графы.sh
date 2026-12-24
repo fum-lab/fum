@@ -270,6 +270,12 @@ jq -e -L fuma 'include "вызовы";
 attention_graph "$attention" шаг-программы | jq -e -L fuma 'include "вызовы";
   def required: input_requirements | [.[].nested[]? | select(.outer==3 and .index==1) |
     .rule.nested[]? | select(.outer==2 and .index==1) | .rule];
+  def inverted:
+    ."шаги"[0]."аргументы"."граф" |= (
+      (."переменные"[] | select(."имя"=="допуск") | ."значение"[3])=["истина"] |
+      ."результат" |= [.[0],.[1],.[3],.[2]]);
+  (required as $expected | inverted | required==$expected) and
+  (inverted | ."шаги"[0]."аргументы"."граф"."результат" |= [.[0],.[1],.[3],.[2]] | required==[]) and
   (shape_signature.result.minimum==0) and
   (input_requirements | environment_for(.)["вход"] | nested_array(3;1) |
     (nested_array(2;1) | .minimum==3 and .positions["1"].shapes==[["массив","массив"]]) and

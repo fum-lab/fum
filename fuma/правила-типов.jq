@@ -173,4 +173,9 @@ def fuma_length_order($arg):
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
   (if ($v0 == "равно") then (if ($v1 == "длина") then (if ($v2 == "число") then "прямой" else "нет" end) else (if ($v2 == "длина") then (if ($v1 == "число") then "обратный" else "нет" end) else "нет" end) end) else "нет" end);
+def fuma_result_walk($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  (if ($v0 == "если") then (if $v1 then "аргументы" else "ветви" end) else (if ($v0 == "массив") then (if $v2 then "аргументы" else "стоп" end) else "стоп" end) end);
 def fuma_fixed_stream: true;

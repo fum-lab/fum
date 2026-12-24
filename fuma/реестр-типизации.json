@@ -157,5 +157,9 @@
   {
     "graph": "порядок-сравнения-длины",
     "name": "fuma_length_order"
+  },
+  {
+    "graph": "обход-результата",
+    "name": "fuma_result_walk"
   }
 ]
