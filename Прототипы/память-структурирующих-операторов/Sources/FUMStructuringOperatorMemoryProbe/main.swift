@@ -251,6 +251,24 @@ struct FUMStructuringOperatorMemoryProbe {
         try исполнитьБлоки(arguments[1], начало: начало, конец: конец, серия: команда != "исполнить-блоки", сеанс: команда == "исполнить-сеанс")
         return
       }
+      if let команда = arguments.first, ["сохранить-вызов", "прочитать-вызов"].contains(команда) {
+        guard arguments.count == 3 else { throw CocoaError(.fileReadInvalidFileName) }
+        let правило = try ОпределениеОператора.разобрать(Data(contentsOf: URL(fileURLWithPath: arguments[1])))
+        let память = try ПамятьВызововFUMA(проверка: правило)
+        let файл = URL(fileURLWithPath: arguments[2])
+        let ввод = try КонечныйВвод.прочитать(.standardInput, предел: ПределыИсполнения().байтовВхода)
+        if команда == "сохранить-вызов" {
+          guard let текст = String(data: ввод, encoding: .utf8) else { throw CocoaError(.fileReadInapplicableStringEncoding) }
+          let адрес = try await память.добавить(текст)
+          try await память.сохранить(адрес, в: файл)
+          try вывестиОтчёт(адрес)
+        } else {
+          let адрес = try JSONDecoder().decode(ПамятьВызововFUMA.Адрес.self, from: ввод)
+          try await память.восстановить(адрес, из: файл)
+          print(try await память.прочитать(адрес))
+        }
+        return
+      }
       if arguments.first == "исполнить" {
         try исполнить(Array(arguments.dropFirst()))
         return
@@ -348,6 +366,8 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe экспорт-редакции-ttf <графы> <sha256:архив> <sha256:графы> <новый.ttf> <sha256:редакция> < архив.json
             FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf
             FUMStructuringOperatorMemoryProbe происхождение-глифа-sfnt <скаляр> [--профиль] < шрифт.ttf
+            FUMStructuringOperatorMemoryProbe сохранить-вызов <правило> <новый файл> < запись.json
+            FUMStructuringOperatorMemoryProbe прочитать-вызов <правило> <файл> < адрес.json
             FUMStructuringOperatorMemoryProbe исполнить-блоки|исполнить-серию|исполнить-сеанс <определение> <начало> <конец>
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>

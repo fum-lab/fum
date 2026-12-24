@@ -92,6 +92,40 @@ import FUMStructuringOperatorMemory
     #expect(результат == #"[[["собрать","запустить"],[[0,1]]],["А"]]"#)
   }
 
+  #if !os(Windows)
+  @Test func восстанавливаетПослеЗакрытияИПроверяетБайты() async throws {
+    let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let файл = каталог.appendingPathComponent("вызов")
+    let правило = try ОпределениеОператора.разобрать(self.файл("привязать.json"))
+    let запись = #"{"версия":1,"тело":["сложить",["?",0],2],"входы":[7]}"#
+    let ссылка: Data
+    do {
+      let память = try ПамятьВызововFUMA(проверка: правило)
+      let адрес = try await память.добавить(запись)
+      try await память.сохранить(адрес, в: файл)
+      ссылка = try JSONEncoder().encode(адрес)
+      let другая = try await память.добавить(запись.replacingOccurrences(of: "7", with: "8"))
+      await #expect(throws: POSIXError.self) { try await память.сохранить(другая, в: файл) }
+    }
+    let адрес = try JSONDecoder().decode(ПамятьВызововFUMA.Адрес.self, from: ссылка)
+    let читатель = try ПамятьВызововFUMA(проверка: правило)
+    try await читатель.восстановить(адрес, из: файл)
+    #expect(try await читатель.прочитать(адрес) == #"[["сложить",["?",0],2],[7]]"#)
+    let ссылкаНаФайл = каталог.appendingPathComponent("ссылка")
+    try FileManager.default.createSymbolicLink(at: ссылкаНаФайл, withDestinationURL: файл)
+    await #expect(throws: POSIXError.self) { try await читатель.восстановить(адрес, из: ссылкаНаФайл) }
+    let данные = try Data(contentsOf: файл)
+    let новая = try ПамятьВызововFUMA(проверка: правило)
+    for подмена in [данные + Data([32]), Data(данные.dropLast()), Data(запись.replacingOccurrences(of: "7", with: "8").utf8)] {
+      try подмена.write(to: файл)
+      await #expect(throws: ОшибкаИсполнения.self) { try await новая.восстановить(адрес, из: файл) }
+    }
+    #expect(await новая.числоЗаписей == 0)
+  }
+  #endif
+
   @Test func обнаруживаетПовторСИсточникамиИПеременнымВходом() throws {
     let ответ = try исполнить("найти.json", файл("наблюдения.json"))
     let кандидаты = try JSONDecoder().decode([Кандидат?].self, from: ответ).compactMap { $0 }
