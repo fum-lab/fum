@@ -472,8 +472,8 @@ def nested_array($n;$i):
    (if $source==null then {} else {fromInput:($source+[{size:$n,index:$i}])} + (if $optional then {orEmpty:true} else {} end) end);
 
 def branch_fact($yes):
-  def outcome: if .==["истина"] then "да" elif .==["ложь"] then "нет" else "?" end;
-  fuma_implication([$yes,(.[2]|outcome),(.[3]|outcome)]);
+  fuma_implication([$yes,(.[2,3] |
+    if type=="array" and length==1 and (.[0]|type)=="string" then .[0] else "" end)]);
 def branch_environment($env;$yes):
   if type=="array" and length==4 and .[0]=="если" and (.[1]|length_test(true)) then
     branch_fact($yes) as $fact |

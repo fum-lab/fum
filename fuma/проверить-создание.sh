@@ -641,6 +641,13 @@ jq -ne -L fuma 'include "правила-типов"; include "вызовы";
     . as $bits | [range(4) as $i | select($bits[$i]) | $names[$i]] as $selected |
     ($selected|scalar_mask)==$bits and
     mask_kind==(if ($selected|length)>1 then {"одинИз":$selected} else $selected[0] end))' >/dev/null
+# Имена литералов имеют смысл только в узлах без аргументов.
+jq -e -L fuma 'include "вызовы";
+  all(.cases[]; ."вход" as [$yes,$a,$b] |
+    (["если",[],[$a],[$b]]|branch_fact($yes))==."ожидание") and
+  all(("ложь",["ложь",0],[],null,{},false,["переменная","ложь"]);
+    (["если",[],["истина"],.]|branch_fact(true))=="?")' \
+  fuma/packages/типизация/следствие-условия.json >/dev/null
 # Начальный ноль гарантирован даже при неизвестной длине входа.
 jq -ne -L fuma 'include "вызовы";
   def prefix: ["префиксные-суммы",["переменная","вход"]];

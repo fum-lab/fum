@@ -166,7 +166,7 @@ def fuma_implication($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
-  (if $v0 then "нет" else "да" end) as $v3 |
+  (if $v0 then "ложь" else "истина" end) as $v3 |
   (if ($v1 == $v3) then (if ($v2 == $v3) then "?" else "нет" end) else (if ($v2 == $v3) then "да" else "?" end) end);
 def fuma_length_order($arg):
   ($arg)[0] as $v0 |
