@@ -822,6 +822,9 @@ def infer_with($env;$strict;$functions):
           array_shapes | if $i<0 or length<=$i then "пропуск-пути" else .[$i] end
         elif (fuma_index([$i,$i,(.[1][0]|length)])|not) then error("Индекс доступен не во всех ветвях")
         else [array_shapes | .[$i]] | unique | if length==1 then .[0] else merge_origins // join_arrays end end
+      elif .=="любое" then
+        error({reason:"Индекс требует массива",operation:$expr[0],kind:.,index:$i,
+          source:(if ($expr[1]|type)=="array" and $expr[1][0]=="переменная" then $expr[1][1] else null end)})
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
       elif (fuma_index([$i,$i,(.[1]|length)])|not) then
         if $optional then "пропуск-пути" else error("Индекс за границей массива") end
