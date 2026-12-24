@@ -117,4 +117,9 @@ def fuma_guarded_read($arg):
   ($arg)[3] as $v3 |
   ($arg)[4] as $v4 |
   (if ($v0 == ["равно", ["длина", ["переменная", $v1]], $v2]) then (if ($v3 < 0) then "" else (if ($v3 < $v2) then $v4 else "" end) end) else "" end);
+def fuma_length_condition($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  (if ($v1 < $v0) then "неизвестно" else (if ($v2 < $v0) then "невозможно" else (if ($v1 < $v2) then "невозможно" else (if ($v0 == $v1) then "точно" else "неизвестно" end) end) end) end);
 def fuma_fixed_stream: true;

@@ -1011,7 +1011,20 @@ def infer_with($env;$strict;$functions;$lengths):
     (if $strict and (.[1]|type)=="array" and .[1][0]=="равно" and
         (.[1][1]|type)=="array" and .[1][1][0]=="длина"
      then .[1][1]|integer_range($env) else null end) as $length |
-    if $strict and guarded_shape!=null and
+    # Вызов получает ровно те массивы, длины которых сравнивает условие.
+    if $strict and (.[2]|type)=="array" and .[2][0]=="вызвать" and (.[2]|length)==5 and
+       (.[2][4]|type)=="array" and .[2][4][0]=="массив" and
+       (.[1]|type)=="array" and (.[1][2]|type)=="array" and .[1][2][0]=="массив" and
+       (.[2][4]|length)==(.[1][2]|length) and
+       .[1]==["равно",(["массив"]+(.[2][4][1:]|map(["длина",.]))),.[1][2]] and
+       ((.[2][2:4]|tojson) as $key | ($functions|has($key))) and
+       (. as $expr | any(range(1;($expr[2][4]|length)); . as $i |
+         $expr[1][2][$i] as $n |
+         ($n|type)=="number" and ($n|floor)==$n and ($n|fabs)<9007199254740991 and
+         (($expr[1][1][$i]|integer_range($env)) as $r |
+         $r.lengthOf!=null and fuma_length_condition([$r.lower,$r.upper,$n])=="невозможно")))
+    then .[3]|infer_kind($env;true)
+    elif $strict and guarded_shape!=null and
        ((.[2]|infer_kind($env;true)) as $actual |
         ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length)!=.[1][2])
     then .[3]|infer_kind($env;true)
