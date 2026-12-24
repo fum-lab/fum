@@ -767,7 +767,7 @@ def body_kind($initial; evaluate):
       end
     else checked_expression($env;$name) end;
 
-  (reduce ."переменные"[] as $v ({scope:$initial,guards:{}};
+  (reduce ."переменные"[] as $v ({scope:$initial,guards:{},choices:{}};
     if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
     .scope as $env | $v."имя" as $name | $v."значение" as $e |
     ($e|checked_expression($env;$name)) as $kind |
@@ -807,7 +807,20 @@ def body_kind($initial; evaluate):
     (if $kind=="целое" and ($e|type)=="array" and ($e|length)==3 and $e[0]=="путь" and
         $e[2]==0 and ($e[1]|type)=="array" and $e[1][0]=="переменная"
      then .guards[$e[1][1]] else null end) as $guard |
-    ($e|integer_range($env)) as $range |
+    # Сохраняем только уже проверенные числовые ветви и их псевдонимы.
+    # Исходное выражение проверяется выше, подстановка нужна лишь для диапазона.
+    .choices as $known |
+    def choice:
+      if type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string"
+      then $known[.[1]] // . else . end;
+    if $stable and $kind=="целое" then
+      ($e|choice) as $candidate |
+      if ($candidate|type)=="array" and ($candidate|length)==4 and $candidate[0]=="если" and
+         all($candidate[2:][]; type=="number")
+      then .choices[$name]=$candidate else . end
+    else . end |
+    ($e | if $stable and type=="array" and length==3 and .[0]=="вычесть"
+          then [.[0],(.[1]|choice),(.[2]|choice)] else . end | integer_range($env)) as $range |
     (if $unique and $range!=null and ($e|type)=="array" and $e[0]=="потребовать-диапазон" and
         ($e[1]|type)=="array" and $e[1][0]=="длина" and ($e[1][1]|type)=="array" and
         $e[1][1][0]=="переменная" and ($range.lower|floor)==$range.lower and $range.lower<9007199254740991
