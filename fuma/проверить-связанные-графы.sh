@@ -630,6 +630,15 @@ attention_graph "$attention" согласовать-прогноз | jq -e -L fu
   ."шаги"[0]."аргументы"."граф"."переменные"[2]."значение" |= .[2] |
   translation_check.root=="dynamic" and
   (try (inferred_signature|false) catch true)' >/dev/null
+# Фильтр пропускает только четвёрки. Проверка полей относится ко второму элементу тройки.
+attention_graph "$attention" публикация-разделения | jq -e -L fuma 'include "вызовы";
+  ."шаги"[0]."аргументы"."граф" |=
+    (."переменные"=."переменные"[:6] | ."результат"=["путь",["переменная","поля"],2]) |
+  def has_fields: any(input_requirements[].nested[]?;
+    .outer==3 and .index==1 and .rule.shapes==[["массив","массив","целое","массив"]]);
+  has_fields and (inferred_signature.result=="целое") and
+  ((."шаги"[0]."аргументы"."граф"."переменные"[4]."значение"[2][1][2]=5) | has_fields|not) and
+  ((."шаги"[0]."аргументы"."граф"."переменные"[4]."значение"[3]=["массив",1]) | has_fields|not)' >/dev/null
 # Требования и результат одной программы совпадают в корне и в локальном определении.
 attention_graph "$attention" следующий-снимок-прогноза | jq -e -L fuma 'include "вызовы";
   (local_signatures(true) | .[(["согласовать-прогноз",2]|tojson)]) as $sig |

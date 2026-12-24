@@ -1204,6 +1204,10 @@ def infer_with($env;$strict;$functions;$lengths):
         if ($a[1]|length)!=$n then $b
         elif ($a[1]|matches_shape($shape)) then $a else error("Несовместимые позиции массива") end
       else null end
+    elif $strict and .[3]==["массив"] and (.[2]|type)=="array" and .[2][0]=="переменная" and
+         (.[1]|type)=="array" and .[1]==["равно",["длина",.[2]],.[1][2]] and
+         ($env[.[2][1]] as $source | ($source|type)=="object" and ($b|within_shape($source)))
+    then $env[.[2][1]]
     elif $strict and (($a==["массив",[]] and ($b|type)=="object" and ($b|has("minimum"))) or
                       ($b==["массив",[]] and ($a|type)=="object" and ($a|has("minimum")))) then
       (if ($a|type)=="object" then $a else $b end) as $open |
@@ -1501,6 +1505,16 @@ def graph_requirements($infer_sums;$known):
     (if ($raw|type)=="array" and $raw[0]=="если" and ($raw[2]|guarded_shape)!=null and $raw[3]==$raw[2][3]
      then $raw[2] else $raw end) as $x |
     ($x|guarded_shape) as $shape |
+    # После фильтра «длина равна n или пусто» только форма длины n
+    # может требовать поля исходного элемента. Не переносим безусловные чтения.
+    (if ($raw|type)=="array" and $raw[0]=="если" and $raw[3]==["массив"] and
+        ($raw[2]|type)=="array" and $raw[2][0]=="если" then $raw[2] else $raw end) as $filter |
+    .members as $prior | .guards as $known |
+    if ($filter|type)=="array" and $filter[0]=="если" and $filter[3]==["массив"] and
+       ($filter[1]|type)=="array" and ($filter[1][2]|exact_safe_integer and .>0) and
+       $filter[1]==["равно",["длина",$filter[2]],$filter[1][2]]
+    then .filtered[$v."имя"]={size:$filter[1][2],member:($filter[2]|argument($known;$prior))}
+    else del(.filtered[$v."имя"]) end |
     .members as $current | .items+=[$x|guarded_members($current;$stable)] |
     if ($x|(guarded_read=="массив")) and .members[$x[2][1][1]]!=null then
       .members[$x[2][1][1]] as $m |
@@ -1523,7 +1537,9 @@ def graph_requirements($infer_sums;$known):
     elif $shape!=null then
       ($x[2]|origin($env)) as $base |
       .guards as $guards | .members as $members |
-      ($x[2]|argument($guards;$members)) as $m |
+      (if ($x[2]|type)=="array" and $x[2][0]=="переменная" then .filtered[$x[2][1]] else null end) as $filtered |
+      (if $filtered!=null and $filtered.size==($shape|length) then $filtered.member
+       else ($x[2]|argument($guards;$members)) end) as $m |
       if $base!=null then .guards[$v."имя"]={path:$base,shape:$shape}
       elif $m!=null then
         .guards[$v."имя"]={path:$m.path,shape:$shape,parent:$m} |
