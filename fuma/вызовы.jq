@@ -2213,6 +2213,13 @@ def length_vectors:
          all($e[1:][];type=="array" and length==2 and .[0]=="длина") and
          ([$vars[]|select(."имя"==$v."имя")]|length)==1) | $v;
 
+# Один адрес графа для выбора ветви и проверки сохранности её требований.
+def length_sites($arg):
+  {target:null,actual:$arg,path:["шаги",0,"аргументы","граф"]},
+  (projected_calls($arg) as $call |
+   ."определения" | to_entries[] | select([.value."идентификатор",.value."версия"]==$call.target) |
+   $call+{path:["определения",.key,"граф"]});
+
 # Разбиение по одному вектору. Остальные условия сохраняются в каждой ветви.
 def length_requirements:
   def split($name;$excluded):
@@ -2221,15 +2228,14 @@ def length_requirements:
       (.[3]|split($name;$excluded+[$sizes]))
     else {except:$excluded,expr:.} end;
   local_signatures as $checked | . as $doc |
-  [projected_calls({origin:[]}) as $call | $call.actual as $base |
-   ."определения" | to_entries[] | select([.value."идентификатор",.value."версия"]==$call.target) |
-   .key as $index | .value."граф" | length_vectors as $v |
+  [length_sites({origin:[]}) as $call | $call.actual as $base |
+   getpath($call.path) | length_vectors as $v |
    select(."результат"|compared_lengths($v."имя")!=null) |
    ($v."значение"[1:]|map(.[1]|project_type($base))) as $types |
    select(all($types[];type=="object" and has("origin"))) |
    {target:$call.target,paths:($types|map(.origin)),branches:[
      ."результат"|split($v."имя";[]) | . as $b |
-     del(.expr)+{requirements:($doc|."определения"[$index]."граф"."результат"=$b.expr|input_requirements)}
+     del(.expr)+{requirements:($doc|setpath($call.path+["результат"];$b.expr)|input_requirements)}
    ]}];
 
 def preserves_lengths($before):
@@ -2260,12 +2266,12 @@ def specialize_lengths($arg):
         if all($types[];type=="array" and .[0]=="массив") then
           ."результат" |= choose($v."имя";($types|map(.[1]|length)))
         else . end);
-  reduce projected_calls($arg) as $call (.;
-    (."определения"[]? | select([."идентификатор",."версия"]==$call.target)."граф") |= specialize($call.actual));
+  reduce length_sites($arg) as $call (.;
+    setpath($call.path; (getpath($call.path)|specialize($call.actual))));
 
 def exact_result($arg):
   local_signatures as $checked |
-  (if ($checked|length)>0 then specialize_lengths($arg) else . end) |
+  specialize_lengths($arg) |
   check_input(input_requirements(false);$arg) | closed_result({"вход":$arg});
 
 def check_admission($cases):
@@ -2331,7 +2337,7 @@ def compound_session($p):
        $kind | walk(if .==input_parameter then $actual else . end)
      else $kind end) as $expected |
     if ($expected|accepts_result($case."ожидание"|data_kind("выход"))) then . else error("Неверный тип ожидания") end) |
-  (if (."определения"|length)>0 then length_requirements else [] end) as $lengths |
+  length_requirements as $lengths |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")

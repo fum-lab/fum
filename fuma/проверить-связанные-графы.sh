@@ -596,6 +596,19 @@ attention_graph "$attention" направить-внимание | jq -e -L fuma
     catch startswith("Контракт нарушает требование"))
 ' >/dev/null
 
+# Корневое определение выбирает те же ветви длины, что и вложенный вызов.
+attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы";
+  def exact($r): ([[17,$r,8],[80,81,84],[0,$r,8,90]]|data_kind(true)) as $input | exact_result($input);
+  def expected($fields): ["варианты-массива",[
+    ["целое","целое",["массив",[]]],
+    ["целое","целое",["массив",["целое","целое",["массив",$fields],"целое","целое"]]]]];
+  length_requirements as $before |
+  ($before|map([.target,.paths])==[[null,[[0,1],[2,1]]]]) and
+  (exact([1,100,7])==expected(["целое","целое","целое"])) and
+  (exact([1,100,7,104])==expected(["целое","целое","целое","целое"])) and
+  (try (exact([1,100,7,"а"])|false) catch startswith("Контракт нарушает требование")) and
+  (."шаги"[0]."аргументы"."граф"."переменные"[0]."значение"[1:] |= reverse |
+    try (preserves_lengths($before)|false) catch startswith("Сменилось разбиение"))' >/dev/null
 # Обе ветви сохраняют границы, субъект и нагрузка зависят от входа.
 for name in диапазон добавить ссылка использовать-резерв; do
     subject=любое
