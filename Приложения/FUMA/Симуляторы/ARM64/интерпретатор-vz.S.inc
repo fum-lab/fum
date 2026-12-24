@@ -74,6 +74,9 @@
 #ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
     // При полном журнале x6 уже указывает на последний снимок.
     b.hs .LevaluateLastSnapshot
+#elif defined(FUMA_CALL_STORE)
+    // Нет места для ответа. Хост отличает заполнение по отсутствию нового снимка.
+    b.hs .Lstop
 #else
     b.hs .Lfailure
 #endif

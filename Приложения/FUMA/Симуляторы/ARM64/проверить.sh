@@ -1151,10 +1151,13 @@ case "${1:-}" in
                 write_sector "$expected" > "$output/vz-state-next.raw"
                 dd if="$output/vz-state-next.raw" of="$output/vz-state-expected.raw" \
                     bs=512 count=1 seek="$next_sector" conv=notrunc 2>/dev/null
+                verify_state_shutdown
+                next_sector=$((next_sector + 1))
+            }
+            verify_state_shutdown() {
                 bounded "$output/vz" --проверить-arm64 "$image" "$disk" --запись |
                     cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 cmp "$output/vz-state-expected.raw" "$disk"
-                next_sector=$((next_sector + 1))
             }
             if [[ $1 == --vz-память-вызовов ]]; then
                 next_sector=$((slots + 2))
@@ -1179,7 +1182,15 @@ case "${1:-}" in
                 dd if="$disk" of="$output/call-copy.raw" bs=512 count=1 skip="$slots" 2>/dev/null
                 dd if="$output/call-copy.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
                 verify_state_sector "$second" '{"номер":9,"ответ":[["вычесть",["?",0],3],[9]]}'
-                printf 'Apple VM: два вызова по адресу, девять запусков, четыре отказа\n'
+                local number=9
+                while (( next_sector < 16 )); do
+                    number=$((number + 1))
+                    verify_state_sector "$second" "{\"номер\":$number,\"ответ\":[[\"вычесть\",[\"?\",0],3],[9]]}"
+                done
+                # Запрос уже в секторе 0. Повтор при заполнении не меняет ни байта.
+                cp "$disk" "$output/vz-state-expected.raw"
+                verify_state_shutdown
+                printf "Apple VM: %s ответов, четыре отказа, полный журнал сохранён\n" "$number"
                 exit 0
             fi
             for run in 1 2; do
