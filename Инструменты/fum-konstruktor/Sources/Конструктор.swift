@@ -135,14 +135,42 @@ private func выполнить(_ команда: String, _ параметры: 
 
 @main struct Конструктор {
     static func main() {
-        do { try запуск(Array(CommandLine.arguments.dropFirst())) }
+        do {
+            try послеПриёмки({ принять in
+                try запуск(Array(CommandLine.arguments.dropFirst()), принять: принять)
+            }, собрать: собратьПлатформы)
+        }
         catch {
             FileHandle.standardError.write(Data((String(describing: error) + "\n").utf8))
             exit(1)
         }
     }
 
-    static func запуск(_ параметры: [String]) throws {
+    static func послеПриёмки(_ действие: ((String) -> Void) throws -> Void, собрать: () throws -> Void) throws {
+        var нужнаСборка = false
+        try действие { путь in
+            // Путь уже проверен при записи. Правила типизации исполняет стенд Apple VM.
+            if !путь.hasPrefix("fuma/packages/типизация/") { нужнаСборка = true }
+        }
+        if нужнаСборка { try собрать() }
+    }
+
+    private static func собратьПлатформы() throws {
+        let процесс = Process()
+        процесс.executableURL = URL(fileURLWithPath: "/bin/bash")
+        процесс.arguments = ["Приложения/FUMA/собрать-платформы.sh",
+            ProcessInfo.processInfo.environment["FUMA_ACTIVE_PLATFORM"] ?? "macOS"]
+        процесс.standardOutput = FileHandle.standardError
+        do { try процесс.run() } catch {
+            throw Отказ("Исходник записан. Сборка не запущена: \(error)")
+        }
+        процесс.waitUntilExit()
+        guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else {
+            throw Отказ("Исходник записан. Сборка платформ не прошла. Повторите только сборку.")
+        }
+    }
+
+    private static func запуск(_ параметры: [String], принять: (String) -> Void) throws {
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
         let повтор = параметры.first == "воспроизвести"
         guard (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
@@ -166,6 +194,7 @@ private func выполнить(_ команда: String, _ параметры: 
             else { throw Отказ("Не подтверждено создание") }
             try данные.write(to: файл, options: .withoutOverwriting)
             guard try Data(contentsOf: файл) == данные else { throw Отказ("Не подтверждена запись") }
+            принять(путь)
             return
         }
         func исходник(_ путь: String) throws -> URL {
@@ -200,7 +229,7 @@ private func выполнить(_ команда: String, _ параметры: 
                 Data(contentsOf: URL(fileURLWithPath: план)),
                 Data(contentsOf: URL(fileURLWithPath: проверка))]
             try однократно(журнал, вход + связи, повтор: повтор) {
-                try запуск(["записать", путь, имя, план, проверка])
+                try запуск(["записать", путь, имя, план, проверка], принять: принять)
             }
         }
         func результат(_ файл: URL, _ снимок: String, _ план: String) throws -> Data {
@@ -335,5 +364,6 @@ private func выполнить(_ команда: String, _ параметры: 
         guard try Data(contentsOf: URL(fileURLWithPath: параметры[4])) == итог
         else { throw Отказ("Результат отличается от проверенной копии") }
         try записать(корень, путь, снимок, итог)
+        принять(путь)
     }
 }
