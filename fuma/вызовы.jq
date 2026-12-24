@@ -958,6 +958,8 @@ def field_projection:
   else null end end;
 # Свободный тип входа для построения массивов и прямых выборок.
 # Метка не означает, что вход сам является массивом.
+def input_parameter: {fromInput:[],parameter:true};
+
 def parameter_signature:
   def supported:
     if type!="array" then type!="object"
@@ -965,7 +967,7 @@ def parameter_signature:
     elif .[0]=="массив" then all(.[1:][];supported)
     elif .[0]=="вызвать" then length==5 and (.[4]|supported)
     else false end;
-  {fromInput:[],parameter:true} as $t |
+  input_parameter as $t |
   def complete:
     if .==$t then true
     elif type=="array" and .[0]=="массив" then all(.[1][];complete)
@@ -1343,11 +1345,16 @@ def compound_session($p):
      then error("Проверочный случай не соответствует контракту")
      else {"вход":$p.contract."вход"} end
    else inferred_environment end) as $initial |
+  (if ($p|has("contract")) then try dependent_signature catch null
+   elif $initial."вход"=="любое" then try parameter_signature catch null
+   else null end) as $dependent |
   def checked_kind:
     # При точном контракте сумма с пустым элементом имеет известный пустой результат.
-    if ($p|has("contract")) then exact_result($initial."вход") else closed_result($initial) end;
+    if ($p|has("contract")) then exact_result($initial."вход")
+    elif $dependent.parameter==true then parameter_signature.result
+    else closed_result($initial) end;
   (if $p.preserveInputs==true or ($p|has("contract")|not) then input_requirements else null end) as $before |
-  (if $before!=null and ($p|has("contract")) then
+  (if $before!=null and ($p|has("contract")) and $dependent.parameter!=true then
      environment_for($before) as $env | {env:$env,result:closed_result($env)}
    else null end) as $general |
   checked_kind as $kind |
@@ -1355,9 +1362,12 @@ def compound_session($p):
   reduce $p.cases[] as $case (.;
     (if ($p|has("contract")) or $initial."вход"=="любое" then . else check_input($case."вход"|data_kind(true)) end) |
     check_bounds($case."вход") |
-    if ($kind|accepts_result($case."ожидание"|data_kind("выход"))) then . else error("Неверный тип ожидания") end) |
+    (if $dependent.parameter==true and ($p|has("contract")|not) then
+       ($case."вход"|data_kind("выход")) as $actual |
+       $kind | walk(if .==input_parameter then $actual else . end)
+     else $kind end) as $expected |
+    if ($expected|accepts_result($case."ожидание"|data_kind("выход"))) then . else error("Неверный тип ожидания") end) |
   (if (."определения"|length)>0 then length_requirements else [] end) as $lengths |
-  (if $p|has("contract") then try dependent_signature catch null else null end) as $dependent |
   reduce $p.compound[] as $edit (.;
     binding_path($edit[0]) as $path |
     if getpath($path)!=$edit[1] or $edit[1]==$edit[2] then error("Неверное основание замены")
