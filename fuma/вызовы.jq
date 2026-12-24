@@ -472,10 +472,13 @@ def guarded_array:
   type=="array" and .[3]==["массив"] and (.[3]=0 | guarded_index);
 
 # Может ли каждый результат этой ветви использоваться при указанной форме?
-# Учитываем только простые открытые массивы без дополнительных условий.
+# Для пустого массива проверяем условные требования без переноса происхождения.
 def within_shape($wide):
   . as $actual |
   if .==$wide then true
+  elif .==["массив",[]] and ($wide|type)=="object" and $wide.minimum==0 and $wide.positions=={} and
+       ($wide|keys-["minimum","positions","nested","columns","shapes","whenLength","suffix"])==[]
+  then try (check_input([$wide|del(.positions)+{path:[],kind:"массив"}];$actual)|true) catch false
   elif ($wide|scalar_union) then $wide|accepts_result($actual)
   elif ($wide|type)=="array" and $wide[0]=="массив" and
        type=="array" and .[0]=="массив" and (.[1]|length)==($wide[1]|length)
@@ -940,7 +943,11 @@ def graph_requirements($infer_sums;$known):
   (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{},tuples:{}};
     .env as $env |
     .items+=[$v."значение"|constraints($env;null)] |
-    $v."значение" as $x | ($x|guarded_shape) as $shape |
+    # Для требований к позициям достаточно внутренней проверки с тем же отказом.
+    $v."значение" as $raw |
+    (if ($raw|type)=="array" and $raw[0]=="если" and ($raw[2]|guarded_shape)!=null and $raw[3]==$raw[2][3]
+     then $raw[2] else $raw end) as $x |
+    ($x|guarded_shape) as $shape |
     .members as $current | .items+=[$x|member_columns($current)] |
     if ($x|guarded_array) and .members[$x[2][1][1]]!=null then
       .members[$x[2][1][1]] as $m |

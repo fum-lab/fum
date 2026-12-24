@@ -191,3 +191,9 @@ attention_graph fuma/packages/внимание прочитать-разделе
   (change("код"; .[3][2]=50)|rejected) and
   (change("маски"; .[1][2]=0)|rejected) and
   (change("позиция"; .[3][1][2]=5)|rejected)' >/dev/null
+attention_graph fuma/packages/внимание канал-разделения | jq -L fuma -e 'include "вызовы";
+  (linked_audit | .partial.result==["варианты-массива",[[],["целое"],["целое",{minimum:0,columns:[{size:4,index:1},{size:4,index:3}],positions:{}},"целое"]]]) and
+  (["массив",[]] | (within_shape({minimum:1,positions:{},columns:[]})|not) and
+    (within_shape({minimum:0,positions:{},fromInput:[]})|not)) and
+  ((."шаги"[0]."аргументы"."граф"."переменные"[]|select(."имя"=="данные")|."значение"[3][3])="ошибка" |
+    linked_audit | .stage=="типизация" and .partial==null)' >/dev/null
