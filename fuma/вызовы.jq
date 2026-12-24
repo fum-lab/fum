@@ -1250,8 +1250,15 @@ def graph_requirements($infer_sums;$known):
          else {kind:$field.value} end))
     elif type=="array" and .[0]=="массив" and $rule.path==[] and $rule.kind=="массив" then
       (length-1) as $n |
-      (($rule.element | select(scalar_kind)), (if any($rule.whenLength[]?;.==$n) then "целое" else empty end)) as $kind |
-      .[1:][] | project($env;{path:[],kind:$kind})
+      . as $items |
+      ($rule.shapes[]? | select(length==$n) | to_entries[] | . as $item |
+       $items[$item.key+1] | project($env;
+         if $item.value=="массив" then {path:[],kind:"массив",minimum:0}
+         else {path:[],kind:$item.value} end)),
+      ($rule.nested[]? | select(.outer==$n) | . as $entry |
+       $items[$entry.index+1] | project($env;$entry.rule)),
+      ((($rule.element | select(scalar_kind)), (if any($rule.whenLength[]?;.==$n) then "целое" else empty end)) as $kind |
+       .[1:][] | project($env;{path:[],kind:$kind}))
     else empty end;
   def constraints($env;$expected):
     if type=="object" then .[]|constraints($env;null) else
