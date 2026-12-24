@@ -356,6 +356,14 @@ attention_graph "$attention" согласовать-прогноз | jq -e -L fu
   (translation_check.root=="conditional") and
   ((."шаги"[0]."аргументы"."граф"."переменные"[7]."значение"[1][2]=["массив",0,0,0]) |
     translation_check.root=="dynamic")' >/dev/null
+# Сохраняем код отказа до чтения нулевой позиции. Неизвестный код не исключает вызов.
+attention_graph "$attention" согласовать-прогноз | jq -e -L fuma 'include "вызовы";
+  ."шаги"[0]."аргументы"."граф" |= (grouped_reads |
+    ."переменные"[1]."значение" |= .[3][3] |
+    ."переменные"[2]."значение" = ["массив"]) |
+  (translation_check.root=="conditional") and
+  all((1,["переменная","размер"]) as $tag | (."шаги"[0]."аргументы"."граф"."переменные"[6]."значение"[1]=$tag);
+    translation_check.root=="dynamic")' >/dev/null
 # Позиции, доступные только после проверки длины, не обязательны на входе.
 for name in восстановить использовать-резерв направить-внимание согласовать-прогноз; do
     attention_graph "$attention" "$name" | jq -e -L fuma --arg name "$name" '

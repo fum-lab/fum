@@ -122,4 +122,10 @@ def fuma_length_condition($arg):
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
   (if ($v1 < $v0) then "неизвестно" else (if ($v2 < $v0) then "невозможно" else (if ($v1 < $v2) then "невозможно" else (if ($v0 == $v1) then "точно" else "неизвестно" end) end) end) end);
+def fuma_exclude_tag($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  (if ($v0 == ["равно", ["переменная", $v1], $v2]) then (if ($v2 == $v3) then false else true end) else false end);
 def fuma_fixed_stream: true;

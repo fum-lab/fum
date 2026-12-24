@@ -94,6 +94,8 @@ def fuma_add_type($arg): if ($arg[1]|type)!="string" then error("Нарушен 
 ' fuma/правила-типов.jq > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы";
   ("проба"|scalar_kind) and all(("целое",null,1,false,[],{});scalar_kind|not)' >/dev/null
+echo исключить-вызов-по-коду | bash "$v" --создание "$PWD/$tag_rule.json" | cmp - "$tag_rule.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_exclude_tag(."вход")==."ожидание")' "$tag_rule.json" >/dev/null
 echo условие-длины | bash "$v" --создание "$PWD/$condition_rule.json" | cmp - "$condition_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_length_condition(."вход")==."ожидание")' "$condition_rule.json" >/dev/null
 # Проверенная длина относится к тому же массиву.
