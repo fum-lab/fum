@@ -2300,7 +2300,7 @@ def measured_cases($arg):
    select(($kind|type)=="array" and $kind[0]=="варианты-массива" and ($kind[1]|length)>0) |
    {path:$path,shapes:$kind[1]}] | unique_by(.path) |
   # При превышении бюджета сохраняем исходный отказ.
-  if (reduce .[] as $p (1; . * ($p.shapes|length)))>64 then [] else . end;
+  if (reduce .[] as $p (1; fuma_shape_step([.,($p.shapes|length)])))==0 then [] else . end;
 
 def exact_result($arg):
   def verify($input_type):

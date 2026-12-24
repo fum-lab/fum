@@ -259,4 +259,8 @@ def fuma_length_witness($arg):
   true as $v4 |
   false as $v5 |
   (if ($v1 < $v0) then $v0 else (if ($v2 == []) then -1 else (if ($v3 | if type=="array" then all(.[]; .==$v4) else error("Нужен массив") end) then $v1 else (if ($v3 | if type=="array" then all(.[]; .==$v5) else error("Нужен массив") end) then $v0 else -1 end) end) end) end);
+def fuma_shape_step($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  (if ($v0 < 1) then 0 else (if ($v1 < 1) then 0 else (if (64 < $v0) then 0 else (if (64 < $v1) then 0 else (if (64 < ([$v0,$v1] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end)) then 0 else ([$v0,$v1] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end) end) end) end) end) end);
 def fuma_fixed_stream: true;

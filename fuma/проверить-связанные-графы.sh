@@ -621,6 +621,10 @@ attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы
   (reduced(["варианты-массива",[(size(3)[1]),(size(4)[1])]];size(3))|.[0]=="если" and .[2][1]=="точка") and
   (reduced(size(2);$unknown)|.[0]=="массив") and
   (reduced($unknown;$unknown)==."шаги"[0]."аргументы"."граф"."результат")' >/dev/null
+# Отказ на промежуточном шаге сохраняется при добавлении следующей оси.
+jq -ne -L fuma 'include "правила-типов";
+  all(range(-1;67); . as $n | all(range(-1;67); . as $m |
+    fuma_shape_step([$n,$m])==(if $n>0 and $m>0 and $n*$m<=64 then $n*$m else 0 end)))' >/dev/null
 # Конечный контракт должен дать объединение четырёх проверенных сочетаний.
 attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы";
   ([[17,[1,100,7],8],[80,81,84],[0,[1,100,7],8,90]]|data_kind(true)) as $t |
@@ -628,6 +632,11 @@ attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы
   ($t|.[1][0][1][1]=["варианты-массива",$shapes]|.[1][2][1][1]=.[1][0][1][1]) as $u |
   ([$shapes[] as $x | $shapes[] as $y |
     exact_result($t|.[1][0][1][1][1]=$x|.[1][2][1][1][1]=$y)]|join_arrays) as $expected |
+  def budget($n;$m):
+    ($u | .[1][0][1][1][1]=[range($n) as $i | [range($i+1)|"целое"]] |
+          .[1][2][1][1][1]=[range($m) as $i | [range($i+1)|"целое"]]) as $arg |
+    measured_cases($arg)|length;
+  budget(8;8)==2 and budget(5;13)==0 and
   exact_result($u)==$expected and
   (try (exact_result($u|.[1][0][1][1][1][1][3]=["массив",[]])|false) catch contains("[0,1,3]"))' >/dev/null
 # Возвращается ссылка из запроса. Неизвестная длина ссылки события

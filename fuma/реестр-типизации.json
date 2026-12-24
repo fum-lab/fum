@@ -209,5 +209,9 @@
   {
     "graph": "свидетельство-длины",
     "name": "fuma_length_witness"
+  },
+  {
+    "graph": "шаг-бюджета-форм",
+    "name": "fuma_shape_step"
   }
 ]
