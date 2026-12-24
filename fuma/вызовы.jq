@@ -946,9 +946,45 @@ def inferred_signature:
   inferred_environment as $initial |
   {requirements:input_requirements,result:closed_result($initial)};
 
+# Прямая выборка позиций входа. Каждое выходное поле должно иметь
+# статический индекс, иначе оставляем только безусловные гарантии.
+def field_projection:
+  if any(."переменные"[]?; ."имя"=="вход") then null else
+  ."результат" |
+  if type=="array" and .[0]=="массив" and length>2 then
+    (.[1:]|map(origin({"вход":[-1]}))) as $paths |
+    if all($paths[]; type=="array" and length==2 and .[0]==-1 and (.[1]|type)=="number")
+    then $paths|map(.[1]) else null end
+  else null end end;
+# Свободный тип входа для построения массивов и прямых выборок.
+# Метка не означает, что вход сам является массивом.
+def parameter_signature:
+  def supported:
+    if type!="array" then type!="object"
+    elif .[0]=="переменная" then length==2
+    elif .[0]=="массив" then all(.[1:][];supported)
+    elif .[0]=="вызвать" then length==5 and (.[4]|supported)
+    else false end;
+  {fromInput:[],parameter:true} as $t |
+  def complete:
+    if .==$t then true
+    elif type=="array" and .[0]=="массив" then all(.[1][];complete)
+    else closed_kind end;
+  ."шаги"[0]."аргументы"."граф" as $g |
+  if any(."определения"[]?; ."вход"!="массив" or
+       (."граф"| (."переменные"|length)!=0 or field_projection==null)) or
+     any($g."переменные"[]; ."имя"=="вход" or (."значение"|supported|not)) or
+     ($g."результат"|supported|not) or input_requirements!=[]
+  then error("Не доказан свободный тип входа") else . end |
+  compound_kind({"вход":$t}) as $result |
+  if ($result|complete) and ($result|any(..; .==$t))
+  then {requirements:[],result:$result,parameter:true}
+  else error("Результат не сохраняет параметр входа") end;
+
 # Происхождение типа через выбор поля с запасным пустым массивом.
 # Отдельный анализ не даёт допуска вместо замкнутого результата.
 def dependent_signature:
+  if input_requirements==[] then parameter_signature else
   def resolved:
     if type=="array" and .[0]=="объект" then all(.[1][];resolved)
     elif type=="array" then all(array_shapes[];resolved)
@@ -960,7 +996,7 @@ def dependent_signature:
   compound_kind($env|."вход".fromInput=[]) as $result |
   if ($result|any(..|objects;has("fromInput") and has("minimum"))) and ($result|resolved)
   then {requirements:$rules,result:$result}
-  else error("Не установлено происхождение формы результата") end;
+  else error("Не установлено происхождение формы результата") end end;
 
 def linked_audit:
   . as $doc |
@@ -1004,16 +1040,6 @@ def preserves_source($dependent):
     else preserves_rules($dependent.requirements;$next.requirements) end
   end;
 
-# Прямая выборка позиций входа. Каждое выходное поле должно иметь
-# статический индекс, иначе оставляем только безусловные гарантии.
-def field_projection:
-  if any(."переменные"[]?; ."имя"=="вход") then null else
-  ."результат" |
-  if type=="array" and .[0]=="массив" and length>2 then
-    (.[1:]|map(origin({"вход":[-1]}))) as $paths |
-    if all($paths[]; type=="array" and length==2 and .[0]==-1 and (.[1]|type)=="number")
-    then $paths|map(.[1]) else null end
-  else null end end;
 
 def projected_groups($input):
   to_entries | group_by(.value as $i |
@@ -1076,8 +1102,12 @@ def binding_edit($edit;$strict):
   if getpath($p)==$edit[1] then error("Нет изменения")
   else
     (try (input_requirements as $rules | environment_for($rules) as $env |
-      {env:$env,rules:$rules,result:closed_result($env)}) catch if $strict then error(.) else null end) as $before |
+      compound_kind($env) as $result |
+      if ($result|closed_kind) then {env:$env,rules:$rules,result:$result} else null end)
+      catch if $strict then error(.) else null end) as $before |
     (if $before==null then try dependent_signature catch null else null end) as $dependent |
+    if $strict and $before==null and $dependent.parameter!=true
+    then error("Не определена полная форма результата") else . end |
     binding_types($p;$edit[1]) | setpath($p;$edit[1]) |
     preserves_equalities($equal) |
     if $before==null then preserves_source($dependent)
