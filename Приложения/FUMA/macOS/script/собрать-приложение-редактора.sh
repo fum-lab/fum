@@ -238,6 +238,9 @@ if [[ -n $cache ]]; then
     # Без -t rsync сохраняет отметки времени неизменившихся файлов.
     /usr/bin/rsync -rlpc --delete -- "$sources/" "$build_sources/"
 fi
+# Ресурс SwiftPM выпускается копированием правила FUMA без преобразований.
+cmp "$sources/fuma/packages/типизация/тип-бинарной-операции.fuma" \
+    "$sources/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/тип-бинарной-операции.fuma"
 build=(/usr/bin/xcrun swift build --package-path "$build_sources/$mac" --scratch-path "$scratch" --jobs 3)
 if $archive; then
     build+=(-c release -debug-info-format none -Xswiftc -file-prefix-map -Xswiftc "$build_sources=/FUMA")

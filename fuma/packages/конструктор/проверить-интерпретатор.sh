@@ -4,6 +4,7 @@ cd "$(dirname "$0")/../../.."
 r=fuma/packages/конструктор/заменить-индекс
 z=$(dirname "$r")/переставить-входы
 probe=Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe
+cmp "fuma/packages/типизация/тип-бинарной-операции.fuma" "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/тип-бинарной-операции.fuma"
 before=$(shasum -a 256 "$probe")
 node - "$probe" "$r" "$z" <<'END'
 const fs=require('fs'), assert=require('node:assert/strict'), cp=require('child_process')

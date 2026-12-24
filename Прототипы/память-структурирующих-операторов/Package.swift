@@ -41,7 +41,7 @@ let package = Package(
       dependencies: ["FUMStructuringOperatorMemory"],
       path: "Sources/FUMStructuringOperatorMemoryProbe",
       resources: [
-        .copy("../../../../fuma/packages/типизация/тип-бинарной-операции.fuma"),
+        .copy("тип-бинарной-операции.fuma"),
       ],
       swiftSettings: [.unsafeFlags(["-parse-as-library"])]
     ),
