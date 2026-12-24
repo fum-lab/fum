@@ -87,6 +87,22 @@ jq -e -L fuma 'include "вызовы";
   ."шаги"[0]."аргументы"."граф" |= (
     ."переменные" |= .[:17] | ."результат"=["переменная","образец"]) |
   shape_signature({}).result=={minimum:0,positions:{},element:"целое"}' fuma/packages/браузер/границы.fuma >/dev/null
+# Необязательный вычисляемый индекс сохраняет пусто при возможном промахе.
+jq -ne -L fuma 'include "вызовы";
+  def read_at($a;$i): ["путь-или-null",["переменная","a"],["переменная","i"]]|infer_kind({a:$a,i:$i};true);
+  {minimum:1,element:"целое",positions:{}} as $a |
+  (read_at($a;"целое")=={"одинИз":["пусто","целое"]}) and
+  (read_at($a;{lower:-2,upper:-1})=="пусто") and
+  (read_at($a;{lower:0,upper:0})=="целое") and
+  (read_at($a;{lower:0,upper:1})=={"одинИз":["пусто","целое"]}) and
+  (read_at(["массив",["строка","целое"]];"целое")=={"одинИз":["пусто","строка","целое"]}) and
+  (read_at(["массив",[]];"целое")=="пусто") and
+  (try (read_at($a;"строка")|false) catch true) and
+  (try (["путь",["переменная","a"],["переменная","i"]]|infer_kind({a:$a,i:"целое"};true)|false) catch .=="Не доказан диапазон индекса")' >/dev/null
+# Изолируем чтение при заданном типе образца. Вывод требования проверяется отдельно.
+jq -e -L fuma 'include "вызовы";."определения"[0]."граф"|."переменные"|=.[:12]|."результат"=["переменная","ожидания"]|{"шаги":[{"аргументы":{"граф":.}}]}|
+  graph_requirements(true;{}) as $rules | environment_for($rules) as $initial |
+  (graph_kind(($initial|."вход".positions["1"]={minimum:0,positions:{},element:"целое"});{}) =={minimum:1,positions:{},element:{"одинИз":["пусто","целое"]}})' fuma/packages/браузер/границы.fuma >/dev/null
 # Две последовательности префиксов исходят из одного массива.
 jq -e -L fuma 'include "вызовы";
   ."определения"[0]."граф" |

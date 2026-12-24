@@ -881,6 +881,17 @@ def infer_with($env;$strict;$functions;$lengths):
           $i[0]=="переменная" and ($env[$i[1]]|type)=="object" and
           any($env[$i[1]].indexTargets[]?; $expr[1]==["переменная",.])
         then checked_element
+        elif $optional and $kind=="целое" and
+             ((type=="object" and has("minimum")) or (type=="array" and (.[0]|IN("массив","варианты-массива")))) then
+          (if ($index|bounded_integer) then $index else {lower:-1,upper:9007199254740991} end) as $r |
+          if $r.upper<0 then "пропуск-пути"
+          elif type=="array" then
+            array_shapes | . as $row |
+            (if $r.lower<0 or $r.upper>=length then "пропуск-пути" else empty end),
+            (range(([0,$r.lower]|max);([length,$r.upper+1]|min)) as $pos | $row[$pos])
+          elif $r.lower>=0 and $r.upper<.minimum then index_type($r)
+          elif .element!=null then (checked_element,"пропуск-пути")
+          else error("Не доказан тип элемента массива") end
         elif ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
         else index_type($index) end
       elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
