@@ -447,12 +447,14 @@ def uniform_kind($kind):
 
 # В соединение переносим только форму без зависимостей от исходного пути.
 # Для массива решение узла равно локальному допуску И допуску всех детей.
-def fixed_nodes(nodes):
-  all(nodes;
-    if type=="array" and length==2 and (.[0]|type)=="string" and (.[1]|type)=="array"
-    then fuma_fixed([false,.[0],[]])
-    else fuma_fixed([scalar_kind,"",[]]) end);
-def fixed_kind: fixed_nodes(recurse(arrays | .[1] | arrays | .[]));
+def fixed_node(children):
+  if type=="array" and length==2 and (.[0]|type)=="string" and (.[1]|type)=="array"
+  then fuma_fixed([false,.[0],(.[1]|children)])
+  else fuma_fixed([scalar_kind,"",[]]) end;
+def fixed_nodes(nodes): all(nodes;fixed_node([]));
+def fixed_kind:
+  if fuma_fixed_stream then fixed_nodes(recurse(arrays | .[1] | arrays | .[]))
+  else fixed_node(map(fixed_kind)) end;
 def uniform_fixed($kind): ($kind|fixed_kind) and uniform_kind($kind);
 
 def checked_element:

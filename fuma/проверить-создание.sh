@@ -88,7 +88,7 @@ uni=fuma/packages/типизация/однородность-типов
 jq -L fuma 'include "вызовы"; create_source("однородность-типов")' "$uni.json" | cmp - "$uni.fuma"
 fix=fuma/packages/типизация/фиксированная-форма
 jq -L fuma 'include "вызовы"; create_source("фиксированная-форма")' "$fix.json" | cmp - "$fix.fuma"
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "$fix.fuma"; }
+emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}"; }
 emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
@@ -553,7 +553,15 @@ jq -ne -L fuma 'include "вызовы"; include "правила-типов";
     else fuma_fixed([scalar_kind,"",[]]) end;
   def samples: "целое","строка","любое",null,["массив",[]],["массив",["целое","пусто"]],
     ["массив",["строка",{originPaths:[[1]]}]],["объект",[]],["массив",1];
-  (fixed_nodes(("целое","любое",error("Лишнее чтение")))|not) and
+  fuma_fixed_stream and (fixed_nodes(("целое","любое",error("Лишнее чтение")))|not) and
   all(samples as $a|samples as $b|samples as $c|["массив",[$a,["массив",[$b,$c]]]];
     fixed_kind==bottom_up) and
   (reduce range(512) as $i ("целое"; ["массив",[.]])|fixed_kind)' >/dev/null
+# Изменённое правило игнорирует дочерние решения. Потоковый отказ здесь неверен.
+jq '."шаги"[0]."аргументы"."граф"."результат"[3][2]=["истина"]' "$fix.fuma" > "$tmp/changed.fuma"
+emit_rules "$u.fuma" "$uni.fuma" "$tmp/changed.fuma" > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "правила-типов"; include "вызовы";
+  (fuma_fixed_stream|not) and (["массив",["любое"]]|fixed_kind) and
+  ("любое"|fixed_kind|not)' >/dev/null
+jq 'walk(if .=="части" then "потомки" else . end)' "$fix.fuma" > "$tmp/renamed.fuma"
+emit_rules "$u.fuma" "$uni.fuma" "$tmp/renamed.fuma" | cmp - fuma/правила-типов.jq

@@ -1,4 +1,21 @@
 # Только чистые операции правил типов. Имена из графа не входят в текст jq.
+# Поток допустим, если для внутреннего узла возможны только отказ
+# и конъюнкция всех детей. Разрешаем переименование локальных связок.
+def streamable:
+  ."шаги"[0]."аргументы"."граф" as $g |
+  def binding($expr):
+    [$g."переменные"[] | select(."значение"==$expr) | ."имя"] |
+    if length==1 then ["переменная",.[0]] else error("Нет единственной привязки") end;
+  def input_at($i): binding(["путь",["переменная","вход"],$i]);
+  try (
+    $g."результат" as $r |
+    input_at(2) as $children | binding(["истина"]) as $yes |
+    $r[3][2][2][2] as $local |
+    ($g."переменные"|length)==4 and ($local|type)=="string" and
+    $r==["если",input_at(0),$yes,
+      ["если",["равно",input_at(1),"массив"],
+       ["равно",$children,["отобразить",$children,$local,$yes]],["ложь"]]]
+  ) catch false;
 def lower($env):
   if type=="string" then tojson
   elif .== -1 then "-1"
@@ -86,5 +103,6 @@ if length!=16 then error("Нужны шестнадцать правил") else
   (.[12]|emit("fuma_integer_arity";"арность-целочисленной-операции")),
   (.[13]|emit("fuma_min_length";"минимальная-длина")),
   (.[14]|emit("fuma_uniform";"однородность-типов")),
-  (.[15]|emit("fuma_fixed";"фиксированная-форма"))
+  (.[15]|emit("fuma_fixed";"фиксированная-форма")),
+  "def fuma_fixed_stream: "+(.[15]|streamable|tostring)+";"
 end
