@@ -9,6 +9,21 @@ source "$attention/состав.sh.inc"
 
 # Независимые ожидания для статического вывода и проверок в коде ARM64.
 translator=Приложения/FUMA/Симуляторы/ARM64/выпустить-граф-json-a64.mjs
+jq -ne -L fuma 'include "вызовы";
+  def doc($r): {"определения":[],"шаги":[{"аргументы":{"граф":{"схема":"fuma.граф-JSON.2","переменные":[],"результат":$r}}}]};
+  ["переменная","вход"] as $x |
+  ["сложить",$x,1] as $plus |
+  (doc(["путь-или-null",["массив",$plus],0]) as $direct |
+   doc(["путь-или-null",["массив",["переменная","ч"]],0]) |
+   ."шаги"[0]."аргументы"."граф"."переменные"=[{"имя":"ч","значение":$plus}] |
+   shape_signature==($direct|shape_signature)) and
+  all((["путь",["массив",$plus],0],
+       ["путь-или-null",["массив",$plus],0],
+       ["путь-или-null",["массив"],0,$plus]);
+    doc(.) | input_requirements==[{path:[],kind:"целое"}] and (translation_check.root=="conditional")) and
+  (doc(["путь-или-null",$x,2])|input_requirements==[]) and
+  (doc(["отобразить",$x,"а",1])|input_requirements==[{path:[],kind:"массив",minimum:0}]) and
+  (doc(["если",["меньше",$x,1],$plus,1])|input_requirements==[{path:[],kind:"целое"}])' >/dev/null
 jq -ne -L fuma 'include "покрытие-типов";
   def row($r;$n;$k;$c): {definitions:[range($n)],translation:{root:$r,count:$k,closed:$c,status:(if $r=="checked" and $k==$n then "checked" else "dynamic" end)}};
   [row("checked";1;1;1),row("conditional";2;1;0),row("dynamic";1;1;0)] as $rows |

@@ -983,6 +983,10 @@ def grouped_reads:
   end;
 
 def graph_requirements($infer_sums;$known):
+  # Одинаковые требования FUMA для прямых аргументов и именованных связок.
+  def arguments_with_demand($expected):
+    fuma_demand([.[0],(.[0]|integer_arity)!=null,($expected // "любое")]) as $args |
+    (.[1:2][] | {expr:.,kind:$args[0]}), (.[2:][] | {expr:.,kind:$args[1]});
   def member($guards):
     if type=="array" and length==3 and .[0]=="путь" and (.[1]|type)=="array" and
        .[1][0]=="переменная" and (.[2]|type)=="number" and .[2]>=0 and (.[2]|floor)==.[2] then
@@ -1052,21 +1056,20 @@ def graph_requirements($infer_sums;$known):
        (origin($env) | select(.!=null) as $p | range(0;($p|length)) as $i |
          if ($p[$i]|type)=="string" then {path:$p[:$i],kind:"объект",fields:[$p[$i]]}
          else {path:$p[:$i],kind:"массив",minimum:($p[$i]+1)} end),
-       (.[1]|constraints($env;null)), (.[2:][]|constraints($env;null)),
+       (.[1:][]|constraints($env;null)),
        (select(length==3 and (.[1]|type)=="array" and .[1][0]=="массив") |
         (.[2]|origin($env)) as $key | select($key!=null) |
         if (.[1]|length)<2 then error("Пустая таблица")
         else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)} end)
      elif guarded_index then
        (.[2][1]|origin($env)|select(.!=null)|{path:.,kind:"массив",minimum:0})
-     elif .[0]=="если" then (.[1]|constraints($env;"логическое")), (.[2:][]|constraints($env;$expected)),
-       (guarded_shape as $shape | select($shape!=null) | .[2]|origin($env)|select(.!=null) |
+     elif .[0]=="если" or (.[0]|integer_arity)!=null or (.[0]|IN("массив","равно","путь-или-null")) then
+       (arguments_with_demand($expected) | .kind as $k | .expr|constraints($env;if $k=="любое" then null else $k end)),
+       (select(.[0]=="если") | guarded_shape as $shape | select($shape!=null) | .[2]|origin($env)|select(.!=null) |
          {path:.,kind:"массив",minimum:0} +
          (if any($shape[];.=="массив") then {shapes:[$shape]} else {whenLength:[($shape|length)]} end))
-     elif (.[0]|integer_arity)!=null then
-       .[1:][]|constraints($env;"целое")
      elif .[0]=="отобразить" and (.[2]|type)=="string" then
-       .[2] as $name | (.[1]|constraints($env;null)), (.[3]|constraints($env|del(.[$name]);null)),
+       .[2] as $name | (.[1]|constraints($env;"массив")), (.[3]|constraints($env|del(.[$name]);null)),
        ((.[1]|origin($env)) as $p | select($p!=null) |
         .[3]|constraints({($name):[]};null) |
         select(.path==[] and .kind=="целое") |
@@ -1081,7 +1084,6 @@ def graph_requirements($infer_sums;$known):
        (.[1]|constraints($env;null)),
        (select($infer_sums) | .[1]|origin($env)|select(.!=null) |
         {path:.,kind:"массив",minimum:0,element:"целое"})
-     elif (.[0]|IN("массив","равно")) then .[1:][]|constraints($env;null)
      else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
   (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $original |
@@ -1093,8 +1095,7 @@ def graph_requirements($infer_sums;$known):
     elif .[0]=="переменная" then select($expected!="любое") | {name:.[1],kind:$expected}
     elif .[0]=="отобразить" then
       .[2] as $local | (.[1]|demanded("любое")), (.[3]|demanded("любое")|select(.name!=$local))
-    else fuma_demand([.[0],(.[0]|integer_arity)!=null,$expected]) as $args |
-      (.[1]|demanded($args[0])), (.[2:][]|demanded($args[1])) end;
+    else arguments_with_demand($expected) | .kind as $k | .expr|demanded($k) end;
   (if (."переменные"|length)!=($defs|length) then {} else
     reduce ([{expr:."результат"}]+([."переменные"[]|{expr:."значение",name:."имя"}]|reverse))[] as $item ({};
       (if $item.name==null then "любое" else .[$item.name] // "любое" end) as $expected |
