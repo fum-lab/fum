@@ -302,14 +302,23 @@ def branch_environment($env;$yes):
     then ["равно",["длина",$v],0] else . end
   else . end |
   length_equality |
-  if type=="array" and .[0]=="равно" and (.[2]|type)=="number" and
+  . as $test |
+  if ($yes|not) and type=="array" and .[0]=="равно" and (.[2]|type)=="array" then
+    $env | with_entries(
+      if (.value|type)=="object" and .value.checked==true and
+         $test[1]==["переменная",.value.bounds.index] and
+         ($test[2]==["переменная",.value.bounds.size] or
+          $test[2]==["длина",["переменная",.value.bounds.array]])
+      then .value.strictIndex=true else . end)
+  elif type=="array" and .[0]=="равно" and (.[2]|type)=="number" and
      (.[2]|floor)==.[2] then
     .[2] as $n | (.[1]|integer_range($env)) as $r |
     (if (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|type)=="array" and
         .[1][1][0]=="переменная" then .[1][1][1] else null end) as $name |
     (if (.[1]|type)=="array" and .[1][0]=="переменная" then $env[.[1][1]] else null end) as $code |
     if ($code|type)=="object" and $code.tagOf!=null and (($code.tag==$n)!=$yes) then
-      $env | .[$code.tagOf]=$code.other
+      $env | .[$code.tagOf]=$code.other |
+      if $code.bounds!=null then .[$test[1][1]].checked=true else . end
     elif $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].whenLength[]?;.==$n) then
       $env | .[$name]={minimum:$n,positions:{},element:"целое",whenLength:[$n]}
     elif $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].columns[]?;.size==$n) then
@@ -437,6 +446,20 @@ def body_kind($initial; evaluate):
   def checked_expression($env;$name):
     try ({expr:.,env:$env}|evaluate)
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
+  # Две проверки с одним кодом отказа доказывают 0 ≤ индекс ≤ длина.
+  def limits($defs;$tag):
+    . as $e | (try $e[1][1] catch null) as $i |
+    (try $e[3][1][1] catch null) as $n |
+    if ($i|type)=="array" and ($n|type)=="array" and
+       $i==["переменная",$i[1]] and $n==["переменная",$n[1]] and
+       $e[1]==["меньше",$i,0] and $e[2]==["массив",$tag] and
+       ($e[3]|type)=="array" and $e[3][0]=="если" and
+       $e[3][1]==["меньше",$n,$i] and $e[3][2]==["массив",$tag] then
+      $defs[$n[1]] as $len |
+      if ($len|type)=="array" and $len[0]=="длина" and
+         ($len[1]|type)=="array" and $len[1][0]=="переменная"
+      then {index:$i[1],size:$n[1],array:$len[1][1]} else null end
+    else null end;
   # Отбрасываем только ответы с тем же исключённым кодом.
   # Каждое оставшееся подвыражение проверяется в окружении своей ветви.
   def excluding($tag;$env;$name):
@@ -450,6 +473,7 @@ def body_kind($initial; evaluate):
       end
     else checked_expression($env;$name) end;
   (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
+  ((."переменные"|length)==($defs|length)) as $unique |
   (reduce ."переменные"[] as $v ({scope:$initial,guards:{}};
     if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
     .scope as $env | $v."имя" as $name | $v."значение" as $e |
@@ -463,7 +487,8 @@ def body_kind($initial; evaluate):
          ($e[$i][1]|fabs)<9007199254740991 then
         ($e|excluding($e[$i][1];$env;$name)) as $other |
         if ($other|type)=="array" and ($other[0]|IN("массив","варианты-массива"))
-        then .guards[$name]={tagOf:$name,tag:$e[$i][1],other:$other} else . end
+        then .guards[$name]={tagOf:$name,tag:$e[$i][1],other:$other,
+          bounds:(if $unique then $e|limits($defs;$e[$i][1]) else null end)} else . end
       else . end
     else . end |
     (if $kind=="целое" and ($e|type)=="array" and ($e|length)==3 and $e[0]=="путь" and
@@ -514,6 +539,10 @@ def infer_with($env;$strict;$functions):
            ($expr|length)==3 and $expr[1]==["переменная",$tail.tailOf] and type=="object" and has("minimum") then
           [.suffix[]? | select(.window==$tail.window and .back==$i[2])] as $cols |
           if $cols==[] then .element // "любое" else {minimum:0,positions:{},columns:$cols} end
+        elif type=="object" and has("minimum") and ($expr|length)==3 and
+          any($env[]; type=="object" and .strictIndex==true and
+            $i==["переменная",.bounds.index] and $expr[1]==["переменная",.bounds.array])
+        then .element // "любое"
         elif ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
         elif type!="array" or .[0]!="массив" or $index.lower<0 or $index.upper>=(.[1]|length)
         then error("Диапазон индекса выходит за таблицу")
@@ -544,7 +573,7 @@ def infer_with($env;$strict;$functions):
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
     .[2] as $name | .[3] as $body |
-    ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name) then .value="целое" else . end)) as $env |
+    ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name or .value.bounds!=null) then .value="целое" else . end)) as $env |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")
     elif ($source|type)=="object" and ($source|has("element")) then
       {element:($body|infer_kind($env+{($name):$source.element};true))}
