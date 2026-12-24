@@ -2238,6 +2238,23 @@ def check_admission($cases):
          check_bounds($sig.requirements;$value))
     catch error("Вход допуска №"+(($i+1)|tostring)+": "+.));
 
+# У фиксированного массива сохраняются число и порядок позиций.
+# Каждая позиция может независимо задавать массив произвольной длины.
+def matches_input($arg):
+  def fits($declared):
+    if .==$declared then true
+    elif type!="array" or .[0]!="массив" then false
+    elif ($declared|type)=="object" then
+      ($declared|keys)==["element","minimum","positions"] and
+      $declared.minimum==0 and $declared.positions=={} and
+      ($declared.element|fixed_kind) and accepts_elements($declared.element)
+    elif ($declared|type)=="array" and ($declared|length)==2 and
+         $declared[0]=="массив" and ($declared[1]|type)=="array" then
+      .[1] as $items | ($items|length)==($declared[1]|length) and
+      all($items|keys[]; . as $i | $items[$i]|fits($declared[1][$i]))
+    else false end;
+  data_kind | fits($arg);
+
 # END TYPE CORE
 def compound_session($p):
   result_equalities as $equal |
@@ -2250,7 +2267,7 @@ def compound_session($p):
      ($p.compound|unique_by(.[0])|length)!=($p.compound|length)
   then error("Нужны разные замены и проверочные случаи") else . end |
   (if ($p|has("contract")) then
-     if ($p.contract|keys)!=["вход","выход"] or any($p.cases[]; (."вход"|data_kind)!=$p.contract."вход")
+     if ($p.contract|keys)!=["вход","выход"] or any($p.cases[]; ."вход"|matches_input($p.contract."вход")|not)
      then error("Проверочный случай не соответствует контракту")
      else {"вход":$p.contract."вход"} end
    else inferred_environment end) as $initial |
@@ -2360,13 +2377,6 @@ def compile_steps($plan):
 
 # Создание из программы конструктора с точным контрактом и примерами.
 def create_source($name):
-  # Контракт с произвольной длиной использует ту же форму, что и вывод типов.
-  def matches_input($arg):
-    data_kind as $actual |
-    if ($arg|type)=="object" and ($arg|keys)==["element","minimum","positions"] and
-       $arg.minimum==0 and $arg.positions=={} and ($arg.element|fixed_kind)
-    then ($actual|type)=="array" and $actual[0]=="массив" and ($actual|accepts_elements($arg.element))
-    else $actual==$arg end;
   . as $p |
   if (has("definitions") and (.definitions|type)!="array") or (del(.definitions)|keys)!=["cases","contract","create","result"] or
      ($p.contract|keys)!=["вход","выход"] or

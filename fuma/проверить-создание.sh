@@ -673,6 +673,26 @@ jq -ne -L fuma 'include "правила-типов";
   (try (fuma_paired_differences([$max,-1,0,0])|false) catch startswith("Нужна точная целая разность")) and
   (try (fuma_paired_differences([(-$max),1,0,0])|false) catch startswith("Нужна точная целая разность")) and
   (try (step([$max,4,false,0];0)|false) catch startswith("Нужен точный целый аргумент"))' >/dev/null
+# Обмен операндов сохраняет контракт двух независимых массивов имён.
+terms=fuma/packages/типизация/равенство-слагаемых-длины
+jq -e -L fuma --slurpfile source "$terms.fuma" '
+  include "вызовы";
+  def swap:
+    . as $p | $source[0] |
+    compound_session({target:[."идентификатор",."версия"],contract:$p.contract,cases:$p.cases,
+      compound:[$p.create[0]+[$p.create[1][1]],$p.create[1]+[$p.create[0][1]]]});
+  def refused:
+    (try (create_source("проверка")|false) catch endswith("примеры точного контракта")) and
+    (try (swap|false) catch .=="Проверочный случай не соответствует контракту");
+  . as $plan |
+  ["массив",["целое",.contract."вход"]] as $nested |
+  ([1,[[],["а"]]]|matches_input($nested)) and
+  ([[[],["а"]],1]|matches_input($nested)|not) and
+  ([1,[[],[1]]]|matches_input($nested)|not) and
+  (swap|true) and
+  all(([],[[]],[[],[],[]],[[1],[]],[[],["а",1]],["а",[]],[[],null]); . as $bad |
+    $plan | .cases[0]."вход"=$bad | refused)
+' "$terms.json" >/dev/null
 # Сверяем частоты с независимой сортировкой для всех пар слов длиной до четырёх.
 jq -ne -L fuma 'include "правила-типов";
   def words($n): if $n==0 then [] else ("а","б") as $x | words($n-1)+[$x] end;
