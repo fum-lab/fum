@@ -621,6 +621,15 @@ attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы
   (reduced(["варианты-массива",[(size(3)[1]),(size(4)[1])]];size(3))|.[0]=="если" and .[2][1]=="точка") and
   (reduced(size(2);$unknown)|.[0]=="массив") and
   (reduced($unknown;$unknown)==."шаги"[0]."аргументы"."граф"."результат")' >/dev/null
+jq -e -L fuma 'include "вызовы";
+  def refused: try (create_source("проверка")|false) catch true;
+  (refused|not) and
+  (.cases[0]."ожидание"[0]=[] | refused) and
+  (.cases[0]."ожидание"[1]=["текст"] | refused) and
+  (.contract."выход".element.minimum=2 | refused)' "$attention/../типизация/продолжения-форм.json" >/dev/null
+jq -ne -L fuma 'include "правила-типов";
+  all(range(0;65); . as $n |
+    fuma_shape_extensions([[2,1],[range($n)]])==[range($n) as $i | [2,1,$i]])' >/dev/null
 # Отказ на промежуточном шаге сохраняется при добавлении следующей оси.
 jq -ne -L fuma 'include "правила-типов";
   all(range(-1;67); . as $n | all(range(-1;67); . as $m |

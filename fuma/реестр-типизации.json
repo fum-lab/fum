@@ -213,5 +213,9 @@
   {
     "graph": "шаг-бюджета-форм",
     "name": "fuma_shape_step"
+  },
+  {
+    "graph": "продолжения-форм",
+    "name": "fuma_shape_extensions"
   }
 ]

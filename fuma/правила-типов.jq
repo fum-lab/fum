@@ -263,4 +263,8 @@ def fuma_shape_step($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   (if ($v0 < 1) then 0 else (if ($v1 < 1) then 0 else (if (64 < $v0) then 0 else (if (64 < $v1) then 0 else (if (64 < ([$v0,$v1] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end)) then 0 else ([$v0,$v1] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end) end) end) end) end) end);
+def fuma_shape_extensions($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($v1 | map(. as $item3 | ([$v0, [$item3]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)));
 def fuma_fixed_stream: true;

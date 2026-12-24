@@ -340,14 +340,19 @@ def vector_kind($input_rule; allowed):
     (if (.minimum|exact_safe_integer and fabs<9007199254740991) then .minimum else -1 end),
     .positions=={}, (.element|allowed), $input_rule]);
 def scalar_vector($input_rule): vector_kind($input_rule;scalar_kind);
+# Вложенные векторы результата проверяются до фиксированного типа листа.
+def result_vector:
+  if type=="object" and has("element") then vector_kind(false;(fixed_kind or result_vector))
+  else false end;
 
 def accepts_result($actual):
   if scalar_union then
     ($actual | type=="string" or scalar_union) and
     fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
   elif .==$actual then true
-  elif vector_kind(false;fixed_kind) and ($actual|type)=="array" and $actual[0]=="массив" then
-    .element as $kind | ($actual[1]|length)>=.minimum and all($actual[1][]; .==$kind)
+  elif result_vector and ($actual|type)=="array" and $actual[0]=="массив" then
+    .element as $kind | ($actual[1]|length)>=.minimum and
+    all($actual[1][]; . as $item | $kind|accepts_result($item))
   elif type=="array" and .[0]=="объект" and ($actual|type)=="array" and $actual[0]=="объект" then
     .[1] as $fields | ($fields|keys)==($actual[1]|keys) and
       all($fields|keys[]; . as $key | $fields[$key]|accepts_result($actual[1][$key]))
@@ -1671,7 +1676,7 @@ def located_failure($doc):
 def closed_kind:
   if type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
   elif type=="array" then all(array_shapes[];closed_kind)
-  elif type=="object" and has("minimum") then vector_kind(false;fixed_kind)
+  elif type=="object" and has("minimum") then result_vector
   else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 
 # Разделяем только верхние проверки длины входа. Вложенные области имён
@@ -2310,8 +2315,12 @@ def exact_result($arg):
   try verify($arg) catch (
     . as $reason | $doc | measured_cases($arg) as $cases |
     if $cases==[] then error($reason) else
-      [ (reduce $cases[] as $c ([$arg];
-          [.[] | $c.shapes[] as $shape | setpath($c.path;["массив",$shape])]))[] as $one |
+      # FUMA строит пути выбора. Подставляем формы только для полного пути.
+      [ (reduce $cases[] as $c ([[]];
+          ($c.shapes|keys) as $indices |
+          [.[] | fuma_shape_extensions([.,$indices])[]]))[] as $choice |
+        (reduce ($cases|keys[]) as $i ($arg;
+          $cases[$i] as $c | setpath($c.path;["массив",$c.shapes[$choice[$i]]]))) as $one |
         [$doc | verify($one)] | if length==1 then .[0] else error($reason) end] | unique |
       if length==1 then .[0]
       elif all(.[];type=="array" and (.[0]|IN("массив","варианты-массива"))) then join_arrays
