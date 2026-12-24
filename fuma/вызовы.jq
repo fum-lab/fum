@@ -945,8 +945,13 @@ def infer_with($env;$strict;$functions;$lengths):
     end
   elif (fuma_string_signature(.[0])[0]!="") then
     fuma_string_signature(.[0]) as $sig |
-    (arity(1)|.[1]|infer_kind($env;$strict)|needs($sig[0])) as $arg |
-    if $arg==null then null
+    (arity(if $sig[3]=="" then 1 else 2 end)|.[1]|infer_kind($env;$strict)|needs($sig[0])) as $arg |
+    (if $sig[3]=="" then true else
+       .[2]|infer_kind($env;$strict) |
+       if .==null then false
+       elif fits_interface("массив") and accepts_elements($sig[3]) then true
+       else error("Неверный тип аргумента") end end) as $parts |
+    if $arg==null or ($parts|not) then null
     elif $sig[1]=="массив" then {minimum:0,positions:{},element:$sig[2]}
     else $sig[1] end
   elif .[0]=="длина" then
@@ -1236,7 +1241,10 @@ def graph_requirements($infer_sums;$known):
         else empty end | . as $rule | $source|project($env;$rule))
      elif (.[0]|IN("соединить-массивы","индекс-равных")) then .[1:][]|constraints($env;"массив")
      elif (fuma_string_signature(.[0])[0]!="") then
-       fuma_string_signature(.[0])[0] as $input_kind | .[1]|constraints($env;$input_kind)
+       fuma_string_signature(.[0]) as $sig |
+       (.[1]|constraints($env;$sig[0])),
+       (select($sig[3]!="") | .[2] | constraints($env;"массив"),
+         project($env;{path:[],kind:"массив",minimum:0,element:$sig[3]}))
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
      elif .[0]=="вызвать" then
        $known[.[2:4]|tojson] as $fn |
