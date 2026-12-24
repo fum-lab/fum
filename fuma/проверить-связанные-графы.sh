@@ -11,6 +11,25 @@ source "$attention/состав.sh.inc"
 translator=Приложения/FUMA/Симуляторы/ARM64/выпустить-граф-json-a64.mjs
 jq -ne -L fuma 'include "вызовы";
   def doc($r): {"определения":[],"шаги":[{"аргументы":{"граф":{"схема":"fuma.граф-JSON.2","переменные":[],"результат":$r}}}]};
+  def call($body;$arg):
+    doc(["вызвать","место","пример",1,$arg]) |
+    ."определения"=[{"идентификатор":"пример","версия":1,"вход":"JSON","выход":"целое","граф":(doc($body)."шаги"[0]."аргументы"."граф")}];
+  ["переменная","вход"] as $x |
+  ["путь",$x,"число"] as $field |
+  def plus($v): ["сложить",$v,1];
+
+  (doc(plus($x))|shape_signature) as $direct |
+  all((call(plus($x);$x),
+       call(plus(["путь",$x,0]);["массив",$x]),
+       call(plus($field);{"число":$x,"метка":"а"}),
+       call(plus(["путь",$x,0,"число"]);["массив",{"число":$x}]),
+       call(plus(["путь",$x,"пара",1]);{"пара":["массив",0,$x]}));
+    shape_signature==$direct and translation_check.root=="conditional") and
+  (call(plus($field);{"число":$field})|shape_signature==(doc(plus($field))|shape_signature)) and
+  (call(plus($field);{"число":2})|translation_check.status=="checked") and
+  all(({},{"число":"а"},["массив",2]);call(plus($field);.)|translation_check.root=="dynamic")' >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  def doc($r): {"определения":[],"шаги":[{"аргументы":{"граф":{"схема":"fuma.граф-JSON.2","переменные":[],"результат":$r}}}]};
   ["переменная","вход"] as $x |
   ["сложить",$x,1] as $plus |
   (doc(["путь-или-null",["массив",$plus],0]) as $direct |

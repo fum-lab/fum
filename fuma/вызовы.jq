@@ -464,6 +464,10 @@ def checked_element:
   then $kind else error("Неоднородные позиции массива") end;
 
 def check_input($rules;$declared):
+  # Закрытый объект и вход с известными полями проверяются по одной таблице.
+  (if ($declared|type)=="array" and $declared[0]=="объект"
+   then {fields:($declared[1]|keys),positions:$declared[1]}
+   else $declared end) as $declared |
   if ($declared|type)=="array" and $declared[0]=="варианты-массива" then
     reduce $declared[1][] as $shape (.;check_input($rules;["массив",$shape]))
   else
@@ -1039,6 +1043,8 @@ def graph_requirements($infer_sums;$known):
   def project($env;$rule):
     origin($env) as $base |
     if $base!=null then $rule | .path=$base+.path
+    elif type=="object" and ($rule.path[0]|type)=="string" and has($rule.path[0])
+    then .[$rule.path[0]]|project($env;$rule|.path|=.[1:])
     elif type=="array" and .[0]=="если" then .[2:4][]|project($env;$rule)
     elif type=="array" and .[0]=="массив" and ($rule.path[0]|type)=="number"
     then .[$rule.path[0]+1]|project($env;$rule|.path|=.[1:])
