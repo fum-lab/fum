@@ -275,6 +275,21 @@ jq -ne -L fuma 'include "вызовы";
   ([direct_calls|.[2]]==["первая","вторая"]) and
   ([$tree|result_nodes(true;true)|select(.[0]=="вызвать")|.[2]]==["условие","первая","вторая","внутри"]) and
   ([$tree|result_nodes(false;true)|select(.[0]=="вызвать")|.[2]]==["первая","вторая","внутри"])' >/dev/null
+# Общая гарантия поглощает только допустимые позиции той же длины.
+jq -ne -L fuma 'include "вызовы";
+  def combine($i): [{minimum:0,whenLength:[2]},{minimum:0,columns:[{size:2,index:$i}]}] | merge_array_rules;
+  (combine(1)=={minimum:0,whenLength:[2]}) and (combine(2).columns==[{size:2,index:2}]) and
+  ([{minimum:0,whenLength:[2]},{minimum:0,columns:[{size:3,index:1},{size:2,index:0}]}]|
+   merge_array_rules.columns==[{size:3,index:1}])' >/dev/null
+# Прямая проверка требует целую позицию только при совпадении длины.
+attention_graph "$attention" продолжить-два-чтения | jq -e -L fuma 'include "вызовы";
+  [."определения"[] | select(."идентификатор"=="план-двух-чтений")] | select(length==1) |
+  {"шаги":[{"аргументы":{"граф":.[0]."граф"}}]} |
+  input_requirements as $rules |
+  def accepts($xs): try (check_input($rules;($xs|data_kind(true)))|true) catch false;
+  $rules==[{path:[],kind:"массив",minimum:0,columns:[{size:1,index:0}]}] and
+  accepts([]) and accepts([5]) and accepts([false,false]) and (accepts([false])|not) and
+  (inferred_signature.result==["варианты-массива",[[],["целое"],["целое","целое","целое"]]])' >/dev/null
 # Вызов внутри результата требует форму аргумента только при доказанной длине.
 attention_graph "$attention" шаг-программы | jq -e -L fuma 'include "вызовы";
   def required: input_requirements | [.[].nested[]? | select(.outer==3 and .index==1) |

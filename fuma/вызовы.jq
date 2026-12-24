@@ -423,8 +423,10 @@ def environment_for($rules):
         else $r.kind end))
   end;
 def merge_array_rules:
+  ([.[].whenLength[]?]|unique) as $sizes |
+  ([.[].columns[]? | .size as $n |
+    select((($sizes|index($n))!=null and fuma_index([.index,.index,$n]))|not)]|unique) as $columns |
   (max_by(.minimum)|del(.whenLength,.shapes,.nested,.suffix,.columns)) +
-  (if any(.[];has("columns")) then {columns:([.[].columns[]?]|unique)} else {} end) +
   (if any(.[];has("suffix")) then {suffix:([.[].suffix[]?]|unique)} else {} end) +
   (if any(.[];has("nested")) then {nested:([.[].nested[]?]|unique)} else {} end) +
   (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
@@ -439,7 +441,8 @@ def merge_array_rules:
          else error("Несовместимые типы позиции элемента") end)|from_entries)}}
    elif $items[0]!=null and fuma_uniform([$items[0],$items]) then {element:$items[0]}
    else error("Несовместимые типы элементов массива") end) +
-  (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end);
+  (if $sizes==[] then {} else {whenLength:$sizes} end) +
+  (if $columns==[] then {} else {columns:$columns} end);
 
 def nested_array($n;$i):
   (.orEmpty // false) as $optional |
@@ -1362,7 +1365,9 @@ def graph_requirements($infer_sums;$known):
         if (.[1]|length)<2 then error("Пустая таблица")
         else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)} end)
      elif (guarded_read=="целое") then
-       (.[2][1]|origin($env)|select(.!=null)|{path:.,kind:"массив",minimum:0})
+       .[1][2] as $n | .[2][2] as $i |
+       .[2][1]|origin($env)|select(.!=null)|
+       {path:.,kind:"массив",minimum:0,columns:[{size:$n,index:$i}]}
      elif .[0]=="если" or fuma_integer_arity(.[0])!=0 or (.[0]|IN("массив","равно","путь-или-null")) then
        (arguments_with_demand($expected) | .kind as $k | .expr|constraints($env;if $k=="любое" then null else $k end)),
        (select(.[0]=="если") | guarded_shape as $shape | select($shape!=null) | .[2]|origin($env)|select(.!=null) |
@@ -1402,7 +1407,6 @@ def graph_requirements($infer_sums;$known):
         {path:.,kind:"массив",minimum:0,element:"целое"})
      else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
-  (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $original |
   grouped_reads | (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
   # Граф FUMA задаёт тип первого и остальных аргументов.
   def demanded($expected):
@@ -1433,10 +1437,6 @@ def graph_requirements($infer_sums;$known):
       .members[$x[2][1][1]] as $m |
       .members[$v."имя"]={path:$m.path,outer:$x[1][2],index:$x[2][2],parent:$m}
     elif ($x|(guarded_read=="целое")) then
-      if ($original[$v."имя"]|(guarded_read=="целое")|not) then
-        .items+=[$x[2][1]|origin($env)|select(.!=null)|
-          {path:.,kind:"массив",minimum:0,columns:[{size:$x[1][2],index:$x[2][2]}]}]
-      else . end |
       if .members[$x[2][1][1]]!=null then
         .members[$x[2][1][1]] as $m |
         .items+=[{path:[],kind:"массив",minimum:0,columns:[{size:$x[1][2],index:$x[2][2]}]} | wrap_member($m)]
