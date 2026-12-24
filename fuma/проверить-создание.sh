@@ -41,7 +41,11 @@ opt=fuma/packages/типизация/пустая-замена
 jq -L fuma 'include "вызовы"; create_source("пустая-замена")' "$opt.json" | cmp - "$opt.fuma"
 echo пустая-замена | bash "$v" --создание "$PWD/$opt.json" | cmp - "$opt.fuma"
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==16 and all(.cases[]; fuma_optional(."вход")==."ожидание")' "$opt.json" >/dev/null
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" | cmp - fuma/правила-типов.jq
+pr=fuma/packages/типизация/общий-префикс
+jq -L fuma 'include "вызовы"; create_source("общий-префикс")' "$pr.json" | cmp - "$pr.fuma"
+echo общий-префикс | bash "$v" --создание "$PWD/$pr.json" | cmp - "$pr.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_prefix(."вход")==."ожидание")' "$pr.json" >/dev/null
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -226,3 +230,17 @@ all([false,true][]; . as $reverse |
   probe(($s|.minimum=1|.positions={"0":"целое"});$reverse)=={minimum:0,positions:{}} and
   probe(($s|del(.fromInput));$reverse)==($s|del(.fromInput)) and
   probe(($s|.orEmpty=true);$reverse)==($s+{orEmpty:true}))' >/dev/null
+jq -L fuma -ne 'include "вызовы";
+def branch($a;$b):
+  ["если",["истина"],["переменная","а"],["переменная","б"]] | infer_kind({"а":$a,"б":$b};true);
+{minimum:2,positions:{"0":"целое","1":"строка"},whenLength:[4,5]} as $a |
+{minimum:3,positions:{"0":"целое","1":"логическое","2":"целое"},whenLength:[5,6]} as $b |
+{minimum:2,positions:{"0":"целое"}} as $common |
+(common_prefix({minimum:1000000000,positions:{"999999999":"целое"}};
+               {minimum:1000000001,positions:{},element:"целое"})==
+  {minimum:1000000000,positions:{"999999999":"целое"}}) and
+(branch($a;$b)==($common+{whenLength:[5]})) and
+(branch($b;$a)==($common+{whenLength:[5]})) and
+(branch(($a|del(.whenLength));($b|del(.whenLength)))==$common) and
+(try (["путь",["переменная","ряд"],2] | infer_kind({"ряд":branch($a;$b)};true) | false)
+ catch .=="Индекс вне гарантированной части входа")' >/dev/null

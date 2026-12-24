@@ -35,3 +35,10 @@ def fuma_optional($arg):
   ($arg)[2] as $v2 |
   ($arg)[3] as $v3 |
   (if $v0 then 0 else (if $v1 then (if $v2 then (if $v3 then 1 else -1 end) else -1 end) else -1 end) end);
+def fuma_prefix($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  (if ($v0 < $v1) then $v0 else $v1 end) as $v4 |
+  [$v4, (if ($v2 < 0) then false else (if ($v2 < $v4) then $v3 else false end) end)];

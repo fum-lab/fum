@@ -494,11 +494,18 @@ def within_shape($wide):
       ($shape.positions|has($key)) and ($shape.positions[$key]|within_shape($wide.positions[$key])))
   else false end;
 
-def common_prefix($open;$tuple):
-  ([$open.minimum,($tuple[1]|length)]|min) as $n |
-  {minimum:$n,positions:($tuple[1][:$n]|to_entries|map(
-    .key|=tostring | select(.value==($open.positions[.key] // $open.element // "любое"))
-  )|from_entries)};
+def common_prefix($a;$other):
+  (if ($other|type)=="array" then
+     {minimum:($other[1]|length),positions:($other[1]|to_entries|map(.key|=tostring)|from_entries)}
+   else $other end) as $b |
+  {minimum:fuma_prefix([$a.minimum,$b.minimum,0,false])[0],
+   positions:([(($a.positions+$b.positions)|keys[]) as $key |
+     ($a.positions[$key] // $a.element) as $left |
+     ($b.positions[$key] // $b.element) as $right |
+     select(fuma_prefix([$a.minimum,$b.minimum,($key|tonumber),($left!=null and $left==$right)])[1]) |
+     {key:$key,value:$left}]|from_entries)} +
+  (if $a.whenLength!=null and $b.whenLength!=null then
+     {whenLength:(($a.whenLength-($a.whenLength-$b.whenLength))|unique)} else {} end);
 
 # Ветка отказа может заменить входной массив только пустым значением.
 def optional_source($a;$b):
@@ -777,9 +784,7 @@ def infer_with($env;$strict;$functions):
     elif $strict and ($a|within_shape($b)) then $b
     elif $strict and ($b|within_shape($a)) then $a
     elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays
-    elif $strict and all([$a,$b][];type=="object" and has("minimum") and has("whenLength")) then
-      {minimum:([$a.minimum,$b.minimum]|min),positions:{},
-       whenLength:($a.whenLength-($a.whenLength-$b.whenLength))}
+    elif $strict and all([$a,$b][];type=="object" and has("minimum") and has("positions")) then common_prefix($a;$b)
     elif $strict and ($a|type)=="object" and ($a|has("minimum")) and ($b|type)=="array" and $b[0]=="массив" then common_prefix($a;$b)
     elif $strict and ($b|type)=="object" and ($b|has("minimum")) and ($a|type)=="array" and $a[0]=="массив" then common_prefix($b;$a)
     else null end end
