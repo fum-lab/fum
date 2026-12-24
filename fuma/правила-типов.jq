@@ -281,4 +281,6 @@ def fuma_choose_arm($arg):
   ($arg)[1] as $v1 |
   ($v1 | map(. as $item3 | (if ($item3 == []) then true else ($item3 == $v0) end))) as $v2 |
   (([$v2, [true]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) | if type=="array" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error("Нужен массив") end);
+def fuma_possible_arms($arg):
+  ($arg | map(. as $item1 | (if (($item1)[1] == "нет") then -1 else ($item1)[0] end)));
 def fuma_fixed_stream: true;

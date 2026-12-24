@@ -229,5 +229,9 @@
   {
     "graph": "выбор-ветви-по-длинам",
     "name": "fuma_choose_arm"
+  },
+  {
+    "graph": "доступные-ветви-по-длинам",
+    "name": "fuma_possible_arms"
   }
 ]

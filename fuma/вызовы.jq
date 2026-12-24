@@ -1121,7 +1121,7 @@ def infer_with($env;$strict;$functions;$lengths):
     else $functions[$key] as $fn | (.[4]|infer_kind($env;true)) as $actual |
       if ($actual|fits_interface($fn.arg)) then check_input($fn.rules;$actual) |
         # Точный путь через массивы сохраняет типы всех полей выбранной ветви.
-        (if $fn.arms==null then null else
+        (if $fn.arms==null then [] else
           [$fn.arms[0].paths[] as $path |
             reduce $path[] as $i ($actual;
               if type=="array" and .[0]=="массив" then .[1][$i] else null end) |
@@ -1129,26 +1129,34 @@ def infer_with($env;$strict;$functions;$lengths):
           ($evidence|map(. as [$min,$ns] |
             if fuma_length_witness([$min,$min,$ns])==$min then $min else null end)) as $sizes |
           if ($sizes|index(null))!=null then
-            # При неопределённости нельзя пропускать более раннюю возможную ветвь.
-            first($fn.arms[] | select(.sizes==[] or compare_evidence($evidence;.sizes)!="нет")) |
-            if .sizes==[] then . else null end
-          else $fn.arms[fuma_choose_arm([$sizes,($fn.arms|map(.sizes))])[-1]] end
-        end) as $chosen |
+            # Последняя ветвь остаётся запасной, пока возможна хотя бы одна проверка.
+            fuma_possible_arms([$fn.arms|to_entries[] |
+              [.key,(if .value.sizes==[] then "да" else compare_evidence($evidence;.value.sizes) end)]]) |
+            map(select(.>=0) | $fn.arms[.])
+          else [$fn.arms[fuma_choose_arm([$sizes,($fn.arms|map(.sizes))])[-1]]] end
+        end) as $possible |
         def specialize:
           body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
           if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end;
-        if $chosen!=null then $chosen.body | specialize
+        if ($possible|length)==1 then $possible[0].body | specialize
         elif $fn.arms!=null and ($actual|refinement_flags|fuma_refine(.)) and
            (try (check_input($fn.original;$actual)|false) catch true) then
           # Внутри выбранной ветви восстанавливаем только доказанные требования пути.
-          def narrow($path;$shape):
+          def narrow($path;$shape;$size):
             if $path==[] then
-              if type=="object" and has("originPaths") then $shape+{originPaths:.originPaths} else $shape end
-            elif type=="array" and .[0]=="массив" then .[1][$path[0]] |= narrow($path[1:];$shape)
-            elif type=="object" and has("positions") then .positions[$path[0]|tostring] |= narrow($path[1:];$shape)
+              if type=="array" and (.[0]|IN("массив","варианты-массива")) then
+                if $size==null then . else
+                  [array_shapes|select(length==$size)] as $rows |
+                  if ($rows|length)==1 then ["массив",$rows[0]]
+                  elif ($rows|length)>1 then ["варианты-массива",$rows]
+                  else error("Нет формы требуемой длины") end end
+              elif type=="object" and has("originPaths") then $shape+{originPaths:.originPaths} else $shape end
+            elif type=="array" and .[0]=="массив" then .[1][$path[0]] |= narrow($path[1:];$shape;$size)
+            elif type=="object" and has("positions") then .positions[$path[0]|tostring] |= narrow($path[1:];$shape;$size)
             else . end;
-          ["варианты-массива",([$fn.arms[] as $arm |
-            (reduce $arm.guards[] as $guard ($actual;narrow($guard.path;$guard.shape))) as $arg |
+          ["варианты-массива",([$possible[] as $arm |
+            (reduce $arm.guards[] as $guard ($actual;
+              narrow($guard.path;$guard.shape;$arm.sizes[$arm.paths|index([$guard.path])]))) as $arg |
             $arm.body | body_kind({"вход":$arg}; .env as $scope | .expr | infer_kind($scope;true)) |
             array_shapes] | unique)]
         elif $fn.body!=null and ($actual|refinement_flags|fuma_refine(.)) then
