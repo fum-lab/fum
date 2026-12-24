@@ -4,7 +4,9 @@ cd "$(dirname "$0")/../../.."
 r=fuma/packages/конструктор/заменить-индекс
 z=$(dirname "$r")/переставить-входы
 probe=Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe
-cmp "fuma/packages/типизация/тип-бинарной-операции.fuma" "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/тип-бинарной-операции.fuma"
+for rule in тип-бинарной-операции допуск-операндов; do
+    cmp "fuma/packages/типизация/$rule.fuma" "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/$rule.fuma"
+done
 before=$(shasum -a 256 "$probe")
 node - "$probe" "$r" "$z" <<'END'
 const fs=require('fs'), assert=require('node:assert/strict'), cp=require('child_process')
@@ -52,6 +54,11 @@ for (const op of ops) {
 graph.переменные = []
 const x = ['переменная','вход']
 for (const op of ops) {
+  for (const args of [[x,"строка"],["строка",x]]) {
+    reject(["если",["истина"],42,[op,...args]],1,"тип-JSON",true)
+  }
+}
+for (const op of ops) {
   for (const args of [[1,x],[x,1]]) {
     reject([op,...args],'текст',op==='меньше'?'схема':'тип-JSON',false)
   }
@@ -60,7 +67,7 @@ graph.результат = ['сложить',x,1]
 fs.writeFileSync(path,JSON.stringify(src))
 assert.equal(run(path,41),42)
 assert.equal(run(path,null),null)
-console.log('PASS 14 static, 14 dynamic, integer and null')
+console.log('PASS 28 static, 14 dynamic, integer and null')
 console.log('PASS candidate',expected)
 }finally{fs.unlinkSync(path);fs.rmdirSync(dir)}
 END
