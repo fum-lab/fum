@@ -7,6 +7,21 @@ attention=fuma/packages/внимание
 journal=fuma/packages/обратная-связь
 source "$attention/состав.sh.inc"
 
+# У массива неизвестной длины сохраняется только доказанная часть формы.
+attention_graph "$attention" опубликовать | jq -L fuma -e '
+  include "вызовы";
+  (input_requirements|any(.path==[0,3] and .kind=="массив"))' >/dev/null
+jq -L fuma -ne 'include "вызовы";
+  def kind: try infer_kind({"вход":{minimum:2,positions:{}}};true) catch .;
+  ["соединить-массивы",["массив","а"],["переменная","вход"],["массив",7]] as $array |
+  ["индекс-равных",$array] as $indices |
+  ($array|kind=={minimum:4,positions:{"0":"строка"}}) and
+  (["длина",$array]|kind=="целое") and
+  (["путь",$array,0]|kind=="строка") and
+  (["путь",$array,3]|kind=="любое") and
+  (["путь",$indices,3]|kind=="целое") and
+  (["путь",$indices,4]|kind=="Индекс вне гарантированной части входа")' >/dev/null
+
 # Сохранение порядка и длины. На 51 позиции последний допустимый индекс равен 50.
 attention_graph "$attention" сжать-разделение | jq -L fuma -e '
   include "вызовы";

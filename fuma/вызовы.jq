@@ -545,17 +545,26 @@ def infer_with($env;$strict;$functions):
     end
   elif $strict and .[0]=="соединить-массивы" then
     if length>65 then error("Нужно не более 64 массивов") else
-      ["массив",reduce .[1:][] as $part ([];
+      reduce .[1:][] as $part (["массив",[]];
         ($part|infer_kind($env;true)) as $kind |
         if ($kind|type)=="array" and $kind[0]=="массив" then
-          if length+($kind[1]|length)>262144 then error("Превышен предел развёртки формы соединения")
-          else .+$kind[1] end
-        else error("Нужна точная форма соединяемого массива") end)]
+          ($kind[1]|length) as $size |
+          if type=="object" then .minimum=([.minimum+$size,9007199254740991]|min)
+          elif (.[1]|length)+$size>262144 then error("Превышен предел развёртки формы соединения")
+          else .[1]+=$kind[1] end
+        elif ($kind|type)=="object" and ($kind|has("minimum")) then
+          # После первого участка переменной длины смещения остальных неизвестны.
+          (if type=="array" then
+            {minimum:(.[1]|length),positions:(.[1]|to_entries|map(.key|=tostring)|from_entries)}
+           else . end) | .minimum=([.minimum+$kind.minimum,9007199254740991]|min)
+        else error("Нужна точная форма соединяемого массива") end)
     end
   elif $strict and .[0]=="индекс-равных" then
     (arity(1)|.[1]|infer_kind($env;true)) as $kind |
     if ($kind|type)=="array" and $kind[0]=="массив" then
       ["массив",($kind[1]|map("целое"))]
+    elif ($kind|type)=="object" and ($kind|has("minimum")) then
+      {minimum:$kind.minimum,positions:{},element:"целое"}
     else error("Нужна точная форма массива для индексов равных") end
   elif $strict and (.[0]|IN("сумма","префиксные-суммы")) then
     (arity(1)|.[1]|infer_kind($env;true)) as $items |
@@ -792,6 +801,7 @@ def graph_requirements($infer_sums;$known):
         .[3]|constraints({($name):[]};null) |
         select(.path==[] and .kind=="целое") |
         {path:$p,kind:"массив",minimum:0,element:"целое"})
+     elif (.[0]|IN("соединить-массивы","индекс-равных")) then .[1:][]|constraints($env;"массив")
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
      elif .[0]=="вызвать" then
        $known[.[2:4]|tojson] as $fn |
