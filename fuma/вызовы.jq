@@ -1596,6 +1596,47 @@ def length_cases($known):
   end;
 
 def local_signatures($dynamic):
+  # После ограничения x интервалом [0,n) и запасным −1 достаточно n+1 случаев.
+  # Любая неизвестная зависимость отменяет уточнение целиком.
+  def finite_rows:
+    def small: type=="number" and floor==. and fabs<=65535;
+    def value($env):
+      if small then .
+      elif type!="array" then error("Неизвестный литерал")
+      elif .[0]=="переменная" and length==2 then
+        $env[.[1]] // error("Зависимость вне интервала")
+      elif .[0]=="если" and length==4 then
+        (.[1]|value($env)) as $c |
+        if $c==true then .[2]|value($env) elif $c==false then .[3]|value($env)
+        else error("Неизвестное условие") end
+      elif .[0]=="массив" then [.[1:][]|value($env)]
+      elif length==3 then
+        (.[1]|value($env)) as $a | (.[2]|value($env)) as $b |
+        if .[0]=="равно" then $a==$b
+        elif ($a|small) and ($b|small) then
+          if .[0]=="меньше" then $a<$b
+          elif .[0]=="умножить" then $a*$b
+          elif .[0]=="побитовое-и" and $a>= -1 and ($b|IN(1,2,4,8,16,32,64,128)) then
+            if $a<0 or (($a/$b|floor)%2)==1 then $b else 0 end
+          else error("Неизвестная операция") end
+        else error("Неизвестные операнды") end
+      else error("Неизвестное выражение") end;
+    try (
+      ."переменные" as $vars | $vars[1]."значение" as $e |
+      if ($e|type)!="array" or $e[0]!="если" then null else
+      $e[3][1][2] as $n | ["переменная",$vars[0]."имя"] as $x |
+      if ($n|small) and $n>0 and $n<=256 and
+         $e==["если",["меньше",$x,0],-1,["если",["меньше",$x,$n],$x,-1]] and
+         ($vars|map(."имя")|unique|length)==($vars|length) and
+         ($vars|length)<=32 and ([..|arrays]|length)<=256 then
+        ."результат" as $out |
+        [range(-1;$n) as $i |
+          (reduce $vars[2:][] as $v ({($vars[1]."имя"):$i};
+            . as $env | .[$v."имя"]=($v."значение"|value($env)|if small then . else error("Неизвестная связка") end))) as $env |
+          $out|value($env) |
+          if type=="array" and all(.[];small) then . else error("Нет целой строки") end] | unique
+      else null end end
+    ) catch null;
   def key: definition_key;
   # Предложение от единственного места вызова. check_input проверяет его при вызове.
   . as $program |
@@ -1642,7 +1683,9 @@ def local_signatures($dynamic):
           else $arg end)};$known))) as $result |
       if ($result|fits_interface($out)|not) then
         error({conflict:(($result|closed_kind) and (any($result|alternatives; .==$out)|not)),reason:("Неверный тип выхода определения "+($d|key))})
-      else .[($d|key)]=({arg:$arg,result:$result,rules:$rules} +
+      else ($d."граф"|finite_rows) as $rows |
+        .[($d|key)]=({arg:$arg,result:$result,rules:$rules} +
+        (if $rows==null then {} else {rows:$rows} end) +
         (if ($result|closed_kind|not) then
            {body:($d."граф"|grouped_reads),out:$out}
          else {} end)) end)

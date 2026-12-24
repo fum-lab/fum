@@ -320,6 +320,18 @@ jq -ne -L fuma 'include "вызовы";
   (combine(1)=={minimum:0,whenLength:[2]}) and (combine(2).columns==[{size:2,index:2}]) and
   ([{minimum:0,whenLength:[2]},{minimum:0,columns:[{size:3,index:1},{size:2,index:0}]}]|
    merge_array_rules.columns==[{size:3,index:1}])' >/dev/null
+# Независимый перебор разбиений четырёх состояний задаёт целые строки результата.
+(
+  source fuma/packages/внимание/примеры-внимания.sh.inc
+  plans=()
+  reading_plans
+  rows=$(printf '%s\n' '[]' "${plans[@]}" | jq -sc 'unique')
+  attention_graph "$attention" продолжить-два-чтения | jq -e -L fuma --argjson rows "$rows" 'include "вызовы";
+    def rows: local_signatures(true) | .[("план-двух-чтений" as $id | [$id,1]|tojson)].rows;
+    ($rows|length)==17 and (rows==$rows) and
+    (."определения"[0]."граф"."результат"[3][3][1]=["переменная","ввод"] | rows==null) and
+    (."определения"[0]."граф"."переменные"[1]."значение"[3][1][2]=1000000 | rows==null)' >/dev/null
+)
 # Прямая проверка требует целую позицию только при совпадении длины.
 attention_graph "$attention" продолжить-два-чтения | jq -e -L fuma 'include "вызовы";
   [."определения"[] | select(."идентификатор"=="план-двух-чтений")] | select(length==1) |
