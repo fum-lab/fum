@@ -873,6 +873,12 @@ def infer_with($env;$strict;$functions):
     else ($items[1]|sum_prefix_types) as $prefix |
       if .[0]=="сумма" then $prefix[-1] else ["массив",$prefix] end
     end
+  elif (fuma_string_signature(.[0])[0]!="") then
+    fuma_string_signature(.[0]) as $sig |
+    (arity(1)|.[1]|infer_kind($env;$strict)|needs($sig[0])) as $arg |
+    if $arg==null then null
+    elif $sig[1]=="массив" then {minimum:0,positions:{},element:$sig[2]}
+    else $sig[1] end
   elif .[0]=="длина" then
     (arity(1)|.[1]|infer_kind($env;$strict)) as $k |
     if $k==null or ($k|has_length_kind) then "целое"
@@ -1138,6 +1144,8 @@ def graph_requirements($infer_sums;$known):
         select(.path==[] and .kind=="целое") |
         {path:$p,kind:"массив",minimum:0,element:"целое"})
      elif (.[0]|IN("соединить-массивы","индекс-равных")) then .[1:][]|constraints($env;"массив")
+     elif (fuma_string_signature(.[0])[0]!="") then
+       fuma_string_signature(.[0])[0] as $input_kind | .[1]|constraints($env;$input_kind)
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
      elif .[0]=="вызвать" then
        $known[.[2:4]|tojson] as $fn |

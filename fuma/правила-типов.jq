@@ -95,4 +95,6 @@ def fuma_accept_variants($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   (if ($v1 == [false, false, false, false]) then false else ([(if ($v1)[0] then ($v0)[0] else false end), (if ($v1)[1] then ($v0)[1] else false end), (if ($v1)[2] then ($v0)[2] else false end), (if ($v1)[3] then ($v0)[3] else false end)] == $v1) end);
+def fuma_string_signature($arg):
+  (if ($arg == "скаляры-строки") then ["строка", "массив", "целое"] else (if ($arg == "число-графем") then ["строка", "целое", ""] else ["", "", ""] end) end);
 def fuma_fixed_stream: true;

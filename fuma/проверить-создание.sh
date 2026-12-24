@@ -94,6 +94,18 @@ def fuma_add_type($arg): if ($arg[1]|type)!="string" then error("Нарушен 
 ' fuma/правила-типов.jq > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы";
   ("проба"|scalar_kind) and all(("целое",null,1,false,[],{});scalar_kind|not)' >/dev/null
+# Для скаляров пустой строки нет гарантированного первого элемента.
+echo сигнатура-строки | bash "$v" --создание "$PWD/$string_rule.json" | cmp - "$string_rule.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_string_signature(."вход")==."ожидание")' "$string_rule.json" >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  def doc($op): {"шаги":[{"аргументы":{"граф":{"переменные":[],"результат":[$op,["переменная","вход"]]}}}]};
+  (["скаляры-строки","ё"]|infer_kind({};true)=={minimum:0,positions:{},element:"целое"}) and
+  (["число-графем",""]|infer_kind({};true)=="целое") and
+  (["путь",["скаляры-строки",""],0]|try (infer_kind({};true)|false) catch .=="Индекс вне гарантированной части входа") and
+  all(("число-графем","скаляры-строки"); . as $op |
+    (doc($op)|graph_requirements(true;{})==[{path:[],kind:"строка"}]) and
+    ([$op,1]|try (infer_kind({};true)|false) catch .=="Неверный тип аргумента") and
+    ([$op]|try (infer_kind({};true)|false) catch .=="Неверное число аргументов"))' >/dev/null
 # Каждая фактическая альтернатива должна входить в контракт.
 echo допуск-вариантов | bash "$v" --создание "$PWD/$variants_rule.json" | cmp - "$variants_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; include "вызовы";
