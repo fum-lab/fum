@@ -1358,13 +1358,23 @@ def graph_requirements($infer_sums;$known):
     (if ($test|type)=="array" and $test[0]=="если" then
        (true,false) as $yes | select(($test|branch_fact($yes))=="да") |
        {guard:($test[1]|length_test(true)),branch:(if $yes then 2 else 3 end)}
+     elif ($test|length_group) then $test[1][1:][] | {guard:length_test(true),branch:2}
      else {guard:($test|length_test(true)),branch:2} end) as $proof |
     $proof.guard as $guard |
     select($guard!=null) | $guard[1][1] as $v | $guard[2] as $n |
     $members[$v[1]] as $m | select($m!=null and ($n|exact_safe_integer) and $n<9007199254740991) |
     .[$proof.branch] | result_nodes(true;true) |
     (if .[0]=="меньше" then .[1:][] | {read:.}
-     elif .[0]=="вызвать" then {read:.[4],rules:$known[.[2:4]|tojson].rules}
+     elif .[0]=="вызвать" then
+       $known[.[2:4]|tojson].rules as $rules |
+       {read:.[4],rules:$rules},
+       (.[4] | select(type=="array" and .[0]=="массив") | to_entries[] |
+        select(.key>0 and .value==$v) | (.key-1) as $slot |
+        # Требование вызова относится только к позиции переданного массива.
+        $rules[]? | select((.path|length)==2 and .path[0]==$slot) |
+        {read:["путь",$v,.path[1]]} +
+        (if .kind=="массив" then {rules:[.path=[]]}
+         elif .kind=="целое" and keys==["kind","path"] then {} else empty end))
      else empty end) |
     select((.read|type)=="array" and .read==["путь",$v,.read[2]]) |
     .read[2] as $i | select(($i|type)=="number" and ($i|exact_safe_integer) and fuma_index([$i,$i,$n])) |

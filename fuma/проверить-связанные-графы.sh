@@ -643,6 +643,20 @@ attention_graph "$attention" согласовать-прогноз | jq -e -L fu
   ."шаги"[0]."аргументы"."граф"."переменные"[2]."значение" |= .[2] |
   translation_check.root=="dynamic" and
   (try (inferred_signature|false) catch true)' >/dev/null
+# Тип полей задаёт вызов в истинной ветви. Длина ограничивает область требования.
+attention_graph "$attention" публикация-разделения | jq -e -L fuma 'include "вызовы";
+  input_requirements as $rules |
+  def accepts($reserve;$event):
+    ([[],[[],$reserve,0,$event],[]]|data_kind(true)) as $input |
+    try (check_input($rules;$input)|true) catch false;
+  accepts([0,1,[]];[0,[0,1,2,3],0,0]) and
+  (accepts([0,"а",[]];[])|not) and
+  (accepts([0,1,[0,"а",0]];[])|not) and
+  (accepts([];[0,[],0,0])|not) and
+  (accepts([];[0,[0,1,2,3],"а",0])|not) and
+  accepts([0,"а"];[0,[]]) and
+  (."шаги"[0]."аргументы"."граф"."переменные"[11]."значение"[2][1]=["ложь"] |
+    all(input_requirements[].nested[]?.rule.nested[]?; .index!=1 and .index!=3))' >/dev/null
 # Фильтр пропускает только четвёрки. Проверка полей относится ко второму элементу тройки.
 attention_graph "$attention" публикация-разделения | jq -e -L fuma 'include "вызовы";
   ."шаги"[0]."аргументы"."граф" |=
