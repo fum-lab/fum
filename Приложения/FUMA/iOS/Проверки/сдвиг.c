@@ -49,15 +49,18 @@ int main(void) {
     CHECK(!touch(&contacts,2,1,20,40,0,0).action);
     SheetView view={.gesture=fum_sheet_start(0,3)};
     CHECK(fum_frame(&view,w,h,0,0,first));
+    SheetView before;
+    memcpy(&before,&view,sizeof view);
     // Сдвиг вправо сохраняет видимую каретку даже после второй фазы таймера.
     CHECK(fum_frame(&view,w,h,34816,34816,result));
     CHECK(memcmp(first,result,size));
+    CHECK(!memcmp(&before,&view,sizeof view));
     CHECK(fum_frame(&view,w,h,50025,0,preview));
     for (unsigned i=0;i<size;i+=row)
         CHECK(!memcmp(preview+i+75,first+i,row-75));
-    CHECK(view.hideCaret && fum_frame(&view,w,h,25,0,result));
+    CHECK(!memcmp(&before,&view,sizeof view));
+    CHECK(fum_frame(&view,w,h,25,0,result));
     CHECK(!memcmp(first,result,size));
-    SheetView before;
     memcpy(&before,&view,sizeof view);
     CHECK(fum_frame(&view,w,h,50000-7,-7,preview));
     CHECK(!memcmp(first,preview,size));
