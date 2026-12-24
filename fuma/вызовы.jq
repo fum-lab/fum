@@ -319,7 +319,10 @@ def join_arrays:
   . as $shapes |
   if all(range(0; (.[-1]|length)); . as $i |
     [$shapes[] | select(length>$i) | .[$i]] | unique |
-    length==1 or (merge_origins!=null) or (all(.[]; type=="array" and (.[0]|IN("массив","варианты-массива"))) and
+    length==1 or (merge_origins!=null) or
+    (all(.[];type=="object" and (del(.originPaths)|keys)==["columns","minimum","positions"] and (.columns|length)>0) and
+      (map(del(.minimum,.positions,.originPaths))|unique|length)==1) or
+    (all(.[]; type=="array" and (.[0]|IN("массив","варианты-массива"))) and
       (join_arrays | type=="array")))
   then ["варианты-массива",$shapes]
   else error("Разные типы общей позиции ветвей") end;
@@ -787,14 +790,16 @@ def body_kind($initial; evaluate):
         (if $source.direct!=null then {direct:$source.direct,extra:fuma_min_length([$e[0],$source.extra])} else {} end))
     else . end)) as $lengths |
   ($unique and all($defs|keys[]; . as $key | $initial|has($key)|not)) as $stable |
-  def checked_expression($env;$name):
+  def expand_guard($env):
     (if $stable and type=="array" and .[0]=="если" and (.[1]|type)=="array" and
         .[1][0]=="переменная" and (.[1][1]|type)=="string" then
        .[1][1] as $id | $defs[$id] as $guard |
        if $env[$id]=="логическое" and
           (($guard|length_test(true)) or ($guard|length_group) or (($guard|type)=="array" and $guard[0]=="если" and ($guard[1]|length_test(true))))
        then .[1]=$guard else . end
-     else . end) |
+     else . end);
+  def checked_expression($env;$name):
+    expand_guard($env) |
     try ({expr:.,env:$env,lengths:$lengths,final:($name==null)}|evaluate)
     catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
   # Две проверки с одним кодом отказа доказывают 0 ≤ индекс ≤ длина.
@@ -819,7 +824,7 @@ def body_kind($initial; evaluate):
       (first((2,3) | select(($expr[.]|type)=="array" and
         $expr[.][0]=="массив" and $expr[.][1]==$tag)) // null) as $i |
       if $i==null then checked_expression($env;$name)
-      else (.[1]|branch_environment($env;$i==3)) as $next |
+      else (expand_guard($env)|.[1]|branch_environment($env;$i==3)) as $next |
         .[5-$i]|excluding($tag;$next;$name)
       end
     else checked_expression($env;$name) end;
@@ -1103,7 +1108,20 @@ def infer_with($env;$strict;$functions;$lengths):
     elif ($functions|has($key)|not) then error({operation:"вызвать",target:$key})
     else $functions[$key] as $fn | (.[4]|infer_kind($env;true)) as $actual |
       if ($actual|fits_interface($fn.arg)) then check_input($fn.rules;$actual) |
-        if $fn.body!=null and ($actual|refinement_flags|fuma_refine(.)) then
+        if $fn.arms!=null and ($actual|refinement_flags|fuma_refine(.)) and
+           (try (check_input($fn.original;$actual)|false) catch true) then
+          # Внутри выбранной ветви восстанавливаем только доказанные требования пути.
+          def narrow($path;$shape):
+            if $path==[] then
+              if type=="object" and has("originPaths") then $shape+{originPaths:.originPaths} else $shape end
+            elif type=="array" and .[0]=="массив" then .[1][$path[0]] |= narrow($path[1:];$shape)
+            elif type=="object" and has("positions") then .positions[$path[0]|tostring] |= narrow($path[1:];$shape)
+            else . end;
+          ["варианты-массива",([$fn.arms[] as $arm |
+            (reduce $arm.guards[] as $guard ($actual;narrow($guard.path;$guard.shape))) as $arg |
+            $arm.body | body_kind({"вход":$arg}; .env as $scope | .expr | infer_kind($scope;true)) |
+            array_shapes] | unique)]
+        elif $fn.body!=null and ($actual|refinement_flags|fuma_refine(.)) then
           $fn.body | body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
           if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end
         else $fn.result end
@@ -1754,6 +1772,71 @@ def length_cases($known):
      result:["варианты-массива",([.[].result|array_shapes]|unique)]}
   end;
 
+def compared_lengths($name):
+  if type=="array" and length==4 and .[0]=="если" and
+     (.[1]|type)=="array" and (.[1]|length)==3 and (.[1][0]|type)=="string" then
+    .[1] | ["переменная",$name] as $v |
+    fuma_length_operand([.[0],.[1]==$v,.[2]==$v]) as $side |
+    (if $side==0 then null else .[$side] end) |
+    if type=="array" and .[0]=="массив" and
+       all(.[1:][];exact_safe_integer and .>=0 and .<9007199254740991)
+    then .[1:] else null end
+  else null end;
+
+def length_vectors:
+  ."переменные" as $vars | $vars[] as $v | $v."значение" as $e |
+  select(($e|type)=="array" and $e[0]=="массив" and ($e|length)>1 and
+         all($e[1:][];type=="array" and length==2 and .[0]=="длина") and
+         ([$vars[]|select(."имя"==$v."имя")]|length)==1) | $v;
+
+# Если длины измерены по прямым путям входа, переносим чтения целых
+# позиций в условия соответствующего размера. Остальные требования сохраняем.
+def vector_cases($known):
+  def arms($name):
+    compared_lengths($name) as $sizes |
+    if $sizes==null then {expr:.,sizes:[]}
+    else {expr:.[2],sizes:$sizes}, (.[3]|arms($name)) end;
+  . as $doc | ."шаги"[0]."аргументы"."граф" as $g |
+  first($g | length_vectors as $v |
+    select((."переменные"|length)==1 and (."результат"|compared_lengths($v."имя"))!=null) |
+    ($v."значение"[1:]|map(.[1])) as $reads |
+    select(all($reads[]; type=="array" and .[0]=="путь" and .[1]==["переменная","вход"] and
+      length>2 and all(.[2:][];exact_safe_integer and .>=0))) |
+    ($reads|map(.[2:])) as $paths |
+    select(($paths|unique|length)==($paths|length) and
+      all($paths[]; . as $p | all($paths[]; .==$p or .[:($p|length)]!=$p))) |
+    [."результат"|arms($v."имя") as $arm |
+      $doc | ."шаги"[0]."аргументы"."граф"."результат"=$arm.expr |
+      graph_requirements(true;$known) as $rules |
+      {rules:$rules,sizes:$arm.sizes,doc:.}] as $parts |
+    select(all($parts[]; .sizes==[] or (.sizes|length)==($paths|length))) |
+    ($doc|graph_requirements(true;$known)) as $base |
+    (reduce range($paths|length) as $i ($base;
+      $paths[$i] as $path |
+      [$parts[] | .sizes[$i] as $n | .rules[] |
+        select(.path[:($path|length)]==$path and .kind!="с-длиной") |
+        if $n!=null and .path==$path and .kind=="массив" and .minimum<=$n and keys==["kind","minimum","path"]
+        then empty
+        elif $n!=null and .path[:-1]==$path and .kind=="целое" and keys==["kind","path"] and
+             fuma_index([.path[-1],.path[-1],$n])
+        then {size:$n,index:.path[-1]} else null end] as $cols |
+      if ($cols|length)>0 and ($cols|index(null))==null then
+        map(if .path==$path then {path:$path,kind:"массив",minimum:0,columns:($cols|unique)}
+            elif .path[:-1]==$path then empty else . end)
+      else . end)) as $adjusted |
+    select($adjusted!=$base) |
+    [$parts[] as $part |
+      ($adjusted + [$part.rules[] | select(.kind!="с-длиной")] |
+        group_by(.path) | map(if .[0].kind=="массив" then merge_array_rules else .[0] end)) as $inputs |
+      environment_for($inputs) as $env |
+      {body:($part.doc."шаги"[0]."аргументы"."граф"|grouped_reads),
+       guards:[$adjusted[] | select(has("columns") and (.path as $p | any($paths[];.==$p))) |
+         .path as $p | {path:$p,shape:($env."вход"|getpath([$p[]|"positions",tostring]))}],
+       result:($part.doc|graph_kind($env;$known))}] as $branches |
+    select(all($branches[];.result|type=="array" and (.[0]|IN("массив","варианты-массива")))) |
+    {requirements:$adjusted,original:$base,arms:($branches|map(del(.result))),result:["варианты-массива",([$branches[].result|array_shapes]|unique)]}
+  ) // null;
+
 def local_signatures($dynamic):
   # После ограничения x интервалом [0,n) и запасным −1 достаточно n+1 случаев.
   # Любая неизвестная зависимость отменяет уточнение целиком.
@@ -1822,7 +1905,7 @@ def local_signatures($dynamic):
       . as $known | try (
       ($d."вход"|interface_kind) as $arg | ($d."выход"|interface_kind) as $out |
       {"шаги":[{"аргументы":{"граф":$d."граф"}}]} as $doc |
-      ($doc|length_cases($known)) as $cases |
+      ($doc|length_cases($known) // vector_cases($known)) as $cases |
       ($cases.requirements // ($doc|graph_requirements(true;$known) | map(
         if .kind=="с-длиной" and (.path|length)==1 and (.path[0]|type)=="number" and
            (.path[0] as $i | ["путь",["переменная","вход"],$i] as $src |
@@ -1846,7 +1929,8 @@ def local_signatures($dynamic):
         .[($d|key)]=({arg:$arg,result:$result,rules:$rules} +
         (if $rows==null then {} else {rows:$rows} end) +
         (if ($result|closed_kind|not) then
-           {body:($d."граф"|grouped_reads),out:$out}
+           {body:($d."граф"|grouped_reads),out:$out} +
+           (if $cases.arms!=null then {arms:$cases.arms,original:$cases.original} else {} end)
          else {} end)) end)
       catch (located_failure($d) |
         if $dynamic and .conflict!=true then $known else error(.) end));
@@ -1854,7 +1938,7 @@ def local_signatures($dynamic):
 def local_signatures: local_signatures(false);
 
 def shape_signature($known):
-  length_cases($known) // (
+  length_cases($known) // (vector_cases($known)|del(.arms,.original)) // (
     graph_requirements(true;$known) as $rules | environment_for($rules) as $initial |
     {requirements:$rules,result:graph_kind($initial;$known)});
 
@@ -1872,7 +1956,7 @@ def translation_check:
 
 
 def input_requirements($infer_sums): local_signatures as $known |
-  (if $infer_sums then length_cases($known).requirements else null end) // graph_requirements($infer_sums;$known);
+  (if $infer_sums then (length_cases($known) // vector_cases($known)).requirements else null end) // graph_requirements($infer_sums;$known);
 def input_requirements: input_requirements(true);
 
 def check_bounds($rules;$value):
@@ -1887,7 +1971,7 @@ def check_input($declared): check_input(input_requirements;$declared);
 
 def compound_kind($initial):
   local_signatures as $functions |
-  length_cases($functions) as $cases |
+  (length_cases($functions) // vector_cases($functions)) as $cases |
   if $cases!=null and $initial==environment_for($cases.requirements) then $cases.result
   else graph_kind($initial;$functions) end;
 def compound_kind: compound_kind({});
@@ -2239,22 +2323,6 @@ def projected_calls($arg):
      ."граф"|descend($actual));
   ."шаги"[0]."аргументы"."граф" | descend($arg);
 
-def compared_lengths($name):
-  if type=="array" and length==4 and .[0]=="если" and
-     (.[1]|type)=="array" and (.[1]|length)==3 and (.[1][0]|type)=="string" then
-    .[1] | ["переменная",$name] as $v |
-    fuma_length_operand([.[0],.[1]==$v,.[2]==$v]) as $side |
-    (if $side==0 then null else .[$side] end) |
-    if type=="array" and .[0]=="массив" and
-       all(.[1:][];exact_safe_integer and .>=0 and .<9007199254740991)
-    then .[1:] else null end
-  else null end;
-
-def length_vectors:
-  ."переменные" as $vars | $vars[] as $v | $v."значение" as $e |
-  select(($e|type)=="array" and $e[0]=="массив" and ($e|length)>1 and
-         all($e[1:][];type=="array" and length==2 and .[0]=="длина") and
-         ([$vars[]|select(."имя"==$v."имя")]|length)==1) | $v;
 
 # Один адрес графа для выбора ветви и проверки сохранности её требований.
 def length_sites($arg):

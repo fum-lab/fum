@@ -763,18 +763,37 @@ attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы
   (try (exact([1,100,7,"а"])|false) catch startswith("Контракт нарушает требование")) and
   (."шаги"[0]."аргументы"."граф"."переменные"[0]."значение"[1:] |= reverse |
     try (preserves_lengths($before)|false) catch startswith("Сменилось разбиение"))' >/dev/null
+attention_graph "$attention" публикация-разделения | jq -e -L fuma 'include "вызовы";
+  local_signatures(true)[(["наблюдать-ссылку",1]|tojson)].rules as $rules |
+  def ok($a;$b):
+    ([[17,$a,8],[80,81,84],[0,$b,8,90]]|data_kind(true)) as $input |
+    try (check_input($rules;$input)|true) catch false;
+  ($rules!=null) and ok([1,100,7];[1,100,7]) and
+  ok([1,100,7,104];[1,100,7,104]) and
+  (ok([1,100,7,"а"];[1,100,7,104])|not) and
+  (ok([1,100,7,104];[1,"а",7,104])|not)' >/dev/null
+# Повторное исключение кода отказа сохраняет именованную проверку формата.
+attention_graph "$attention" публикация-разделения | jq -e -L fuma 'include "вызовы";
+  ."шаги"[0]."аргументы"."граф" |=
+    (."переменные" |= map(select(."имя"!="запись")) | ."результат"=["переменная","ответ"]) |
+  translation_check.reason.partialResult as $r |
+  $r[0]=="варианты-массива" and ($r[1]|length)==3 and
+  all($r[1][]; .[0:2]==["целое","целое"])' >/dev/null
 # Обе ветви сохраняют границы, субъект и нагрузка зависят от входа.
 for name in диапазон добавить ссылка использовать-резерв; do
     subject=любое
     if [[ $name == использовать-резерв ]]; then subject=целое; fi
-    attention_graph "$attention" "$name" | jq -e --arg subject "$subject" -L fuma '
+    attention_graph "$attention" "$name" | jq -e --arg subject "$subject" --arg name "$name" -L fuma '
   include "вызовы";
   translation_check as $t |
   $t.root=="dynamic" and
-  ($t.reason.partialResult == ["варианты-массива",[
+  ([{size:4,index:1},{size:4,index:3}] as $columns |
+  def item($ref): ["целое","целое",["массив",["целое",$subject,$ref,"целое","любое"]]];
+  {minimum:4,positions:{"1":"целое","3":"целое"}} as $range |
+  $t.reason.partialResult == ["варианты-массива",[
     ["целое","целое",["массив",[]]],
-    ["целое","целое",["массив",["целое",$subject,
-      {minimum:4,positions:{"1":"целое","3":"целое"}},"целое","любое"]]]]])' >/dev/null
+    (if $name=="диапазон" then item($range) else
+       item({minimum:0,columns:$columns,positions:{}}),item($range+{columns:$columns}) end)]])' >/dev/null
 done
 
 # Ветвь отказа при неподходящей длине входа создаёт четыре пустых массива.
@@ -819,7 +838,11 @@ attention_graph "$attention" публикация-разделения | jq -e -
   accepts([0,1,[]];[0,[0,1,2,3],0,0]) and
   (accepts([0,"а",[]];[])|not) and
   (accepts([0,1,[0,"а",0]];[])|not) and
-  (accepts([];[0,[],0,0])|not) and
+  accepts([];[0,[],0,0]) and
+  accepts([];[0,[1,100,7],0,0]) and
+  (accepts([];[0,1,0,0])|not) and
+  (accepts([];[0,[1,"а",7,104],0,0])|not) and
+  (accepts([];[0,[1,100,7,"а"],0,0])|not) and
   (accepts([];[0,[0,1,2,3],"а",0])|not) and
   accepts([0,"а"];[0,[]]) and
   (."шаги"[0]."аргументы"."граф"."переменные"[11]."значение"[2][1]=["ложь"] |
