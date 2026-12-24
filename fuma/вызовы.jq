@@ -2,17 +2,35 @@ include "правила-типов";
 include "запись";
 import "типы-интерфейса" as $interfaces;
 
+def guarded_shape:
+  if type=="array" and length==4 and .[0]=="если" and
+     (.[3]|type)=="array" and .[3][0]=="массив" and all(.[3][1:][];type=="number" or .==["массив"]) and
+     .[1]==["равно",["длина",.[2]],(.[3]|length)-1]
+  then .[3][1:]|map(if type=="number" then "целое" else "массив" end) else null end;
+
+
 def static_path:
   type=="array" and .[0]=="путь" and length>=3 and length<=11 and
   all(.[2:][]; type=="string" or (type=="number" and .>=0 and .<9007199254740991 and floor==.));
+
+# Альтернативы служат переносу требований. Они не доказывают равенство значений.
+def origin_options:
+  if type=="object" and has("options") then .options[] else . end;
+def merged_options: {options:([.[]|origin_options]|unique)};
 
 # Разрешаем только запрошенную часть сборки, в области видимости её создания.
 def resolve_argument($env;$keys):
   if type=="array" and .[0]=="переменная" then
     $env[.[1]] as $saved |
     if ($keys|length)==0 or $saved==null then $saved
-    elif ($saved|type)=="array" then $saved+$keys
-    else $saved.expr|resolve_argument($saved.scope;$keys) end
+    else [$saved|origin_options|
+      if type=="array" then .+$keys
+      elif .==null then null
+      else .scope as $scope | .expr|resolve_argument($scope;$keys) end] |
+      if ($saved|type)=="object" and ($saved|has("options")) then merged_options else .[0] end end
+  elif guarded_shape!=null then null
+  elif type=="array" and .[0]=="если" then
+    [.[2:4][]|resolve_argument($env;$keys)]|merged_options
   elif static_path then . as $read | .[1]|resolve_argument($env;$read[2:]+$keys)
   elif $keys==[] then
     if type=="object" or (type=="array" and .[0]=="массив") then
@@ -421,12 +439,6 @@ def branch_environment($env;$yes):
     elif $limit>=0 then $env | .[$name].lower=([$limit,($r.nonnegative // $limit)]|max)
     else $env | .[$name].lower=$limit end
   else $env end;
-
-def guarded_shape:
-  if type=="array" and length==4 and .[0]=="если" and
-     (.[3]|type)=="array" and .[3][0]=="массив" and all(.[3][1:][];type=="number" or .==["массив"]) and
-     .[1]==["равно",["длина",.[2]],(.[3]|length)-1]
-  then .[3][1:]|map(if type=="number" then "целое" else "массив" end) else null end;
 
 def matches_shape($shape):
   . as $items | length==($shape|length) and all(range(0;length); . as $i |
@@ -1061,7 +1073,7 @@ def graph_requirements($infer_sums;$known):
       select($m!=null) | $rule | .path=[] | wrap_member($m)
     else select($rule.path==[] and $rule.minimum==0) | transfer($rule) end;
   def project($env;$rule):
-    reference_origin($env) as $base |
+    (reference_origin($env)|origin_options) as $base |
     if ($base|type)=="array" then $rule | .path=$base+.path
     elif ($base|type)=="object" then $base.expr|project($base.scope;$rule)
     elif type=="object" and ($rule.path[0]|type)=="string" and has($rule.path[0])

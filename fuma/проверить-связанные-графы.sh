@@ -20,6 +20,22 @@ jq -ne -L fuma 'include "вызовы";
   def bind($name;$value): ."шаги"[0]."аргументы"."граф"."переменные"+=[{"имя":$name,"значение":$value}];
   ["переменная","пакет"] as $box |
   ["переменная","копия"] as $copy |
+  ["путь",$x,"а"] as $a | ["путь",$x,"б"] as $b |
+  def choice($l;$r): ["если",["путь",$x,"флаг"],$l,$r];
+  choice({"число":$a};{"число":$b}) as $pair |
+  (doc(choice(plus($a);plus($b)))|shape_signature) as $both |
+  (reduce range(24) as $i ({"пакет":($pair|resolve_argument({"вход":[]};[]))};
+     . as $env | ."пакет"=(choice($box;$box)|resolve_argument($env;[]))) |
+   (."пакет".options|length)==2) and
+  all((call(plus($field);$pair),
+       (call(plus($field);$box)|bind("пакет";$pair)),
+       (call(plus($x);["путь",$box,"число"])|bind("пакет";$pair)),
+       (call(plus($x);$copy)|bind("пакет";$pair)|bind("копия";["путь",$box,"число"])),
+       (call(plus($x);$box)|bind("пакет";choice($b;$a))),
+       (call(plus($x);["путь",$box,0])|bind("пакет";choice(["массив",$a];["массив",$b]))));
+    shape_signature==$both and translation_check.root=="conditional") and
+  (call(plus($field);$box)|bind("пакет";choice({"число":$a};{"число":"а"}))|
+    translation_check.root=="dynamic") and
   (doc(plus($x))|shape_signature) as $direct |
   all(((call(plus($x);["путь",$box,"число"])|bind("пакет";{"число":$x})),
        (call(plus($x);$copy)|bind("пакет";["массив",0,{"число":$x}])|bind("копия";["путь",$box,1,"число"])),
