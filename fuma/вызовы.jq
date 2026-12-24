@@ -447,8 +447,9 @@ def uniform_kind($kind):
 
 # В соединение переносим только форму без зависимостей от исходного пути.
 def fixed_kind:
-  scalar_kind or (type=="array" and length==2 and .[0]=="массив" and
-                  (.[1]|type)=="array" and all(.[1][];fixed_kind));
+  if type=="array" and length==2 and (.[0]|type)=="string" and (.[1]|type)=="array"
+  then fuma_fixed([false,.[0],(.[1]|map(fixed_kind))])
+  else fuma_fixed([scalar_kind,"",[]]) end;
 def uniform_fixed($kind): ($kind|fixed_kind) and uniform_kind($kind);
 
 def checked_element:

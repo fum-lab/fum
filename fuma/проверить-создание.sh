@@ -86,7 +86,9 @@ len=fuma/packages/типизация/минимальная-длина
 jq -L fuma 'include "вызовы"; create_source("минимальная-длина")' "$len.json" | cmp - "$len.fuma"
 uni=fuma/packages/типизация/однородность-типов
 jq -L fuma 'include "вызовы"; create_source("однородность-типов")' "$uni.json" | cmp - "$uni.fuma"
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}"; }
+fix=fuma/packages/типизация/фиксированная-форма
+jq -L fuma 'include "вызовы"; create_source("фиксированная-форма")' "$fix.json" | cmp - "$fix.fuma"
+emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "$fix.fuma"; }
 emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
@@ -529,3 +531,17 @@ jq -ne -L fuma 'include "вызовы";
   (["путь",$joined,2,1]|infer=="строка") and
   all((["массив",1],["массив",1,2],["массив","а",1]);
     ["соединить-массивы",$pairs,["массив",.]]|infer|has("element")|not)' >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  all(("целое",["массив",[]],["массив",["строка",["массив",["пусто"]]]]);fixed_kind) and
+  all(("массив","любое",["массив",1],["массив",[],0],["массив",["целое",{originPaths:[[1]]}]],
+    ["варианты-массива",[[]]],{minimum:0,positions:{}});fixed_kind|not)' >/dev/null
+jq -n '{forms:[(true,false) as $a | (true,false) as $b |
+  {"вход":[false,"массив",[$a,$b]],"ожидание":($a and $b)},
+  {"вход":[false,"объект",[$a,$b]],"ожидание":false}]}' > "$tmp/cases.json"
+check_matrix "$fix" forms 8
+jq -e -L fuma 'include "правила-типов"; all(.forms[]; fuma_fixed(."вход")==."ожидание")' "$tmp/cases.json" >/dev/null
+jq '.contract."вход"[1][2][1]=[] |
+  .cases=[{"вход":[true,"",[]],"ожидание":true},{"вход":[false,"",[]],"ожидание":false},
+          {"вход":[false,"массив",[]],"ожидание":true}]' "$fix.json" > "$tmp/leaves.json"
+basename "$fix" | bash "$v" --создание "$tmp/leaves.json" | cmp - "$fix.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_fixed(."вход")==."ожидание")' "$tmp/leaves.json" >/dev/null

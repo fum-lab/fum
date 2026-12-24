@@ -67,3 +67,9 @@ def fuma_uniform($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   ($v1 | if type=="array" then all(.[]; .==$v0) else error("Нужен массив") end);
+def fuma_fixed($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  true as $v3 |
+  (if $v0 then $v3 else (if ($v1 == "массив") then ($v2 | if type=="array" then all(.[]; .==$v3) else error("Нужен массив") end) else false end) end);
