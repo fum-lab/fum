@@ -38,6 +38,8 @@ def lower($env):
   elif type!="array" then error("Неподдерживаемый литерал")
   elif .==["истина"] then "true"
   elif .==["ложь"] then "false"
+  elif .[0]=="вычесть" and length==3 then
+    "([\(.[1]|lower($env)),\(.[2]|lower($env))] | if all(.[]; type==\"number\" and floor==. and fabs<9007199254740991) and ((.[0]-.[1])|fabs<9007199254740991) then .[0]-.[1] else error(\"Нужна точная целая разность\") end)"
   elif .[0]=="сложить" and length==3 and .[2]==1 then
     "(\(.[1]|lower($env)) | if type==\"number\" and floor==. and fabs<9007199254740991 then .+1 else error(\"Нужен точный целый аргумент приращения\") end)"
   elif .[0]=="меньше" and length==3 then

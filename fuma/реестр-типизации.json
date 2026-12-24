@@ -165,5 +165,9 @@
   {
     "graph": "граница-побитового-и",
     "name": "fuma_and_bound"
+  },
+  {
+    "graph": "разности-связанных-ветвей",
+    "name": "fuma_paired_differences"
   }
 ]

@@ -360,6 +360,14 @@ def sum_prefix_types:
 def integer_range($env):
   if type=="number" and floor==. and fabs<9007199254740991 then {lower:.,upper:.}
   elif type!="array" then null
+  elif .[0]=="вычесть" and length==3 and
+       all(.[1:][]; type=="array" and length==4 and .[0]=="если") and
+       .[1][1]==.[2][1] then
+    # Одно чистое условие выбирает обе левые или обе правые ветви.
+    [.[1][2],.[2][2],.[1][3],.[2][3]] |
+    if all(.[]; type=="number" and floor==. and .>=0 and .<9007199254740991)
+    then fuma_paired_differences(.) | {lower:.[0],upper:.[1]}
+    else null end
   elif .[0]=="побитовое-и" and length==3 then
     [.[1:][] | integer_range($env) |
       if all((.lower,.upper); type=="number" and floor==. and fabs<9007199254740991)

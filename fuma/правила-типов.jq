@@ -186,4 +186,12 @@ def fuma_and_bound($arg):
   (if ($v0 < 0) then -1 else (if ($v1 < $v0) then -1 else $v1 end) end) as $v4 |
   (if ($v2 < 0) then -1 else (if ($v3 < $v2) then -1 else $v3 end) end) as $v5 |
   (if ($v4 < 0) then $v5 else (if ($v5 < 0) then $v4 else (if ($v4 < $v5) then $v4 else $v5 end) end) end);
+def fuma_paired_differences($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  ([$v0,$v1] | if all(.[]; type=="number" and floor==. and fabs<9007199254740991) and ((.[0]-.[1])|fabs<9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v4 |
+  ([$v2,$v3] | if all(.[]; type=="number" and floor==. and fabs<9007199254740991) and ((.[0]-.[1])|fabs<9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v5 |
+  (if ($v4 < $v5) then [$v4, $v5] else [$v5, $v4] end);
 def fuma_fixed_stream: true;

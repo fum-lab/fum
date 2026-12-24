@@ -152,6 +152,16 @@ jq -ne -L fuma 'include "вызовы";
   (test(2)|branch_environment((env|."а".minimum=4);true)."а".minimum==4) and
   (test(9007199254740992)|branch_environment(env;true)==env)' >/dev/null
 
+# Две разности при общем условии. Смешивать значения разных ветвей нельзя.
+jq -ne -L fuma 'include "вызовы";
+  def choice($n;$a;$b): ["если",["равно",["переменная",$n],1],$a,$b];
+  def diff($n;$v): ["вычесть",choice("х";12;3),choice($n;$v;1)];
+  def read: ["путь",["массив",0,1,2,3,4,5,6,7,8],.]|infer_kind({"х":"целое","у":"целое"};true);
+  def refused: try (read|false) catch (IN("Не доказан диапазон индекса","Диапазон индекса выходит за таблицу"));
+  (diff("х";4)|read=="целое") and
+  (diff("х";4)|integer_range({})=={lower:2,upper:8}) and
+  (diff("у";4)|refused) and (diff("х";1)|refused) and (diff("х";13)|refused) and
+  (diff("х";["переменная","у"])|integer_range({})==null)' >/dev/null
 # Любой заведомо неотрицательный операнд И ограничивает результат сверху.
 jq -ne -L fuma 'include "вызовы";
   def x: ["переменная","х"];
