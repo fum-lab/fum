@@ -1169,7 +1169,11 @@ case "${1:-}" in
                 dd if="$output/call-changed.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
                 verify_state_sector "$first" '{"номер":5,"ответ":null}'
                 verify_state_sector "$second" '{"номер":6,"ответ":[["вычесть",["?",0],3],[9]]}'
-                printf 'Apple VM: два вызова по адресу, шесть запусков, три отказа\n'
+                write_sector "{" > "$output/call-changed.raw"
+                dd if="$output/call-changed.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
+                verify_state_sector "$second" '{"номер":7,"ответ":[["вычесть",["?",0],3],[9]]}'
+                verify_state_sector "$first" '{"номер":8,"ответ":null}'
+                printf 'Apple VM: два вызова по адресу, восемь запусков, четыре отказа\n'
                 exit 0
             fi
             for run in 1 2; do

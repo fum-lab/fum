@@ -140,7 +140,7 @@ private func записиВызовов(_ диск: UnsafePointer<UInt8>) throws
   let цифры = Array("0123456789abcdef".utf8)
   for номер in 1...2 {
     let сектор = диск + номер * 512
-    let запись = try прочитатьСектор(сектор)
+    guard let запись = try? прочитатьСектор(сектор) else { continue }
     let длина = UInt32(сектор[0]) | UInt32(сектор[1]) << 8
     var хэш = [UInt8](repeating: 0, count: 32)
     guard отпечатокЗаписи(сектор + 8, длина, &хэш) == 0 else {
