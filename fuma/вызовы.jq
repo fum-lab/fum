@@ -418,10 +418,11 @@ def merge_array_rules:
   (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end);
 
 def nested_array($n;$i):
+  (.orEmpty // false) as $optional |
   .fromInput as $source |
   ([{minimum:0},(.nested[]?|select(.outer==$n and .index==$i)|.rule)] |
    merge_array_rules | del(.path,.kind)+{positions:{}}) +
-   (if $source==null then {} else {fromInput:($source+[{size:$n,index:$i}])} end);
+   (if $source==null then {} else {fromInput:($source+[{size:$n,index:$i}])} + (if $optional then {orEmpty:true} else {} end) end);
 
 def check_input($rules;$declared):
   if ($declared|type)=="array" and $declared[0]=="варианты-массива" then
@@ -499,6 +500,15 @@ def common_prefix($open;$tuple):
     .key|=tostring | select(.value==($open.positions[.key] // $open.element // "любое"))
   )|from_entries)};
 
+# Ветка отказа может заменить входной массив только пустым значением.
+def optional_source($a;$b):
+  if ($a|type)=="array" and $a[0]=="массив" and ($b|type)=="array" and $b[0]=="массив" and
+     ($a[1]|length)==($b[1]|length) and any($a[1][];type=="object" and has("fromInput")) and
+     all($a[1]|to_entries[]; .key as $i | .value as $v |
+       $v==$b[1][$i] or (($v|type)=="object" and ($v|has("fromInput")) and
+         $b[1][$i]==["массив",[]] and ($b[1][$i]|within_shape($v|del(.fromInput,.orEmpty)))))
+  then ["массив",[$a[1]|to_entries[]|.key as $i|.value|if .==$b[1][$i] then . else .orEmpty=true end]]
+  else null end;
 def body_kind($initial; evaluate):
   def checked_expression($env;$name):
     try ({expr:.,env:$env}|evaluate)
@@ -756,6 +766,8 @@ def infer_with($env;$strict;$functions):
         elif ($a[1]|matches_shape($shape)) then $a else error("Несовместимые позиции массива") end
       else null end
     elif $strict and $a==["массив",[]] and ($b|type)=="object" and ($b|has("columns")) then $b
+    elif $strict and optional_source($a;$b)!=null then optional_source($a;$b)
+    elif $strict and optional_source($b;$a)!=null then optional_source($b;$a)
     elif $strict and ($a|within_shape($b)) then $b
     elif $strict and ($b|within_shape($a)) then $a
     elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays

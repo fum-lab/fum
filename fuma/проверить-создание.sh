@@ -197,3 +197,14 @@ attention_graph fuma/packages/внимание канал-разделения |
     (within_shape({minimum:0,positions:{},fromInput:[]})|not)) and
   ((."шаги"[0]."аргументы"."граф"."переменные"[]|select(."имя"=="данные")|."значение"[3][3])="ошибка" |
     linked_audit | .stage=="типизация" and .partial==null)' >/dev/null
+attention_graph fuma/packages/внимание канал-разделения | jq -L fuma -e 'include "вызовы";
+  (linked_audit | .stage=="типизация" and
+    (.dependent.result[1][2][1] | .orEmpty==true and
+      .fromInput==[{size:2,index:1},{size:3,index:1},{size:2,index:0},{size:3,index:1}]))' >/dev/null
+jq -L fuma -ne 'include "вызовы";
+  {minimum:0,positions:{},fromInput:[{size:2,index:1}]} as $source |
+  ["массив",[$source]] as $a |
+  (optional_source($a;["массив",[["массив",[]]]])[1][0]==($source+{orEmpty:true})) and
+  (optional_source($a;["массив",[["массив",["целое"]]]])==null) and
+  (optional_source($a;($a|.[1][0].fromInput[0].index=0))==null) and
+  (optional_source(($a|.[1][0].minimum=1);["массив",[["массив",[]]]])==null)' >/dev/null
