@@ -1034,7 +1034,7 @@ case "${1:-}" in
             printf '%s\n' "$message"
         fi
         ;;
-    --vz-интерпретатор|--vz-интерпретатор-эталоны|--vz-память-листов)
+    --vz-интерпретатор|--vz-интерпретатор-эталоны|--vz-память-листов|--vz-память-вызовов)
         [[ $# == 1 ]]
         swiftc=${FUMA_SWIFTC:?Укажите путь к swiftc из проверенного комплекта Embedded Swift}
         swift_bin=$(cd "$(dirname "$swiftc")" && pwd -P)
@@ -1062,9 +1062,21 @@ case "${1:-}" in
             guest_args+=(-DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$case_count"
                 "-DFUMA_GUEST_CASES=\"$output/эталоны.S\"")
         fi
-        if [[ $1 == --vz-память-листов ]]; then
-            graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
-            jq -ce '."шаги"[0]."аргументы"."граф"' "$graph" > "$output/граф-памяти.json"
+        if [[ $1 == --vz-память-листов || $1 == --vz-память-вызовов ]]; then
+            if [[ $1 == --vz-память-вызовов ]]; then
+                graph="$repo/fuma/packages/vyidelyatj-proceduryi/привязать.json"
+                # Эталон находится в образе. Сектор события недоверенный.
+                jq -ce '
+                  select(."версия"==3) | ."шаги"[0]."аргументы"."граф" |
+                  (."переменные"[] | select(."имя"=="эталон")."значение") =
+                    {"версия":1,"тело":["массив","сложить",["массив","?",0],2],"входы":["массив",7]} |
+                  (."переменные"[] | select(."имя"=="вызов")."значение") = ["путь",["переменная","вход"],"событие"] |
+                  ."результат" = {"номер":["сложить",["путь",["переменная","вход"],"номер"],1],"ответ":."результат"}
+                ' "$graph" > "$output/граф-памяти.json"
+            else
+                graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
+                jq -ce '."шаги"[0]."аргументы"."граф"' "$graph" > "$output/граф-памяти.json"
+            fi
             guest_args+=("-DFUMA_VZ_STATE_PROGRAM=\"$output/граф-памяти.json\"")
         fi
         "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
@@ -1092,7 +1104,7 @@ case "${1:-}" in
             exit 0
         fi
 
-        if [[ $1 == --vz-память-листов ]]; then
+        if [[ $1 == --vz-память-листов || $1 == --vz-память-вызовов ]]; then
             disk=$(mktemp "$output/vz-state.XXXXXXXX")
             trap 'rm -f -- "$disk"' EXIT
             initial='{"лист":0,"листы":["Первый лист"],"текст":true}'
@@ -1110,6 +1122,10 @@ case "${1:-}" in
                     jq -er '."результат"."значение" | strings')
                 [[ "$host" == "$expected" ]]
 
+                verify_state_sector "$event" "$expected"
+            }
+            verify_state_sector() {
+                local event=$1 expected=$2
                 write_sector "$event" > "$output/vz-state-event.raw"
                 dd if="$output/vz-state-event.raw" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
                 cp "$disk" "$output/vz-state-expected.raw"
@@ -1121,6 +1137,22 @@ case "${1:-}" in
                 cmp "$output/vz-state-expected.raw" "$disk"
                 next_sector=$((next_sector + 1))
             }
+            if [[ $1 == --vz-память-вызовов ]]; then
+                local stored record
+                stored=$(mktemp -d "$output/call.XXXXXXXX")
+                printf '%s' '{"версия":1,"тело":["сложить",["?",0],2],"входы":[7]}' |
+                    "$probe" сохранить-вызов "$graph" "$stored/record" > "$stored/address"
+                record=$(cat "$stored/record")
+                next_sector=2
+                truncate -s 4096 "$disk"
+                write_sector '{"номер":0}' > "$output/vz-state-seed.raw"
+                dd if="$output/vz-state-seed.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
+                verify_state_sector "$record" '{"номер":1,"ответ":[["сложить",["?",0],2],[7]]}'
+                verify_state_sector "${record/\[7\]/[8]}" '{"номер":2,"ответ":null}'
+                verify_state_sector "$record" '{"номер":3,"ответ":[["сложить",["?",0],2],[7]]}'
+                printf 'Apple VM: вызов с диска принят, подмена отклонена, повторное чтение совпало\n'
+                exit 0
+            fi
             for run in 1 2; do
                 next_sector=2
                 truncate -s 0 "$disk"
