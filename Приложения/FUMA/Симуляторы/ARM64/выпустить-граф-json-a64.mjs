@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { tables as unicodeTables } from '../../../../fuma/packages/правила-unicode/исполнить-правила.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -482,6 +484,19 @@ if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
 source.push('#include "граф-json-a64.h"');
 if (Array.isArray(cases) && cases.some(row => row?.байтыСеанса))
   source.push('#include "сеанс-jsonl.h"');
+// Проверяем тот же разобранный граф, который будет выпущен. При неполном
+// выводе остаются все динамические проверки, включая вход и выход вызова.
+function checkDefinitions(program) {
+  const input = JSON.stringify(program, (_, value) =>
+    typeof value === 'bigint' ? JSON.rawJSON(value.toString()) : value);
+  const verdict = execFileSync('jq', ['-L', fileURLToPath(new URL('../../../../fuma/', import.meta.url)),
+    '-ces', 'include "вызовы"; if length==1 then .[0]|translation_check else error("Нужен один граф") end'],
+    { input, encoding: 'utf8' });
+  const result = JSON.parse(verdict);
+  if (result.status === 'conflict') throw new Error(result.reason);
+  require(result.status === 'checked' || result.status === 'dynamic', 'Нет результата типизации');
+}
+
 function emitProgram(program, entry, nestedOnly = false) {
   const first = program?.схема === 'fum.определение-оператора.1';
   const definitions = first ? [] : program?.определения;
@@ -505,6 +520,7 @@ function emitProgram(program, entry, nestedOnly = false) {
     names.set(key, name);
     locals.set(name, { definition, emitter: new Emitter() });
   }
+  if (definitions.length) checkDefinitions(program);
   for (const local of locals.values()) {
     const d = local.definition;
     local.body = local.emitter.graph(d.граф, kinds.get(d.вход), 'fuma.граф-JSON.2', kinds.get(d.выход));

@@ -980,7 +980,7 @@ def closed_kind:
   elif type=="array" then all(array_shapes[];closed_kind)
   else type=="string" and .!="любое" and .!="с-длиной" end;
 
-def local_signatures:
+def local_signatures($dynamic):
   def key: definition_key;
   reduce definition_order[] as $d ({};
       . as $known | try (
@@ -990,18 +990,30 @@ def local_signatures:
       if any($rules[];has("upper")) then error("Нужна проверка диапазона аргумента вызова") else . end |
       if any($rules[]; .path==[] and $arg!="JSON" and .kind!=$arg and
              (.kind!="с-длиной" or ($arg|has_length_kind|not)))
-      then error("Тело противоречит типу входа определения "+($d|key)) else . end |
+      then error({conflict:true,reason:("Тело противоречит типу входа определения "+($d|key))}) else . end |
       ($doc|graph_kind({"вход":(if $rules!=[] and ($arg=="JSON" or $rules[0].kind!="с-длиной") then (environment_for($rules)."вход")
           elif $arg=="JSON" then "любое"
           elif $arg=="массив" then {minimum:0,positions:{}}
           elif $arg=="объект" then {fields:[],positions:{}}
           else $arg end)};$known)) as $result |
-      if ($result|fits_interface($out)|not) then error("Неверный тип выхода определения "+($d|key))
+      if ($result|fits_interface($out)|not) then
+        error({conflict:($result|closed_kind),reason:("Неверный тип выхода определения "+($d|key))})
       else .[($d|key)]=({arg:$arg,result:$result,rules:$rules} +
         (if ($result|closed_kind|not) then
            {body:($d."граф"|grouped_reads),out:$out}
          else {} end)) end)
-      catch error(located_failure($d)));
+      catch (located_failure($d) |
+        if $dynamic and .conflict!=true then $known else error(.) end));
+
+def local_signatures: local_signatures(false);
+
+# Отказ в доказательстве не всегда означает противоречие с объявлением.
+def translation_check:
+  (."определения"|length) as $count |
+  try (local_signatures(true) | {status:(if length==$count then "checked" else "dynamic" end),count:length})
+  catch if type=="object" and .conflict==true then {status:"conflict",reason:.reason}
+        else {status:"dynamic",reason:.} end;
+
 
 def input_requirements($infer_sums): local_signatures as $known | graph_requirements($infer_sums;$known);
 def input_requirements: input_requirements(true);

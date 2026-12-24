@@ -9,14 +9,25 @@ source "$attention/состав.sh.inc"
 
 # Независимые ожидания для статического вывода и проверок в коде ARM64.
 translator=Приложения/FUMA/Симуляторы/ARM64/выпустить-граф-json-a64.mjs
-while read -r name kind tag; do
-  jq -L fuma -ne --arg name "$name" --arg kind "$kind" 'include "вызовы"; ($name|interface_kind)==$kind' >/dev/null
-  attention_graph "$attention" опубликовать | jq --arg name "$name" '
+emit_identity() {
+  attention_graph "$attention" опубликовать | jq --arg name "$1" --arg out "$2" --arg prefix "${3-}" '
     ."определения"=[."определения"[0] |
       ."граф"+={"переменные":[],"результат":["переменная","вход"]} |
-      ."вход"=$name | ."выход"=$name] |
+      ."вход"=$name | ."выход"=$out] |
+    if $prefix=="dynamic" then ."определения" |= ([.[0]|."идентификатор"="a"|."вход"="JSON"]+.) else . end |
     ."шаги"[0]."аргументы"."граф"=."определения"[0]."граф"' |
-    node "$translator" /dev/stdin <(echo '[{"вход":null,"ожидание":null}]') --тесты-fuma |
+    node "$translator" /dev/stdin <(echo '[{"вход":null,"ожидание":null}]') --тесты-fuma
+}
+if reason=$(emit_identity null целое dynamic 2>&1); then
+  echo 'Транслятор принял null вместо целого' >&2
+  exit 1
+fi
+[[ "$reason" == *"Неверный тип выхода определения"* ]]
+# JSON допускает целое. Без доказательства оставляем проверку на исполнение.
+emit_identity JSON целое | grep -F 'input.kind != INT) return graph_error(GRAPH_OUTPUT_TYPE_ERROR)' >/dev/null
+while read -r name kind tag; do
+  jq -L fuma -ne --arg name "$name" --arg kind "$kind" 'include "вызовы"; ($name|interface_kind)==$kind' >/dev/null
+  emit_identity "$name" "$name" |
     awk -v tag="$tag" '
       /Value graph_main_local_0\(Value input\) {/ {active=1}
       /^}/ {active=0}
@@ -275,10 +286,11 @@ while IFS= read -r src; do
           (.[0]|del(."определения"))!=($original[0]|del(."определения"))
        then error("Изменён корень сборки "+$src) else
          .[0] | linked_audit as $audit |
-         {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]} + $audit +
+         {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]} + $audit + {translation:translation_check} +
          (if $audit.stage=="связывание" then {} else {resultEqualities:result_equalities} end) end'
 done | jq -es '
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
+  elif any(.[]; .translation.status=="conflict") then error("Противоречие типов при выпуске ARM64")
   elif any(.[]; .stage=="типизация" and (has("dependent")==has("dependentFailure")))
   then error("Нужна зависимая сигнатура или причина отказа")
   else {total:length,counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'
