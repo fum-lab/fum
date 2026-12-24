@@ -452,6 +452,24 @@ jq -e -L fuma 'include "правила-типов";
    catch .=="Нужен точный целый аргумент приращения")' "$tmp/cases.json" >/dev/null
 # Соединение сохраняет тип каждого элемента только при общей гарантии.
 jq -ne -L fuma 'include "вызовы";
+  ["переменная","а"] as $a | ["переменная","б"] as $b |
+  ["переменная","в"] as $c | ["длина",$a] as $n |
+  def read_at($op;$suffix;$index):
+    [$op,["соединить-массивы",$a,$suffix],$index] |
+    infer_kind({"а":{minimum:0,positions:{},element:"целое"},
+      "б":{minimum:1,positions:{"0":"строка"}},
+      "в":{minimum:0,positions:{},element:"целое"}};true);
+  (read_at("путь";$b;$n)=="строка") and
+  ((try (["путь",["соединить-массивы",$a,["массив",1]],$n]|infer_kind({"а":"строка"};true)) catch null)==null) and
+  (["путь",["соединить-массивы",$a,["массив",["массив",1,"б"]]],$n,1]|
+    infer_kind({"а":{minimum:0,positions:{}}};true)=="строка") and
+  (read_at("путь";["массив","а",2];$n)=="строка") and
+  (read_at("путь-или-null";["массив"];$n)=="пусто") and
+  (read_at("путь-или-null";$c;$n)=={"одинИз":["пусто","целое"]}) and
+  ((try read_at("путь";$c;$n) catch null)==null) and
+  ((try read_at("путь";$b;["длина",$c]) catch null)==null) and
+  ((try read_at("путь";["массив","а",["сложить",1,"а"]];$n) catch null)==null)' >/dev/null
+jq -ne -L fuma 'include "вызовы";
   def infer: infer_kind({"а":{minimum:2,positions:{},element:"целое"},
     "б":{minimum:0,positions:{},element:"целое"},
     "в":{minimum:1,positions:{"0":"строка"},element:"целое"}};true);

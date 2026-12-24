@@ -649,6 +649,24 @@ def minimum_for($source):
   fuma_min_length([.[0],($source.minimum // 0)]) |
   if .<0 then error("Не подтверждена минимальная длина") else . end;
 
+def append_array_kind($kind):
+  if ($kind|type)=="array" and $kind[0]=="массив" then
+    ($kind[1]|length) as $size |
+    if type=="object" then
+      .element as $e | (if ($kind|uniform_fixed($e)) then . else del(.element) end) |
+      .minimum=([.minimum+$size,9007199254740991]|min)
+    elif (.[1]|length)+$size>262144 then error("Превышен предел развёртки формы соединения")
+    else .[1]+=$kind[1] end
+  elif ($kind|type)=="object" and ($kind|has("minimum")) then
+    # После первого участка переменной длины смещения остальных неизвестны.
+    $kind.element as $e |
+    (uniform_fixed($e) and ($kind|uniform_fixed($e))) as $same |
+    (if type=="array" then
+      {minimum:(.[1]|length),positions:(.[1]|to_entries|map(.key|=tostring)|from_entries)}
+     else . end) | (if $same then .element=$e else del(.element) end) |
+    .minimum=([.minimum+$kind.minimum,9007199254740991]|min)
+  else error("Нужна точная форма соединяемого массива") end;
+
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -670,9 +688,16 @@ def infer_with($env;$strict;$functions):
     if $strict then ["массив",$children] else "массив" end
   elif $strict and (.[0]=="путь" or .[0]=="путь-или-null") then
     if length<3 or length>11 then error("Нужно от одного до девяти индексов") else . end |
-    (.[1]|infer_kind($env;true)) as $root |
+    # На границе A ++ B индекс длина(A) равен нулю относительно B.
+    (if (.[1]|type)=="array" and (.[1]|length)==3 and .[1][0]=="соединить-массивы" and
+        (.[1][1]|type)=="array" and .[1][1][0]=="переменная" and .[2]==["длина",.[1][1]]
+     then (.[1][1]|infer_kind($env;true)) as $left |
+          (.[1][2]|infer_kind($env;true)) as $right |
+          (["массив",[]]|append_array_kind($left)|append_array_kind($right)) as $checked |
+          [$right,[0]+.[3:]]
+     else [(.[1]|infer_kind($env;true)),.[2:]] end) as [$root,$indices] |
     (.[0]=="путь-или-null") as $optional |
-    reduce .[2:][] as $i ([$root]; [.[] |
+    reduce $indices[] as $i ([$root]; [.[] |
       if .=="пропуск-пути" then ($i|infer_kind($env;true)) as $checked | .
       elif ($i|type)=="string" then
         if type=="object" and has("fields") and (.positions|has($i)) then .positions[$i]
@@ -738,23 +763,7 @@ def infer_with($env;$strict;$functions):
   elif $strict and .[0]=="соединить-массивы" then
     if length>65 then error("Нужно не более 64 массивов") else
       reduce .[1:][] as $part (["массив",[]];
-        ($part|infer_kind($env;true)) as $kind |
-        if ($kind|type)=="array" and $kind[0]=="массив" then
-          ($kind[1]|length) as $size |
-          if type=="object" then
-            .element as $e | (if ($kind|uniform_fixed($e)) then . else del(.element) end) |
-            .minimum=([.minimum+$size,9007199254740991]|min)
-          elif (.[1]|length)+$size>262144 then error("Превышен предел развёртки формы соединения")
-          else .[1]+=$kind[1] end
-        elif ($kind|type)=="object" and ($kind|has("minimum")) then
-          # После первого участка переменной длины смещения остальных неизвестны.
-          $kind.element as $e |
-          (uniform_fixed($e) and ($kind|uniform_fixed($e))) as $same |
-          (if type=="array" then
-            {minimum:(.[1]|length),positions:(.[1]|to_entries|map(.key|=tostring)|from_entries)}
-           else . end) | (if $same then .element=$e else del(.element) end) |
-          .minimum=([.minimum+$kind.minimum,9007199254740991]|min)
-        else error("Нужна точная форма соединяемого массива") end)
+        append_array_kind($part|infer_kind($env;true)))
     end
   elif $strict and .[0]=="индекс-равных" then
     (arity(1)|.[1]|infer_kind($env;true)) as $kind |
