@@ -3,6 +3,24 @@ set -euo pipefail
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 cd "$root"
+if [[ ${1-} == --реестр ]]; then
+    [[ $# == 1 ]] || exit 64
+    doc=Документация/22-архитектура-FUM.md
+    section=$(sed -n '/^### Реестр статической типизации FUMA$/,/^<!-- конец реестра типизации -->$/p' "$doc")
+    [[ $section == *'<!-- конец реестра типизации -->' ]] || exit 1
+    # Форматируем уже вычисленные показатели. Условия подсчёта остаются в одном месте.
+    table=$(bash "$root/fuma/проверить-связанные-графы.sh" | jq -er '
+      .coverage | to_entries[] | "| \(.key) | \(.value.count) / \(.value.total) | \(.value.percent) |"' | sed '
+      s/localSignatures/Локальные сигнатуры/
+      s/closedLocalResults/Определённые типы локальных результатов/
+      s/allLocalSignatures/Графы со всеми локальными сигнатурами/
+      s/inferredRoots/Выведен тип результата корня/
+      s/conditionalRoots/В том числе с условиями на вход/
+      s/dynamicRoots/Динамический результат корня/
+      s/checkedGraphs/Безусловно проверенные графы/')
+    printf '%s\n\n#### Текущий замер\n\n| Показатель | Число / всего | %% |\n|---|---:|---:|\n%s\n' "$section" "$table"
+    exit
+fi
 attention=fuma/packages/внимание
 journal=fuma/packages/обратная-связь
 source "$attention/состав.sh.inc"
