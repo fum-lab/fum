@@ -793,6 +793,22 @@ attention_graph "$attention" публикация-разделения | jq -e -
       [result($ref;$ref;$v)|array_shapes|.[2]|array_shapes|select(length>0)] as $rows |
       ($rows|length)>0 and all($rows[]; .[4]==($v|data_kind(true))))) and
   [result($a;$b;90)|array_shapes]==[["целое","целое",["массив",[]]]]' >/dev/null
+# Варианты одинаковой длины сохраняют оба типа ссылки. Разные длины не дают точного выбора.
+attention_graph "$attention" публикация-разделения | jq -e -L fuma 'include "вызовы";
+  local_signatures(true) as $f |
+  def result($a):
+    ([[17,[1,100,7],13],[80,81],[0,[1,100,7],8,"90"]]|data_kind(true) | .[1][0][1][1]=$a) as $k |
+    ["вызвать","пример","наблюдать-ссылку",1,["переменная","вход"]] |
+    infer_with({"вход":$k};true;$f);
+  ["целое","целое","целое"] as $x |
+  ["строка","целое","целое"] as $y |
+  def rows: [array_shapes|.[2]|array_shapes|select(length>0)];
+  ["варианты-массива",[$x,$y]] as $refs |
+  (result($refs)|rows) as $items |
+  ($items|length)>0 and all($items[]; .[4]=="строка" and .[2]==$refs) and
+  (result(["варианты-массива",[$x+["целое"],$y+["целое"]]])|rows)==[] and
+  (result(["варианты-массива",[$x[:1],$x[:2]]])|rows)==[] and
+  (result(["варианты-массива",[$x,$x+["целое"]]])|rows|length)>0' >/dev/null
 # Проверяем весь путь до записи публикации с одной и той же формой запроса.
 attention_graph "$attention" публикация-разделения | jq -e -L fuma 'include "вызовы";
 . as $doc | local_signatures(true) as $f |

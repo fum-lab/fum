@@ -996,6 +996,18 @@ def refinement_flags:
   # У кортежа известны позиции даже при неполной длине одного из массивов.
   | [has("origin"),has("positions"),.=={}];
 
+# Общие данные о длинах для вызова и специализации тела.
+def length_evidence:
+  if type=="array" and (.[0]|IN("массив","варианты-массива")) then
+    [array_shapes|length] as $ns | [($ns|min // 0),$ns]
+  elif type=="object" and (.minimum|exact_safe_integer and .>=0) then [.minimum,[]]
+  else [0,[]] end;
+def compare_evidence($sizes;$expected):
+  if ($sizes|length)!=($expected|length) then "нет"
+  else fuma_partial_lengths([range(0;($sizes|length)) as $i |
+    $sizes[$i] as [$minimum,$variants] |
+    [fuma_length_witness([$minimum,$expected[$i],$variants]),$expected[$i]]]) end;
+
 def infer_with($env;$strict;$functions;$lengths):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{});
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -1113,8 +1125,13 @@ def infer_with($env;$strict;$functions;$lengths):
           [$fn.arms[0].paths[] as $path |
             reduce $path[] as $i ($actual;
               if type=="array" and .[0]=="массив" then .[1][$i] else null end) |
-            if type=="array" and .[0]=="массив" then (.[1]|length) else null end] as $sizes |
-          if ($sizes|index(null))!=null then null
+            length_evidence] as $evidence |
+          ($evidence|map(. as [$min,$ns] |
+            if fuma_length_witness([$min,$min,$ns])==$min then $min else null end)) as $sizes |
+          if ($sizes|index(null))!=null then
+            # При неопределённости нельзя пропускать более раннюю возможную ветвь.
+            first($fn.arms[] | select(.sizes==[] or compare_evidence($evidence;.sizes)!="нет")) |
+            if .sizes==[] then . else null end
           else $fn.arms[fuma_choose_arm([$sizes,($fn.arms|map(.sizes))])[-1]] end
         end) as $chosen |
         def specialize:
@@ -2381,10 +2398,7 @@ def specialize_lengths($arg):
   def choose($name;$sizes):
     compared_lengths($name) as $expected |
     if $expected==null then . else
-      (if ($sizes|length)!=($expected|length) then "нет"
-       else fuma_partial_lengths([range(0;($sizes|length)) as $i |
-         $sizes[$i] as [$minimum,$variants] |
-         [fuma_length_witness([$minimum,$expected[$i],$variants]),$expected[$i]]]) end) as $answer |
+      compare_evidence($sizes;$expected) as $answer |
       if $answer=="да" then .[2]|choose($name;$sizes)
       elif $answer=="нет" then .[3]|choose($name;$sizes)
       else .[3]|=choose($name;$sizes) end
@@ -2396,11 +2410,7 @@ def specialize_lengths($arg):
         # Неизвестная длина не подтверждает совпадение. Доказанное отличие
         # другой позиции исключает ветвь даже при неполном входном типе.
         # Для конечного набора минимум берём из самих вариантов.
-        ($types|map(
-          if type=="array" and (.[0]|IN("массив","варианты-массива")) then
-            [array_shapes|length] as $ns | [($ns|min // 0),$ns]
-          elif type=="object" and (.minimum|exact_safe_integer and .>=0) then [.minimum,[]]
-          else [0,[]] end)) as $sizes |
+        ($types|map(length_evidence)) as $sizes |
         ."результат" |= choose($v."имя";$sizes));
   reduce length_sites($arg) as $call (.;
     setpath($call.path; (getpath($call.path)|specialize($call.actual))));
