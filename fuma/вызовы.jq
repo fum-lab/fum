@@ -1,4 +1,5 @@
 include "запись";
+import "типы-интерфейса" as $interfaces;
 
 def origin($env):
   if type!="array" then null
@@ -362,9 +363,7 @@ def matches_shape($shape):
     else $items[$i]==$shape[$i] end);
 
 def interface_kind:
-  if .=="null" then "пусто"
-  elif IN("целое","строка","логическое","массив","объект","JSON") then .
-  else error("Неизвестный тип определения") end;
+  . as $name | first($interfaces[0][] | select(."имя"==$name) | ."тип") // error("Неизвестный тип определения");
 
 def fits_interface($kind):
   if $kind=="JSON" then true
@@ -1193,17 +1192,21 @@ def binding_edit($edit;$strict):
   binding_path($edit[0]) as $p |
   if getpath($p)==$edit[1] then error("Нет изменения")
   else
-    (try (input_requirements as $rules | environment_for($rules) as $env |
-      compound_kind($env) as $result |
-      if ($result|closed_kind) then {env:$env,rules:$rules,result:$result} else null end)
-      catch if $strict then error(.) else null end) as $before |
-    (if $before==null then try dependent_signature catch null else null end) as $dependent |
-    if $strict and $before==null and $dependent.parameter!=true
+    (try shape_signature catch if $strict then error(.) else null end) as $before |
+    ($before!=null and ($before.result|closed_kind)) as $closed |
+    (if $closed then null else try dependent_signature catch null end) as $dependent |
+    if $strict and ($closed|not) and $dependent.parameter!=true
     then error("Не определена полная форма результата") else . end |
     binding_types($p;$edit[1]) | setpath($p;$edit[1]) |
     preserves_equalities($equal) |
-    if $before==null then preserves_source($dependent)
-    elif (preserves_inputs($before.rules)|closed_result($before.env))!=$before.result then error("Сменился тип результата")
+    if $before==null or $dependent.parameter==true then preserves_source($dependent)
+    elif ($closed|not) then
+      preserves_source($dependent) |
+      shape_signature as $after |
+      preserves_rules($before.requirements;$after.requirements) |
+      if ($after.result|within_shape($before.result)) then .
+      else error("Потеряна доказанная форма результата") end
+    elif (preserves_inputs($before.requirements)|closed_result(environment_for($before.requirements)))!=$before.result then error("Сменился тип результата")
     elif inferred_signature.result!=$before.result then error("Потерян вывод типа результата")
     else . end
   end;

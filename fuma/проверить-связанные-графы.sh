@@ -7,9 +7,44 @@ attention=fuma/packages/внимание
 journal=fuma/packages/обратная-связь
 source "$attention/состав.sh.inc"
 
+# Независимые ожидания для статического вывода и проверок в коде ARM64.
+translator=Приложения/FUMA/Симуляторы/ARM64/выпустить-граф-json-a64.mjs
+while read -r name kind tag; do
+  jq -L fuma -ne --arg name "$name" --arg kind "$kind" 'include "вызовы"; ($name|interface_kind)==$kind' >/dev/null
+  attention_graph "$attention" опубликовать | jq --arg name "$name" '
+    ."определения"=[."определения"[0] |
+      ."граф"+={"переменные":[],"результат":["переменная","вход"]} |
+      ."вход"=$name | ."выход"=$name] |
+    ."шаги"[0]."аргументы"."граф"=."определения"[0]."граф"' |
+    node "$translator" /dev/stdin <(echo '[{"вход":null,"ожидание":null}]') --тесты-fuma |
+    awk -v tag="$tag" '
+      /Value graph_main_local_0\(Value input\) {/ {active=1}
+      /^}/ {active=0}
+      active && index($0, tag=="JSON" ? "input.kind > OBJECT" : "input.kind != " tag) {
+        if (/GRAPH_INPUT_TYPE_ERROR/) i++
+        if (/GRAPH_OUTPUT_TYPE_ERROR/) o++
+      }
+      END {exit !(i==1 && o==1)}'
+done <<'TYPES'
+null пусто NIL
+целое целое INT
+логическое логическое BOOL
+объект объект OBJECT
+массив массив ARRAY
+строка строка TEXT
+JSON JSON JSON
+TYPES
+
 # У массива неизвестной длины сохраняется только доказанная часть формы.
 attention_graph "$attention" опубликовать | jq -L fuma -e '
   include "вызовы";
+  def check($edit): try (binding_edit($edit)|"принято") catch .;
+  ([check(["снимок",["массив",0,0,["массив"]]]),
+    check(["снимок",["путь",["переменная","вход"],5]]),
+    check(["адрес",["путь",["переменная","вход"],5]]),
+    check(["адрес",["переменная","начало"]])] ==
+    ["Индекс за границей массива","Усилено требование к входу []",
+     "Усилено требование к входу []","принято"]) and
   def read($p):
     ."шаги"[0]."аргументы"."граф"."результат" |= (["путь",.,1]+$p) | linked_audit;
   (linked_audit | .stage=="типизация" and (has("signature")|not) and

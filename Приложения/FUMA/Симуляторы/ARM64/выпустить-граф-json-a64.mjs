@@ -37,8 +37,8 @@ const binary = new Map([
 ]);
 const names = new Map();
 let rootKey;
-const kinds = new Map([['объект', 'OBJECT'], ['массив', 'ARRAY'], ['целое', 'INT'],
-  ['строка', 'TEXT'], ['логическое', 'BOOL'], ['null', 'NIL'], ['JSON', 'JSON']]);
+const interfaces = JSON.parse(readFileSync(new URL("../../../../fuma/типы-интерфейса.json", import.meta.url), "utf8"));
+const kinds = new Map(interfaces.map(t => [t.имя, t.arm64]));
 const mismatch = (value, kind) => kind === 'JSON' ? value + '.kind > OBJECT' : value + '.kind != ' + kind;
 const fixtureErrors = new Map([
   ['предел-структуры', 'GRAPH_STRUCTURE_ERROR'],
