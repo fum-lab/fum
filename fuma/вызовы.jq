@@ -2283,10 +2283,40 @@ def specialize_lengths($arg):
   reduce length_sites($arg) as $call (.;
     setpath($call.path; (getpath($call.path)|specialize($call.actual))));
 
+# Раскрываем только измеряемые массивы внутри фиксированных позиций.
+# Один путь выбирается один раз, даже если его длину читают несколько раз.
+def measured_cases($arg):
+  [length_sites({origin:[]}) as $site |
+   getpath($site.path) | length_vectors as $v |
+   select(."результат"|compared_lengths($v."имя")!=null) |
+   $v."значение"[1:][][1] | project_type($site.actual) |
+   select(type=="object" and has("origin")) | .origin |
+   reduce .[] as $i ([];
+     if .==null then null else
+       . as $prefix | ($arg|getpath($prefix)) as $parent |
+       if ($parent|type)=="array" and $parent[0]=="массив" then .+[1,$i] else null end
+     end) | select(.!=null) |
+   . as $path | ($arg|getpath($path)) as $kind |
+   select(($kind|type)=="array" and $kind[0]=="варианты-массива" and ($kind[1]|length)>0) |
+   {path:$path,shapes:$kind[1]}] | unique_by(.path) |
+  # При превышении бюджета сохраняем исходный отказ.
+  if (reduce .[] as $p (1; . * ($p.shapes|length)))>64 then [] else . end;
+
 def exact_result($arg):
-  local_signatures as $checked |
-  specialize_lengths($arg) |
-  check_input(input_requirements(false);$arg) | closed_result({"вход":$arg});
+  def verify($input_type):
+    specialize_lengths($input_type) |
+    check_input(input_requirements(false);$input_type) | closed_result({"вход":$input_type});
+  local_signatures as $checked | . as $doc |
+  try verify($arg) catch (
+    . as $reason | $doc | measured_cases($arg) as $cases |
+    if $cases==[] then error($reason) else
+      [ (reduce $cases[] as $c ([$arg];
+          [.[] | $c.shapes[] as $shape | setpath($c.path;["массив",$shape])]))[] as $one |
+        [$doc | verify($one)] | if length==1 then .[0] else error($reason) end] | unique |
+      if length==1 then .[0]
+      elif all(.[];type=="array" and (.[0]|IN("массив","варианты-массива"))) then join_arrays
+      else error($reason) end
+    end);
 
 def check_admission($cases):
   inferred_signature as $sig |

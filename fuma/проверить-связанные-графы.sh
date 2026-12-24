@@ -621,6 +621,15 @@ attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы
   (reduced(["варианты-массива",[(size(3)[1]),(size(4)[1])]];size(3))|.[0]=="если" and .[2][1]=="точка") and
   (reduced(size(2);$unknown)|.[0]=="массив") and
   (reduced($unknown;$unknown)==."шаги"[0]."аргументы"."граф"."результат")' >/dev/null
+# Конечный контракт должен дать объединение четырёх проверенных сочетаний.
+attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы";
+  ([[17,[1,100,7],8],[80,81,84],[0,[1,100,7],8,90]]|data_kind(true)) as $t |
+  $t[1][0][1][1][1] as $a | [$a,$a+["целое"]] as $shapes |
+  ($t|.[1][0][1][1]=["варианты-массива",$shapes]|.[1][2][1][1]=.[1][0][1][1]) as $u |
+  ([$shapes[] as $x | $shapes[] as $y |
+    exact_result($t|.[1][0][1][1][1]=$x|.[1][2][1][1][1]=$y)]|join_arrays) as $expected |
+  exact_result($u)==$expected and
+  (try (exact_result($u|.[1][0][1][1][1][1][3]=["массив",[]])|false) catch contains("[0,1,3]"))' >/dev/null
 # Возвращается ссылка из запроса. Неизвестная длина ссылки события
 # не стирает тип запроса, обратное направление не даёт такой гарантии.
 attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы";
