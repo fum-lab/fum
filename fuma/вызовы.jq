@@ -602,11 +602,15 @@ def accepts_elements($element):
   elif ($element|row_requirement) then
     all((if type=="array" then .[1][] else (.element,.positions[]) end);
       . as $row | .==$element or
-      (type=="array" and .[0]=="массив" and (.[1]|length)>=$element.minimum and
-       all($element.positions|to_entries[]; $row[1][.key|tonumber] as $actual |
+      ((if type=="array" and .[0]=="массив" then (.[1]|length)
+        elif result_vector then .minimum else -1 end) as $bound |
+       $bound>=$element.minimum and
+       all($element.positions|to_entries[]; (.key|tonumber) as $i |
+         fuma_index([$i,$i,$bound]) and
+         (($row|if type=="array" then .[1][$i] else at_position($i) end) as $actual |
          if .value=="с-длиной" then ($actual|has_length_kind)
          elif (.value|scalar_vector(true)) then .value as $v | $actual|matches_vector($v)
-         else $actual==.value end)))
+         else $actual==.value end))))
   else uniform_kind($element) end;
 def uniform_fixed($kind): ($kind|fixed_kind or row_requirement) and accepts_elements($kind);
 

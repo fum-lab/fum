@@ -639,6 +639,20 @@ jq -ne -L fuma 'include "правила-типов";
   all(range(9); . as $n | all(range(9); . as $m |
     fuma_shape_extensions([[range($n)|[.]],[range($m)]])==
       [range($n) as $i | [range($m) as $j | [$i,$j]]]))' >/dev/null
+# Минимум внутреннего вектора гарантирует чтение даже при пустом внешнем примере.
+jq -e -L fuma 'include "вызовы";
+  def admitted: try (create_source("головы")|true) catch false;
+  .contract."выход".element as $rows |
+  {contract:{"вход":$rows,"выход":($rows.element|.minimum=0)},create:[],
+   result:["отобразить",["переменная","вход"],"ряд",
+           ["сложить",["путь",["переменная","ряд"],0],1]],
+   cases:[{"вход":[],"ожидание":[]}]} |
+  admitted and
+  (.contract."вход".element.minimum=0 | admitted|not) and
+  (.contract."вход".element.element="строка" | admitted|not) and
+  (.result[3][1][2]=1 | admitted|not) and
+  (.result[3][1][2]=1 | .contract."вход".element.minimum=2 | admitted) and
+  (.result[3]=.result[3][1] | admitted)' "$attention/../типизация/продолжения-форм.json" >/dev/null
 # Отказ на промежуточном шаге сохраняется при добавлении следующей оси.
 jq -ne -L fuma 'include "правила-типов";
   all(range(-1;67); . as $n | all(range(-1;67); . as $m |
