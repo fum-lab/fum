@@ -30,6 +30,29 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Длина первой позиции требуется каждой записи, без ограничения на строку.
+jq -e -L fuma 'include "вызовы";
+  ."шаги"[0]."аргументы"."граф" |= (
+    ."переменные" |= .[:7] | ."результат"=["переменная","пустые"]) |
+  shape_signature({}) as $s |
+  $s.result=={minimum:0,positions:{},element:"целое"} and
+  any($s.requirements[]; .path==[0] and .element=={minimum:2,positions:{"0":"с-длиной"}}) and
+  all(([],[["а",0],[[],null],[{},false]]); [., ""] as $v |
+    check_input($s.requirements;($v|data_kind(true)))|true) and
+  all((1,null,false); [[["а",0],[.,0]],""] as $v |
+    try (check_input($s.requirements;($v|data_kind(true)))|false) catch startswith("Контракт нарушает требование")) and
+  ([{minimum:0,element:{minimum:1,positions:{"0":"строка"}}},
+    {minimum:0,element:{minimum:1,positions:{"0":"с-длиной"}}}] |
+    (merge_array_rules.element.positions["0"]=="строка") and
+    (reverse|merge_array_rules.element.positions["0"]=="строка") and
+    (.[0].element.positions["0"]="целое"|try (merge_array_rules|false) catch .=="Несовместимые типы позиции элемента"))' fuma/packages/браузер/границы.fuma >/dev/null
+# При добавлении записи сохраняются только общие гарантии.
+jq -ne -L fuma 'include "вызовы";
+  def joined($fields): {minimum:0,positions:{},element:{minimum:2,positions:{"0":"с-длиной","1":"целое"}}} |
+    append_array_kind(["массив",[["массив",$fields]]]);
+  (joined(["любое","целое"]).element=={minimum:2,positions:{"1":"целое"}}) and
+  (joined(["строка","целое"]).element.positions["0"]=="с-длиной") and
+  (joined(["строка"])|has("element")|not)' >/dev/null
 # Требования к каждой записи соединения относятся ко всем его частям.
 jq -ne -L fuma 'include "вызовы";
   def read($i): ["путь",["переменная","вход"],$i];

@@ -480,6 +480,8 @@ def merge_array_rules:
    elif all($items[];type=="object" and has("minimum") and has("positions")) then
      {element:{minimum:($items|map(.minimum)|max),
        positions:([$items[].positions|to_entries[]]|group_by(.key)|map(
+         (if any(.[];.value!="с-длиной") and all(.[];.value|has_length_kind)
+          then map(select(.value!="с-длиной")) else . end) |
          if fuma_uniform([.[0].value,map(.value)]) then .[0]
          else error("Несовместимые типы позиции элемента") end)|from_entries)}}
    elif $items[0]!=null and fuma_uniform([$items[0],$items]) then {element:$items[0]}
@@ -509,14 +511,15 @@ def fixed_kind:
   if fuma_fixed_stream then fixed_nodes(recurse(arrays | .[1] | arrays | .[]))
   else fixed_node(map(fixed_kind)) end;
 def row_requirement:
-  type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind);
+  type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной");
 def accepts_elements($element):
   if $element==null then true
   elif ($element|row_requirement) then
     all((if type=="array" then .[1][] else (.element,.positions[]) end);
       . as $row | .==$element or
       (type=="array" and .[0]=="массив" and (.[1]|length)>=$element.minimum and
-       all($element.positions|to_entries[]; $row[1][.key|tonumber]==.value)))
+       all($element.positions|to_entries[]; $row[1][.key|tonumber] as $actual |
+         if .value=="с-длиной" then ($actual|has_length_kind) else $actual==.value end)))
   else uniform_kind($element) end;
 def uniform_fixed($kind): ($kind|fixed_kind or row_requirement) and accepts_elements($kind);
 
@@ -720,7 +723,14 @@ def append_array_kind($kind):
   if ($kind|type)=="array" and $kind[0]=="массив" then
     ($kind[1]|length) as $size |
     if type=="object" then
-      .element as $e | (if ($kind|uniform_fixed($e)) then . else del(.element) end) |
+      .element as $e |
+      (if ($kind|uniform_fixed($e)) then .
+       elif ($e|row_requirement) then
+         # Новые записи могут сохранять длину без всех уточнений полей.
+         .element.positions |= with_entries(. as $field |
+           select($kind|accepts_elements({minimum:$e.minimum,positions:{($field.key):$field.value}}))) |
+         .element as $common | if ($kind|accepts_elements($common)) then . else del(.element) end
+       else del(.element) end) |
       .minimum=([.minimum+$size,9007199254740991]|min)
     elif (.[1]|length)+$size>262144 then error("Превышен предел развёртки формы соединения")
     else .[1]+=$kind[1] end
@@ -1171,7 +1181,7 @@ def graph_requirements($infer_sums;$known):
         if .path==[] and .kind=="массив" and .minimum>0 and
            $body==["путь",["переменная",$name],.minimum-1] then
           {path:[],kind:"массив",minimum:0,element:{minimum:.minimum,positions:{}}}
-        elif (.kind|scalar_kind|not) then empty
+        elif (.kind|scalar_kind|not) and (.kind!="с-длиной" or .path==[]) then empty
         elif .path==[] then {path:[],kind:"массив",minimum:0,element:.kind}
         elif (.path|length)==1 and (.path[0]|type=="number" and .>=0 and .<9007199254740991 and floor==.) and (has("upper")|not) then
           {path:[],kind:"массив",minimum:0,
