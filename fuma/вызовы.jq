@@ -12,7 +12,7 @@ def guarded_shape:
 
 def static_path:
   type=="array" and .[0]=="путь" and length>=3 and length<=11 and
-  all(.[2:][]; type=="string" or (type=="number" and .>=0 and .<9007199254740991 and floor==.));
+  all(.[2:][]; type=="string" or (exact_safe_integer and .>=0 and .<9007199254740991));
 
 # Альтернативы служат переносу требований. Они не доказывают равенство значений.
 def mapped_position:
@@ -118,7 +118,7 @@ def calls_for($target;$detail):
 def select_calls($indices):
   . as $rows |
   if ($indices|type)!="array" or ($rows|type)!="array" then error("Нужны списки")
-  elif any($indices[]; if type!="number" then true else .!=floor or .<0 or .>=($rows|length) end)
+  elif any($indices[]; (exact_safe_integer|not) or .<0 or .>=($rows|length))
   then error("Номер вне списка")
   else [$indices[] as $i | $rows[$i][2]] end;
 
@@ -172,7 +172,7 @@ def context_for($target):
 # Только предварительный просмотр. Оба снимка — [имя файла, исходный текст].
 def preview_index($saved;$edit):
   def index_number:
-    type=="number" and .>=0 and .<=9007199254740991 and .==floor;
+    exact_safe_integer and .>=0;
   if .!=$saved or type!="array" or length!=2 or
      (.[0]|type)!="string" or .[0]=="" or (.[1]|type)!="string"
   then error("Сменился снимок") else .[1]|fromjson end |
@@ -337,7 +337,7 @@ def fixed_kind:
 def vector_kind($input_rule; allowed):
   type=="object" and fuma_scalar_vector([
     keys==["element","minimum","positions"],
-    (if (.minimum|type=="number" and fabs<9007199254740991 and floor==.) then .minimum else -1 end),
+    (if (.minimum|exact_safe_integer and fabs<9007199254740991) then .minimum else -1 end),
     .positions=={}, (.element|allowed), $input_rule]);
 def scalar_vector($input_rule): vector_kind($input_rule;scalar_kind);
 
@@ -369,12 +369,12 @@ def sum_prefix_types:
 
 # Выражение уже проверено. Границы действуют при успешном вычислении.
 def integer_range($env):
-  if type=="number" and floor==. and fabs<9007199254740991 then {lower:.,upper:.}
+  if exact_safe_integer and fabs<9007199254740991 then {lower:.,upper:.}
   elif type!="array" then null
   elif .[0]=="сложить" and length==3 and .[2]==1 then
     (.[1]|integer_range($env)) as $r |
     if $r!=null and
-       all(($r.lower,$r.upper); type=="number" and floor==. and fabs<=9007199254740991) and
+       all(($r.lower,$r.upper); exact_safe_integer) and
        fuma_can_increment([$r.lower,$r.upper])
     then fuma_successor_bounds([$r.lower,$r.upper]) | {lower:.[0],upper:.[1]}
     else null end
@@ -383,20 +383,20 @@ def integer_range($env):
        .[1][1]==.[2][1] then
     # Одно чистое условие выбирает обе левые или обе правые ветви.
     [.[1][2],.[2][2],.[1][3],.[2][3]] |
-    if all(.[]; type=="number" and floor==. and .>=0 and .<9007199254740991)
+    if all(.[]; exact_safe_integer and .>=0 and .<9007199254740991)
     then fuma_paired_differences(.) | {lower:.[0],upper:.[1]}
     else null end
   elif .[0]=="побитовое-и" and length==3 then
     [.[1:][] | integer_range($env) |
-      if all((.lower,.upper); type=="number" and floor==. and fabs<9007199254740991)
+      if all((.lower,.upper); exact_safe_integer and fabs<9007199254740991)
       then .lower,.upper else -1,-1 end] |
     fuma_and_bound(.) | if .<0 then null else {lower:0,upper:.} end
   elif .[0]=="если" and .[2]== -1 and
        (try ((.[1][1][1]|type)=="string" and (.[3][1][2]|type)=="number" and
-         .[3][1][2]<9007199254740991 and (.[3][1][2]|floor)==.[3][1][2] and
+         .[3][1][2]<9007199254740991 and (.[3][1][2]|exact_safe_integer) and
          fuma_guard([.,.[1][1][1],.[3][1][2]])) catch false) then
     {lower:-1,upper:(.[3][1][2]-1),nonnegative:0}
-  elif .[0]=="вычесть" and (.[2]|type)=="number" and .[2]>=0 and .[2]<9007199254740991 and (.[2]|floor)==.[2] then
+  elif .[0]=="вычесть" and (.[2]|type)=="number" and .[2]>=0 and .[2]<9007199254740991 and (.[2]|exact_safe_integer) then
     .[2] as $k | (.[1]|integer_range($env)) as $r |
     if $r!=null and $r.lower>=0 and $r.upper<9007199254740991 then
       {lower:($r.lower-$k),upper:($r.upper-$k)}
@@ -421,7 +421,7 @@ def integer_range($env):
 def tail_info($defs):
   if type=="array" and .[0]=="если" and .[2]==-1 and (.[1]|type)=="array" and
      .[1][0]=="меньше" and (.[1][1]|type)=="array" and .[1][1][0]=="переменная" and
-     (.[1][2]|type)=="number" and .[1][2]>=1 and .[1][2]<9007199254740991 and (.[1][2]|floor)==.[1][2] then
+     (.[1][2]|type)=="number" and .[1][2]>=1 and .[1][2]<9007199254740991 and (.[1][2]|exact_safe_integer) then
     .[1][1] as $n | $defs[$n[1]] as $len |
     if ($len|type)=="array" and $len[0]=="длина" and ($len[1]|type)=="array" and $len[1][0]=="переменная" and
        (.[3]==["вычесть",$n,1] or ((.[3]|type)=="array" and .[3][0]=="если" and .[3][2]==-1 and .[3][3]==["вычесть",$n,1]))
@@ -430,7 +430,7 @@ def tail_info($defs):
 
 def tail_offset:
   type=="array" and length==3 and .[0]=="вычесть" and (.[1]|type)=="array" and .[1][0]=="переменная" and
-  (.[2]|type)=="number" and (.[2]|floor)==.[2] and .[2]>=0;
+  (.[2]|type)=="number" and (.[2]|exact_safe_integer) and .[2]>=0;
 
 # Для раскрытия имени нужна длина конкретной переменной.
 def length_test($named):
@@ -507,7 +507,7 @@ def branch_environment($env;$yes):
           $test[2]==["длина",["переменная",.value.bounds.array]])
       then .value.strictIndex=true else . end)
   elif type=="array" and .[0]=="равно" and (.[2]|type)=="number" and
-     (.[2]|floor)==.[2] then
+     (.[2]|exact_safe_integer) then
     .[2] as $n | (.[1]|integer_range($env)) as $r |
     (if (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|type)=="array" and
         .[1][1][0]=="переменная" then .[1][1][1] else null end) as $name |
@@ -521,7 +521,7 @@ def branch_environment($env;$yes):
          $env[$name].minimum==0 and $env[$name].element!=null then
       $env | .[$name].minimum=1
     elif $name!=null and ($env[$name]|type)=="object" and
-         ($env[$name].minimum|type=="number" and floor==. and fabs<9007199254740991) and
+         ($env[$name].minimum|exact_safe_integer and fabs<9007199254740991) and
          ($n|fabs)<9007199254740991 then
       $env[$name] as $source |
       fuma_length_bound([$yes,$source.minimum,$n,any($source.whenLength[]?;.==$n)]) as $mode |
@@ -648,7 +648,7 @@ def guarded_read:
      (.[2]|type)=="array" and (.[2]|length)==3 and .[2][0]=="путь" and
      (.[2][1]|type)=="array" and (.[2][1]|length)==2 and .[2][1][0]=="переменная" and
      (.[2][1][1]|type)=="string" and (.[1]|type)=="array" and
-     all((.[1][2],.[2][2]);type=="number" and floor==. and fabs<9007199254740991)
+     all((.[1][2],.[2][2]);exact_safe_integer and fabs<9007199254740991)
   then fuma_guarded_read([.[1],.[2][1][1],.[1][2],.[2][2],
     (if (.[3]|type)=="number" then "целое" elif .[3]==["массив"] then "массив" else "" end)])
   else "" end;
@@ -708,7 +708,7 @@ def impossible_call($env):
      .[1]==["равно",(["массив"]+(.[2][4][1:]|map(["длина",.]))),.[1][2]] and
      (. as $expr | any(range(1;($expr[2][4]|length)); . as $i |
        $expr[1][2][$i] as $n |
-       ($n|type)=="number" and ($n|floor)==$n and ($n|fabs)<9007199254740991 and
+       ($n|type)=="number" and ($n|exact_safe_integer) and ($n|fabs)<9007199254740991 and
        (($expr[1][1][$i]|integer_range($env)) as $r |
        $r.lengthOf!=null and fuma_length_condition([$r.lower,$r.upper,$n])=="невозможно")));
 
@@ -797,7 +797,7 @@ def body_kind($initial; evaluate):
     if $unique and ($e|impossible_call($env)) then
       ($e[3] | if type=="array" and .[0]=="переменная" then $defs[.[1]] else . end) as $fallback |
       if ($fallback|type)=="array" and $fallback[0]=="массив" and
-         ($fallback[1]|type)=="number" and ($fallback[1]|floor)==$fallback[1] and ($fallback[1]|fabs)<9007199254740991
+         ($fallback[1]|type)=="number" and ($fallback[1]|exact_safe_integer) and ($fallback[1]|fabs)<9007199254740991
       then .guards[$name]={lower:$fallback[1],upper:$fallback[1],fixedTag:true}
       else . end
     else . end |
@@ -831,7 +831,7 @@ def body_kind($initial; evaluate):
           then [.[0],(.[1]|choice),(.[2]|choice)] else . end | integer_range($env)) as $range |
     (if $unique and $range!=null and ($e|type)=="array" and $e[0]=="потребовать-диапазон" and
         ($e[1]|type)=="array" and $e[1][0]=="длина" and ($e[1][1]|type)=="array" and
-        $e[1][1][0]=="переменная" and ($range.lower|floor)==$range.lower and $range.lower<9007199254740991
+        $e[1][1][0]=="переменная" and ($range.lower|exact_safe_integer) and $range.lower<9007199254740991
      then $range+{checkedLengthOf:$e[1][1][1]} else $range end) as $range |
     .scope[$name]=($guard // $range // ($e|tail_info($defs)) // $kind)) | .scope) as $env |
   ."результат"|checked_expression($env;null);
@@ -845,7 +845,7 @@ def exact_int64_literal:
 
 # Проверяем включённый диапазон без материализации промежутков разреженного массива.
 def index_type($index):
-  if any([$index.lower,$index.upper][]; type!="number" or floor!=. or fabs>9007199254740991)
+  if any([$index.lower,$index.upper][]; exact_safe_integer|not)
   then error("Не доказан диапазон индекса") else . end |
   if type=="object" and has("minimum") and fuma_index([$index.lower,$index.upper,.minimum]) then
     (.positions // {} | to_entries | map(select((.key|tonumber) as $i |
@@ -894,7 +894,7 @@ def size_terms:
   elif .[0]=="соединить-массивы" then [.[1:][] | size_terms[]]
   else [null] end;
 def index_terms:
-  if type=="number" and .>=0 and floor==. and .<=9007199254740991 then [.]
+  if exact_safe_integer and .>=0 then [.]
   elif type!="array" then [null]
   elif .[0]=="сложить" and length==3 then [.[1:][] | index_terms[]]
   elif .[0]=="длина" and length==2 then .[1]|size_terms
@@ -1073,7 +1073,7 @@ def infer_with($env;$strict;$functions;$lengths):
       {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):$binding};true))}
     elif ($source|type)!="array" or $source[0]!="массив" then error("Нужна точная форма массива для отображения")
     elif (.[1]|type)=="array" and .[1][0]=="массив" and (.[1]|length)>1 and
-         all(.[1][1:][]; type=="number" and floor==. and fabs<9007199254740991) then
+         all(.[1][1:][]; exact_safe_integer and fabs<9007199254740991) then
       # У непустого литерала все значения известны. Проверяем тело один раз.
       .[1][1:] as $items |
       ($body|infer_kind($env+{($name):{lower:($items|min),upper:($items|max)}};true)) as $result |
@@ -1141,7 +1141,7 @@ def infer_with($env;$strict;$functions;$lengths):
     then .[3]|infer_kind($env;true)
     elif $strict and (.[1]|type)=="array" and .[1][0]=="равно" and
          (.[1][1]|type)=="array" and .[1][1][0]=="переменная" and
-         (.[1][2]|type)=="number" and (.[1][2]|floor)==.[1][2] and (.[1][2]|fabs)<9007199254740991 and
+         (.[1][2]|type)=="number" and (.[1][2]|exact_safe_integer) and (.[1][2]|fabs)<9007199254740991 and
          (.[2]|type)=="array" and .[2][0]=="вызвать" and (.[2]|length)==5 and
          ((.[2][2:4]|tojson) as $key | ($functions|has($key))) and
          ((.[1][1]|integer_range($env)) as $r | $r.fixedTag==true and
@@ -1323,7 +1323,7 @@ def graph_requirements($infer_sums;$known):
     (.[1:2][] | {expr:.,kind:$args[0]}), (.[2:][] | {expr:.,kind:$args[1]});
   def member($guards):
     if type=="array" and length==3 and .[0]=="путь" and (.[1]|type)=="array" and
-       .[1][0]=="переменная" and (.[2]|type)=="number" and .[2]>=0 and (.[2]|floor)==.[2] then
+       .[1][0]=="переменная" and (.[2]|type)=="number" and .[2]>=0 and (.[2]|exact_safe_integer) then
       $guards[.[1][1]] as $g |
       if $g!=null and $g.shape[.[2]]=="массив" then
         {path:$g.path,outer:($g.shape|length),index:.[2],parent:$g.parent}
@@ -1344,13 +1344,13 @@ def graph_requirements($infer_sums;$known):
      else {guard:($test|length_test(true)),branch:2} end) as $proof |
     $proof.guard as $guard |
     select($guard!=null) | $guard[1][1] as $v | $guard[2] as $n |
-    $members[$v[1]] as $m | select($m!=null and ($n|floor)==$n and $n<9007199254740991) |
+    $members[$v[1]] as $m | select($m!=null and ($n|exact_safe_integer) and $n<9007199254740991) |
     .[$proof.branch] | result_nodes(true;true) |
     (if .[0]=="меньше" then .[1:][] | {read:.}
      elif .[0]=="вызвать" then {read:.[4],rules:$known[.[2:4]|tojson].rules}
      else empty end) |
     select((.read|type)=="array" and .read==["путь",$v,.read[2]]) |
-    .read[2] as $i | select(($i|type)=="number" and ($i|floor)==$i and fuma_index([$i,$i,$n])) |
+    .read[2] as $i | select(($i|type)=="number" and ($i|exact_safe_integer) and fuma_index([$i,$i,$n])) |
     (if has("rules") then
        select(any(.rules[]?; .path==[] and .kind=="массив")) |
        .rules[] | select(.kind=="массив") |
@@ -1448,7 +1448,7 @@ def graph_requirements($infer_sums;$known):
           {path:[],kind:"массив",minimum:0,element:{minimum:0,positions:{},element:.element}}
         elif (.kind|scalar_kind|not) and (.kind!="с-длиной" or .path==[]) then empty
         elif .path==[] then {path:[],kind:"массив",minimum:0,element:.kind}
-        elif (.path|length)==1 and (.path[0]|type=="number" and .>=0 and .<9007199254740991 and floor==.) and (has("upper")|not) then
+        elif (.path|length)==1 and (.path[0]|exact_safe_integer and .>=0 and .<9007199254740991) and (has("upper")|not) then
           {path:[],kind:"массив",minimum:0,
            element:{minimum:(.path[0]+1),positions:{(.path[0]|tostring):.kind}}}
         else empty end | . as $rule | $source|project($env;$rule))
@@ -1613,7 +1613,7 @@ def definition_order:
      ($defs|map(key)|unique|length)!=($defs|length) or any($defs[];
        key==$root or (."идентификатор"|type)!="string" or ."идентификатор"=="" or
        (."версия"|type)!="number" or ."версия"<1 or ."версия">1000000 or
-       (."версия"|floor)!=."версия" or ."граф"."схема"!="fuma.граф-JSON.2")
+       (."версия"|exact_safe_integer|not) or ."граф"."схема"!="fuma.граф-JSON.2")
   then error("Некорректный набор определений") else . end |
   {pending:$defs,done:{},order:[]} |
   until(.pending==[];
@@ -1638,7 +1638,7 @@ def closed_kind:
 def length_cases($known):
   def guard:
     if type=="array" and length==4 and .[0]=="если" and (.[1]|type)=="array" and
-       (.[1][2]|type)=="number" and (.[1][2]|floor)==.[1][2] and (.[1][2]|fabs)<9007199254740991 and
+       (.[1][2]|type)=="number" and (.[1][2]|exact_safe_integer) and (.[1][2]|fabs)<9007199254740991 and
        fuma_input_branch([.[1],.[1][2],-1])=="нет"
     then .[1][2] else null end;
   def select_case($n;$sizes):
@@ -1660,7 +1660,7 @@ def length_cases($known):
         (.path==[]) as $root |
         (if $root then (if .kind=="с-длиной" then 0 else .minimum end) else .path[0] end) as $i |
         (if $root then (keys-["path","kind","minimum"]|length)>0 else has("upper") end) as $extra |
-        if ($i|type)!="number" or ($i|floor)!=$i or ($i|fabs)>=9007199254740991
+        if ($i|type)!="number" or ($i|exact_safe_integer|not) or ($i|fabs)>=9007199254740991
         then error("Нужна точная позиция требования") else
           fuma_branch_requirement([($n // -1),$root,.kind,$i,$extra]) as $action |
           if $action=="учтено" then empty
@@ -1676,7 +1676,7 @@ def local_signatures($dynamic):
   # После ограничения x интервалом [0,n) и запасным −1 достаточно n+1 случаев.
   # Любая неизвестная зависимость отменяет уточнение целиком.
   def finite_rows:
-    def small: type=="number" and floor==. and fabs<=65535;
+    def small: exact_safe_integer and fabs<=65535;
     def value($env):
       if small then .
       elif type!="array" then error("Неизвестный литерал")
@@ -1730,7 +1730,7 @@ def local_signatures($dynamic):
        else . end) |
       if type!="array" then null
       elif length==3 and .[0]=="путь" and .[1]==["переменная","вход"] and
-           (.[2]|type)=="number" and .[2]>=0 and .[2]<9007199254740991 and (.[2]|floor)==.[2] and
+           (.[2]|type)=="number" and .[2]>=0 and .[2]<9007199254740991 and (.[2]|exact_safe_integer) and
            $caller."идентификатор"!=null then supplied_element(($caller|key);.[2])
       elif (.[0]|type)=="string" then fuma_string_signature(.[0]) |
         if .[1]=="массив" then .[2] else null end
@@ -1796,7 +1796,7 @@ def input_requirements: input_requirements(true);
 def check_bounds($rules;$value):
   reduce ($rules[]|select(has("upper"))) as $rule (.;
     ($value|getpath($rule.path)) as $n |
-    if ($n|type)=="number" and ($n|floor)==$n and $n>=$rule.lower and $n<=$rule.upper
+    if ($n|type)=="number" and ($n|exact_safe_integer) and $n>=$rule.lower and $n<=$rule.upper
     then . else error("Вход вне диапазона индекса") end);
 
 def check_bounds($value): check_bounds(input_requirements;$value);
@@ -2025,7 +2025,7 @@ def constructor_start:
 def constructor_name($arg):
   if ($arg|type)=="array" then
     if ($arg|length)!=2 or $arg[0]!="ответ" or ($arg[1]|type)!="number"
-       or ($arg[1]|floor)!=$arg[1] or $arg[1]<1 or $arg[1]>(.program.steps|length)
+       or ($arg[1]|exact_safe_integer|not) or $arg[1]<1 or $arg[1]>(.program.steps|length)
     then error("Нужен номер предыдущего выбора")
     else .choices[($arg[1]|tostring)] // error("Шаг не возвращал имя") end
   else $arg end;
@@ -2090,7 +2090,7 @@ def constructor_replay($program):
 
 # Уточнить один неоднозначный выбор без изменения команды записи и проверки.
 def constructor_request($program;$number):
-  if ($number|type)!="number" or $number<2 or ($number|floor)!=$number or $number>($program.steps|length)
+  if ($number|type)!="number" or $number<2 or ($number|exact_safe_integer|not) or $number>($program.steps|length)
   then error("Нужен номер выбора") else . end |
   ($number-1) as $i | ["ответ",$number] as $ref |
   $program.steps[$i][0] as $cmd |
@@ -2114,7 +2114,7 @@ def constructor_refine($program;$number):
 def constructor_selected($program;$number;$request;$answer):
   if constructor_request($program;$number)!=$request then error("Сменился запрос выбора") else . end |
   if ($answer|type)!="array" or ($answer|length)!=1 or ($answer[0]|type)!="number" or
-    ($answer[0]|floor)!=$answer[0] or $answer[0]<0 or $answer[0]>=($request.names|length)
+    ($answer[0]|exact_safe_integer|not) or $answer[0]<0 or $answer[0]>=($request.names|length)
   then error("Нет единственного ответа FUMOS") else . end |
   $request.names[$answer[0]] as $name |
   (constructor_replay($program | .steps[$number-1][0][1]."имя"=$name)) |
@@ -2136,9 +2136,9 @@ def project_env($env):
     elif .[0]=="путь" and length>=3 then
       reduce .[2:][] as $i ((.[1]|project_env($env));
         if type=="object" and has("origin") and ($i|type)=="number" and
-           $i>=0 and $i<9007199254740991 and ($i|floor)==$i then .origin+=[$i]
+           $i>=0 and $i<9007199254740991 and ($i|exact_safe_integer) then .origin+=[$i]
         elif type=="array" and .[0]=="массив" and ($i|type)=="number" and
-           $i>=0 and $i< (.[1]|length) and ($i|floor)==$i then .[1][$i] else null end)
+           $i>=0 and $i< (.[1]|length) and ($i|exact_safe_integer) then .[1][$i] else null end)
     else null end;
 def project_type($base): project_env({"вход":$base});
 
@@ -2164,7 +2164,7 @@ def compared_lengths($name):
     fuma_length_operand([.[0],.[1]==$v,.[2]==$v]) as $side |
     (if $side==0 then null else .[$side] end) |
     if type=="array" and .[0]=="массив" and
-       all(.[1:][];type=="number" and .>=0 and .<9007199254740991 and floor==.)
+       all(.[1:][];exact_safe_integer and .>=0 and .<9007199254740991)
     then .[1:] else null end
   else null end;
 
@@ -2342,7 +2342,7 @@ def compile_steps($plan):
     elif type=="array" and .[0]=="переменная" and length==2 and (.[1]|type)=="string" then .
     elif type=="array" and .[0]=="массив" then .[1:] |= map(arg)
     elif type=="array" and .[0]=="путь" and length==3 and (.[2]|type)=="number"
-      and .[2]>=0 and .[2]<=9007199254740991 and (.[2]|floor)==.[2] then .[1] |= arg
+      and .[2]>=0 and .[2]<=9007199254740991 and (.[2]|exact_safe_integer) then .[1] |= arg
     else error("Недопустимый аргумент шага") end;
   if ."идентификатор"!="связать-шаги" or (."шаги"|length)!=1 or
      ($plan|type)!="array" or ($plan|length)==0 or
@@ -2359,7 +2359,7 @@ def compile_steps($plan):
     if ($row|type)!="array" or ($row|length)!=2 then error("Нужны номер и аргумент") else . end |
     $row[0] as $id | ($row[1]|arg) as $a |
     ("шаг"+($id|tostring)) as $name | ("ответ"+($id|tostring)) as $receipt |
-    if ($id|type)!="number" or $id<1 or $id>9007199254740991 or ($id|floor)!=$id or
+    if ($id|type)!="number" or $id<1 or $id>9007199254740991 or ($id|exact_safe_integer|not) or
        (.names|index($name))!=null or ([ $a|call_refs([]) ]-.names|length)>0
     then error("Повтор, неверный номер или неизвестный источник") else . end |
     ["меньше",$i,v("число")] as $saved |

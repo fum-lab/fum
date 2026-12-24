@@ -219,6 +219,15 @@ jq -ne -L fuma 'include "правила-типов";
   def edge: (-9007199254740991,-9007199254740990,range(-32;33),9007199254740989,9007199254740990,9007199254740991);
   all((edge as $a | edge as $b | [$a,$b]);
     fuma_can_increment(.) == (.[0]<=.[1] and all(.[];fabs<9007199254740991) and .[1]<9007199254740990))' >/dev/null
+# Дробный номер не должен выбирать соседний вызов или доказывать границу пути.
+jq -ne -L fuma 'include "вызовы";
+  def rejected($n):
+    (["путь",["массив",0,1],$n]|static_path|not) and
+    ($n|integer_range({})==null) and
+    ({minimum:$n,positions:{},element:"целое"}|closed_kind|not) and
+    (try ([[0,0,"а"],[0,0,"б"]]|select_calls([$n])|false) catch .=="Номер вне списка");
+  all(("1e-400","1.0000000000000001"); fromjson|rejected(.)) and
+  ([[0,0,"а"],[0,0,"б"]]|select_calls([1,0])==["б","а"])' >/dev/null
 # Дробная часть может исчезнуть при переводе в двоичное число ещё до floor.
 jq -ne -L fuma 'include "вызовы";
   def refused: try (infer_kind({};true)|false) catch .=="Неточное число";
