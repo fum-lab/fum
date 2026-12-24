@@ -594,9 +594,12 @@ def uniform_kind($kind):
 def row_requirement:
   type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной" or scalar_vector(true));
 def accepts_elements($element):
-  def matches_vector($v): .==$v or (type=="array" and .[0]=="массив" and uniform_kind($v.element));
+  def matches_vector($v):
+    if result_vector then .minimum>=$v.minimum and .element==$v.element
+    elif type=="array" and .[0]=="массив" then . as $item | $v|accepts_result($item)
+    else false end;
   if $element==null then true
-  elif ($element|scalar_vector(true)) then
+  elif ($element|result_vector) then
     all((if type=="array" then .[1][] else (.element,.positions[]) end);
       matches_vector($element))
   elif ($element|row_requirement) then
@@ -612,7 +615,7 @@ def accepts_elements($element):
          elif (.value|scalar_vector(true)) then .value as $v | $actual|matches_vector($v)
          else $actual==.value end))))
   else uniform_kind($element) end;
-def uniform_fixed($kind): ($kind|fixed_kind or row_requirement) and accepts_elements($kind);
+def uniform_fixed($kind): ($kind|fixed_kind or row_requirement or result_vector) and accepts_elements($kind);
 
 def checked_element:
   .element as $kind |

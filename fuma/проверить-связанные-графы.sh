@@ -639,6 +639,19 @@ jq -ne -L fuma 'include "правила-типов";
   all(range(9); . as $n | all(range(9); . as $m |
     fuma_shape_extensions([[range($n)|[.]],[range($m)]])==
       [range($n) as $i | [range($m) as $j | [$i,$j]]]))' >/dev/null
+# Соединение двух пакетов сохраняет гарантии каждой строки.
+jq -e -L fuma 'include "вызовы";
+  .contract."выход".element as $rows |
+  {contract:{"вход":$rows,"выход":$rows},create:[],
+   result:["соединить-массивы",["переменная","вход"],["переменная","вход"]],
+   cases:[{"вход":[[1],[2,3]],"ожидание":[[1],[2,3],[1],[2,3]]}]} |
+  def admitted: try (create_source("пакеты")|true) catch false;
+  admitted and
+  (.contract."выход".minimum=1 | .result[2]=["массив",["массив",1,2]] | .cases[0]."ожидание"=[[1],[2,3],[1,2]] | admitted) and
+  (.contract."выход".minimum=1 | .result[2]=["массив",["массив"]] | admitted|not) and
+  (.contract."выход".minimum=1 | .result[2]=["массив",["массив","текст"]] | admitted|not) and
+  (.contract."вход".element.minimum=0 | admitted|not) and
+  ($rows | append_array_kind($rows)==$rows)' "$attention/../типизация/продолжения-форм.json" >/dev/null
 # Минимум внутреннего вектора гарантирует чтение даже при пустом внешнем примере.
 jq -e -L fuma 'include "вызовы";
   def admitted: try (create_source("головы")|true) catch false;
