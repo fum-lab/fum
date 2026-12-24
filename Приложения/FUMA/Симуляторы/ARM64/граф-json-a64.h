@@ -91,6 +91,54 @@ static inline uint32_t utf8_scalar_width(const unsigned char *bytes, uint32_t le
     return width;
 }
 
+// Считаем байты закрытого JSON без выделения буфера для результата.
+static int graph_count_json(Value v, unsigned depth, uint32_t *remaining) {
+    if (depth > 128) return 0;
+    uint32_t n = 0;
+    switch (v.kind) {
+    case NIL: n = 4; break;
+    case BOOL: n = v.data ? 4 : 5; break;
+    case INT: {
+        uint64_t x = integer_magnitude(v.data);
+        n = v.data < 0;
+        do { ++n; x /= 10; } while (x);
+        break;
+    }
+    case TEXT: {
+        const unsigned char *p = (const unsigned char *)(intptr_t)v.data;
+        if (v.count > *remaining) return 0;
+        n = 2;
+        for (uint32_t i = 0; i < v.count; ++i) {
+            switch (p[i]) {
+            case 34: case 92: case 8: case 9: case 10: case 12: case 13: n += 2; break;
+            default: n += p[i] < 32 ? 6 : 1;
+            }
+        }
+        break;
+    }
+    case ARRAY: case OBJECT: {
+        uint32_t width = v.kind == OBJECT ? 2 : 1;
+        if (v.data < 0 || v.data > cursor || v.count > (cursor - v.data) / width) return 0;
+        uint32_t count = v.count * width;
+        n = 2 + (count ? count - 1 : 0);
+        for (uint32_t i = 0; i < count; ++i)
+            if (!graph_count_json(cells[v.data + i], depth + 1, remaining)) return 0;
+        break;
+    }
+    default: return 0;
+    }
+    if (n > *remaining) return 0;
+    *remaining -= n;
+    return 1;
+}
+
+static inline Value graph_json_bytes(Value v) {
+    const uint32_t limit = 1048576;
+    uint32_t remaining = limit;
+    if (!graph_count_json(v, 0, &remaining)) return invalid();
+    return (Value){limit - remaining, 0, INT};
+}
+
 static inline Value graph_length(Value value) {
     if (value.kind == ARRAY || value.kind == OBJECT) return (Value){value.count, 0, INT};
     if (value.kind != TEXT) return graph_error(GRAPH_TYPE_ERROR);

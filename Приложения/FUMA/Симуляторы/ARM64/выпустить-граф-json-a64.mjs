@@ -278,6 +278,9 @@ class Emitter {
       arity(1);
       emitValidator();
       return this.value('(Value){valid_graph(' + emit(args[0]) + '), 0, BOOL}');
+    case 'байтов-JSON':
+      arity(1);
+      return this.value('graph_json_bytes(' + emit(args[0]) + ')');
     case 'не-null':
       arity(1);
       return this.value('(Value){' + emit(args[0]) + '.kind != NIL, 0, BOOL}');

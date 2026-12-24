@@ -1083,6 +1083,10 @@ def infer_with($env;$strict;$functions;$lengths):
     else ($items[1]|sum_prefix_types) as $prefix |
       if .[0]=="сумма" then $prefix[-1] else ["массив",$prefix] end
     end
+  elif fuma_value_result(.[0])!="" then
+    fuma_value_result(.[0]) as $kind |
+    (arity(1) | .[1] | infer_kind($env;$strict)) as $arg |
+    if $arg==null then null else $kind end
   elif (fuma_string_signature(.[0])[0]!="") then
     fuma_string_signature(.[0]) as $sig |
     if length-1<$sig[4] or length-1>$sig[5] then error("Неверное число аргументов") else . end |
@@ -1428,6 +1432,7 @@ def graph_requirements($infer_sums;$known):
            element:{minimum:(.path[0]+1),positions:{(.path[0]|tostring):.kind}}}
         else empty end | . as $rule | $source|project($env;$rule))
      elif (.[0]|IN("соединить-массивы","индекс-равных")) then .[1:][]|constraints($env;"массив")
+     elif fuma_value_result(.[0])!="" then .[1]|constraints($env;null)
      elif (fuma_string_signature(.[0])[0]!="") then
        fuma_string_signature(.[0]) as $sig |
        (.[1]|constraints($env;$sig[0])),

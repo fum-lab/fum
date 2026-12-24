@@ -172,6 +172,35 @@ echo уточнять-вызов | bash "$v" --создание "$PWD/$refine.js
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==8 and
   ([.cases[]."вход"]|unique|length)==8 and all(.cases[]; fuma_refine(."вход")==."ожидание")' "$refine.json" >/dev/null
 emit_rules | cmp - fuma/правила-типов.jq
+# Тип результата не отменяет проверку вложенного выражения и арности.
+jq -en -L fuma '
+  include "вызовы";
+  def rejected: try (infer_kind({};true) | false) catch true;
+  all([["байтов-JSON","целое"],["не-null","логическое"],["допустимый-граф-JSON","логическое"]][];
+    . as [$op,$kind] |
+    all([1,"текст",["массив",1,"а"],{"поле":2}][]; ([$op,.]|infer_kind({};true))==$kind) and
+    ([$op]|rejected) and ([$op,1,2]|rejected) and
+    ([$op,["сложить","текст",1]]|rejected) and
+    ([$op,["переменная","нет"]]|rejected))
+' >/dev/null
+cat > "$tmp/probe.json" <<'EOF'
+{
+  "contract": {"вход":"строка","выход":["массив",["целое","логическое","логическое"]]},
+  "create": [],
+  "result": ["массив",["байтов-JSON",["переменная","вход"]],["не-null",["переменная","вход"]],["допустимый-граф-JSON",["переменная","вход"]]],
+  "cases":[{"вход":"я","ожидание":[4,true,false]},{"вход":"","ожидание":[2,true,false]}]
+}
+EOF
+echo проверка-значения | bash "$v" --создание "$tmp/probe.json" >/dev/null
+cat > "$tmp/bytes.json" <<'EOF'
+{
+  "contract": {"вход":"строка","выход":"целое"},
+  "create": [],
+  "result": ["байтов-JSON",{"k":["массив",["переменная","вход"],-12,["истина"],["ложь"],["null"]]}],
+  "cases":[{"вход":"я","ожидание":32},{"вход":"\n","ожидание":32}]
+}
+EOF
+echo размер-значения | bash "$v" --создание "$tmp/bytes.json" >/dev/null
 # Подмена результата выявляет независимое распознавание имён в анализаторе.
 sed '/^def fuma_add_type(/,/;$/c\
 def fuma_add_type($arg): if ($arg[1]|type)!="string" then error("Нарушен контракт") else [false,false,false,($arg[1]=="проба")] end;

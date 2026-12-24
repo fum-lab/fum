@@ -177,5 +177,9 @@
   {
     "graph": "индексы-разбиения-маски",
     "name": "fuma_mask_indices"
+  },
+  {
+    "graph": "тип-операции-над-значением",
+    "name": "fuma_value_result"
   }
 ]
