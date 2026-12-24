@@ -652,6 +652,11 @@ def body_kind($initial; evaluate):
     elif $e[0]=="префиксные-суммы" and $e[1][0]=="отобразить" and
          ($e[1][1]|type)=="array" and $e[1][1][0]=="переменная" and ($e[1][3]|type)=="number"
     then .[$key]={base:$e[1][1][1],tail:1,step:$e[1][3]}
+    elif $e[0]=="отобразить" and ($e[3]|type)=="array" and $e[3][0]=="потребовать-диапазон" and
+         $e[3][2]==0 and ($e[3][3]|type)=="array" and $e[3][3][0]=="переменная" and $e[3][3][1]!=$e[2] and
+         ($defs[$e[3][3][1]]|type)=="array" and $defs[$e[3][3][1]][0]=="длина" and
+         ($defs[$e[3][3][1]][1]|type)=="array" and $defs[$e[3][3][1]][1][0]=="переменная"
+    then .[$key]={base:$key,tail:0,checkedBase:$defs[$e[3][3][1]][1][1]}
     elif $e[1][0]!="переменная" then .
     elif $e[0]=="соединить-массивы" then
       (.[$e[1][1]] // {base:$e[1][1],tail:0}) as $source |
@@ -937,10 +942,13 @@ def infer_with($env;$strict;$functions;$lengths):
       # Номера 0…n применимы к отображению того же массива с непустым хвостом.
       ($source|checked_element) as $item |
       [select($item=="целое" and .[1][0]=="переменная") |
-       $lengths[.[1][1]] as $scan | select($scan.step!=null) |
+       $lengths[.[1][1]] as $scan | select($scan.step!=null or $scan.checkedBase!=null) |
        $lengths|to_entries[] | select(.key!=$name and .value.mapped and
-         (fuma_prefix_indices([$scan.base,.value.base,$scan.step,.value.tail]) or
-          (.value.direct!=null and fuma_prefix_indices([$scan.base,.value.direct,$scan.step,.value.extra])))) |
+         (if $scan.checkedBase!=null then
+            (.value.base==$scan.checkedBase and fuma_index([0,0,.value.tail])) or
+            (.value.direct==$scan.checkedBase and fuma_index([0,0,.value.extra]))
+          else fuma_prefix_indices([$scan.base,.value.base,$scan.step,.value.tail]) or
+          (.value.direct!=null and fuma_prefix_indices([$scan.base,.value.direct,$scan.step,.value.extra])) end)) |
        .key] as $targets |
       (if $targets==[] then $item else {indexTargets:$targets} end) as $binding |
       {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):$binding};true))}
@@ -1035,7 +1043,7 @@ def infer_with($env;$strict;$functions;$lengths):
     else
     (.[1]|branch_environment($env;true)) as $yes |
     (.[1]|branch_environment($env;false)) as $no |
-    (.[2]|infer_kind($yes;$strict)) as $a | (.[3]|infer_kind($no;$strict)) as $b |
+    (.[2]|infer_with($yes;$strict;$functions;$lengths)) as $a | (.[3]|infer_with($no;$strict;$functions;$lengths)) as $b |
     if all([$condition,$a,$b][];scalar_kind) then
       fuma_branch([$condition,$a,$b]) |
       if .=="разные-типы" then null elif .=="ошибка-условия" then error("Неверный тип аргумента") else . end
@@ -1057,7 +1065,10 @@ def infer_with($env;$strict;$functions;$lengths):
       (if ($a|type)=="object" then $a else $b end) as $open |
       ["массив",[]] as $empty |
       (optional_source(["массив",[$open]];["массив",[$empty]]) | .[1][0]) //
-      (if ($empty|within_shape($open)) then $open else common_prefix($open;$empty) end)
+      (if ($empty|within_shape($open)) then $open
+       elif ($open.element|scalar_kind or scalar_union) and $open.positions=={} then
+         {minimum:0,positions:{},element:$open.element}
+       else common_prefix($open;$empty) end)
     elif $strict and optional_source($a;$b)!=null then optional_source($a;$b)
     elif $strict and optional_source($b;$a)!=null then optional_source($b;$a)
     elif $strict and ($a|within_shape($b)) then $b
@@ -1223,7 +1234,7 @@ def graph_requirements($infer_sums;$known):
     elif type=="array" and .[0]=="если" then .[2:4][]|project($env;$rule)
     elif type=="array" and .[0]=="массив" and ($rule.path[0]|type)=="number"
     then .[$rule.path[0]+1]|project($env;$rule|.path|=.[1:])
-    elif mapped_position and $rule.path==[] and ($rule.element|scalar_array_requirement) then
+    elif mapped_position and $rule.path==[] and ($rule.element|scalar_array_requirement or scalar_kind) then
       .[3][2] as $i | .[1] | project($env;{path:[],kind:"массив",minimum:0,
         element:{minimum:($i+1),positions:{($i|tostring):$rule.element}}})
     elif type=="array" and .[0]=="соединить-массивы" and $rule.path==[] and $rule.element!=null then
@@ -1245,6 +1256,8 @@ def graph_requirements($infer_sums;$known):
       {path:$path,kind:$expected} +
       (if $expected=="объект" then {fields:[]} elif $expected=="массив" then {minimum:0} else {} end)),
     (if .[0]=="путь" then
+       (select(length==3 and (.[2]|type)=="array" and .[2][0]=="переменная" and ($expected|scalar_kind)) |
+        .[1] | project($env;{path:[],kind:"массив",minimum:0,element:$expected})),
        (origin($env) | select(.!=null) as $p | range(0;($p|length)) as $i |
          if ($p[$i]|type)=="string" then {path:$p[:$i],kind:"объект",fields:[$p[$i]]}
          else {path:$p[:$i],kind:"массив",minimum:($p[$i]+1)} end),

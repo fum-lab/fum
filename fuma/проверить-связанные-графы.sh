@@ -107,6 +107,14 @@ jq -ne -L fuma 'include "вызовы";
   (read_at(["массив",[]];"целое")=="пусто") and
   (try (read_at($a;"строка")|false) catch true) and
   (try (["путь",["переменная","a"],["переменная","i"]]|infer_kind({a:$a,i:"целое"};true)|false) catch .=="Не доказан диапазон индекса")' >/dev/null
+# Извлечение тела требует проверенного номера и строкового окончания.
+jq -e -L fuma 'include "вызовы";
+  shape_signature as $s |
+  ($s.result==["массив",["строка",{minimum:0,positions:{},element:"строка"}]]) and
+  any($s.requirements[]; .path==[0] and .element.positions["1"]=="строка") and
+  all((."шаги"[0]."аргументы"."граф"."переменные"[23]."значение"[3] |=
+      (.[1],.[2]= -1,.[3]=["переменная","началоТела"]));
+      try (shape_signature|false) catch .=="Не доказан диапазон индекса")' fuma/packages/браузер/границы.fuma >/dev/null
 # Для полного определения необходимы обе дополнительные позиции.
 jq -e -L fuma 'include "вызовы";
   def length_result: local_signatures(true)["[\"длина-поля\",1]"].result;
