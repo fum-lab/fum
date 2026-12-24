@@ -413,10 +413,47 @@ def length_test($named):
     fuma_length_order([.[0],(.[1]|operand),(.[2]|operand)]) as $order |
     if $order=="прямой" then . elif $order=="обратный" then [.[0],.[2],.[1]] else null end
   else null end;
-def branch_environment($env;$yes):
+def environment_for($rules):
+  if $rules==[] then {"вход":"любое"} else
+    reduce $rules[] as $r ({};
+      setpath(["вход"]+[$r.path[] | "positions",tostring];
+        if $r.kind=="массив" then ($r|del(.path,.kind))+{positions:{}}
+        elif $r.kind=="объект" then {fields:$r.fields,positions:($r.fields|map({key:.,value:"любое"})|from_entries)}
+        elif ($r|has("upper")) then {lower:$r.lower,upper:$r.upper}
+        else $r.kind end))
+  end;
+def merge_array_rules:
+  (max_by(.minimum)|del(.whenLength,.shapes,.nested,.suffix,.columns)) +
+  (if any(.[];has("columns")) then {columns:([.[].columns[]?]|unique)} else {} end) +
+  (if any(.[];has("suffix")) then {suffix:([.[].suffix[]?]|unique)} else {} end) +
+  (if any(.[];has("nested")) then {nested:([.[].nested[]?]|unique)} else {} end) +
+  (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
+  ([.[] | select(has("element")) | .element] as $items |
+   if $items==[] then {}
+   elif all($items[];type=="object" and keys==["minimum","positions"]) then
+     {element:{minimum:($items|map(.minimum)|max),
+       positions:([$items[].positions|to_entries[]]|group_by(.key)|map(
+         (if any(.[];.value!="с-длиной") and all(.[];.value|has_length_kind)
+          then map(select(.value!="с-длиной")) else . end) |
+         if fuma_uniform([.[0].value,map(.value)]) then .[0]
+         else error("Несовместимые типы позиции элемента") end)|from_entries)}}
+   elif $items[0]!=null and fuma_uniform([$items[0],$items]) then {element:$items[0]}
+   else error("Несовместимые типы элементов массива") end) +
+  (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end);
+
+def nested_array($n;$i):
+  (.orEmpty // false) as $optional |
+  .fromInput as $source |
+  ([{path:[],kind:"массив",minimum:0},(.nested[]?|select(.outer==$n and .index==$i)|.rule)] |
+   group_by(.path) | map(merge_array_rules) | environment_for(.)["вход"]) +
+   (if $source==null then {} else {fromInput:($source+[{size:$n,index:$i}])} + (if $optional then {orEmpty:true} else {} end) end);
+
+def branch_fact($yes):
   def outcome: if .==["истина"] then "да" elif .==["ложь"] then "нет" else "?" end;
+  fuma_implication([$yes,(.[2]|outcome),(.[3]|outcome)]);
+def branch_environment($env;$yes):
   if type=="array" and length==4 and .[0]=="если" and (.[1]|length_test(true)) then
-    fuma_implication([$yes,(.[2]|outcome),(.[3]|outcome)]) as $fact |
+    branch_fact($yes) as $fact |
     if $fact=="?" then $env else .[1]|branch_environment($env;$fact=="да") end
   else
   if type=="array" and length==3 and .[0]=="равно" and
@@ -458,6 +495,8 @@ def branch_environment($env;$yes):
         .[$name]={minimum:$n,positions:{},element:"целое",whenLength:[$n]}
       elif $mode=="позиции" then
         .[$name].minimum=$n |
+        reduce ($source.nested[]?|select(.outer==$n)|.index) as $i (.;
+          .[$name].positions[$i|tostring]=($source|nested_array($n;$i))) |
         reduce ($source.columns[]?|select(.size==$n)) as $c (.; .[$name].positions[$c.index|tostring]="целое")
       else . end
     elif $name!=null and ($env[$name]|type)=="array" and $env[$name][0]=="варианты-массива" then
@@ -498,32 +537,6 @@ def matches_shape($shape):
 
 def interface_kind:
   . as $name | first($interfaces[0][] | select(."имя"==$name) | ."тип") // error("Неизвестный тип определения");
-
-def merge_array_rules:
-  (max_by(.minimum)|del(.whenLength,.shapes,.nested,.suffix,.columns)) +
-  (if any(.[];has("columns")) then {columns:([.[].columns[]?]|unique)} else {} end) +
-  (if any(.[];has("suffix")) then {suffix:([.[].suffix[]?]|unique)} else {} end) +
-  (if any(.[];has("nested")) then {nested:([.[].nested[]?]|unique)} else {} end) +
-  (if any(.[];has("shapes")) then {shapes:([.[].shapes[]?]|unique)} else {} end) +
-  ([.[] | select(has("element")) | .element] as $items |
-   if $items==[] then {}
-   elif all($items[];type=="object" and keys==["minimum","positions"]) then
-     {element:{minimum:($items|map(.minimum)|max),
-       positions:([$items[].positions|to_entries[]]|group_by(.key)|map(
-         (if any(.[];.value!="с-длиной") and all(.[];.value|has_length_kind)
-          then map(select(.value!="с-длиной")) else . end) |
-         if fuma_uniform([.[0].value,map(.value)]) then .[0]
-         else error("Несовместимые типы позиции элемента") end)|from_entries)}}
-   elif $items[0]!=null and fuma_uniform([$items[0],$items]) then {element:$items[0]}
-   else error("Несовместимые типы элементов массива") end) +
-  (if any(.[];has("whenLength")) then {whenLength:([.[].whenLength[]?]|unique)} else {} end);
-
-def nested_array($n;$i):
-  (.orEmpty // false) as $optional |
-  .fromInput as $source |
-  ([{minimum:0},(.nested[]?|select(.outer==$n and .index==$i)|.rule)] |
-   merge_array_rules | del(.path,.kind)+{positions:{}}) +
-   (if $source==null then {} else {fromInput:($source+[{size:$n,index:$i}])} + (if $optional then {orEmpty:true} else {} end) end);
 
 # Для общей гарантии учитываем также уточнения отдельных позиций.
 def uniform_kind($kind):
@@ -1260,6 +1273,22 @@ def graph_requirements($infer_sums;$known):
     arrays | select(.[0]=="меньше") | .[1:][] | arrays |
     select(.==["путь",$v,.[2]] and (.[2]|type)=="number" and .[2]>=0 and .[2]<$n and (.[2]|floor)==.[2]) |
     {path:[],kind:"массив",minimum:0,columns:[{size:$n,index:.[2]}]} | wrap_member($m);
+  # Имя допуска раскрывается только для уникальных связок результата.
+  def guarded_calls($members;$defs):
+    def results: recurse(if type=="array" and .[0]=="если" then .[2:4][]
+                         elif type=="array" and .[0]=="массив" then .[1:][] else empty end) | arrays;
+    results | select(.[0]=="если") |
+    (if (.[1]|type)=="array" and .[1][0]=="переменная" then $defs[.[1][1]] else .[1] end) as $test |
+    (if ($test|type)=="array" and $test[0]=="если" and ($test|branch_fact(true))=="да"
+     then $test[1] else $test end | length_test(true)) as $guard |
+    select($guard!=null) | $guard[1][1] as $v | $guard[2] as $n |
+    $members[$v[1]] as $m | select($m!=null and ($n|floor)==$n and $n<9007199254740991) |
+    .[2] | results | select(.[0]=="вызвать" and (.[4]|type)=="array" and .[4]==["путь",$v,.[4][2]]) |
+    .[4][2] as $i | select(($i|type)=="number" and ($i|floor)==$i and fuma_index([$i,$i,$n])) |
+    $known[.[2:4]|tojson].rules as $rules |
+    select(any($rules[]?; .path==[] and .kind=="массив")) |
+    $rules[] | select(.kind=="массив") |
+    {path:[],kind:"массив",minimum:0,nested:[{outer:$n,index:$i,rule:.}]} | wrap_member($m);
   def member_calls($guards;$members;$tuples):
     def transfer($rule):
       argument($guards;$members) as $m |
@@ -1440,7 +1469,8 @@ def graph_requirements($infer_sums;$known):
       .tuples[$v."имя"]=($x[1:]|map(argument($guards;$members)))
     else del(.tuples[$v."имя"]) end |
     .env[$v."имя"]=($v."значение"|resolve_argument($env;[])))) as $state |
-  ($state.items+[."результат"|constraints($state.env;null),member_calls($state.guards;$state.members;$state.tuples)]) |
+  (."переменные"|length) as $count |
+  ($state.items+[."результат"|(select($count==($defs|length))|guarded_calls($state.members;$defs)),constraints($state.env;null),member_calls($state.guards;$state.members;$state.tuples)]) |
   group_by(.path) | map(
     (if any(.[];.kind!="с-длиной") and all(.[];.kind|has_length_kind)
      then map(select(.kind!="с-длиной")) else . end) |
@@ -1472,15 +1502,6 @@ def graph_kind($initial;$functions):
   grouped_reads | body_kind($initial; .env as $scope | .lengths as $lengths | .expr | infer_with($scope;true;$functions;$lengths));
 
 # Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
-def environment_for($rules):
-  if $rules==[] then {"вход":"любое"} else
-    reduce $rules[] as $r ({};
-      setpath(["вход"]+[$r.path[] | "positions",tostring];
-        if $r.kind=="массив" then ($r|del(.path,.kind))+{positions:{}}
-        elif $r.kind=="объект" then {fields:$r.fields,positions:($r.fields|map({key:.,value:"любое"})|from_entries)}
-        elif ($r|has("upper")) then {lower:$r.lower,upper:$r.upper}
-        else $r.kind end))
-  end;
 def definition_key: [."идентификатор",."версия"]|tojson;
 def definition_order:
   def key: definition_key;

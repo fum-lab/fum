@@ -266,6 +266,16 @@ jq -e -L fuma 'include "вызовы";
   (. as $doc | all((9,12); . as $n | $doc |
     ."определения"[0]."граф"."переменные"[$n]."значение"[2]=["массив"] |
     length_result==null))' fuma/packages/браузер/границы.fuma >/dev/null
+# Вызов внутри результата требует форму аргумента только при доказанной длине.
+attention_graph "$attention" шаг-программы | jq -e -L fuma 'include "вызовы";
+  def required: input_requirements | [.[].nested[]? | select(.outer==3 and .index==1) |
+    .rule.nested[]? | select(.outer==2 and .index==1) | .rule];
+  (shape_signature.result.minimum==0) and
+  (input_requirements | environment_for(.)["вход"] | nested_array(3;1) |
+    (nested_array(2;1) | .minimum==3 and .positions["1"].shapes==[["массив","массив"]]) and
+    (nested_array(3;1).minimum==0) and (nested_array(2;0).minimum==0)) and
+  (required | any(.[]; .path==[] and .minimum==3) and any(.[]; .path==[1] and .shapes==[["массив","массив"]])) and
+  (."шаги"[0]."аргументы"."граф"."результат"[1]=["переменная","новый"] | required==[])' >/dev/null
 # Собранный аргумент передаёт форму и вложенные требования только своей длины.
 jq -ne -L fuma 'include "вызовы";
   def rules($n):
