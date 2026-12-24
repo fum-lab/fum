@@ -543,6 +543,20 @@ def infer_with($env;$strict;$functions):
       ($types|map(. as $item | $body|infer_kind($env+{($name):$item};true))) as $results |
       ["массив",($source[1]|map(. as $item | $results[($types|index([$item]))]))]
     end
+  elif $strict and .[0]=="соединить-массивы" then
+    if length>65 then error("Нужно не более 64 массивов") else
+      ["массив",reduce .[1:][] as $part ([];
+        ($part|infer_kind($env;true)) as $kind |
+        if ($kind|type)=="array" and $kind[0]=="массив" then
+          if length+($kind[1]|length)>262144 then error("Превышен предел развёртки формы соединения")
+          else .+$kind[1] end
+        else error("Нужна точная форма соединяемого массива") end)]
+    end
+  elif $strict and .[0]=="индекс-равных" then
+    (arity(1)|.[1]|infer_kind($env;true)) as $kind |
+    if ($kind|type)=="array" and $kind[0]=="массив" then
+      ["массив",($kind[1]|map("целое"))]
+    else error("Нужна точная форма массива для индексов равных") end
   elif $strict and (.[0]|IN("сумма","префиксные-суммы")) then
     (arity(1)|.[1]|infer_kind($env;true)) as $items |
     if .[0]=="сумма" and ($items|type)=="object" and $items.element=="целое" then "целое"
