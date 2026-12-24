@@ -244,3 +244,11 @@ def branch($a;$b):
 (branch(($a|del(.whenLength));($b|del(.whenLength)))==$common) and
 (try (["путь",["переменная","ряд"],2] | infer_kind({"ряд":branch($a;$b)};true) | false)
  catch .=="Индекс вне гарантированной части входа")' >/dev/null
+attention_graph fuma/packages/внимание использовать-резерв | jq -L fuma -e 'include "вызовы";
+  (linked_audit.partial.requirements[] | select(.path==[0,2])) as $r |
+  def accepts($xs): try (check_input([$r|.path=[]];($xs|data_kind(true)))|true) catch false;
+  def unchanged: . as $g | grouped_reads== $g;
+  $r.columns==[{size:3,index:1}] and accepts(["а",2,false]) and (accepts([1,false,3])|not) and accepts([]) and
+  (."шаги"[0]."аргументы"."граф" |
+    (."переменные"|=reverse | unchanged) and
+    (."переменные"+=[{"имя":"резерв","значение":["массив"]}] | unchanged))' >/dev/null

@@ -857,7 +857,16 @@ def grouped_reads:
         (["массив"]+map(.fallback)) as $fallback |
         .[] | {key:.name,value:["путь",["если",.guard,.guard[1][1],$fallback],.index]}) |
       from_entries) as $reads |
-    ."переменные" |= map(."имя" as $k | if $reads|has($k) then ."значение"=$reads[$k] else . end)
+    (reduce $vars[] as $var ({seen:{},vars:[]};
+      $var."имя" as $k | $var."значение" as $expr |
+      (try $expr[1][1] catch null) as $key |
+      (if ($key|type)=="string" then .seen[$key] else null end) as $guard |
+      .vars += [if $guard!=null and $expr[0]=="если" and $expr[1]==["переменная",$key] and
+                   ($expr|.[1]=$guard|guarded_index) and ([$k,$key,$guard[1][1][1]]-$shadow|length)==3
+                then $var|."значение"=($reads[$k] // ($expr|.[1]=$guard))
+                else $var end] |
+      .seen[$k]=$guards[$k])) as $state |
+    ."переменные"=$state.vars
   end;
 
 def graph_requirements($infer_sums;$known):
@@ -962,6 +971,7 @@ def graph_requirements($infer_sums;$known):
      elif (.[0]|IN("массив","равно","префиксные-суммы")) then .[1:][]|constraints($env;null)
      else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
+  (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $original |
   grouped_reads | (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
   (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{},tuples:{}};
     .env as $env |
@@ -976,6 +986,10 @@ def graph_requirements($infer_sums;$known):
       .members[$x[2][1][1]] as $m |
       .members[$v."имя"]={path:$m.path,outer:$x[1][2],index:$x[2][2],parent:$m}
     elif ($x|guarded_index) then
+      if ($original[$v."имя"]|guarded_index|not) then
+        .items+=[$x[2][1]|origin($env)|select(.!=null)|
+          {path:.,kind:"массив",minimum:0,columns:[{size:$x[1][2],index:$x[2][2]}]}]
+      else . end |
       if .members[$x[2][1][1]]!=null then
         .members[$x[2][1][1]] as $m |
         .items+=[{path:[],kind:"массив",minimum:0,columns:[{size:$x[1][2],index:$x[2][2]}]} | wrap_member($m)]
