@@ -323,7 +323,9 @@ def join_arrays:
   else error("Разные типы общей позиции ветвей") end;
 
 def accepts_result($actual):
-  if scalar_union then . as $expected | all($actual|alternatives; . as $t | any($expected|alternatives; .==$t))
+  if scalar_union then
+    ($actual | type=="string" or scalar_union) and
+    fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
   elif .==$actual then true
   elif type=="array" and .[0]=="объект" and ($actual|type)=="array" and $actual[0]=="объект" then
     .[1] as $fields | ($fields|keys)==($actual[1]|keys) and

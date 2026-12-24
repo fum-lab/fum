@@ -94,6 +94,21 @@ def fuma_add_type($arg): if ($arg[1]|type)!="string" then error("Нарушен 
 ' fuma/правила-типов.jq > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы";
   ("проба"|scalar_kind) and all(("целое",null,1,false,[],{});scalar_kind|not)' >/dev/null
+# Каждая фактическая альтернатива должна входить в контракт.
+echo допуск-вариантов | bash "$v" --создание "$PWD/$variants_rule.json" | cmp - "$variants_rule.fuma"
+jq -e -L fuma 'include "правила-типов"; include "вызовы";
+  def masks: (false,true) as $a | (false,true) as $b | (false,true) as $c | (false,true) as $d | [$a,$b,$c,$d];
+  all(.cases[]; fuma_accept_variants(."вход")==."ожидание") and
+  all(masks as $e | masks as $a | [$e,$a];
+    .[0] as $e | .[1] as $a |
+    (any($a[];.) and all(range(4); . as $i | ($a[$i]|not) or $e[$i])) as $ok |
+    fuma_accept_variants(.)==$ok and
+    (if ($e|map(select(.))|length)>=2 then ($e|mask_kind|accepts_result($a|mask_kind))==$ok else true end)) and
+  all(("чужой",null,{},[],{"одинИз":["строка","чужой"]},{"одинИз":["строка","строка"]}); . as $bad |
+    {"одинИз":["строка","целое"]}|accepts_result($bad)|not)' "$variants_rule.json" >/dev/null
+jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$variants_rule.fuma" > "$tmp/no-variants.fuma"
+emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$refine.fuma" "$length_rule.fuma" "$select_rule.fuma" "$tmp/no-variants.fuma" > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "вызовы"; {"одинИз":["строка","целое"]}|accepts_result("целое")|not' >/dev/null
 # Выбор имён по маске и проверка связи с анализатором.
 echo выбрать-типы | bash "$v" --создание "$PWD/$select_rule.json" | cmp - "$select_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_select_types(."вход")==."ожидание")' "$select_rule.json" >/dev/null

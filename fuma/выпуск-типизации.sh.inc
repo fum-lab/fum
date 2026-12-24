@@ -20,4 +20,5 @@ origins=fuma/packages/типизация/совместимость-источн
 refine=fuma/packages/типизация/уточнять-вызов
 length_rule=fuma/packages/типизация/допуск-длины
 select_rule=fuma/packages/типизация/выбрать-типы
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}" "${4:-$origins.fuma}" "${5:-$refine.fuma}" "${6:-$length_rule.fuma}" "${7:-$select_rule.fuma}"; }
+variants_rule=fuma/packages/типизация/допуск-вариантов
+emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}" "${4:-$origins.fuma}" "${5:-$refine.fuma}" "${6:-$length_rule.fuma}" "${7:-$select_rule.fuma}" "${8:-$variants_rule.fuma}"; }
