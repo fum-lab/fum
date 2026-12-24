@@ -37,7 +37,11 @@ x=fuma/packages/типизация/типы-префиксов
 jq -L fuma 'include "вызовы"; create_source("типы-префиксов")' "$x.json" | cmp - "$x.fuma"
 gph=fuma/packages/типизация/защищённый-индекс
 jq -L fuma 'include "вызовы"; create_source("защищённый-индекс")' "$gph.json" | cmp - "$gph.fuma"
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" | cmp - fuma/правила-типов.jq
+opt=fuma/packages/типизация/пустая-замена
+jq -L fuma 'include "вызовы"; create_source("пустая-замена")' "$opt.json" | cmp - "$opt.fuma"
+echo пустая-замена | bash "$v" --создание "$PWD/$opt.json" | cmp - "$opt.fuma"
+jq -e -L fuma 'include "правила-типов"; (.cases|length)==16 and all(.cases[]; fuma_optional(."вход")==."ожидание")' "$opt.json" >/dev/null
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};

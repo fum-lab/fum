@@ -29,3 +29,9 @@ def fuma_guard($arg):
   ($arg)[2] as $v2 |
   ["переменная", $v1] as $v3 |
   (if (0 < $v2) then ($v0 == ["если", ["меньше", $v3, 0], -1, ["если", ["меньше", $v3, $v2], $v3, -1]]) else false end);
+def fuma_optional($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  (if $v0 then 0 else (if $v1 then (if $v2 then (if $v3 then 1 else -1 end) else -1 end) else -1 end) end);

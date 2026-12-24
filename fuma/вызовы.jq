@@ -503,11 +503,12 @@ def common_prefix($open;$tuple):
 # Ветка отказа может заменить входной массив только пустым значением.
 def optional_source($a;$b):
   if ($a|type)=="array" and $a[0]=="массив" and ($b|type)=="array" and $b[0]=="массив" and
-     ($a[1]|length)==($b[1]|length) and any($a[1][];type=="object" and has("fromInput")) and
-     all($a[1]|to_entries[]; .key as $i | .value as $v |
-       $v==$b[1][$i] or (($v|type)=="object" and ($v|has("fromInput")) and
-         $b[1][$i]==["массив",[]] and ($b[1][$i]|within_shape($v|del(.fromInput,.orEmpty)))))
-  then ["массив",[$a[1]|to_entries[]|.key as $i|.value|if .==$b[1][$i] then . else .orEmpty=true end]]
+     ($a[1]|length)==($b[1]|length) and any($a[1][];type=="object" and has("fromInput"))
+  then [$a[1]|to_entries[]|.key as $i|.value as $v|$b[1][$i] as $other|
+    fuma_optional([$v==$other, ($v|type=="object" and has("fromInput")), $other==["массив",[]],
+      (($v|type)=="object" and ($other|within_shape($v|del(.fromInput,.orEmpty))))])] as $actions |
+    if any($actions[]; .== -1) then null
+    else ["массив",[$a[1]|to_entries[]|.key as $i|.value|if $actions[$i]==1 then .orEmpty=true else . end]] end
   else null end;
 def body_kind($initial; evaluate):
   def checked_expression($env;$name):
