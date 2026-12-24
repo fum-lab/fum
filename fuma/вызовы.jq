@@ -952,7 +952,7 @@ def linked_audit:
       {definitions:$keys,calls:($calls|length)} +
       (try {stage:"проверено",signature:inferred_signature}
        catch ({stage:"типизация",reason:located_failure($doc)} +
-         (try ($doc|{dependent:dependent_signature}) catch {})))
+         (try ($doc|{dependent:dependent_signature}) catch {dependentFailure:located_failure($doc)})))
     end)
   catch {stage:"связывание",reason:.};
 

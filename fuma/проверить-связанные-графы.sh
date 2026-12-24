@@ -42,4 +42,6 @@ while IFS= read -r src; do
          .[0] | {source:$src,root:[."идентификатор",."версия"]}+linked_audit end'
 done | jq -es '
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
+  elif any(.[]; .stage=="типизация" and (has("dependent")==has("dependentFailure")))
+  then error("Нужна зависимая сигнатура или причина отказа")
   else {total:length,counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'
