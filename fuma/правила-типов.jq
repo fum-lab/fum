@@ -23,3 +23,9 @@ def fuma_sum_scan($arg):
   (reduce (($arg | map(. as $item2 | (if ($item2)[1] then 1 else 0 end))))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v1 |
   (reduce (($arg | map(. as $item3 | (if ($item3)[3] then 0 else 1 end))))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v2 |
   [($v0 | map(. as $item4 | ($item4 == 0))), ($v1 | map(. as $item4 | (0 < $item4))), ($v2 | map(. as $item4 | ($item4 == 0)))];
+def fuma_guard($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ["переменная", $v1] as $v3 |
+  (if (0 < $v2) then ($v0 == ["если", ["меньше", $v3, 0], -1, ["если", ["меньше", $v3, $v2], $v3, -1]]) else false end);

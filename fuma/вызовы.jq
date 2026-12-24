@@ -283,6 +283,11 @@ def sum_prefix_types:
 def integer_range($env):
   if type=="number" and floor==. and fabs<9007199254740991 then {lower:.,upper:.}
   elif type!="array" then null
+  elif .[0]=="если" and .[2]== -1 and
+       (try ((.[1][1][1]|type)=="string" and (.[3][1][2]|type)=="number" and
+         .[3][1][2]<9007199254740991 and (.[3][1][2]|floor)==.[3][1][2] and
+         fuma_guard([.,.[1][1][1],.[3][1][2]])) catch false) then
+    {lower:-1,upper:(.[3][1][2]-1),nonnegative:0}
   elif .[0]=="вычесть" and (.[2]|type)=="number" and .[2]>=0 and .[2]<9007199254740991 and (.[2]|floor)==.[2] then
     .[2] as $k | (.[1]|integer_range($env)) as $r |
     if $r!=null and $r.lower>=0 and $r.upper<9007199254740991 then
@@ -346,7 +351,9 @@ def branch_environment($env;$yes):
     (if (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|type)=="array" and
         .[1][1][0]=="переменная" then .[1][1][1] else null end) as $name |
     (if (.[1]|type)=="array" and .[1][0]=="переменная" then $env[.[1][1]] else null end) as $code |
-    if ($code|type)=="object" and $code.tagOf!=null and (($code.tag==$n)!=$yes) then
+    if ($yes|not) and $n== -1 and ($code|bounded_integer) and $code.lower== -1 and $code.upper>=0 then
+      $env | .[$test[1][1]].lower=($code.nonnegative // 0) | . + ($code.selected // {})
+    elif ($code|type)=="object" and $code.tagOf!=null and (($code.tag==$n)!=$yes) then
       $env | .[$code.tagOf]=$code.other |
       if $code.bounds!=null then .[$test[1][1]].checked=true else . end
     elif $yes and $name!=null and ($env[$name]|type)=="object" and any($env[$name].whenLength[]?;.==$n) then
@@ -526,6 +533,18 @@ def body_kind($initial; evaluate):
     .scope as $env | $v."имя" as $name | $v."значение" as $e |
     ($e|checked_expression($env;$name)) as $kind |
     .scope |= with_entries(if (.value|type)=="object" and .value.tagOf==$name then .value="целое" else . end) |
+    # После исключения −1 у индекса известна выбранная ветвь каждой связанной строки.
+    (try $e[1][1][1] catch null) as $index |
+    if $unique and ($index|type)=="string" and ($env[$index]|bounded_integer) and
+       ($kind|type)=="array" and $kind[0]=="варианты-массива" and
+       $e[0]=="если" and $e[1]==["равно",["переменная",$index],-1] and
+       $e[2]==["массив"] and ($e[3]|type)=="array" and $e[3][0]=="путь" and
+       ($e[3][1]|type)=="array" and $e[3][1][0]=="переменная" and
+       $e[3][2]==["переменная",$index] then
+      ($e[1]|branch_environment($env;false)) as $active |
+      ($e[3]|checked_expression($active;$name)) as $row |
+      .scope[$index].selected[$name]=$row
+    else . end |
     del(.guards[$name]) |
     # Исключение литерального ответа оставляет все варианты другой ветви.
     if ($kind|type)=="array" and $kind[0]=="варианты-массива" and ($e|type)=="array" and $e[0]=="если" then
@@ -631,7 +650,7 @@ def infer_with($env;$strict;$functions):
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
     .[2] as $name | .[3] as $body |
-    ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name or .value.bounds!=null) then .value="целое" else . end)) as $env |
+    ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.tagOf==$name or .value.bounds!=null) then .value="целое" elif (.value|type)=="object" then del(.value.selected) else . end)) as $env |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")
     elif ($source|type)=="object" and ($source|has("element")) then
       {element:($body|infer_kind($env+{($name):$source.element};true))}
@@ -927,6 +946,10 @@ def graph_requirements($infer_sums;$known):
       .members[$x[2][1][1]] as $m |
       .members[$v."имя"]={path:$m.path,outer:$x[1][2],index:$x[2][2],parent:$m}
     elif ($x|guarded_index) then
+      if .members[$x[2][1][1]]!=null then
+        .members[$x[2][1][1]] as $m |
+        .items+=[{path:[],kind:"массив",minimum:0,columns:[{size:$x[1][2],index:$x[2][2]}]} | wrap_member($m)]
+      else . end |
       $defs[$x[2][1][1]] as $row |
       if ($row|type)=="array" and $row[0]=="если" and ($row[3]|type)=="array" and
          $row[3][0]=="путь" and ($row[3][2]|tail_offset) then

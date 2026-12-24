@@ -1,6 +1,7 @@
 # Только чистые операции правил типов. Имена из графа не входят в текст jq.
 def lower($env):
   if type=="string" then tojson
+  elif .== -1 then "-1"
   elif .==0 then "0"
   elif .==1 then "1"
   elif type=="array" and .[0]=="отобразить" and length==4 and (.[2]|type)=="string" and
@@ -36,11 +37,12 @@ def emit($name;$id):
     .env as $env | ($v."значение"|lower($env)) as $expr |
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
   .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
-if length!=5 then error("Нужны пять правил") else
+if length!=6 then error("Нужны шесть правил") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   (.[0]|emit("fuma_branch";"тип-ветвей")),
   (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
   (.[2]|emit("fuma_index";"диапазон-индекса")),
   (.[3]|emit("fuma_add_type";"добавить-тип")),
-  (.[4]|emit("fuma_sum_scan";"типы-префиксов"))
+  (.[4]|emit("fuma_sum_scan";"типы-префиксов")),
+  (.[5]|emit("fuma_guard";"защищённый-индекс"))
 end

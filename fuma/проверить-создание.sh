@@ -35,7 +35,9 @@ m=fuma/packages/типизация/наборы-типов-суммы
 jq -L fuma 'include "вызовы"; create_source("наборы-типов-суммы")' "$m.json" | cmp - "$m.fuma"
 x=fuma/packages/типизация/типы-префиксов
 jq -L fuma 'include "вызовы"; create_source("типы-префиксов")' "$x.json" | cmp - "$x.fuma"
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" | cmp - fuma/правила-типов.jq
+gph=fuma/packages/типизация/защищённый-индекс
+jq -L fuma 'include "вызовы"; create_source("защищённый-индекс")' "$gph.json" | cmp - "$gph.fuma"
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -179,3 +181,13 @@ jq -n '
     {"вход":$in, "ожидание":([range(4) as $n | $in[:$n] |
       [all(.[];.[2]|not),any(.[];.[1]),all(.[];.[3])]] | transpose)}]}' > "$tmp/cases.json"
 check_matrix "$x" scan 64
+echo защищённый-индекс | bash "$v" --создание "$PWD/$gph.json" | cmp - "$gph.fuma"
+source fuma/packages/внимание/состав.sh.inc
+attention_graph fuma/packages/внимание прочитать-разделение | jq -L fuma -e 'include "вызовы";
+  def change($name; f): (."шаги"[0]."аргументы"."граф"."переменные"[]|select(."имя"==$name)|."значение") |= f;
+  def rejected: linked_audit.stage=="типизация";
+  (linked_audit | .stage=="проверено" and .signature.result==["варианты-массива",[[],["целое",["массив",["целое","целое"]]]]]) and
+  (change("код"; .[3][1][2]=51)|rejected) and
+  (change("код"; .[3][2]=50)|rejected) and
+  (change("маски"; .[1][2]=0)|rejected) and
+  (change("позиция"; .[3][1][2]=5)|rejected)' >/dev/null
