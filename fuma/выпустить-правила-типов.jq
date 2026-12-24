@@ -86,37 +86,11 @@ def emit($name;$id):
     .env as $env | ($v."значение"|lower($env)) as $expr |
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
   .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
-if length!=29 then error("Нужны двадцать девять правил") else
+$registry[0] as $rules |
+if length!=($rules|length) or ($registry|length)!=1 then error("Состав графов расходится с реестром") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
-  (.[0]|emit("fuma_branch";"тип-ветвей")),
-  (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
-  (.[2]|emit("fuma_index";"диапазон-индекса")),
-  (.[3]|emit("fuma_add_type";"добавить-тип")),
-  (.[3]|scalar_catalog),
-  (.[4]|emit("fuma_sum_scan";"типы-префиксов")),
-  (.[5]|emit("fuma_guard";"защищённый-индекс")),
-  (.[6]|emit("fuma_optional";"пустая-замена")),
-  (.[7]|emit("fuma_prefix";"общий-префикс")),
-  (.[8]|emit("fuma_paths";"продлить-пути")),
-  (.[9]|emit("fuma_union";"объединить-пути")),
-  (.[10]|emit("fuma_first";"первые-вхождения")),
-  (.[11]|emit("fuma_demand";"требования-аргументов")),
-  (.[12]|emit("fuma_integer_arity";"арность-целочисленной-операции")),
-  (.[13]|emit("fuma_min_length";"минимальная-длина")),
-  (.[14]|emit("fuma_uniform";"однородность-типов")),
-  (.[15]|emit("fuma_fixed";"фиксированная-форма")),
-  (.[16]|emit("fuma_sources";"совместимость-источников")),
-  (.[17]|emit("fuma_refine";"уточнять-вызов")),
-  (.[18]|emit("fuma_length_kind";"допуск-длины")),
-  (.[19]|emit("fuma_select_types";"выбрать-типы")),
-  (.[20]|emit("fuma_accept_variants";"допуск-вариантов")),
-  (.[21]|emit("fuma_string_signature";"сигнатура-строки")),
-  (.[22]|emit("fuma_prefix_indices";"индексы-префиксов")),
-  (.[23]|emit("fuma_scalar_vector";"скалярный-вектор")),
-  (.[24]|emit("fuma_guarded_read";"чтение-по-длине")),
-  (.[25]|emit("fuma_length_condition";"условие-длины")),
-  (.[26]|emit("fuma_exclude_tag";"исключить-вызов-по-коду")),
-  (.[27]|emit("fuma_input_branch";"ветвь-по-длине-входа")),
-  (.[28]|emit("fuma_branch_requirement";"требование-ветви")),
-  "def fuma_fixed_stream: "+(.[15]|streamable|tostring)+";"
+  (range(length) as $i | $rules[$i] as $rule | .[$i] |
+    emit($rule.name;$rule.graph),
+    (select($rule.name=="fuma_add_type") | scalar_catalog)),
+  "def fuma_fixed_stream: "+(.[($rules|map(.name)|index("fuma_fixed"))]|streamable|tostring)+";"
 end

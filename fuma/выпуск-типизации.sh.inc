@@ -1,32 +1,30 @@
-# Общий порядок графов для проверки создания и отчёта о переносе.
-p=fuma/packages/типизация/тип-ветвей.json
-t=${p%.json}.fuma
-b=fuma/packages/типизация/тип-бинарной-операции
-r=fuma/packages/типизация/диапазон-индекса
-u=fuma/packages/типизация/добавить-тип
-x=fuma/packages/типизация/типы-префиксов
-gph=fuma/packages/типизация/защищённый-индекс
-opt=fuma/packages/типизация/пустая-замена
-pr=fuma/packages/типизация/общий-префикс
-pa=fuma/packages/типизация/продлить-пути
-un=fuma/packages/типизация/объединить-пути
-fi=fuma/packages/типизация/первые-вхождения
-dm=fuma/packages/типизация/требования-аргументов
-ar=fuma/packages/типизация/арность-целочисленной-операции
-len=fuma/packages/типизация/минимальная-длина
-uni=fuma/packages/типизация/однородность-типов
-fix=fuma/packages/типизация/фиксированная-форма
-origins=fuma/packages/типизация/совместимость-источников
-refine=fuma/packages/типизация/уточнять-вызов
-length_rule=fuma/packages/типизация/допуск-длины
-select_rule=fuma/packages/типизация/выбрать-типы
-variants_rule=fuma/packages/типизация/допуск-вариантов
-string_rule=fuma/packages/типизация/сигнатура-строки
-index_rule=fuma/packages/типизация/индексы-префиксов
-vector_rule=fuma/packages/типизация/скалярный-вектор
-read_rule=fuma/packages/типизация/чтение-по-длине
-condition_rule=fuma/packages/типизация/условие-длины
-tag_rule=fuma/packages/типизация/исключить-вызов-по-коду
-case_rule=fuma/packages/типизация/ветвь-по-длине-входа
-requirement_rule=fuma/packages/типизация/требование-ветви
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}" "${4:-$origins.fuma}" "${5:-$refine.fuma}" "${6:-$length_rule.fuma}" "${7:-$select_rule.fuma}" "${8:-$variants_rule.fuma}" "${9:-$string_rule.fuma}" "${10:-$index_rule.fuma}" "${11:-$vector_rule.fuma}" "${12:-$read_rule.fuma}" "${13:-$condition_rule.fuma}" "${14:-$tag_rule.fuma}" "${15:-$case_rule.fuma}" "${16:-$requirement_rule.fuma}"; }
+# Единый реестр задаёт порядок выпуска и стандартные проверки графов.
+type_registry=fuma/реестр-типизации.json
+type_rules() {
+    jq -er '
+      if type=="array" and length>0 and
+         all(.[]; (.graph|test("^[а-яё0-9-]+\\z")) and
+                  (.name|test("^fuma_[a-z0-9_]+\\z")) and
+                  ((keys-["graph","name","custom"])==[]) and
+                  ((has("custom")|not) or .custom==true)) and
+         (unique_by(.graph)|length)==length and (unique_by(.name)|length)==length
+      then .[] | [.graph,.name,(if .custom then "custom" else "standard" end)] | @tsv
+      else error("Некорректный реестр типизации") end' "$type_registry"
+}
+# Для контрольной подмены передаются имя графа и файл.
+emit_rules() {
+    local rows graph name mode found=0
+    local -a files=()
+    [[ $# == 0 || ( $# == 2 && -n $1 && -f $2 ) ]] || return 64
+    rows=$(type_rules) || return 1
+    while IFS=$'\t' read -r graph name mode; do
+        if [[ $graph == "${1-}" ]]; then
+            files+=("$2")
+            found=1
+        else
+            files+=("fuma/packages/типизация/$graph.fuma")
+        fi
+    done <<< "$rows"
+    [[ $# == 0 || $found == 1 ]] || return 64
+    jq -rs --slurpfile registry "$type_registry" -f fuma/выпустить-правила-типов.jq "${files[@]}"
+}

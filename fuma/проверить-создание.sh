@@ -3,9 +3,55 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 c=.build/debug/fum-konstruktor
 source fuma/выпуск-типизации.sh.inc
+p=fuma/packages/типизация/тип-ветвей.json
+t=${p%.json}.fuma
+b=fuma/packages/типизация/тип-бинарной-операции
+r=fuma/packages/типизация/диапазон-индекса
+u=fuma/packages/типизация/добавить-тип
+x=fuma/packages/типизация/типы-префиксов
+gph=fuma/packages/типизация/защищённый-индекс
+opt=fuma/packages/типизация/пустая-замена
+pr=fuma/packages/типизация/общий-префикс
+pa=fuma/packages/типизация/продлить-пути
+un=fuma/packages/типизация/объединить-пути
+fi=fuma/packages/типизация/первые-вхождения
+dm=fuma/packages/типизация/требования-аргументов
+ar=fuma/packages/типизация/арность-целочисленной-операции
+len=fuma/packages/типизация/минимальная-длина
+uni=fuma/packages/типизация/однородность-типов
+fix=fuma/packages/типизация/фиксированная-форма
+origins=fuma/packages/типизация/совместимость-источников
+refine=fuma/packages/типизация/уточнять-вызов
+length_rule=fuma/packages/типизация/допуск-длины
+select_rule=fuma/packages/типизация/выбрать-типы
+variants_rule=fuma/packages/типизация/допуск-вариантов
+string_rule=fuma/packages/типизация/сигнатура-строки
+index_rule=fuma/packages/типизация/индексы-префиксов
+vector_rule=fuma/packages/типизация/скалярный-вектор
 v=Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh
 tmp=$(mktemp -d "$PWD/.build/type-test.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
+check_type_rule() {
+    local graph=$1 name=$2 module=$3
+    local base=fuma/packages/типизация/$graph
+    echo "$graph" | bash "$v" --создание "$PWD/$base.json" | cmp - "$base.fuma"
+    jq -e -L "$module" "include \"правила-типов\"; (.cases|length)>0 and all(.cases[]; $name(.\"вход\")==.\"ожидание\")" "$base.json" >/dev/null
+}
+# Быстрый цикл редактирования проверяет свежий выпуск без перезаписи отслеживаемого файла.
+if [[ ${1-} == --правило ]]; then
+    [[ $# == 2 ]] || exit 64
+    rows=$(type_rules)
+    while IFS=$'\t' read -r graph name mode; do
+        [[ $graph == "$2" ]] || continue
+        [[ $mode == standard ]] || { echo "Для $graph нужна полная проверка" >&2; exit 64; }
+        emit_rules > "$tmp/правила-типов.jq"
+        check_type_rule "$graph" "$name" "$tmp"
+        echo "Проверено правило $graph"
+        exit 0
+    done <<< "$rows"
+    echo "Неизвестное правило $2" >&2
+    exit 64
+fi
 # Повторная сборка с именем в NFC обязана дать точные байты исходника.
 jq -L fuma 'include "вызовы"; create_source("тип-ветвей")' "$p" > "$tmp/expected"
 cmp "$tmp/expected" "$t"
@@ -87,24 +133,23 @@ jq -ne -L fuma 'include "правила-типов";
 echo уточнять-вызов | bash "$v" --создание "$PWD/$refine.json" | cmp - "$refine.fuma"
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==8 and
   ([.cases[]."вход"]|unique|length)==8 and all(.cases[]; fuma_refine(."вход")==."ожидание")' "$refine.json" >/dev/null
-emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
+emit_rules | cmp - fuma/правила-типов.jq
 # Подмена результата выявляет независимое распознавание имён в анализаторе.
 sed '/^def fuma_add_type(/,/;$/c\
 def fuma_add_type($arg): if ($arg[1]|type)!="string" then error("Нарушен контракт") else [false,false,false,($arg[1]=="проба")] end;
 ' fuma/правила-типов.jq > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы";
   ("проба"|scalar_kind) and all(("целое",null,1,false,[],{});scalar_kind|not)' >/dev/null
-echo исключить-вызов-по-коду | bash "$v" --создание "$PWD/$tag_rule.json" | cmp - "$tag_rule.fuma"
-jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_exclude_tag(."вход")==."ожидание")' "$tag_rule.json" >/dev/null
-echo ветвь-по-длине-входа | bash "$v" --создание "$PWD/$case_rule.json" | cmp - "$case_rule.fuma"
-jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_input_branch(."вход")==."ожидание")' "$case_rule.json" >/dev/null
-echo требование-ветви | bash "$v" --создание "$PWD/$requirement_rule.json" | cmp - "$requirement_rule.fuma"
-jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_branch_requirement(."вход")==."ожидание")' "$requirement_rule.json" >/dev/null
-echo условие-длины | bash "$v" --создание "$PWD/$condition_rule.json" | cmp - "$condition_rule.fuma"
-jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_length_condition(."вход")==."ожидание")' "$condition_rule.json" >/dev/null
+# Для нового правила достаточно занести граф и функцию в реестр.
+rows=$(type_rules)
+while IFS=$'\t' read -r graph name mode; do
+    [[ $mode == standard ]] || continue
+    check_type_rule "$graph" "$name" fuma
+done <<< "$rows"
+if emit_rules неизвестный "$t" >/dev/null 2>&1; then exit 1; fi
+jq '.+[.[0]]' "$type_registry" > "$tmp/duplicate.json"
+if type_registry="$tmp/duplicate.json" type_rules >/dev/null 2>&1; then exit 1; fi
 # Проверенная длина относится к тому же массиву.
-echo чтение-по-длине | bash "$v" --создание "$PWD/$read_rule.json" | cmp - "$read_rule.fuma"
-jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_guarded_read(."вход")==."ожидание")' "$read_rule.json" >/dev/null
 jq -ne -L fuma 'include "вызовы";
   def read: ["если",["равно",["длина",["переменная","а"]],2],["путь",["переменная","а"],1],0];
   (read|guarded_read=="целое") and
@@ -112,17 +157,15 @@ jq -ne -L fuma 'include "вызовы";
   all((read|(.[1][1][1][1]="б",.[2][2]=2,.[2][2]= -1,.[1][2]=2.5,.[2][1]+=[0],.[3]="нет"));
     guarded_read=="")' >/dev/null
 # Входной и выходной режимы проверяются одним графом.
-echo скалярный-вектор | bash "$v" --создание "$PWD/$vector_rule.json" | cmp - "$vector_rule.fuma"
-jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_scalar_vector(."вход")==."ожидание")' "$vector_rule.json" >/dev/null
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$vector_rule.fuma" > "$tmp/no-vector.fuma"
-emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$refine.fuma" "$length_rule.fuma" "$select_rule.fuma" "$variants_rule.fuma" "$string_rule.fuma" "$index_rule.fuma" "$tmp/no-vector.fuma" > "$tmp/правила-типов.jq"
+emit_rules скалярный-вектор "$tmp/no-vector.fuma" > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы";
   {minimum:0,positions:{},element:"строка"} | (closed_kind or scalar_vector(true))|not' >/dev/null
 # Допуск префиксных индексов проверяется на госте и в анализаторе.
 echo индексы-префиксов | bash "$v" --создание "$PWD/$index_rule.json" | cmp - "$index_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_prefix_indices(."вход")==."ожидание")' "$index_rule.json" >/dev/null
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$index_rule.fuma" > "$tmp/no-prefix-indices.fuma"
-emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$refine.fuma" "$length_rule.fuma" "$select_rule.fuma" "$variants_rule.fuma" "$string_rule.fuma" "$tmp/no-prefix-indices.fuma" > "$tmp/правила-типов.jq"
+emit_rules индексы-префиксов "$tmp/no-prefix-indices.fuma" > "$tmp/правила-типов.jq"
 jq -e -L "$tmp" -L fuma 'include "вызовы";
   ."шаги"[0]."аргументы"."граф" |= (."переменные" |= .[:10] | ."результат"=["переменная","ошибкиОкончаний"]) |
   try (shape_signature({})|false) catch .=="Не доказан диапазон индекса"' fuma/packages/браузер/границы.fuma >/dev/null
@@ -151,13 +194,13 @@ jq -e -L fuma 'include "правила-типов"; include "вызовы";
   all(("чужой",null,{},[],{"одинИз":["строка","чужой"]},{"одинИз":["строка","строка"]}); . as $bad |
     {"одинИз":["строка","целое"]}|accepts_result($bad)|not)' "$variants_rule.json" >/dev/null
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$variants_rule.fuma" > "$tmp/no-variants.fuma"
-emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$refine.fuma" "$length_rule.fuma" "$select_rule.fuma" "$tmp/no-variants.fuma" > "$tmp/правила-типов.jq"
+emit_rules допуск-вариантов "$tmp/no-variants.fuma" > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы"; {"одинИз":["строка","целое"]}|accepts_result("целое")|not' >/dev/null
 # Выбор имён по маске и проверка связи с анализатором.
 echo выбрать-типы | bash "$v" --создание "$PWD/$select_rule.json" | cmp - "$select_rule.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_select_types(."вход")==."ожидание")' "$select_rule.json" >/dev/null
 jq '."шаги"[0]."аргументы"."граф"."результат"=["массив","","","",""]' "$select_rule.fuma" > "$tmp/no-selection.fuma"
-emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$refine.fuma" "$length_rule.fuma" "$tmp/no-selection.fuma" > "$tmp/правила-типов.jq"
+emit_rules выбрать-типы "$tmp/no-selection.fuma" > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы"; [true,true,true,true]|mask_kind==null' >/dev/null
 # Именованный тип и метка структурной формы имеют разные допуски.
 echo допуск-длины | bash "$v" --создание "$PWD/$length_rule.json" | cmp - "$length_rule.fuma"
@@ -166,11 +209,11 @@ jq -ne -L fuma 'include "вызовы";
   all(("с-длиной","строка","массив","объект",["массив",[]],["варианты-массива",[[]]],["объект",{}],{positions:{}});has_length_kind) and
   all((null,[],{},["строка"],"варианты-массива","целое",["с-длиной"],[{}]);has_length_kind|not)' >/dev/null
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$length_rule.fuma" > "$tmp/no-length.fuma"
-emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$refine.fuma" "$tmp/no-length.fuma" > "$tmp/правила-типов.jq"
+emit_rules допуск-длины "$tmp/no-length.fuma" > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы"; "строка"|has_length_kind|not' >/dev/null
 # При отключении уточнения вызов возвращает общий тип объекта.
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$refine.fuma" > "$tmp/no-refine.fuma"
-emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$tmp/no-refine.fuma" > "$tmp/правила-типов.jq"
+emit_rules уточнять-вызов "$tmp/no-refine.fuma" > "$tmp/правила-типов.jq"
 (
   attention=fuma/packages/внимание
   source "$attention/состав.sh.inc"
@@ -179,12 +222,12 @@ emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$tmp/no-refine.fum
 )
 # Подмена решения графа должна менять допуск объединения в анализаторе.
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$origins.fuma" > "$tmp/no-sources.fuma"
-emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$tmp/no-sources.fuma" > "$tmp/правила-типов.jq"
+emit_rules совместимость-источников "$tmp/no-sources.fuma" > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы"; [[0],[1]]|merged_options==null' >/dev/null
 jq -ne -L fuma 'include "вызовы"; [[0],[1]]|merged_options=={options:[[0],[1]]}' >/dev/null
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
-    if emit_rules "$tmp/bad-mask" > /dev/null 2>"$tmp/error"; then exit 1; fi
+    if emit_rules добавить-тип "$tmp/bad-mask" > /dev/null 2>"$tmp/error"; then exit 1; fi
     grep -q "$2" "$tmp/error"
 }
 reject_mask '.[2][1][2]=.[1][1][2]' 'есть повтор'
@@ -637,7 +680,7 @@ jq -ne -L fuma 'include "правила-типов";
   all((0,131072,262143); . as $i | fuma_uniform(["целое",($a|.[$i]="строка")])|not)' >/dev/null
 # Тождественное отображение зависит от элемента. Оно сохраняет смешанный массив.
 jq '."шаги"[0]."аргументы"."граф"."результат"[2] |= (.[3]=["переменная",.[2]])' "$uni.fuma" > "$tmp/identity.fuma"
-emit_rules "$u.fuma" "$tmp/identity.fuma" > "$tmp/identity.jq"
+emit_rules однородность-типов "$tmp/identity.fuma" > "$tmp/identity.jq"
 jq -ne -L "$tmp" 'include "identity"; fuma_uniform(["целое",["строка","целое"]])' >/dev/null
 # Явное исключение не позволяет распространить общий тип на весь массив.
 jq -ne -L fuma 'include "вызовы";
@@ -704,12 +747,12 @@ jq -ne -L fuma 'include "вызовы"; include "правила-типов";
   (reduce range(512) as $i ("целое"; ["массив",[.]])|fixed_kind)' >/dev/null
 # Изменённое правило игнорирует дочерние решения. Потоковый отказ здесь неверен.
 jq '."шаги"[0]."аргументы"."граф"."результат"[3][2]=["истина"]' "$fix.fuma" > "$tmp/changed.fuma"
-emit_rules "$u.fuma" "$uni.fuma" "$tmp/changed.fuma" > "$tmp/правила-типов.jq"
+emit_rules фиксированная-форма "$tmp/changed.fuma" > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "правила-типов"; include "вызовы";
   (fuma_fixed_stream|not) and (["массив",["любое"]]|fixed_kind) and
   ("любое"|fixed_kind|not)' >/dev/null
 jq 'walk(if .=="части" then "потомки" else . end)' "$fix.fuma" > "$tmp/renamed.fuma"
-emit_rules "$u.fuma" "$uni.fuma" "$tmp/renamed.fuma" | cmp - fuma/правила-типов.jq
+emit_rules фиксированная-форма "$tmp/renamed.fuma" | cmp - fuma/правила-типов.jq
 
 # Публикуем только сводку текущей выборки, полный отчёт доступен отдельной командой.
 # Обе шкалы идут в stderr из того же отчёта. В stdout сохраняем прежний JSON.

@@ -1,0 +1,141 @@
+[
+  {
+    "graph": "тип-ветвей",
+    "name": "fuma_branch",
+    "custom": true
+  },
+  {
+    "graph": "тип-бинарной-операции",
+    "name": "fuma_binary",
+    "custom": true
+  },
+  {
+    "graph": "диапазон-индекса",
+    "name": "fuma_index",
+    "custom": true
+  },
+  {
+    "graph": "добавить-тип",
+    "name": "fuma_add_type",
+    "custom": true
+  },
+  {
+    "graph": "типы-префиксов",
+    "name": "fuma_sum_scan",
+    "custom": true
+  },
+  {
+    "graph": "защищённый-индекс",
+    "name": "fuma_guard",
+    "custom": true
+  },
+  {
+    "graph": "пустая-замена",
+    "name": "fuma_optional",
+    "custom": true
+  },
+  {
+    "graph": "общий-префикс",
+    "name": "fuma_prefix",
+    "custom": true
+  },
+  {
+    "graph": "продлить-пути",
+    "name": "fuma_paths",
+    "custom": true
+  },
+  {
+    "graph": "объединить-пути",
+    "name": "fuma_union",
+    "custom": true
+  },
+  {
+    "graph": "первые-вхождения",
+    "name": "fuma_first",
+    "custom": true
+  },
+  {
+    "graph": "требования-аргументов",
+    "name": "fuma_demand",
+    "custom": true
+  },
+  {
+    "graph": "арность-целочисленной-операции",
+    "name": "fuma_integer_arity",
+    "custom": true
+  },
+  {
+    "graph": "минимальная-длина",
+    "name": "fuma_min_length",
+    "custom": true
+  },
+  {
+    "graph": "однородность-типов",
+    "name": "fuma_uniform",
+    "custom": true
+  },
+  {
+    "graph": "фиксированная-форма",
+    "name": "fuma_fixed",
+    "custom": true
+  },
+  {
+    "graph": "совместимость-источников",
+    "name": "fuma_sources",
+    "custom": true
+  },
+  {
+    "graph": "уточнять-вызов",
+    "name": "fuma_refine",
+    "custom": true
+  },
+  {
+    "graph": "допуск-длины",
+    "name": "fuma_length_kind",
+    "custom": true
+  },
+  {
+    "graph": "выбрать-типы",
+    "name": "fuma_select_types",
+    "custom": true
+  },
+  {
+    "graph": "допуск-вариантов",
+    "name": "fuma_accept_variants",
+    "custom": true
+  },
+  {
+    "graph": "сигнатура-строки",
+    "name": "fuma_string_signature",
+    "custom": true
+  },
+  {
+    "graph": "индексы-префиксов",
+    "name": "fuma_prefix_indices",
+    "custom": true
+  },
+  {
+    "graph": "скалярный-вектор",
+    "name": "fuma_scalar_vector"
+  },
+  {
+    "graph": "чтение-по-длине",
+    "name": "fuma_guarded_read"
+  },
+  {
+    "graph": "условие-длины",
+    "name": "fuma_length_condition"
+  },
+  {
+    "graph": "исключить-вызов-по-коду",
+    "name": "fuma_exclude_tag"
+  },
+  {
+    "graph": "ветвь-по-длине-входа",
+    "name": "fuma_input_branch"
+  },
+  {
+    "graph": "требование-ветви",
+    "name": "fuma_branch_requirement"
+  }
+]
