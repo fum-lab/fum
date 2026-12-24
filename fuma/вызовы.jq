@@ -325,11 +325,18 @@ def join_arrays:
   then ["варианты-массива",$shapes]
   else error("Разные типы общей позиции ветвей") end;
 
+def scalar_vector:
+  type=="object" and keys==["element","minimum","positions"] and
+  (.minimum|type=="number" and .>=0 and .<9007199254740991 and floor==.) and
+  .positions=={} and (.element|scalar_kind);
+
 def accepts_result($actual):
   if scalar_union then
     ($actual | type=="string" or scalar_union) and
     fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
   elif .==$actual then true
+  elif scalar_vector and ($actual|type)=="array" and $actual[0]=="массив" then
+    .element as $kind | ($actual[1]|length)>=.minimum and all($actual[1][]; .==$kind)
   elif type=="array" and .[0]=="объект" and ($actual|type)=="array" and $actual[0]=="объект" then
     .[1] as $fields | ($fields|keys)==($actual[1]|keys) and
       all($fields|keys[]; . as $key | $fields[$key]|accepts_result($actual[1][$key]))
@@ -516,9 +523,7 @@ def fixed_nodes(nodes): all(nodes;fixed_node([]));
 def fixed_kind:
   if fuma_fixed_stream then fixed_nodes(recurse(arrays | .[1] | arrays | .[]))
   else fixed_node(map(fixed_kind)) end;
-def scalar_array_requirement:
-  type=="object" and keys==["element","minimum","positions"] and .minimum==0 and
-  .positions=={} and (.element|scalar_kind);
+def scalar_array_requirement: scalar_vector and .minimum==0;
 def row_requirement:
   type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной" or scalar_array_requirement);
 def accepts_elements($element):
@@ -1440,6 +1445,7 @@ def located_failure($doc):
 def closed_kind:
   if type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
   elif type=="array" then all(array_shapes[];closed_kind)
+  elif type=="object" and has("minimum") then scalar_vector
   else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 
 def local_signatures($dynamic):

@@ -107,6 +107,21 @@ jq -ne -L fuma 'include "вызовы";
   (read_at(["массив",[]];"целое")=="пусто") and
   (try (read_at($a;"строка")|false) catch true) and
   (try (["путь",["переменная","a"],["переменная","i"]]|infer_kind({a:$a,i:"целое"};true)|false) catch .=="Не доказан диапазон индекса")' >/dev/null
+# Известный тип каждого элемента допускает переменную длину, но не чтение без границ.
+jq -e -L fuma 'include "вызовы";
+  {minimum:0,positions:{},element:"строка"} as $strings |
+  (inferred_signature.result==["массив",["строка",$strings]]) and
+  (translation_check | .root=="conditional" and .status=="dynamic") and
+  (inferred_signature.result | (fixed_kind|not) and
+    accepts_result(["массив",["строка",["массив",[]]]]) and
+    accepts_result(["массив",["строка",["массив",["строка","строка"]]]]) and
+    (accepts_result(["массив",["строка",["массив",["строка","целое"]]]])|not)) and
+  (($strings+{minimum:1})|closed_kind and
+    accepts_result(["массив",["строка"]]) and (accepts_result(["массив",[]])|not)) and
+  all(($strings| (del(.element),.element="любое",.minimum= -1,.minimum=0.5,
+    .positions={"0":"целое"},.fromInput=[0])); closed_kind|not) and
+  (try (["путь",["переменная","a"],0]|infer_kind({a:$strings};true)|false)
+   catch .=="Индекс вне гарантированной части входа")' fuma/packages/браузер/границы.fuma >/dev/null
 # Извлечение тела требует проверенного номера и строкового окончания.
 jq -e -L fuma 'include "вызовы";
   shape_signature as $s |
