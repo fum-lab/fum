@@ -622,6 +622,12 @@ def index_type($index):
   else error("Диапазон индекса выходит за таблицу") end;
 
 
+# После участка неизвестной длины общий тип допустим лишь для всех позиций.
+def uniform_scalar($kind):
+  ($kind|scalar_kind) and
+  (if type=="array" then all(.[1][]; .==$kind)
+   else .element==$kind and all(.positions[]?; .==$kind) end);
+
 def minimum_for($source):
   fuma_min_length([.[0],($source.minimum // 0)]) |
   if .<0 then error("Не подтверждена минимальная длина") else . end;
@@ -708,14 +714,19 @@ def infer_with($env;$strict;$functions):
         ($part|infer_kind($env;true)) as $kind |
         if ($kind|type)=="array" and $kind[0]=="массив" then
           ($kind[1]|length) as $size |
-          if type=="object" then .minimum=([.minimum+$size,9007199254740991]|min)
+          if type=="object" then
+            .element as $e | (if ($kind|uniform_scalar($e)) then . else del(.element) end) |
+            .minimum=([.minimum+$size,9007199254740991]|min)
           elif (.[1]|length)+$size>262144 then error("Превышен предел развёртки формы соединения")
           else .[1]+=$kind[1] end
         elif ($kind|type)=="object" and ($kind|has("minimum")) then
           # После первого участка переменной длины смещения остальных неизвестны.
+          $kind.element as $e |
+          (uniform_scalar($e) and ($kind|uniform_scalar($e))) as $same |
           (if type=="array" then
             {minimum:(.[1]|length),positions:(.[1]|to_entries|map(.key|=tostring)|from_entries)}
-           else . end) | .minimum=([.minimum+$kind.minimum,9007199254740991]|min)
+           else . end) | (if $same then .element=$e else del(.element) end) |
+          .minimum=([.minimum+$kind.minimum,9007199254740991]|min)
         else error("Нужна точная форма соединяемого массива") end)
     end
   elif $strict and .[0]=="индекс-равных" then

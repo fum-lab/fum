@@ -446,3 +446,18 @@ jq -e -L fuma 'include "правила-типов";
   all(.lengths[]; fuma_min_length(."вход")==."ожидание") and
   (try (fuma_min_length(["префиксные-суммы",9007199254740991])|false)
    catch .=="Нужен точный целый аргумент приращения")' "$tmp/cases.json" >/dev/null
+# Соединение сохраняет тип каждого элемента только при общей гарантии.
+jq -ne -L fuma 'include "вызовы";
+  def infer: infer_kind({"а":{minimum:2,positions:{},element:"целое"},
+    "б":{minimum:0,positions:{},element:"целое"},
+    "в":{minimum:1,positions:{"0":"строка"},element:"целое"}};true);
+  ["переменная","а"] as $a | ["переменная","б"] as $b |
+  ["соединить-массивы",["массив",1],$a,$b,["массив"],["массив",2]] as $joined |
+  ($joined|infer.minimum==4) and
+  (["путь",$joined,3]|infer=="целое") and
+  (["сумма",$joined]|infer=="целое") and
+  (["префиксные-суммы",$joined]|infer.minimum==5) and
+  all((["соединить-массивы",$a,["массив","а"],$b],
+       ["соединить-массивы",["массив","а"],$a],
+       ["соединить-массивы",$a,["переменная","в"]]);
+    infer|has("element")|not)' >/dev/null
