@@ -82,4 +82,9 @@ def fuma_refine($arg):
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
   (if $v0 then true else (if $v1 then true else $v2 end) end);
+def fuma_length_kind($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  (if ($v0 == "с-длиной") then true else (if ($v0 == "строка") then true else (if ($v0 == "массив") then true else (if ($v0 == "объект") then true else (if ($v1 == "массив") then true else (if ($v1 == "варианты-массива") then true else (if ($v1 == "объект") then true else $v2 end) end) end) end) end) end) end);
 def fuma_fixed_stream: true;

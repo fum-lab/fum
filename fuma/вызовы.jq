@@ -267,8 +267,11 @@ def integer_arity:
   fuma_integer_arity(.) | if .==0 then null else . end;
 
 def has_length_kind:
-  IN("с-длиной","строка","массив","объект") or
-  (type=="array" and (.[0]|IN("массив","варианты-массива","объект"))) or (type=="object" and has("positions"));
+  fuma_length_kind([
+    (if type=="string" then . else "" end),
+    (if type=="array" and (.[0]|type)=="string" then .[0] else "" end),
+    (type=="object" and has("positions"))
+  ]);
 
 def scalar_names: fuma_scalar_names;
 def scalar_kind: . as $kind | any(scalar_names[]; .==$kind);

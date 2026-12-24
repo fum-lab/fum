@@ -88,6 +88,15 @@ echo уточнять-вызов | bash "$v" --создание "$PWD/$refine.js
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==8 and
   ([.cases[]."вход"]|unique|length)==8 and all(.cases[]; fuma_refine(."вход")==."ожидание")' "$refine.json" >/dev/null
 emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
+# Именованный тип и метка структурной формы имеют разные допуски.
+echo допуск-длины | bash "$v" --создание "$PWD/$length_rule.json" | cmp - "$length_rule.fuma"
+jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_length_kind(."вход")==."ожидание")' "$length_rule.json" >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  all(("с-длиной","строка","массив","объект",["массив",[]],["варианты-массива",[[]]],["объект",{}],{positions:{}});has_length_kind) and
+  all((null,[],{},["строка"],"варианты-массива","целое",["с-длиной"],[{}]);has_length_kind|not)' >/dev/null
+jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$length_rule.fuma" > "$tmp/no-length.fuma"
+emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$refine.fuma" "$tmp/no-length.fuma" > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "вызовы"; "строка"|has_length_kind|not' >/dev/null
 # При отключении уточнения вызов возвращает общий тип объекта.
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$refine.fuma" > "$tmp/no-refine.fuma"
 emit_rules "$u.fuma" "$uni.fuma" "$fix.fuma" "$origins.fuma" "$tmp/no-refine.fuma" > "$tmp/правила-типов.jq"
