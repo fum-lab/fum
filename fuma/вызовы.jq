@@ -739,6 +739,16 @@ def prefix_boundary($index):
 
 def joined_kind: reduce .[] as $kind (["массив",[]];append_array_kind($kind));
 
+# Один обход аргумента. Сохраняем только наличие признаков для графа FUMA.
+def refinement_flags:
+  reduce (.. | if type=="object" then
+      if has("fromInput") or has("originPaths") then "origin"
+      elif keys==["minimum","positions"] and (.positions|length)>0 then "positions"
+      else "open" end
+    elif .=="любое" or .=="с-длиной" then "open" else empty end) as $flag
+    ({}; if has($flag) then . else .[$flag]=true end)
+  | [has("origin"),has("positions"),.=={}];
+
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -815,11 +825,7 @@ def infer_with($env;$strict;$functions):
     elif ($functions|has($key)|not) then error({operation:"вызвать",target:$key})
     else $functions[$key] as $fn | (.[4]|infer_kind($env;true)) as $actual |
       if ($actual|fits_interface($fn.arg)) then check_input($fn.rules;$actual) |
-        if $fn.body!=null and ($actual|fuma_refine([
-          any(..|objects;has("fromInput") or has("originPaths")),
-          any(..|objects;keys==["minimum","positions"] and (.positions|length)>0),
-          all(..; .!="любое" and .!="с-длиной" and type!="object")
-        ])) then
+        if $fn.body!=null and ($actual|refinement_flags|fuma_refine(.)) then
           $fn.body | body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
           if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end
         else $fn.result end

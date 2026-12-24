@@ -25,6 +25,18 @@ attention=fuma/packages/внимание
 journal=fuma/packages/обратная-связь
 source "$attention/состав.sh.inc"
 
+# Сверяем каждый признак независимо от решения графа «уточнять-вызов».
+jq -ne -L fuma 'include "вызовы";
+  def samples: ("целое","любое","с-длиной",{}, {minimum:0,positions:{}},
+    {minimum:1,positions:{"0":"целое"}},{originPaths:[[0]]},{fromInput:[]},
+    {minimum:1,positions:{"0":"любое"},suffix:[]});
+  all((samples, (samples as $a | samples as $b | ["массив",[$a,["массив",[$b]]]]));
+    refinement_flags==[
+      any(..|objects;has("fromInput") or has("originPaths")),
+      any(..|objects;keys==["minimum","positions"] and (.positions|length)>0),
+      all(..; .!="любое" and .!="с-длиной" and type!="object")
+    ])' >/dev/null
+
 # Обе ветви сохраняют границы, субъект и нагрузка зависят от входа.
 for name in диапазон добавить ссылка использовать-резерв; do
     subject=любое
