@@ -1083,13 +1083,14 @@ case "${1:-}" in
                 sha="$repo/Зависимости/libgit2/src/util/hash/rfc6234"
                 "$llvm_bin/clang" "${flags[@]}" -DFUMA_DIGEST_ONLY -I "$sha" -c "$source_dir/отпечаток-программы.c" -o "$output/call-digest.o"
                 "$llvm_bin/clang" "${flags[@]}" -c "$sha/sha224-256.c" -o "$output/call-sha.o"
-                jq -ce --arg rule "$rule" --slurpfile lookup "$repo/fuma/packages/vyidelyatj-proceduryi/выбрать-запись.json" '
+                jq -ce --arg rule "$rule" --slurpfile reply "$repo/fuma/packages/vyidelyatj-proceduryi/снимок-вызова.json" --slurpfile lookup "$repo/fuma/packages/vyidelyatj-proceduryi/выбрать-запись.json" '
                   select(."версия"==3) | ."шаги"[0]."аргументы"."граф" |
                   ."переменные" = ([{"имя":"редакция","значение":$rule}] + ."переменные") |
                   (."переменные"[] | select(."имя"=="эталон")."значение") = $lookup[0] |
                   (."переменные"[] | select(."имя"=="вызов")."значение") = ["переменная","эталон"] |
-                  ."результат" = {"номер":["сложить",["путь",["переменная","вход"],"номер"],1],
-                    "ответ":["если",["не-null",["переменная","эталон"]],."результат",["null"]]}
+                  ."результат" as $binding |
+                  $reply[0] as $snapshot |
+                  ."результат" = ($snapshot | walk(if . == ["переменная","привязка"] then $binding else . end))
                 ' "$graph" > "$output/граф-памяти.json"
             else
                 graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
@@ -1143,8 +1144,12 @@ case "${1:-}" in
 
                 verify_state_sector "$event" "$expected"
             }
+            local state_mode=$1
             verify_state_sector() {
                 local event=$1 expected=$2
+                if [[ $state_mode == --vz-память-вызовов ]]; then
+                    expected=$(jq -ceS --argjson address "$event" '. + {"адрес":$address}' <<< "$expected")
+                fi
                 write_sector "$event" > "$output/vz-state-event.raw"
                 dd if="$output/vz-state-event.raw" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
                 cp "$disk" "$output/vz-state-expected.raw"
