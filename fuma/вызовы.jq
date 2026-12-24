@@ -225,14 +225,14 @@ def has_length_kind:
   IN("с-длиной","строка","массив","объект") or
   (type=="array" and (.[0]|IN("массив","варианты-массива","объект"))) or (type=="object" and has("positions"));
 
-def scalar_names: ["логическое","пусто","строка","целое"];
+def scalar_names: fuma_scalar_names;
 def scalar_kind: . as $kind | any(scalar_names[]; .==$kind);
 def scalar_union:
   type=="object" and keys==["одинИз"] and
   (."одинИз"|type=="array" and length>=2 and .==unique and all(.[];scalar_kind));
 def alternatives: if scalar_union then ."одинИз"[] else . end;
 def scalar_mask:
-  reduce (.[]|alternatives) as $kind ([false,false,false,false]; fuma_add_type([.,$kind]));
+  reduce (.[]|alternatives) as $kind ((scalar_names|map(false)); fuma_add_type([.,$kind]));
 def mask_kind:
   . as $mask | [scalar_names|to_entries[]|select($mask[.key])|.value] |
   if length==0 then null elif length==1 then .[0] else {"одинИз":.} end;

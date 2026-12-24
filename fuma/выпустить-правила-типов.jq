@@ -31,6 +31,20 @@ def lower($env):
   elif .[0]=="если" and length==4 then
     "(if \(.[1]|lower($env)) then \(.[2]|lower($env)) else \(.[3]|lower($env)) end)"
   else error("Неподдерживаемая операция правила типов") end;
+def scalar_catalog:
+  ."шаги"[0]."аргументы"."граф"."переменные" as $vars |
+  def source($i): [$vars[] | select(."значение"==["путь",["переменная","вход"],$i]) | ."имя"] |
+    if length==1 then ["переменная",.[0]] else error("Неоднозначный аргумент маски") end;
+  source(0) as $mask | source(1) as $kind |
+  ."шаги"[0]."аргументы"."граф"."результат" as $r |
+  if ($r|length)!=5 or $r[0]!="массив" then error("Нужны четыре позиции маски") else
+    [range(4) as $i | $r[$i+1] as $slot | $slot[1][2] as $name |
+      if ($name|type)=="string" and $name!="" and
+         $slot==["если",["равно",$kind,$name],["истина"],["путь",$mask,$i]]
+      then $name else error("Неверная позиция маски") end] |
+    if .!=unique then error("Нарушен порядок скалярных типов или есть повтор")
+    else "def fuma_scalar_names: "+tojson+";" end
+  end;
 def emit($name;$id):
   if ."идентификатор"!=$id or ."версия"!=1 or ."определения"!=[] or ."правила"!=[] or
      (."шаги"|length)!=1 or ."шаги"[0]."оператор"!="вычислить-JSON"
@@ -49,6 +63,7 @@ if length!=13 then error("Нужны тринадцать правил") else
   (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
   (.[2]|emit("fuma_index";"диапазон-индекса")),
   (.[3]|emit("fuma_add_type";"добавить-тип")),
+  (.[3]|scalar_catalog),
   (.[4]|emit("fuma_sum_scan";"типы-префиксов")),
   (.[5]|emit("fuma_guard";"защищённый-индекс")),
   (.[6]|emit("fuma_optional";"пустая-замена")),

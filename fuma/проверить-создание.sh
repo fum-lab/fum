@@ -82,7 +82,15 @@ jq -L fuma 'include "вызовы"; create_source("требования-аргу
 echo требования-аргументов | bash "$v" --создание "$PWD/$dm.json" | cmp - "$dm.fuma"
 ar=fuma/packages/типизация/арность-целочисленной-операции
 jq -L fuma 'include "вызовы"; create_source("арность-целочисленной-операции")' "$ar.json" | cmp - "$ar.fuma"
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" | cmp - fuma/правила-типов.jq
+emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma"; }
+emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
+reject_mask() {
+    jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
+    if emit_rules "$tmp/bad-mask" > /dev/null 2>"$tmp/error"; then exit 1; fi
+    grep -q "$2" "$tmp/error"
+}
+reject_mask '.[2][1][2]=.[1][1][2]' 'есть повтор'
+reject_mask '.[1][3][2]=1' 'Неверная позиция маски'
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -399,3 +407,10 @@ jq -n '{arities:[(("меньше","сложить","вычесть","умнож�
 check_matrix "$ar" arities 14
 jq -L fuma -e 'include "правила-типов"; include "вызовы"; all(.arities[];
   fuma_integer_arity(."вход")==."ожидание" and (."вход"|integer_arity)==(if ."ожидание"==0 then null else ."ожидание" end))' "$tmp/cases.json" >/dev/null
+jq -ne -L fuma 'include "правила-типов"; include "вызовы";
+  ["логическое","пусто","строка","целое"] as $names |
+  fuma_scalar_names==$names and
+  all((false,true) as $a | (false,true) as $b | (false,true) as $c | (false,true) as $d | [$a,$b,$c,$d];
+    . as $bits | [range(4) as $i | select($bits[$i]) | $names[$i]] as $selected |
+    ($selected|scalar_mask)==$bits and
+    mask_kind==(if ($selected|length)>1 then {"одинИз":$selected} else $selected[0] end))' >/dev/null

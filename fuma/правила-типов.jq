@@ -18,6 +18,7 @@ def fuma_add_type($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   [(if ($v1 == "логическое") then true else ($v0)[0] end), (if ($v1 == "пусто") then true else ($v0)[1] end), (if ($v1 == "строка") then true else ($v0)[2] end), (if ($v1 == "целое") then true else ($v0)[3] end)];
+def fuma_scalar_names: ["логическое","пусто","строка","целое"];
 def fuma_sum_scan($arg):
   (reduce (($arg | map(. as $item1 | (if ($item1)[0] then 1 else (if ($item1)[2] then 1 else (if ($item1)[1] then 0 else (if ($item1)[3] then 0 else 1 end) end) end) end))))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v0 |
   (reduce (($arg | map(. as $item2 | (if ($item2)[1] then 1 else 0 end))))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v1 |
