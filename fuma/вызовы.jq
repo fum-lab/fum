@@ -651,8 +651,13 @@ def check_input($rules;$declared):
   reduce $rules[] as $r (.;
     if ($r.path|length)>0 then
       $r.path[0] as $i |
-      ($declared | if type=="array" and .[0]=="массив" and ($i|type)=="number" then .[1][$i]
-       elif type=="object" then .positions[$i|tostring] else null end) as $child |
+      ($declared |
+       if type=="object" and has("fields") and ($i|type)=="string" then .positions[$i]
+       elif ($i|exact_safe_integer|not) then null
+       elif type=="array" and .[0]=="массив" and fuma_index([$i,$i,(.[1]|length)]) then .[1][$i]
+       elif type=="object" and has("minimum") and fuma_index([$i,$i,.minimum]) then
+         .positions[$i|tostring] // (if result_vector then .element else null end)
+       else null end) as $child |
       try check_input([$r|.path|=.[1:]];$child)
       catch error("Контракт нарушает требование "+($r|tostring))
     else $declared as $actual |

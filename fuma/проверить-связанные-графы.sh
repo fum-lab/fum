@@ -661,6 +661,16 @@ jq -ne -L fuma 'include "правила-типов";
   all((range(4)|rows(.)); . as $pairs |
     all((true,false); . as $same |
       fuma_vector_fits([$same,$pairs])==($same and ($pairs|length)>0 and all($pairs[]; .[0]>=.[1] and .[1]>=0))))' >/dev/null
+# Вызов читает гарантированные позиции однородного массива так же, как путь.
+jq -ne -L fuma 'include "вызовы";
+  def admits($type;$path): try (check_input([{path:$path,kind:"целое"}];$type)|true) catch false;
+  {minimum:2,element:"целое",positions:{}} as $row |
+  {minimum:1,element:$row,positions:{}} as $rows |
+  admits($rows;[0,1]) and (admits($rows;[0,2])|not) and (admits($rows;[1,0])|not) and
+  (admits($rows;[0,-1])|not) and (admits($rows;[0,0.5])|not) and
+  (admits($rows|.element.element="строка";[0,1])|not) and
+  (admits(["массив",["целое"]];[-1])|not) and
+  admits({fields:["поле"],positions:{"поле":$row}};["поле",0])' >/dev/null
 # Более сильная гарантия на любом уровне удовлетворяет более слабой.
 jq -ne -L fuma 'include "вызовы";
   def nest($dims;$leaf): reduce ($dims|reverse[]) as $n ($leaf; {minimum:$n,positions:{},element:.});
