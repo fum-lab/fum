@@ -258,7 +258,8 @@ def at_position($i):
 def merge_origins:
   if length==1 then .[0]
   elif all(.[];type=="object" and has("originPaths")) and (map(del(.originPaths))|unique|length)==1
-  then .[0]+{originPaths:([.[].originPaths[]]|unique)}
+  then fuma_union([.[0].originPaths,[.[1:][]|.originPaths[]]]) as $group |
+    .[0]+{originPaths:([$group[0]|to_entries[]|select(.key==$group[1][.key])|.value]|sort)}
   else null end;
 def join_arrays:
   [ .[]|array_shapes ] | unique | sort_by(length) |

@@ -48,7 +48,10 @@ jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_prefix(."
 pa=fuma/packages/типизация/продлить-пути
 jq -L fuma 'include "вызовы"; create_source("продлить-пути")' "$pa.json" | cmp - "$pa.fuma"
 echo продлить-пути | bash "$v" --создание "$PWD/$pa.json" | cmp - "$pa.fuma"
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" | cmp - fuma/правила-типов.jq
+un=fuma/packages/типизация/объединить-пути
+jq -L fuma 'include "вызовы"; create_source("объединить-пути")' "$un.json" | cmp - "$un.fuma"
+echo объединить-пути | bash "$v" --создание "$PWD/$un.json" | cmp - "$un.fuma"
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -274,3 +277,16 @@ jq -L fuma -e 'include "правила-типов";
   fuma_paths([[],0])==[] and
   fuma_paths([[[1],[1]],2])==[[1,2],[1,2]] and
   (try (fuma_paths([[1],2])|false) catch .=="Нужны массивы")' "$tmp/cases.json" >/dev/null
+jq -n '{unions:[range(3) as $a|range(3) as $b|range(3) as $c|range(3) as $d|
+  [$a,$b,$c,$d] as $xs |
+  {"вход":[[[$a],[$b]],[[$c],[$d]]],
+   "ожидание":[($xs|map([.])),($xs|map(. as $x|$xs|index($x)))]}]}' > "$tmp/cases.json"
+check_matrix "$un" unions 81
+jq -L fuma -e 'include "вызовы"; include "правила-типов";
+  def combine: map({parameter:true,originPaths:.})|merge_origins|.originPaths;
+  all(.unions[]; ."вход" as $pair |
+    (fuma_union($pair)==."ожидание") and
+    (($pair|combine)==($pair|add|unique)) and
+    (($pair|combine)==($pair|reverse|combine))) and
+  ([[],[[0],[0,1]],[[0],[]],[[1,0],[0,1]]]|combine)==[[],[0],[0,1],[1,0]] and
+  fuma_union([[],[]])==[[],[]]' "$tmp/cases.json" >/dev/null

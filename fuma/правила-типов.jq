@@ -46,3 +46,6 @@ def fuma_paths($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   ($v0 | map(. as $item3 | ([$item3, [$v1]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)));
+def fuma_union($arg):
+  ([($arg)[0], ($arg)[1]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) as $v0 |
+  [$v0, ($v0 | if type=="array" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error("Нужен массив") end)];
