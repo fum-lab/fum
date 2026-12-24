@@ -2639,3 +2639,11 @@ def create_source($name):
   graph_order as $order |
   if exact_result($p.contract."вход")!=$p.contract."выход"
   then error("Результат не соответствует контракту") else . end;
+
+# Явный контракт проверяется отдельно от вывода без подсказок.
+def verify_creation_plan($plan):
+  . as $graph |
+  ($plan | if has("definitions") then . else .definitions=$graph."определения" end |
+    create_source($graph."идентификатор")) as $built |
+  if $built!=$graph then error("План конструктора расходится с графом")
+  else {verified:true,cases:($plan.cases|length)} end;

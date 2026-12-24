@@ -53,22 +53,32 @@ xargs -0 jq -r 'select((."шаги"|length)==1 and ."шаги"[0]."аргуме�
   | select(any(..|arrays;.[0]=="вызвать")) | input_filename' |
 while IFS= read -r src; do
     name=${src##*/}
+    plan=/dev/null
+    if [[ ${1-} == --контракты && -f ${src%.fuma}.json && ! -L ${src%.fuma}.json ]] &&
+       git -C "$root" ls-files --error-unmatch -- "${src%.fuma}.json" >/dev/null 2>&1; then
+        plan=${src%.fuma}.json
+    fi
     case "$src" in
       "$attention"/*) attention_graph "$attention" "${name%.fuma}" ;;
       "$journal"/*) journal_graph "$src" ;;
       *) cat "$src" ;;
-    esac | jq -ces --arg src "$src" --slurpfile original "$src" '
+    esac | jq -ces --arg src "$src" --slurpfile original "$src" --slurpfile plan "$plan" '
        if length!=1 or ($original|length)!=1 or
           (.[0]|del(."определения"))!=($original[0]|del(."определения"))
        then error("Изменён корень сборки "+$src) else
-         {source:$src,graph:.[0]} end'
+         {source:$src,graph:.[0]} +
+         (if any($plan[]; type=="object" and has("contract")) then
+            if ($plan|length)!=1 then error("Неоднозначный план "+$src)
+            else {plan:$plan[0]} end
+          else {} end) end'
 done
 }
 
 audit_inputs() {
     jq -L "$1" -ce '
        include "вызовы";
-       .source as $src | .graph | linked_audit as $audit |
+       .source as $src | .declaredContract as $contract | .graph | linked_audit as $audit |
+       (if $contract==null then {} else {declaredContract:$contract} end) +
          {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]} + $audit + {translation:translation_check} +
          (if $audit.stage=="связывание" then {} else {resultEqualities:result_equalities} end)'
 }
@@ -661,6 +671,14 @@ jq -ne -L fuma 'include "правила-типов";
   all((range(4)|rows(.)); . as $pairs |
     all((true,false); . as $same |
       fuma_vector_fits([$same,$pairs])==($same and ($pairs|length)>0 and all($pairs[]; .[0]>=.[1] and .[1]>=0))))' >/dev/null
+# Контракт относится только к совпадающей программе. Подмена тела и выхода недопустима.
+pair=fuma/packages/конструктор/переставить-входы
+jq -ne --slurpfile g "$pair.fuma" --slurpfile p "$pair.json" -L fuma 'include "вызовы";
+  def admitted($plan): try ($g[0]|verify_creation_plan($plan)|.verified) catch false;
+  admitted($p[0]) and
+  (admitted($p[0]|.result[1]=["ложь"])|not) and
+  (admitted($p[0]|.contract."выход"="целое")|not) and
+  (admitted($p[0]|.definitions=[])|not)' >/dev/null
 # Диагностика сохраняет порядок ветвей без содержимого входа и имён полей.
 jq -ne -L fuma 'include "вызовы";
   def rejected($a;$b):
@@ -1325,7 +1343,10 @@ jq -L fuma -e 'include "вызовы";
   ."шаги"[0]."аргументы"."граф" |
   equal_fields==[{at:["результат",3,4,1],fields:[1,2,3]}]' "$attention/порог-после-ответа.fuma" >/dev/null
 
-linked_inputs | audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile manual fuma/вызовы.jq '
+linked_inputs --контракты | jq -L fuma -ce 'include "вызовы";
+  if has("plan") then .plan as $plan | del(.plan) |
+    .declaredContract=(.graph|verify_creation_plan($plan)) else . end' |
+audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile manual fuma/вызовы.jq '
   include "покрытие-типов";
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
   elif any(.[]; .translation.root=="dynamic" and .translation.reason==null) then error("Не указана причина динамического результата")
