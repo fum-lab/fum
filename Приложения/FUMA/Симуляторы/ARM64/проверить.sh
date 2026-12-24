@@ -1079,7 +1079,7 @@ case "${1:-}" in
                 rule=$(jq -er '."проверка"' <<< "$first")
                 local slots=${FUMA_CALL_SLOTS:-5}
                 [[ $slots =~ ^[2-5]$ ]] || return 1
-                guest_args+=(-DFUMA_CALL_STORE -DFUMA_CALL_SLOTS="$slots" -DFUMA_VZ_STATE_PAGES=2)
+                guest_args+=(-DFUMA_CALL_STORE -DFUMA_CALL_SLOTS="$slots" -DFUMA_VZ_STATE_CAPACITY)
                 sha="$repo/Зависимости/libgit2/src/util/hash/rfc6234"
                 "$llvm_bin/clang" "${flags[@]}" -DFUMA_DIGEST_ONLY -I "$sha" -c "$source_dir/отпечаток-программы.c" -o "$output/call-digest.o"
                 "$llvm_bin/clang" "${flags[@]}" -c "$sha/sha224-256.c" -o "$output/call-sha.o"
@@ -1182,15 +1182,19 @@ case "${1:-}" in
                 dd if="$disk" of="$output/call-copy.raw" bs=512 count=1 skip="$slots" 2>/dev/null
                 dd if="$output/call-copy.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
                 verify_state_sector "$second" '{"номер":9,"ответ":[["вычесть",["?",0],3],[9]]}'
-                local number=9
-                while (( next_sector < 16 )); do
-                    number=$((number + 1))
-                    verify_state_sector "$second" "{\"номер\":$number,\"ответ\":[[\"вычесть\",[\"?\",0],3],[9]]}"
+                local number=9 sectors
+                for sectors in 16 32; do
+                    # Второй проход добавляет две пустые страницы к тому же диску.
+                    truncate -s "$((sectors * 512))" "$disk"
+                    while (( next_sector < sectors )); do
+                        number=$((number + 1))
+                        verify_state_sector "$second" "{\"номер\":$number,\"ответ\":[[\"вычесть\",[\"?\",0],3],[9]]}"
+                    done
+                    # Запрос уже в секторе 0. Повтор при заполнении не меняет ни байта.
+                    cp "$disk" "$output/vz-state-expected.raw"
+                    verify_state_shutdown
                 done
-                # Запрос уже в секторе 0. Повтор при заполнении не меняет ни байта.
-                cp "$disk" "$output/vz-state-expected.raw"
-                verify_state_shutdown
-                printf "Apple VM: %s ответов, четыре отказа, полный журнал сохранён\n" "$number"
+                printf "Apple VM: %s ответов, полный журнал сохранён, продолжение после расширения\n" "$number"
                 exit 0
             fi
             for run in 1 2; do

@@ -1,9 +1,9 @@
     .p2align 2
 #ifdef FUMA_VZ_STATE_CAPACITY
 // До включения MMU сохраняем последний снимок рядом с почтовым ящиком.
-// Следующие страницы используют одно и то же окно за этими двумя секторами.
+// Следующие страницы используют одно и то же окно за снимком и записями вызовов.
 .LkeepSnapshot:
-    add x1, x20, #512
+    add x1, x20, #FUMA_SNAPSHOT_OFFSET
     mov x2, #64
 1:  ldr x3, [x6], #8
     str x3, [x1], #8
@@ -14,7 +14,7 @@
     adr x10, .Lrequest
     str x22, [x10, #8]
     add x22, x22, #8
-    add x6, x20, #1024
+    add x6, x20, #FUMA_JOURNAL_OFFSET
     add x7, x6, #4096
     adr x10, .Ldesc
     str x6, [x10, #16]
@@ -49,7 +49,7 @@
     bl .LprepareEvaluator
 #endif
 #ifdef FUMA_VZ_STATE_PROGRAM
-    // Сектор 0 — почтовый ящик событий, сектор 1 — исходный снимок.
+    // Сектор 0 — почтовый ящик событий, перед журналом — исходный снимок.
     // Первый пустой сектор после снимка принимает новую версию.
 #ifdef FUMA_VZ_STATE_CAPACITY
     mov x22, #8
@@ -58,14 +58,9 @@
     // При загрузке программы за журналом в том же запросе идут страницы кода.
     mov x23, #FUMA_STATE_SECTORS
 #endif
-#ifdef FUMA_CALL_STORE
-    // Запрос, записи, начальный снимок, затем журнал ответов.
-    mov x21, #(FUMA_CALL_SLOTS + 2)
-    add x6, x20, x21, lsl #9
-#else
-    mov x21, #2
-    add x6, x20, #1024
-#endif
+    // За запросом и необязательными записями следуют снимок и журнал.
+    mov x21, #(FUMA_JOURNAL_OFFSET / 512)
+    add x6, x20, #FUMA_JOURNAL_OFFSET
 .LfindStateSlot:
     ldr x0, [x6]
     cbz x0, .LstateSlotReady
@@ -119,7 +114,7 @@
     adr x10, .Ldesc
     str x20, [x10, #16]
     bl .LprepareEvaluator
-    add x6, x20, #512
+    add x6, x20, #FUMA_SNAPSHOT_OFFSET
 #else
     sub x6, x6, #512
 .LevaluateLastSnapshot:

@@ -34,6 +34,15 @@
 #endif
 #define FUMA_STATE_BYTES (FUMA_VZ_STATE_PAGES * 4096)
 #define FUMA_STATE_SECTORS (FUMA_STATE_BYTES / 512)
+#ifdef FUMA_CALL_STORE
+#if !defined(FUMA_VZ_STATE_CAPACITY) || FUMA_CALL_SLOTS < 2 || FUMA_CALL_SLOTS > 5
+#error "Call records and initial snapshot must leave a journal slot on page one"
+#endif
+#define FUMA_SNAPSHOT_OFFSET ((FUMA_CALL_SLOTS + 1) * 512)
+#else
+#define FUMA_SNAPSHOT_OFFSET 512
+#endif
+#define FUMA_JOURNAL_OFFSET (FUMA_SNAPSHOT_OFFSET + 512)
 #endif
 #if defined(FUMA_TIMER_SAVE) || defined(FUMA_VZ_PAGE_PROBE) || defined(FUMA_A64_UCD_DISK_WRITE) || (defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)) || defined(FUMA_VZ_INPUT_SNAPSHOT) || defined(FUMA_MEDIA_EDITOR)
 #define FUMA_BLK_FLUSH_REQUIRED
@@ -1038,7 +1047,7 @@
 #elif defined(FUMA_VZ_STATE_PROGRAM)
     .zero FUMA_STATE_BYTES
 #ifdef FUMA_VZ_STATE_CAPACITY
-    .zero 1024
+    .zero FUMA_JOURNAL_OFFSET
 #endif
 #elif defined(FUMA_BLK_BUFFER_BYTES)
     .zero FUMA_BLK_BUFFER_BYTES
