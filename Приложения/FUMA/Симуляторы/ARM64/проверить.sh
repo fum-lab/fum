@@ -1086,11 +1086,11 @@ case "${1:-}" in
                 jq -ce --arg rule "$rule" --slurpfile reply "$repo/fuma/packages/vyidelyatj-proceduryi/снимок-вызова.json" --slurpfile lookup "$repo/fuma/packages/vyidelyatj-proceduryi/выбрать-запись.json" '
                   select(."версия"==3) | ."шаги"[0]."аргументы"."граф" |
                   ."переменные" = ([{"имя":"редакция","значение":$rule}] + ."переменные") |
-                  (."переменные"[] | select(."имя"=="эталон")."значение") = $lookup[0] |
+                  ."переменные" = [."переменные"[] | if ."имя"=="эталон" then $lookup[0][] else . end] |
                   (."переменные"[] | select(."имя"=="вызов")."значение") = ["переменная","эталон"] |
                   ."результат" as $binding |
-                  $reply[0] as $snapshot |
-                  ."результат" = ($snapshot | walk(if . == ["переменная","привязка"] then $binding else . end))
+                  ."переменные" += ($reply[0]."переменные" | walk(if . == ["переменная","проверить-вызов"] then $binding else . end)) |
+                  ."результат" = $reply[0]."результат"
                 ' "$graph" > "$output/граф-памяти.json"
             else
                 graph="$repo/fuma/packages/текстовый-буфер/листы-и-холст.json"
@@ -1148,7 +1148,7 @@ case "${1:-}" in
             verify_state_sector() {
                 local event=$1 expected=$2
                 if [[ $state_mode == --vz-память-вызовов ]]; then
-                    expected=$(jq -ceS --argjson address "$event" '. + {"адрес":$address}' <<< "$expected")
+                    expected=$(jq -ceS --argjson address "$event" '{"отказ":null} + . + {"адрес":$address}' <<< "$expected")
                 fi
                 write_sector "$event" > "$output/vz-state-event.raw"
                 dd if="$output/vz-state-event.raw" of="$disk" bs=512 count=1 conv=notrunc 2>/dev/null
@@ -1174,16 +1174,16 @@ case "${1:-}" in
                 dd if="$output/vz-state-seed.raw" of="$disk" bs=512 count="$((slots + 1))" seek=1 conv=notrunc 2>/dev/null
                 verify_state_sector "$second" '{"номер":1,"ответ":[["вычесть",["?",0],3],[9]]}'
                 verify_state_sector "$first" '{"номер":2,"ответ":[["сложить",["?",0],2],[7]]}'
-                verify_state_sector "$(jq -c '."запись"="нет"' <<< "$first")" '{"номер":3,"ответ":null}'
-                verify_state_sector "$(jq -c '."проверка"="нет"' <<< "$first")" '{"номер":4,"ответ":null}'
+                verify_state_sector "$(jq -c '."запись"="нет"' <<< "$first")" '{"номер":3,"ответ":null,"отказ":"запись"}'
+                verify_state_sector "$(jq -c '."проверка"="нет"' <<< "$first")" '{"номер":4,"ответ":null,"отказ":"редакция"}'
                 write_sector "$(cat "$stored/first") " > "$output/call-changed.raw"
                 dd if="$output/call-changed.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
-                verify_state_sector "$first" '{"номер":5,"ответ":null}'
+                verify_state_sector "$first" '{"номер":5,"ответ":null,"отказ":"запись"}'
                 verify_state_sector "$second" '{"номер":6,"ответ":[["вычесть",["?",0],3],[9]]}'
                 write_sector "{" > "$output/call-changed.raw"
                 dd if="$output/call-changed.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
                 verify_state_sector "$second" '{"номер":7,"ответ":[["вычесть",["?",0],3],[9]]}'
-                verify_state_sector "$first" '{"номер":8,"ответ":null}'
+                verify_state_sector "$first" '{"номер":8,"ответ":null,"отказ":"запись"}'
                 dd if="$disk" of="$output/call-copy.raw" bs=512 count=1 skip="$slots" 2>/dev/null
                 dd if="$output/call-copy.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
                 verify_state_sector "$second" '{"номер":9,"ответ":[["вычесть",["?",0],3],[9]]}'
@@ -1191,6 +1191,15 @@ case "${1:-}" in
                 for sectors in 16 32; do
                     # Второй проход добавляет две пустые страницы к тому же диску.
                     truncate -s "$((sectors * 512))" "$disk"
+                    if (( sectors == 32 )); then
+                        local invalid='{"версия":1,"тело":["сложить",["?",1],2],"входы":[7]}' digest request
+                        digest=$(printf "%s" "$invalid" | shasum -a 256)
+                        request=$(jq -ce --arg key "sha256:${digest%% *}" '."запись"=$key' <<< "$first")
+                        write_sector "$invalid" > "$output/call-changed.raw"
+                        dd if="$output/call-changed.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
+                        number=$((number + 1))
+                        verify_state_sector "$request" "{\"номер\":$number,\"ответ\":null,\"отказ\":\"привязка\"}"
+                    fi
                     while (( next_sector < sectors )); do
                         number=$((number + 1))
                         verify_state_sector "$second" "{\"номер\":$number,\"ответ\":[[\"вычесть\",[\"?\",0],3],[9]]}"
