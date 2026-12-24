@@ -227,4 +227,11 @@ def fuma_prefix_boundary($arg):
   [$v11, $v6, true, $v10] as $v12 |
   [$v11, $v6, false, $v10] as $v13 |
   (if $v7 then $v0 else (if $v9 then $v12 else (if ($v2 < $v3) then $v13 else (if ($v2 == $v3) then (if $v4 then (if ($v1 == $v8) then [$v11, $v11, false, $v10] else $v13 end) else $v12 end) else $v12 end) end) end) end);
+def fuma_equal_length_terms($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ([$v0, $v1] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) as $v2 |
+  ([$v2,$v0] | if all(.[]; type=="array" and all(.[];type=="string")) then (reduce .[1][] as $key ({}; .[$key]+=1)) as $counts | .[0] | map($counts[.] // 0) else error("Нужны массивы имён") end) as $v3 |
+  ([$v2,$v1] | if all(.[]; type=="array" and all(.[];type=="string")) then (reduce .[1][] as $key ({}; .[$key]+=1)) as $counts | .[0] | map($counts[.] // 0) else error("Нужны массивы имён") end) as $v4 |
+  ($v3 == $v4);
 def fuma_fixed_stream: true;

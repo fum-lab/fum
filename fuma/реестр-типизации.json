@@ -189,5 +189,9 @@
   {
     "graph": "граница-составного-префикса",
     "name": "fuma_prefix_boundary"
+  },
+  {
+    "graph": "равенство-слагаемых-длины",
+    "name": "fuma_equal_length_terms"
   }
 ]

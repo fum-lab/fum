@@ -673,6 +673,25 @@ jq -ne -L fuma 'include "правила-типов";
   (try (fuma_paired_differences([$max,-1,0,0])|false) catch startswith("Нужна точная целая разность")) and
   (try (fuma_paired_differences([(-$max),1,0,0])|false) catch startswith("Нужна точная целая разность")) and
   (try (step([$max,4,false,0];0)|false) catch startswith("Нужен точный целый аргумент"))' >/dev/null
+# Сверяем частоты с независимой сортировкой для всех пар слов длиной до четырёх.
+jq -ne -L fuma 'include "правила-типов";
+  def words($n): if $n==0 then [] else ("а","б") as $x | words($n-1)+[$x] end;
+  [range(5) as $n | words($n)] as $samples |
+  all($samples[] as $a | $samples[] as $b | [$a,$b];
+      fuma_equal_length_terms(.)==((.[0]|sort)==(.[1]|sort)))' >/dev/null
+# Изменение веса или захват имени исключают подстановку подсчёта частот.
+for change in '.[3][1][3][2]=0' '.[3][1][2]="имя"' '.[3][1][1]=["переменная","имя"]'; do
+  jq '."шаги"[0]."аргументы"."граф"."переменные"[3]."значение" |= ('"$change"')' \
+    fuma/packages/типизация/равенство-слагаемых-длины.fuma > "$tmp/terms.fuma"
+  if emit_rules равенство-слагаемых-длины "$tmp/terms.fuma" >/dev/null 2>&1; then exit 1; fi
+done
+# При отключении сравнения слагаемых совпадение не доказано.
+sed '/^def fuma_equal_length_terms(/,/;$/c\
+def fuma_equal_length_terms($arg): false;
+' fuma/правила-типов.jq > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "вызовы";
+  ["переменная","а"] as $a |
+  (["соединить-массивы",$a,["массив",1]]|prefix_boundary(["длина",$a]))==null' >/dev/null
 # При подмене решения графа анализатор обязан прекратить поиск.
 sed '/^def fuma_prefix_boundary(/,/;$/c\
 def fuma_prefix_boundary($arg): [1,0,true,0];

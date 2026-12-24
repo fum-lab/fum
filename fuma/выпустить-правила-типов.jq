@@ -16,6 +16,16 @@ def streamable:
       ["если",["равно",input_at(1),"массив"],
        ["равно",$children,["отобразить",$children,$local,$yes]],["ложь"]]]
   ) catch false;
+# Для всех запрошенных имён достаточно одного подсчёта по исходному массиву.
+# Подстановка допустима только при независимом источнике и разных связках.
+def frequency_map($env):
+  try (
+    .[2] as $outer | .[3][1][2] as $inner | .[3][1][1] as $source |
+    ($inner|type)=="string" and $inner!=$outer and ($env|has($inner)|not) and
+    ($source|type)=="array" and $source[0]=="переменная" and ($env|has($source[1])) and
+    .[3]==["сумма",["отобразить",$source,$inner,
+      ["если",["равно",["переменная",$inner],["переменная",$outer]],1,0]]]
+  ) catch false;
 def lower($env):
   if type=="string" then tojson
   elif .== -1 then "-1"
@@ -30,9 +40,13 @@ def lower($env):
     "(["+(.[1:]|map(lower($env))|join(", "))+"] | if all(.[]; type==\"array\") then add // [] else error(\"Нужны массивы\") end)"
   elif type=="array" and .[0]=="отобразить" and length==4 and (.[2]|type)=="string" and
        (.[2] as $name | $env|has($name)|not) then
-    ("$item"+($env|length|tostring)) as $var |
-    .[2] as $name | (.[3]|lower($env+{($name):$var})) as $body |
-    "(\(.[1]|lower($env)) | map(. as \($var) | \($body)))"
+    if frequency_map($env) then
+      "([\(.[1]|lower($env)),\(.[3][1][1]|lower($env))] | if all(.[]; type==\"array\" and all(.[];type==\"string\")) then (reduce .[1][] as $key ({}; .[$key]+=1)) as $counts | .[0] | map($counts[.] // 0) else error(\"Нужны массивы имён\") end)"
+    else
+      ("$item"+($env|length|tostring)) as $var |
+      .[2] as $name | (.[3]|lower($env+{($name):$var})) as $body |
+      "(\(.[1]|lower($env)) | map(. as \($var) | \($body)))"
+    end
   elif type=="array" and .[0]=="префиксные-суммы" and length==2 then
     "(reduce (\(.[1]|lower($env)))[] as $bit ([0]; if ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error(\"Нужен признак 0 или 1\") end))"
   elif type!="array" then error("Неподдерживаемый литерал")

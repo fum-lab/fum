@@ -902,7 +902,7 @@ def length_formula:
   if any(.[]; .==null) then null
   else ([.[]|numbers]|add // 0) as $offset |
     if $offset>9007199254740991 then null
-    else {offset:$offset,terms:([.[]|strings]|sort)} end end;
+    else {offset:$offset,terms:[.[]|strings]} end end;
 def prefix_boundary($index):
   ($index|index_terms|length_formula) as $target |
   if $target==null or $target.terms==[] then null else
@@ -915,7 +915,7 @@ def prefix_boundary($index):
         # кратности проверяем при достижении нужного числа слагаемых.
         if ($delta.terms|length)>0 then
           .terms+=$delta.terms |
-          .matched=((.terms|length)==$needed and (.terms|sort)==$target.terms)
+          .matched=((.terms|length)==$needed and fuma_equal_length_terms([.terms,$target.terms]))
         else . end |
         # Длины неотрицательны. Неизвестную часть обозначаем значением −1.
         .state=fuma_prefix_boundary([.state,($delta.offset // -1),(.terms|length),$needed,.matched])
