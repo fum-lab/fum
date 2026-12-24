@@ -252,3 +252,14 @@ attention_graph fuma/packages/внимание использовать-резе
   (."шаги"[0]."аргументы"."граф" |
     (."переменные"|=reverse | unchanged) and
     (."переменные"+=[{"имя":"резерв","значение":["массив"]}] | unchanged))' >/dev/null
+attention_graph fuma/packages/внимание диапазон | jq -L fuma -e 'include "вызовы";
+  dependent_signature as $before |
+  ($before.result[1][1][2][1] | [.[1,2,4].originPaths]==[[[0,0]],[[0,1],[2,1]],[[2,3]]]) and
+  (."шаги"[0]."аргументы"."граф"."результат" |=
+    walk(if .==["переменная","факт"] then ["переменная","цель"] else . end) |
+    (dependent_signature.result[1][1][2][1][2].originPaths==[[0,1]]) and
+    (try (preserves_source($before)|false) catch .=="Сменился источник формы результата")) and
+  ([{minimum:1,originPaths:[[0]]},{minimum:2,originPaths:[[1]]}]|merge_origins==null)' >/dev/null
+attention_graph fuma/packages/внимание использовать-резерв | jq -L fuma -e 'include "вызовы";
+  linked_audit | .stage=="типизация" and
+  ([.dependent.result[1][][2][1][]|objects|.originPaths[]]|unique)==[[1,1],[5,1],[5,3]]' >/dev/null

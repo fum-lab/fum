@@ -247,12 +247,25 @@ def array_shapes:
   elif .[0]=="варианты-массива" then .[1][]
   else error("Неизвестная форма массива") end;
 
+# Для прямого чтения храним множество возможных путей от корня входа.
+def at_position($i):
+  . as $parent | (.positions[$i|tostring] // .element // "любое") as $child |
+  if .originPaths==null then $child
+  else (.originPaths|map(.+[$i])) as $paths |
+    if $child=="любое" then {parameter:true,originPaths:$paths}
+    elif ($child|type)=="object" and ($child|has("minimum")) then $child+{originPaths:$paths}
+    else $child end end;
+def merge_origins:
+  if length==1 then .[0]
+  elif all(.[];type=="object" and has("originPaths")) and (map(del(.originPaths))|unique|length)==1
+  then .[0]+{originPaths:([.[].originPaths[]]|unique)}
+  else null end;
 def join_arrays:
   [ .[]|array_shapes ] | unique | sort_by(length) |
   . as $shapes |
   if all(range(0; (.[-1]|length)); . as $i |
     [$shapes[] | select(length>$i) | .[$i]] | unique |
-    length==1 or (all(.[]; type=="array" and (.[0]|IN("массив","варианты-массива"))) and
+    length==1 or (merge_origins!=null) or (all(.[]; type=="array" and (.[0]|IN("массив","варианты-массива"))) and
       (join_arrays | type=="array")))
   then ["варианты-массива",$shapes]
   else error("Разные типы общей позиции ветвей") end;
@@ -500,10 +513,11 @@ def common_prefix($a;$other):
    else $other end) as $b |
   {minimum:fuma_prefix([$a.minimum,$b.minimum,0,false])[0],
    positions:([(($a.positions+$b.positions)|keys[]) as $key |
-     ($a.positions[$key] // $a.element) as $left |
-     ($b.positions[$key] // $b.element) as $right |
-     select(fuma_prefix([$a.minimum,$b.minimum,($key|tonumber),($left!=null and $left==$right)])[1]) |
-     {key:$key,value:$left}]|from_entries)} +
+     ($a|at_position($key|tonumber)) as $left |
+     ($b|at_position($key|tonumber)) as $right |
+     ([$left,$right]|unique|merge_origins) as $merged |
+     select(fuma_prefix([$a.minimum,$b.minimum,($key|tonumber),($merged!=null and $merged!="любое")])[1]) |
+     {key:$key,value:$merged}]|from_entries)} +
   (if $a.whenLength!=null and $b.whenLength!=null then
      {whenLength:(($a.whenLength-($a.whenLength-$b.whenLength))|unique)} else {} end);
 
@@ -649,10 +663,10 @@ def infer_with($env;$strict;$functions):
       elif ($i|type)!="number" or ($i|floor)!=$i then error("Нужен целый индекс")
       elif type=="object" and has("minimum") then
         if (fuma_index([$i,$i,.minimum])|not) then error("Индекс вне гарантированной части входа")
-        else .positions[$i|tostring] // .element // "любое" end
+        else at_position($i) end
       elif type=="array" and .[0]=="варианты-массива" then
         if (fuma_index([$i,$i,(.[1][0]|length)])|not) then error("Индекс доступен не во всех ветвях")
-        else [array_shapes | .[$i]] | unique | if length==1 then .[0] else join_arrays end end
+        else [array_shapes | .[$i]] | unique | if length==1 then .[0] else merge_origins // join_arrays end end
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
       elif (fuma_index([$i,$i,(.[1]|length)])|not) then error("Индекс за границей массива")
       else .[1][$i] end)
@@ -663,7 +677,7 @@ def infer_with($env;$strict;$functions):
     else $functions[$key] as $fn | (.[4]|infer_kind($env;true)) as $actual |
       if ($actual|fits_interface($fn.arg)) then check_input($fn.rules;$actual) |
         if $fn.body!=null and ($actual|
-          any(..|objects;has("fromInput")) or all(..; .!="любое" and .!="с-длиной" and type!="object")) then
+          any(..|objects;has("fromInput") or has("originPaths")) or all(..; .!="любое" and .!="с-длиной" and type!="object")) then
           $fn.body | body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
           if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end
         else $fn.result end
@@ -1199,13 +1213,13 @@ def dependent_signature:
   def resolved:
     if type=="array" and .[0]=="объект" then all(.[1][];resolved)
     elif type=="array" then all(array_shapes[];resolved)
-    elif type=="object" then has("minimum") and has("fromInput")
+    elif type=="object" then (has("minimum") and has("fromInput")) or (has("originPaths") and (has("minimum") or .parameter==true))
     else closed_kind end;
   input_requirements as $rules | environment_for($rules) as $env |
   if ($env."вход"|type)!="object" or ($env."вход"|has("minimum")|not)
   then error("Нужен массив на входе") else . end |
-  compound_kind($env|."вход".fromInput=[]) as $result |
-  if ($result|any(..|objects;has("fromInput") and has("minimum"))) and ($result|resolved)
+  compound_kind($env|."вход".fromInput=[]|."вход".originPaths=[[]]) as $result |
+  if ($result|any(..|objects;has("originPaths") or (has("fromInput") and has("minimum")))) and ($result|resolved)
   then {requirements:$rules,result:$result}
   else error("Не установлено происхождение формы результата") end end;
 
