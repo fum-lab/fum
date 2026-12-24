@@ -31,7 +31,9 @@ u=fuma/packages/типизация/добавить-тип
 jq -L fuma 'include "вызовы"; create_source("добавить-тип")' "$u.json" | cmp - "$u.fuma"
 s=fuma/packages/типизация/тип-суммы
 jq -L fuma 'include "вызовы"; create_source("тип-суммы")' "$s.json" | cmp - "$s.fuma"
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$s.fuma" | cmp - fuma/правила-типов.jq
+m=fuma/packages/типизация/наборы-типов-суммы
+jq -L fuma 'include "вызовы"; create_source("наборы-типов-суммы")' "$m.json" | cmp - "$m.fuma"
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$m.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -126,6 +128,20 @@ jq -n -L fuma 'include "вызовы";
   then {sum:[types as $a | types as $b | {"вход":[$a,$b],"ожидание":expected($a;$b)}]}
   else error("Неверное объединение типов суммы") end' > "$tmp/cases.json"
 check_matrix "$s" sum 16
+# Все 16 × 16 масок. Эталон перечисляет пары, граф работает с двумя масками.
+jq -n '
+  def masks: (false,true) as $a | (false,true) as $b | (false,true) as $c |
+    (false,true) as $d | [$a,$b,$c,$d];
+  def members: to_entries[] | select(.value) | .key;
+  def oracle($a;$b):
+    [$a|members as $x | $b|members as $y |
+      if ([$x,$y]-[1,3])!=[] then -1 elif $x==$y and $x==3 then 3 else 1 end] as $out |
+    if ($out|index(-1))!=null then [false,false,false,false]
+    else [range(4) as $i | ($out|index($i))!=null] end;
+  [masks as $a | masks as $b | {"вход":[$a,$b],"ожидание":oracle($a;$b)}] |
+  {first:.[0:128],second:.[128:]}' > "$tmp/cases.json"
+check_matrix "$m" first 128
+check_matrix "$m" second 128
 jq -ne -L fuma 'include "вызовы";
   def infer: infer_kind({"и":{lower:0,upper:1}};true);
   ["путь",["массив",1,["null"]],["переменная","и"]] as $x |

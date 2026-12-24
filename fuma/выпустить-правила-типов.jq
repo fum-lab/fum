@@ -34,5 +34,5 @@ if length!=5 then error("Нужны пять правил") else
   (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
   (.[2]|emit("fuma_index";"диапазон-индекса")),
   (.[3]|emit("fuma_add_type";"добавить-тип")),
-  (.[4]|emit("fuma_sum_step";"тип-суммы"))
+  (.[4]|emit("fuma_sum_sets";"наборы-типов-суммы"))
 end

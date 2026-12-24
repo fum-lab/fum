@@ -229,13 +229,16 @@ def scalar_union:
   type=="object" and keys==["одинИз"] and
   (."одинИз"|type=="array" and length>=2 and .==unique and all(.[];scalar_kind));
 def alternatives: if scalar_union then ."одинИз"[] else . end;
+def scalar_mask:
+  reduce (.[]|alternatives) as $kind ([false,false,false,false]; fuma_add_type([.,$kind]));
+def mask_kind:
+  . as $mask | [scalar_names|to_entries[]|select($mask[.key])|.value] |
+  if length==0 then null elif length==1 then .[0] else {"одинИз":.} end;
 def combine_positions:
   unique |
   if length==1 then .[0]
   elif all(.[];scalar_kind or scalar_union) then
-    (reduce (.[]|alternatives) as $kind ([false,false,false,false];
-      fuma_add_type([.,$kind]))) as $mask |
-    {"одинИз":[scalar_names|to_entries[]|select($mask[.key])|.value]}
+    scalar_mask | mask_kind
   else error("Разные типы в диапазоне индекса") end;
 
 def array_shapes:
@@ -266,15 +269,13 @@ def accepts_result($actual):
   else false end;
 
 def bounded_integer: type=="object" and has("lower") and has("upper");
-# Каждая достижимая пара должна допускать сложение.
+# Маска задаёт все скалярные варианты одновременно. Пустой ответ означает отказ.
 def sum_step($item):
-  def add($a;$b):
-    fuma_sum_step([$a,$b]) |
-    if .=="ошибка-суммы" then error("Неверный тип слагаемого") else . end;
-  ($item|if bounded_integer then "целое" else . end) as $b |
-  if type=="string" and ($b|type)=="string" then add(.;$b)
-  else [alternatives as $prior | ($b|alternatives) as $next | add($prior;$next)] | combine_positions end;
-
+  def mask:
+    if bounded_integer then "целое" else . end |
+    if scalar_kind or scalar_union then [.]|scalar_mask
+    else error("Неверный тип слагаемого") end;
+  fuma_sum_sets([mask,($item|mask)]) | mask_kind // error("Неверный тип слагаемого");
 
 # Выражение уже проверено. Границы действуют при успешном вычислении.
 def integer_range($env):
