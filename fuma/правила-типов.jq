@@ -42,3 +42,7 @@ def fuma_prefix($arg):
   ($arg)[3] as $v3 |
   (if ($v0 < $v1) then $v0 else $v1 end) as $v4 |
   [$v4, (if ($v2 < 0) then false else (if ($v2 < $v4) then $v3 else false end) end)];
+def fuma_paths($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($v0 | map(. as $item3 | ([$item3, [$v1]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)));

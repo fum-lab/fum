@@ -45,7 +45,10 @@ pr=fuma/packages/типизация/общий-префикс
 jq -L fuma 'include "вызовы"; create_source("общий-префикс")' "$pr.json" | cmp - "$pr.fuma"
 echo общий-префикс | bash "$v" --создание "$PWD/$pr.json" | cmp - "$pr.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_prefix(."вход")==."ожидание")' "$pr.json" >/dev/null
-jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" | cmp - fuma/правила-типов.jq
+pa=fuma/packages/типизация/продлить-пути
+jq -L fuma 'include "вызовы"; create_source("продлить-пути")' "$pa.json" | cmp - "$pa.fuma"
+echo продлить-пути | bash "$v" --создание "$PWD/$pa.json" | cmp - "$pa.fuma"
+jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$u.fuma" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" | cmp - fuma/правила-типов.jq
 jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
@@ -263,3 +266,11 @@ attention_graph fuma/packages/внимание диапазон | jq -L fuma -e 
 attention_graph fuma/packages/внимание использовать-резерв | jq -L fuma -e 'include "вызовы";
   linked_audit | .stage=="типизация" and
   ([.dependent.result[1][][2][1][]|objects|.originPaths[]]|unique)==[[1,1],[5,1],[5,3]]' >/dev/null
+jq -n '{paths:[range(4) as $a | range(4) as $b | range(4) as $i |
+  {"вход":[[[],[$a],[$a,$b]],$i],"ожидание":[[$i],[$a,$i],[$a,$b,$i]]}]}' > "$tmp/cases.json"
+check_matrix "$pa" paths 64
+jq -L fuma -e 'include "правила-типов";
+  all(.paths[]; fuma_paths(."вход")==."ожидание") and
+  fuma_paths([[],0])==[] and
+  fuma_paths([[[1],[1]],2])==[[1,2],[1,2]] and
+  (try (fuma_paths([[1],2])|false) catch .=="Нужны массивы")' "$tmp/cases.json" >/dev/null

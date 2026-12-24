@@ -4,6 +4,8 @@ def lower($env):
   elif .== -1 then "-1"
   elif .==0 then "0"
   elif .==1 then "1"
+  elif type=="array" and .[0]=="соединить-массивы" and length<=65 then
+    "(["+(.[1:]|map(lower($env))|join(", "))+"] | if all(.[]; type==\"array\") then add // [] else error(\"Нужны массивы\") end)"
   elif type=="array" and .[0]=="отобразить" and length==4 and (.[2]|type)=="string" and
        (.[2] as $name | $env|has($name)|not) then
     ("$item"+($env|length|tostring)) as $var |
@@ -37,7 +39,7 @@ def emit($name;$id):
     .env as $env | ($v."значение"|lower($env)) as $expr |
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
   .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
-if length!=8 then error("Нужны восемь правил") else
+if length!=9 then error("Нужны девять правил") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   (.[0]|emit("fuma_branch";"тип-ветвей")),
   (.[1]|emit("fuma_binary";"тип-бинарной-операции")),
@@ -46,5 +48,6 @@ if length!=8 then error("Нужны восемь правил") else
   (.[4]|emit("fuma_sum_scan";"типы-префиксов")),
   (.[5]|emit("fuma_guard";"защищённый-индекс")),
   (.[6]|emit("fuma_optional";"пустая-замена")),
-  (.[7]|emit("fuma_prefix";"общий-префикс"))
+  (.[7]|emit("fuma_prefix";"общий-префикс")),
+  (.[8]|emit("fuma_paths";"продлить-пути"))
 end

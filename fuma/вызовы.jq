@@ -251,7 +251,7 @@ def array_shapes:
 def at_position($i):
   . as $parent | (.positions[$i|tostring] // .element // "любое") as $child |
   if .originPaths==null then $child
-  else (.originPaths|map(.+[$i])) as $paths |
+  else fuma_paths([.originPaths,$i]) as $paths |
     if $child=="любое" then {parameter:true,originPaths:$paths}
     elif ($child|type)=="object" and ($child|has("minimum")) then $child+{originPaths:$paths}
     else $child end end;
