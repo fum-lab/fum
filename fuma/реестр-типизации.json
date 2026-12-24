@@ -205,5 +205,9 @@
   {
     "graph": "сравнение-частичных-длин",
     "name": "fuma_partial_lengths"
+  },
+  {
+    "graph": "свидетельство-длины",
+    "name": "fuma_length_witness"
   }
 ]

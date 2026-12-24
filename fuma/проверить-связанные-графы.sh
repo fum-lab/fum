@@ -614,6 +614,11 @@ attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы
   {minimum:0,positions:{}} as $unknown |
   (reduced(size(3);$unknown)|.[0]=="если" and .[2][1]=="точка" and .[3][0]=="массив") and
   (reduced($unknown;size(4))|.[0]=="если" and .[2][1]=="интервал" and .[3][0]=="массив") and
+  (reduced({minimum:4,positions:{}};$unknown)|.[0]=="если" and .[2][1]=="интервал" and .[3][0]=="массив") and
+  (reduced($unknown;{minimum:5,positions:{}})|.[0]=="массив") and
+  (reduced({minimum:3,positions:{}};$unknown)==."шаги"[0]."аргументы"."граф"."результат") and
+  (reduced(["варианты-массива",[(size(2)[1]),(size(5)[1])]];$unknown)|.[0]=="массив") and
+  (reduced(["варианты-массива",[(size(3)[1]),(size(4)[1])]];size(3))|.[0]=="если" and .[2][1]=="точка") and
   (reduced(size(2);$unknown)|.[0]=="массив") and
   (reduced($unknown;$unknown)==."шаги"[0]."аргументы"."граф"."результат")' >/dev/null
 # Возвращается ссылка из запроса. Неизвестная длина ссылки события

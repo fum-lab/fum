@@ -2260,7 +2260,9 @@ def specialize_lengths($arg):
     compared_lengths($name) as $expected |
     if $expected==null then . else
       (if ($sizes|length)!=($expected|length) then "нет"
-       else fuma_partial_lengths([range(0;($sizes|length)) as $i | [$sizes[$i],$expected[$i]]]) end) as $answer |
+       else fuma_partial_lengths([range(0;($sizes|length)) as $i |
+         $sizes[$i] as [$minimum,$variants] |
+         [fuma_length_witness([$minimum,$expected[$i],$variants]),$expected[$i]]]) end) as $answer |
       if $answer=="да" then .[2]|choose($name;$sizes)
       elif $answer=="нет" then .[3]|choose($name;$sizes)
       else .[3]|=choose($name;$sizes) end
@@ -2271,7 +2273,12 @@ def specialize_lengths($arg):
         ($e[1:]|map(.[1]|project_type($actual))) as $types |
         # Неизвестная длина не подтверждает совпадение. Доказанное отличие
         # другой позиции исключает ветвь даже при неполном входном типе.
-        ($types|map(if type=="array" and .[0]=="массив" then .[1]|length else -1 end)) as $sizes |
+        # Для конечного набора минимум берём из самих вариантов.
+        ($types|map(
+          if type=="array" and (.[0]|IN("массив","варианты-массива")) then
+            [array_shapes|length] as $ns | [($ns|min // 0),$ns]
+          elif type=="object" and (.minimum|exact_safe_integer and .>=0) then [.minimum,[]]
+          else [0,[]] end)) as $sizes |
         ."результат" |= choose($v."имя";$sizes));
   reduce length_sites($arg) as $call (.;
     setpath($call.path; (getpath($call.path)|specialize($call.actual))));
