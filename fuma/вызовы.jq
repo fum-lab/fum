@@ -2,6 +2,7 @@ include "правила-типов";
 include "запись";
 import "типы-интерфейса" as $interfaces;
 
+# BEGIN TYPE CORE
 def guarded_shape:
   if type=="array" and length==4 and .[0]=="если" and
      (.[3]|type)=="array" and .[3][0]=="массив" and all(.[3][1:][];type=="number" or .==["массив"]) and
@@ -72,6 +73,7 @@ def equal_fields:
   end;
 
 # Адрес относительно всего файла. Обходим только выражения графа.
+# END TYPE CORE
 def call_paths:
   def graphs:
     if ."схема"=="fuma.граф-JSON.2" then []
@@ -260,6 +262,7 @@ def binding_inputs($name):
        .vars=[$v]+.vars else . end) | .vars;
 
 # Частичный вывод для выражений графа. null означает отсутствие сведений.
+# BEGIN TYPE CORE
 def integer_arity:
   fuma_integer_arity(.) | if .==0 then null else . end;
 
@@ -965,6 +968,7 @@ def binding_types($p;$next):
   ($next|binding_kind($env)) as $new |
   if $old!=null and $old!=$new then error("Не подтверждён тип связки: "+$old) else . end;
 
+# END TYPE CORE
 def constructor_order:
   reduce .answer[] as $row (["вход"];
     if ($row."ссылки"-.|length)>0 then error("Нарушен порядок зависимостей")
@@ -980,6 +984,7 @@ def graph_order: graph_order(binding_catalog);
 # Для составной замены наружу выходит только тип результата всего графа.
 # Только для вывода типов. Полный набор чтений под общим условием
 # равносилен чтениям из выбранного массива с запасными значениями.
+# BEGIN TYPE CORE
 def grouped_reads:
   # Подстановка длины только при однозначных именах без затенения.
   ([..|arrays|if .[0]=="отобразить" then .[2]
@@ -1497,6 +1502,7 @@ def preserves_equalities($before):
       else error("Не доказано равенство полей результата "+($group|tostring)) end)
   end;
 
+# END TYPE CORE
 def binding_edit($edit;$strict):
   result_equalities as $equal |
   if ($edit|type)!="array" or ($edit|length)!=2 or ($edit[1]|type)!="array"
@@ -1650,6 +1656,7 @@ def direct_calls:
   arrays | select(.[0]=="вызвать") | .[2:4] as $key |
   select(([$calls[]|select(.==$key)]|length)==1);
 
+# BEGIN TYPE CORE
 def project_type($base):
     if type!="array" then null
     elif .==["переменная","вход"] then $base
@@ -1744,6 +1751,7 @@ def check_admission($cases):
          check_bounds($sig.requirements;$value))
     catch error("Вход допуска №"+(($i+1)|tostring)+": "+.));
 
+# END TYPE CORE
 def compound_session($p):
   result_equalities as $equal |
   if ($p|del(.contract,.preserveInputs)|keys)!=["cases","compound","target"] or

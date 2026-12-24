@@ -1,7 +1,8 @@
+def metric($n;$total):
+    {count:$n,total:$total,percent:(if $total==0 then null else (($n*1000/$total|round)/10) end)};
+
 # Повторные включения одного определения считаются в каждом контексте вызова.
 def type_coverage:
-  def metric($n;$total):
-    {count:$n,total:$total,percent:(if $total==0 then null else (($n*1000/$total|round)/10) end)};
   def graphs(test): metric(([.[]|select(test)]|length);length);
   def natural: type=="number" and .>=0 and floor==.;
   if length==0 or any(.[];
@@ -19,3 +20,31 @@ def type_coverage:
      dynamicRoots:graphs(.translation.root=="dynamic"),
      checkedGraphs:graphs(.translation.status=="checked")}
   end;
+
+# Одно имя — одна единица, включая перегрузки. Справочники без аргумента не считаем.
+def migration($generated;$manual):
+  [$generated|split("\n")[]|scan("^def (fuma_[a-z0-9_]+)\\(\\$arg\\):")|.[0]] as $rules |
+  ($manual|split("\n")|reduce .[] as $line ({inside:false,blocks:0,names:[]};
+    if $line=="# BEGIN TYPE CORE" then
+      if .inside then error("Вложенная область типизации") else .inside=true end
+    elif $line=="# END TYPE CORE" then
+      if .inside then .inside=false | .blocks+=1 else error("Лишний конец области типизации") end
+    elif .inside and ($line|startswith("def ")) then
+      .names+=[($line|capture("^def (?<name>[a-zA-Z0-9_]+)").name)]
+    else . end)) as $core |
+  if ($rules|length)==0 or $core.inside or $core.blocks==0 or ($rules|unique|length)!=($rules|length) or
+     any($rules[]; . as $name | ($manual|contains($name+"(")|not))
+  then error("Проверьте границы ядра и подключение правил типизации") else
+    ($rules|length) as $n | metric($n;$n+($core.names|unique|length))
+  end;
+
+def progress_bar($n;$total):
+  if $total<=0 or $n<0 or $n>$total then error("Неверные границы шкалы") else
+    ($n*20/$total|floor) as $filled | "█"*$filled+"░"*(20-$filled)
+  end;
+
+def type_progress:
+  def row($name): "\($name)  \(progress_bar(.count;.total))  \(.percent)%  (\(.count)/\(.total))";
+  (.migration | row("Перенос jq → FUMA")),
+  (.coverage.inferredRoots | row("Покрытие графов  ")),
+  "Функций на jq — \(.migration.total-.migration.count). Графов с условиями на вход — \(.coverage.conditionalRoots.count), без условий — \(.coverage.inferredRoots.count-.coverage.conditionalRoots.count).";

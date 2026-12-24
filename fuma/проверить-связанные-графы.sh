@@ -3,13 +3,17 @@ set -euo pipefail
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_NO_REPLACE_OBJECTS=1
 root=$(cd "$(dirname "$0")/.." && pwd -P)
 cd "$root"
-if [[ ${1-} == --реестр ]]; then
+if [[ ${1-} == --реестр || ${1-} == --прогресс ]]; then
     [[ $# == 1 ]] || exit 64
+    report=$(bash "$root/fuma/проверить-связанные-графы.sh")
+    printf '%s\n' "$report" | jq -er -L fuma 'include "покрытие-типов"; type_progress'
+    if [[ $1 == --прогресс ]]; then exit 0; fi
+    printf '\n'
     doc=Документация/22-система-типов-FUMA.md
     section=$(sed -n '/^### Реестр статической типизации FUMA$/,/^<!-- конец реестра типизации -->$/p' "$doc")
     [[ $section == *'<!-- конец реестра типизации -->' ]] || exit 1
     # Форматируем уже вычисленные показатели. Условия подсчёта остаются в одном месте.
-    table=$(bash "$root/fuma/проверить-связанные-графы.sh" | jq -er '
+    table=$(printf '%s\n' "$report" | jq -er '
       .coverage | to_entries[] | "| \(.key) | \(.value.count) / \(.value.total) | \(.value.percent) |"' | sed '
       s/localSignatures/Локальные сигнатуры/
       s/closedLocalResults/Определённые типы локальных результатов/
@@ -21,6 +25,14 @@ if [[ ${1-} == --реестр ]]; then
     printf '%s\n\n#### Текущий замер\n\n| Показатель | Число / всего | %% |\n|---|---:|---:|\n%s\n' "$section" "$table"
     exit
 fi
+# Две шкалы используют разные единицы и независимо достигают границ.
+jq -ne -L fuma 'include "покрытие-типов";
+  (progress_bar(0;4)==("░"*20)) and (progress_bar(3;4)==("█"*15+"░"*5)) and
+  (progress_bar(4;4)==("█"*20)) and ((try progress_bar(0;0) catch null)==null) and
+  (migration("# Заголовок\ndef fuma_a($arg):\ndef fuma_table: [];";
+    "# BEGIN TYPE CORE\ndef x: fuma_a(.);\ndef x($p): $p;\n# END TYPE CORE\ndef menu: 1;")
+    =={count:1,total:2,percent:50}) and
+  ((try migration("def fuma_a($arg):";"def menu: 1;") catch null)==null)' >/dev/null
 attention=fuma/packages/внимание
 journal=fuma/packages/обратная-связь
 source "$attention/состав.sh.inc"
@@ -463,7 +475,7 @@ while IFS= read -r src; do
          .[0] | linked_audit as $audit |
          {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]} + $audit + {translation:translation_check} +
          (if $audit.stage=="связывание" then {} else {resultEqualities:result_equalities} end) end'
-done | jq -L fuma -es '
+done | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile manual fuma/вызовы.jq '
   include "покрытие-типов";
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
   elif any(.[]; .translation.root=="dynamic" and .translation.reason==null) then error("Не указана причина динамического результата")
@@ -472,4 +484,4 @@ done | jq -L fuma -es '
   then error("Расхождение вывода корневого типа при выпуске ARM64")
   elif any(.[]; .stage=="типизация" and (has("dependent")==has("dependentFailure")))
   then error("Нужна зависимая сигнатура или причина отказа")
-  else {total:length,coverage:type_coverage,counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'
+  else {total:length,coverage:type_coverage,migration:migration($generated;$manual),counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'
