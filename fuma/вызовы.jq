@@ -908,19 +908,18 @@ def prefix_boundary($index):
   if $target==null or $target.terms==[] then null else
     ($target.terms|length) as $needed |
     # Нулевая граница означает, что ещё нет совпадения.
-    reduce .[1:][] as $part ({terms:[],state:[0,0,false],offset:0,matched:false};
+    reduce .[1:][] as $part ({terms:[],state:[0,0,false,$target.offset],matched:false};
       if .state[2] then . else
         ($part|size_terms|length_formula) as $delta |
-        .offset+=($delta.offset // 0) |
-        # Постоянные части меняют только смещение. Равенство с учётом
+        # Постоянные части меняют только остаток. Равенство с учётом
         # кратности проверяем при достижении нужного числа слагаемых.
         if ($delta.terms|length)>0 then
           .terms+=$delta.terms |
           .matched=((.terms|length)==$needed and (.terms|sort)==$target.terms)
         else . end |
-        if $delta==null or .offset>9007199254740991 then .state[2]=true
-        else .state=fuma_prefix_boundary([.state,[.offset,$target.offset],(.terms|length),$needed,.matched])
-        end end) | .state[1] | if .==0 then null else . end
+        # Длины неотрицательны. Неизвестную часть обозначаем значением −1.
+        .state=fuma_prefix_boundary([.state,($delta.offset // -1),(.terms|length),$needed,.matched])
+      end) | .state[1] | if .==0 then null else . end
   end;
 
 def joined_kind: reduce .[] as $kind (["массив",[]];append_array_kind($kind));

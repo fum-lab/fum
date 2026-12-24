@@ -662,14 +662,20 @@ jq -ne -L fuma 'include "вызовы";
   ([$a,$b,["неизвестно"]]|at($ab))==2' >/dev/null
 # На границе точных чисел jq завершённое состояние не требует приращения.
 jq -ne -L fuma 'include "правила-типов";
-  def step($state): fuma_prefix_boundary([$state,[0,0],1,1,true]);
+  def step($state;$delta): fuma_prefix_boundary([$state,$delta,1,1,true]);
   9007199254740991 as $max |
-  step([$max,4,true])==[$max,4,true] and
-  step([$max-1,4,false])==[$max,$max,false] and
-  (try (step([$max,4,false])|false) catch startswith("Нужен точный целый аргумент"))' >/dev/null
+  step([$max,4,true,2];1)==[$max,4,true,2] and
+  step([$max-1,4,false,0];0)==[$max,$max,false,0] and
+  step([0,0,false,$max];0)==[1,0,false,$max] and
+  step([0,0,false,$max];$max)==[1,1,false,0] and
+  step([0,0,false,2];$max)==[1,0,true,2] and
+  (try (step([0,0,false,($max+1)];0)|false) catch startswith("Нужна точная целая разность")) and
+  (try (fuma_paired_differences([$max,-1,0,0])|false) catch startswith("Нужна точная целая разность")) and
+  (try (fuma_paired_differences([(-$max),1,0,0])|false) catch startswith("Нужна точная целая разность")) and
+  (try (step([$max,4,false,0];0)|false) catch startswith("Нужен точный целый аргумент"))' >/dev/null
 # При подмене решения графа анализатор обязан прекратить поиск.
 sed '/^def fuma_prefix_boundary(/,/;$/c\
-def fuma_prefix_boundary($arg): [1,0,true];
+def fuma_prefix_boundary($arg): [1,0,true,0];
 ' fuma/правила-типов.jq > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы";
   ["переменная","а"] as $a |
