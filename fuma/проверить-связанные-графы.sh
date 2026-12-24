@@ -673,6 +673,23 @@ jq -ne -L fuma 'include "правила-типов";
   all((range(4)|rows(.)); . as $pairs |
     all((true,false); . as $same |
       fuma_vector_fits([$same,$pairs])==($same and ($pairs|length)>0 and all($pairs[]; .[0]>=.[1] and .[1]>=0))))' >/dev/null
+# Пустой закрытый объект запрашивает пробы, непустой проверяет ответы.
+journal_graph "$journal/испытать-пример-журнала.fuma" | jq -e -L fuma 'include "вызовы";
+  def rejected($t): try (exact_result($t)|false) catch true;
+  ["объект",{}] as $empty |
+  ["объект",{"исходное":"целое","замена":"целое","ответы":"целое"}] as $request |
+  (exact_result($empty) | .[0]=="массив" and (.[1]|length)==22 and all(.[1][]; .[0]=="объект")) and
+  exact_result($request)=="логическое" and
+  rejected(["объект",{"ответы":"целое"}]) and
+  (."шаги"[0]."аргументы"."граф"."переменные"+=[{"имя":"до","значение":["путь",["переменная","вход"],"нет"]}] | rejected($empty)) and
+  ({}|matches_input($empty)) and
+  ({"исходное":1,"замена":2,"ответы":3}|matches_input($request)) and
+  ({"исходное":"а","замена":2,"ответы":3}|matches_input($request)|not) and
+  ({"лишнее":1}|matches_input($empty)|not) and
+  rejected({fields:[],positions:{}}) and
+  (."шаги"[0]."аргументы"."граф"."результат"[1][2]={"другое":1} | rejected($empty)) and
+  (."шаги"[0]."аргументы"."граф"."результат"[1] |= [.[0],.[2],.[1]] |
+    exact_result($request)=="логическое")' >/dev/null
 # Контракт относится только к совпадающей программе. Подмена тела и выхода недопустима.
 pair=fuma/packages/конструктор/переставить-входы
 jq -ne --slurpfile g "$pair.fuma" --slurpfile p "$pair.json" -L fuma 'include "вызовы";

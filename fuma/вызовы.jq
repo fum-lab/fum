@@ -2455,7 +2455,20 @@ def measured_cases($arg):
   if (reduce .[] as $p (1; fuma_shape_step([.,($p.shapes|length)])))==0 then [] else . end;
 
 def exact_result($arg):
+  # Только закрытая форма задаёт весь набор полей. Список требований может быть пустым
+  # и для непустого объекта. Связки вычисляются до выбора ветви и сохраняются.
   def verify($input_type):
+    (if ($input_type|type)=="array" and ($input_type|length)==2 and
+        $input_type[0]=="объект" and ($input_type[1]|type)=="object" then
+       ."шаги"[0]."аргументы"."граф" |=
+         (if all(."переменные"[]; ."имя"!="вход") then
+            ."результат" |=
+              (if type=="array" and length==4 and .[0]=="если" and
+                  (.[1]==["равно",["переменная","вход"],{}] or .[1]==["равно",{},["переменная","вход"]])
+               then if $input_type[1]=={} then .[2] else .[3] end
+               else . end)
+          else . end)
+     else . end) |
     specialize_lengths($input_type) |
     check_input(input_requirements(false);$input_type) | closed_result({"вход":$input_type});
   local_signatures as $checked | . as $doc |
@@ -2498,7 +2511,8 @@ def matches_input($arg):
       .[1] as $items | ($items|length)==($declared[1]|length) and
       all($items|keys[]; . as $i | $items[$i]|fits($declared[1][$i]))
     else false end;
-  data_kind | fits($arg);
+  if ($arg|type)=="array" and $arg[0]=="объект" then data_kind("выход")==$arg
+  else data_kind | fits($arg) end;
 
 # END TYPE CORE
 def compound_session($p):
