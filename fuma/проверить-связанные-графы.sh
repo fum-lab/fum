@@ -25,6 +25,53 @@ if [[ ${1-} == --реестр || ${1-} == --прогресс ]]; then
     printf '%s\n\n#### Текущий замер\n\n| Показатель | Число / всего | %% |\n|---|---:|---:|\n%s\n' "$section" "$table"
     exit
 fi
+attention=fuma/packages/внимание
+journal=fuma/packages/обратная-связь
+source "$attention/состав.sh.inc"
+
+# Состав проверки журнала из проверить.sh и ПримерЖурнала.swift.
+journal_graph() {
+    local src=$1
+    jq -cs '
+      def definition: {"идентификатор","версия","вход":"объект","выход":"массив",
+                       "граф":."шаги"[0]."аргументы"."граф"};
+      .[0] as $base | .[1] as $rule | .[2] as $selector | .[3] as $builder |
+      .[4] as $progress | $rule."определения" as $tests |
+      ($tests + (.[5:]|map(definition))) as $choice |
+      $base | ."определения"=(
+        if $base==$selector then $choice
+        elif $base==$builder then $choice+([$selector,$rule]|map(definition))
+        elif ."идентификатор"=="следующая-правка-журнала" then
+          $choice+([$selector,$rule,$builder,$progress]|map(definition))
+        elif $base==$progress or ."идентификатор"=="испытать-пример-журнала" then $tests
+        else error("Неизвестная сборка журнала") end)' "$src" "$journal"/{развить-журнал.json,выбрать-исправление-журнала.fuma,построить-правку-журнала.fuma,проверить-улучшение-журнала.fuma,предложить-исправления-журнала.fuma,исправить-адрес-журнала.fuma,исправить-хвост-журнала.fuma,снять-запрет-адреса.fuma}
+}
+
+linked_inputs() {
+git -C "$root" ls-files -z -- 'fuma/packages/*.fuma' |
+xargs -0 jq -r 'select((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2")
+  | select(any(..|arrays;.[0]=="вызвать")) | input_filename' |
+while IFS= read -r src; do
+    name=${src##*/}
+    case "$src" in
+      "$attention"/*) attention_graph "$attention" "${name%.fuma}" ;;
+      "$journal"/*) journal_graph "$src" ;;
+      *) cat "$src" ;;
+    esac | jq -ces --arg src "$src" --slurpfile original "$src" '
+       if length!=1 or ($original|length)!=1 or
+          (.[0]|del(."определения"))!=($original[0]|del(."определения"))
+       then error("Изменён корень сборки "+$src) else
+         {source:$src,graph:.[0]} end'
+done
+}
+
+# Один и тот же поток для сравнения версий вывода типов.
+if [[ $# -gt 0 && $1 == --входы ]]; then
+    [[ $# == 1 ]] || exit 64
+    linked_inputs
+    exit
+fi
+
 # Устаревший выпуск не подтверждает перенос правил.
 (
     source fuma/выпуск-типизации.sh.inc
@@ -334,10 +381,6 @@ jq -ne -L fuma 'include "покрытие-типов";
   all(("# fuma_a(.)","\"fuma_a(.)\"","other_fuma_a(.)","\"# текст\" # fuma_a(.)"); . as $fake |
     (try migration("def fuma_a($arg):";"# BEGIN TYPE CORE\ndef x: "+$fake+"\n# END TYPE CORE") catch null)==null) and
   ((try migration("def fuma_a($arg):";"def menu: 1;") catch null)==null)' >/dev/null
-attention=fuma/packages/внимание
-journal=fuma/packages/обратная-связь
-source "$attention/состав.sh.inc"
-
 # Сверяем каждый признак независимо от решения графа «уточнять-вызов».
 jq -ne -L fuma 'include "вызовы";
   def samples: ("целое","любое","с-длиной",{}, {minimum:0,positions:{}},
@@ -783,43 +826,11 @@ jq -L fuma -e 'include "вызовы";
   ."шаги"[0]."аргументы"."граф" |
   equal_fields==[{at:["результат",3,4,1],fields:[1,2,3]}]' "$attention/порог-после-ответа.fuma" >/dev/null
 
-
-# Состав проверки журнала из проверить.sh и ПримерЖурнала.swift.
-journal_graph() {
-    local src=$1
-    jq -cs '
-      def definition: {"идентификатор","версия","вход":"объект","выход":"массив",
-                       "граф":."шаги"[0]."аргументы"."граф"};
-      .[0] as $base | .[1] as $rule | .[2] as $selector | .[3] as $builder |
-      .[4] as $progress | $rule."определения" as $tests |
-      ($tests + (.[5:]|map(definition))) as $choice |
-      $base | ."определения"=(
-        if $base==$selector then $choice
-        elif $base==$builder then $choice+([$selector,$rule]|map(definition))
-        elif ."идентификатор"=="следующая-правка-журнала" then
-          $choice+([$selector,$rule,$builder,$progress]|map(definition))
-        elif $base==$progress or ."идентификатор"=="испытать-пример-журнала" then $tests
-        else error("Неизвестная сборка журнала") end)' "$src" "$journal"/{развить-журнал.json,выбрать-исправление-журнала.fuma,построить-правку-журнала.fuma,проверить-улучшение-журнала.fuma,предложить-исправления-журнала.fuma,исправить-адрес-журнала.fuma,исправить-хвост-журнала.fuma,снять-запрет-адреса.fuma}
-}
-
-git -C "$root" ls-files -z -- 'fuma/packages/*.fuma' |
-xargs -0 jq -r 'select((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2")
-  | select(any(..|arrays;.[0]=="вызвать")) | input_filename' |
-while IFS= read -r src; do
-    name=${src##*/}
-    case "$src" in
-      "$attention"/*) attention_graph "$attention" "${name%.fuma}" ;;
-      "$journal"/*) journal_graph "$src" ;;
-      *) cat "$src" ;;
-    esac | jq -L fuma -ces --arg src "$src" --slurpfile original "$src" '
+linked_inputs | jq -L fuma -ce '
        include "вызовы";
-       if length!=1 or ($original|length)!=1 or
-          (.[0]|del(."определения"))!=($original[0]|del(."определения"))
-       then error("Изменён корень сборки "+$src) else
-         .[0] | linked_audit as $audit |
+       .source as $src | .graph | linked_audit as $audit |
          {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]} + $audit + {translation:translation_check} +
-         (if $audit.stage=="связывание" then {} else {resultEqualities:result_equalities} end) end'
-done | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile manual fuma/вызовы.jq '
+         (if $audit.stage=="связывание" then {} else {resultEqualities:result_equalities} end)' | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile manual fuma/вызовы.jq '
   include "покрытие-типов";
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
   elif any(.[]; .translation.root=="dynamic" and .translation.reason==null) then error("Не указана причина динамического результата")
