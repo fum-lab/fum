@@ -772,6 +772,29 @@ attention_graph "$attention" публикация-разделения | jq -e -
   ok([1,100,7,104];[1,100,7,104]) and
   (ok([1,100,7,"а"];[1,100,7,104])|not) and
   (ok([1,100,7,104];[1,"а",7,104])|not)' >/dev/null
+# Известные длины выбирают первую подходящую ветвь без потери типа нагрузки.
+attention_graph "$attention" публикация-разделения | jq -e -L fuma 'include "вызовы";
+  local_signatures(true) as $f |
+  def result($a;$b;$v):
+    [[17,$a,13],[80,81],[0,$b,8,$v]] | data_kind(true) as $k |
+    ["вызвать","пример","наблюдать-ссылку",1,["переменная","вход"]] |
+    infer_with({"вход":$k};true;$f);
+  [1,100,7] as $a | [1,100,7,104] as $b |
+  all(($a,$b); . as $ref |
+    all((90,"90",[7,8],true); . as $v |
+      [result($ref;$ref;$v)|array_shapes|.[2]|array_shapes|select(length>0)] as $rows |
+      ($rows|length)>0 and all($rows[]; .[4]==($v|data_kind(true))))) and
+  [result($a;$b;90)|array_shapes]==[["целое","целое",["массив",[]]]]' >/dev/null
+# Проверяем весь путь до записи публикации с одной и той же формой запроса.
+attention_graph "$attention" публикация-разделения | jq -e -L fuma 'include "вызовы";
+. as $doc | local_signatures(true) as $f |
+  all((90,"90",[7,8],true); . as $v |
+    [[[[82,9,0],[82,9,3]],[[17,[1,100,7],13],[50,4,8]],0],[1,84,[17,80,84]],81,[0,[1,100,7],8,$v]] as $p |
+    ([$p,$p,[]]|data_kind(true)) as $k |
+    ($doc|graph_kind({"вход":$k};$f)) as $r |
+    ($r|closed_kind) and
+    ([$r|array_shapes|select(length==3)|.[2]|array_shapes|select(length==2)|
+      .[1]|array_shapes|select(length==5)|.[4]] | unique)==[($v|data_kind(true))])' >/dev/null
 # Чтение канала требует доказательства длины даже при успешном ответе.
 attention_graph "$attention" публикация-разделения | jq -e -L fuma 'include "вызовы";
   translation_check.reason.partialResult as $r |

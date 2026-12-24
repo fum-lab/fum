@@ -1108,7 +1108,20 @@ def infer_with($env;$strict;$functions;$lengths):
     elif ($functions|has($key)|not) then error({operation:"вызвать",target:$key})
     else $functions[$key] as $fn | (.[4]|infer_kind($env;true)) as $actual |
       if ($actual|fits_interface($fn.arg)) then check_input($fn.rules;$actual) |
-        if $fn.arms!=null and ($actual|refinement_flags|fuma_refine(.)) and
+        # Точный путь через массивы сохраняет типы всех полей выбранной ветви.
+        (if $fn.arms==null then null else
+          [$fn.arms[0].paths[] as $path |
+            reduce $path[] as $i ($actual;
+              if type=="array" and .[0]=="массив" then .[1][$i] else null end) |
+            if type=="array" and .[0]=="массив" then (.[1]|length) else null end] as $sizes |
+          if ($sizes|index(null))!=null then null
+          else first($fn.arms[] | select(.sizes==$sizes or .sizes==[])) end
+        end) as $chosen |
+        def specialize:
+          body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
+          if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end;
+        if $chosen!=null then $chosen.body | specialize
+        elif $fn.arms!=null and ($actual|refinement_flags|fuma_refine(.)) and
            (try (check_input($fn.original;$actual)|false) catch true) then
           # Внутри выбранной ветви восстанавливаем только доказанные требования пути.
           def narrow($path;$shape):
@@ -1122,8 +1135,7 @@ def infer_with($env;$strict;$functions;$lengths):
             $arm.body | body_kind({"вход":$arg}; .env as $scope | .expr | infer_kind($scope;true)) |
             array_shapes] | unique)]
         elif $fn.body!=null and ($actual|refinement_flags|fuma_refine(.)) then
-          $fn.body | body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
-          if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end
+          $fn.body | specialize
         else $fn.result end
       else error("Неверный тип входа вызова "+$key) end end
   elif $strict and .[0]=="отобразить" then
@@ -1830,6 +1842,7 @@ def vector_cases($known):
         group_by(.path) | map(if .[0].kind=="массив" then merge_array_rules else .[0] end)) as $inputs |
       environment_for($inputs) as $env |
       {body:($part.doc."шаги"[0]."аргументы"."граф"|grouped_reads),
+       sizes:$part.sizes,paths:$paths,
        guards:[$adjusted[] | select(has("columns") and (.path as $p | any($paths[];.==$p))) |
          .path as $p | {path:$p,shape:($env."вход"|getpath([$p[]|"positions",tostring]))}],
        result:($part.doc|graph_kind($env;$known))}] as $branches |
