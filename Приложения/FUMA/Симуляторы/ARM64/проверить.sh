@@ -1199,6 +1199,21 @@ case "${1:-}" in
                         dd if="$output/call-changed.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
                         number=$((number + 1))
                         verify_state_sector "$request" "{\"номер\":$number,\"ответ\":null,\"отказ\":\"привязка\"}"
+                        local large size candidate
+                        for size in 504 505 626; do
+                            large=$(jq -cn --argjson n "$size" '{"версия":1,"тело":["соединить",["?",0],""],"входы":[("я" * 109) + ("x" * ($n - 504))]}')
+                            request=$(save_call "large-$size" "$large")
+                            write_sector "$(cat "$stored/large-$size")" > "$output/call-changed.raw"
+                            dd if="$output/call-changed.raw" of="$disk" bs=512 count=1 seek=1 conv=notrunc 2>/dev/null
+                            number=$((number + 1))
+                            candidate=$(jq -c --argjson n "$number" --argjson a "$request" '{"адрес":$a,"номер":$n,"ответ":[."тело",."входы"],"отказ":null}' <<< "$large")
+                            [[ $(printf "%s" "$candidate" | wc -c) -eq $size ]]
+                            if (( size == 504 )); then
+                                verify_state_sector "$request" "$candidate"
+                            else
+                                verify_state_sector "$request" "{\"номер\":$number,\"ответ\":null,\"отказ\":\"размер\"}"
+                            fi
+                        done
                     fi
                     while (( next_sector < sectors )); do
                         number=$((number + 1))
