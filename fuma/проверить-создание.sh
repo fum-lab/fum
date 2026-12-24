@@ -453,6 +453,27 @@ jq -e -L fuma 'include "правила-типов";
 # Соединение сохраняет тип каждого элемента только при общей гарантии.
 jq -ne -L fuma 'include "вызовы";
   ["переменная","а"] as $a | ["переменная","б"] as $b |
+  ["длина",$a] as $n | ["длина",$b] as $m |
+  ["сложить",$n,$m] as $sum |
+  def read_at($parts;$i):
+    ["путь",(["соединить-массивы"]+$parts),$i] |
+    infer_kind({"а":{minimum:0,positions:{}}, "б":{minimum:0,positions:{}}};true);
+  ["массив","цель"] as $tail |
+  (read_at([$a,$b,$tail];$sum)=="строка") and
+  ((try read_at([$a,["массив",["сложить",1,"а"]],$b,$tail];["сложить",$sum,1]) catch null)==null) and
+  ((try read_at([$a,$b,$tail];["сложить",$sum,["длина",["массив",["сложить",1,"а"]]]]) catch null)==null) and
+  (read_at([["соединить-массивы",$a,$b],$tail];$sum)=="строка") and
+  (read_at([$a,$b,$tail];["сложить",$m,$n])=="строка") and
+  (read_at([$a,$a,$tail];["сложить",$n,$n])=="строка") and
+  (read_at([$a,$b,$a,$tail];["сложить",$n,$sum])=="строка") and
+  (read_at([$a,["массив"],$b,$tail];$sum)=="строка") and
+  (read_at([$a,["массив",3],$b,$tail];["сложить",$sum,1])=="строка") and
+  (read_at([$a,$b,$tail];["длина",["соединить-массивы",$a,$b]])=="строка") and
+  ((try read_at([$a,$a,$tail];$sum) catch null)==null) and
+  ((try read_at([$a,$b];$sum) catch null)==null) and
+  ((try read_at([$a,$b,$tail];["сложить",$sum,1]) catch null)==null)' >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  ["переменная","а"] as $a | ["переменная","б"] as $b |
   ["переменная","в"] as $c | ["длина",$a] as $n |
   def read_at($op;$suffix;$index):
     [$op,["соединить-массивы",$a,$suffix],$index] |

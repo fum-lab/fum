@@ -667,6 +667,38 @@ def append_array_kind($kind):
     .minimum=([.minimum+$kind.minimum,9007199254740991]|min)
   else error("Нужна точная форма соединяемого массива") end;
 
+# Слагаемые длины сохраняют кратность. null означает неизвестную зависимость.
+def size_terms:
+  if type!="array" then [null]
+  elif .[0]=="переменная" and length==2 and (.[1]|type)=="string" then [.[1]]
+  elif .[0]=="массив" then [length-1]
+  elif .[0]=="соединить-массивы" then [.[1:][] | size_terms[]]
+  else [null] end;
+def index_terms:
+  if type=="number" and .>=0 and floor==. and .<=9007199254740991 then [.]
+  elif type!="array" then [null]
+  elif .[0]=="сложить" and length==3 then [.[1:][] | index_terms[]]
+  elif .[0]=="длина" and length==2 then .[1]|size_terms
+  else [null] end;
+def length_formula:
+  if any(.[]; .==null) then null
+  else ([.[]|numbers]|add // 0) as $offset |
+    if $offset>9007199254740991 then null
+    else {offset:$offset,terms:([.[]|strings]|sort)} end end;
+def prefix_boundary($index):
+  ($index|index_terms|length_formula) as $target |
+  if $target==null or $target.terms==[] then null else
+    reduce .[1:][] as $part ({terms:[],count:0};
+      if .done then . else
+        .terms+=($part|size_terms) | .count+=1 |
+        (.terms|length_formula) as $sum |
+        if $sum==$target then .boundary=.count
+        elif $sum==null or $sum.offset>$target.offset or ($sum.terms|length)>($target.terms|length)
+        then .done=true else . end end) | .boundary
+  end;
+
+def joined_kind: reduce .[] as $kind (["массив",[]];append_array_kind($kind));
+
 def infer_with($env;$strict;$functions):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -689,12 +721,14 @@ def infer_with($env;$strict;$functions):
   elif $strict and (.[0]=="путь" or .[0]=="путь-или-null") then
     if length<3 or length>11 then error("Нужно от одного до девяти индексов") else . end |
     # На границе A ++ B индекс длина(A) равен нулю относительно B.
-    (if (.[1]|type)=="array" and (.[1]|length)==3 and .[1][0]=="соединить-массивы" and
-        (.[1][1]|type)=="array" and .[1][1][0]=="переменная" and .[2]==["длина",.[1][1]]
-     then (.[1][1]|infer_kind($env;true)) as $left |
-          (.[1][2]|infer_kind($env;true)) as $right |
-          (["массив",[]]|append_array_kind($left)|append_array_kind($right)) as $checked |
-          [$right,[0]+.[3:]]
+    (if (.[1]|type)=="array" and .[1][0]=="соединить-массивы" and (.[1]|length)<=65
+     then .[2] as $i | .[1]|prefix_boundary($i) else null end) as $boundary |
+    (if $boundary!=null then
+       (.[2]|infer_kind($env;true)) as $checked_index |
+       (.[1][1:]|map(infer_kind($env;true))) as $parts |
+       ($parts|joined_kind) as $checked |
+       ($parts[$boundary:]) as $suffix |
+       [(if ($suffix|length)==1 then $suffix[0] else $suffix|joined_kind end),[0]+.[3:]]
      else [(.[1]|infer_kind($env;true)),.[2:]] end) as [$root,$indices] |
     (.[0]=="путь-или-null") as $optional |
     reduce $indices[] as $i ([$root]; [.[] |
