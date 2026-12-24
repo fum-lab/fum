@@ -2,8 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 c=.build/debug/fum-konstruktor
-p=fuma/packages/типизация/тип-ветвей.json
-t=${p%.json}.fuma
+source fuma/выпуск-типизации.sh.inc
 v=Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh
 tmp=$(mktemp -d "$PWD/.build/type-test.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
@@ -42,34 +41,24 @@ jq -L fuma -e 'include "вызовы";
 reject '.result=1' 'Результат не соответствует контракту'
 reject '.cases[0]."ожидание"="строка"' 'Ошибка графа created'
 # Сверка производного модуля и двух путей исполнения с независимым эталоном.
-b=fuma/packages/типизация/тип-бинарной-операции
-r=fuma/packages/типизация/диапазон-индекса
 jq -L fuma 'include "вызовы"; create_source("диапазон-индекса")' "$r.json" | cmp - "$r.fuma"
-u=fuma/packages/типизация/добавить-тип
 jq -L fuma 'include "вызовы"; create_source("добавить-тип")' "$u.json" | cmp - "$u.fuma"
 s=fuma/packages/типизация/тип-суммы
 jq -L fuma 'include "вызовы"; create_source("тип-суммы")' "$s.json" | cmp - "$s.fuma"
 m=fuma/packages/типизация/наборы-типов-суммы
 jq -L fuma 'include "вызовы"; create_source("наборы-типов-суммы")' "$m.json" | cmp - "$m.fuma"
-x=fuma/packages/типизация/типы-префиксов
 jq -L fuma 'include "вызовы"; create_source("типы-префиксов")' "$x.json" | cmp - "$x.fuma"
-gph=fuma/packages/типизация/защищённый-индекс
 jq -L fuma 'include "вызовы"; create_source("защищённый-индекс")' "$gph.json" | cmp - "$gph.fuma"
-opt=fuma/packages/типизация/пустая-замена
 jq -L fuma 'include "вызовы"; create_source("пустая-замена")' "$opt.json" | cmp - "$opt.fuma"
 echo пустая-замена | bash "$v" --создание "$PWD/$opt.json" | cmp - "$opt.fuma"
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==16 and all(.cases[]; fuma_optional(."вход")==."ожидание")' "$opt.json" >/dev/null
-pr=fuma/packages/типизация/общий-префикс
 jq -L fuma 'include "вызовы"; create_source("общий-префикс")' "$pr.json" | cmp - "$pr.fuma"
 echo общий-префикс | bash "$v" --создание "$PWD/$pr.json" | cmp - "$pr.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_prefix(."вход")==."ожидание")' "$pr.json" >/dev/null
-pa=fuma/packages/типизация/продлить-пути
 jq -L fuma 'include "вызовы"; create_source("продлить-пути")' "$pa.json" | cmp - "$pa.fuma"
 echo продлить-пути | bash "$v" --создание "$PWD/$pa.json" | cmp - "$pa.fuma"
-un=fuma/packages/типизация/объединить-пути
 jq -L fuma 'include "вызовы"; create_source("объединить-пути")' "$un.json" | cmp - "$un.fuma"
 echo объединить-пути | bash "$v" --создание "$PWD/$un.json" | cmp - "$un.fuma"
-fi=fuma/packages/типизация/первые-вхождения
 jq -L fuma 'include "вызовы"; create_source("первые-вхождения")' "$fi.json" | cmp - "$fi.fuma"
 echo первые-вхождения | bash "$v" --создание "$PWD/$fi.json" | cmp - "$fi.fuma"
 jq -L fuma -e 'include "вызовы";
@@ -77,18 +66,12 @@ jq -L fuma -e 'include "вызовы";
   (.cases[0]."ожидание"[0]=[[1],[2]]|refused) and
   (.cases[0]."ожидание"[0]=[["ошибка"]]|refused) and
   (.contract."выход"[1][0][1]+=[["строка"]]|refused)' "$fi.json" >/dev/null
-dm=fuma/packages/типизация/требования-аргументов
 jq -L fuma 'include "вызовы"; create_source("требования-аргументов")' "$dm.json" | cmp - "$dm.fuma"
 echo требования-аргументов | bash "$v" --создание "$PWD/$dm.json" | cmp - "$dm.fuma"
-ar=fuma/packages/типизация/арность-целочисленной-операции
 jq -L fuma 'include "вызовы"; create_source("арность-целочисленной-операции")' "$ar.json" | cmp - "$ar.fuma"
-len=fuma/packages/типизация/минимальная-длина
 jq -L fuma 'include "вызовы"; create_source("минимальная-длина")' "$len.json" | cmp - "$len.fuma"
-uni=fuma/packages/типизация/однородность-типов
 jq -L fuma 'include "вызовы"; create_source("однородность-типов")' "$uni.json" | cmp - "$uni.fuma"
-fix=fuma/packages/типизация/фиксированная-форма
 jq -L fuma 'include "вызовы"; create_source("фиксированная-форма")' "$fix.json" | cmp - "$fix.fuma"
-origins=fuma/packages/типизация/совместимость-источников
 jq -L fuma 'include "вызовы"; create_source("совместимость-источников")' "$origins.json" | cmp - "$origins.fuma"
 echo совместимость-источников | bash "$v" --создание "$PWD/$origins.json" | cmp - "$origins.fuma"
 # Проверяем на FUMA наборы разной длины. Встроенное правило должно совпасть с исходником.
@@ -101,11 +84,9 @@ jq -ne -L fuma 'include "правила-типов";
   (fuma_sources([])|not) and
   all((["путь"],["сборка","сборка"],["путь","путь","путь"]);fuma_sources(.)) and
   all((["путь","сборка"],["сборка","путь"],["нет","нет"],["путь","нет"]);fuma_sources(.)|not)' >/dev/null
-refine=fuma/packages/типизация/уточнять-вызов
 echo уточнять-вызов | bash "$v" --создание "$PWD/$refine.json" | cmp - "$refine.fuma"
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==8 and
   ([.cases[]."вход"]|unique|length)==8 and all(.cases[]; fuma_refine(."вход")==."ожидание")' "$refine.json" >/dev/null
-emit_rules() { jq -rsf fuma/выпустить-правила-типов.jq "$t" "$b.fuma" "$r.fuma" "$1" "$x.fuma" "$gph.fuma" "$opt.fuma" "$pr.fuma" "$pa.fuma" "$un.fuma" "$fi.fuma" "$dm.fuma" "$ar.fuma" "$len.fuma" "${2:-$uni.fuma}" "${3:-$fix.fuma}" "${4:-$origins.fuma}" "${5:-$refine.fuma}"; }
 emit_rules "$u.fuma" | cmp - fuma/правила-типов.jq
 # При отключении уточнения вызов возвращает общий тип объекта.
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$refine.fuma" > "$tmp/no-refine.fuma"

@@ -24,6 +24,9 @@ def type_coverage:
 # Одно имя — одна единица, включая перегрузки. Справочники без аргумента не считаем.
 def migration($generated;$manual):
   [$generated|split("\n")[]|scan("^def (fuma_[a-z0-9_]+)\\(\\$arg\\):")|.[0]] as $rules |
+  # Считаем прямые вызовы, исключая текстовые упоминания и части других имён.
+  [$manual|split("\n")[]|gsub("\"(?:\\\\.|[^\"\\\\])*\"|#.*$";" ")|
+    scan("(?<![a-zA-Z0-9_])(fuma_[a-z0-9_]+)\\s*\\(")|.[0]] | unique as $calls |
   ($manual|split("\n")|reduce .[] as $line ({inside:false,blocks:0,names:[]};
     if $line=="# BEGIN TYPE CORE" then
       if .inside then error("Вложенная область типизации") else .inside=true end
@@ -33,7 +36,7 @@ def migration($generated;$manual):
       .names+=[($line|capture("^def (?<name>[a-zA-Z0-9_]+)").name)]
     else . end)) as $core |
   if ($rules|length)==0 or $core.inside or $core.blocks==0 or ($rules|unique|length)!=($rules|length) or
-     any($rules[]; . as $name | ($manual|contains($name+"(")|not))
+     ($rules-$calls|length)>0
   then error("Проверьте границы ядра и подключение правил типизации") else
     ($rules|length) as $n | metric($n;$n+($core.names|unique|length))
   end;
