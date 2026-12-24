@@ -679,6 +679,10 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
   ["входы",($old|.[1]="повтор")] as $edit |
   (binding_edit($edit;true)|dependent_signature==$sig) and
   ((try (binding_edit(["входы",["массив"]];true)|false) catch .)=="Сменился источник формы результата") and
+  (."шаги"[0]."аргументы"."граф"."результат"[2]=["равно",1,1] |
+    (binding_edit($edit;true)|dependent_signature.result.emptyObject.result=="логическое") and
+    (."шаги"[0]."аргументы"."граф"."результат"[2][1]=["путь",["переменная","вход"],"нет"] |
+      try (binding_edit($edit;true)|false) catch true)) and
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
     try (binding_edit($edit;true)|false) catch true)' >/dev/null
 # Две сигнатуры выводятся без примеров и сохраняются при правке одной ветви.

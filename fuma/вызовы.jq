@@ -2214,7 +2214,8 @@ def binding_edit($edit;$strict):
   binding_path($edit[0]) as $p |
   if getpath($p)==$edit[1] then error("Нет изменения")
   else
-    (if object_modes then try dependent_signature catch null else null end) as $modes |
+    # При совпадении типов ветвей общая форма может скрыть чтение поля из {}.
+    (if object_modes then try dependent_signature catch if $strict then error(.) else null end else null end) as $modes |
     (if $modes!=null then null else try shape_signature catch if $strict then error(.) else null end end) as $before |
     ($before!=null and ($before.result|closed_kind)) as $closed |
     (if $modes!=null then $modes elif $closed then null else try dependent_signature catch null end) as $dependent |
