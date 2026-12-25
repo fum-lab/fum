@@ -223,6 +223,10 @@
     "name": "fuma_shape_extensions"
   },
   {
+    "graph": "общий-лист-векторов",
+    "name": "fuma_vector_leaf"
+  },
+  {
     "graph": "общие-границы-векторов",
     "name": "fuma_vector_bounds"
   },

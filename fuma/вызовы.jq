@@ -730,9 +730,12 @@ def row_requirement:
     (.value|scalar_kind or .=="с-длиной" or scalar_vector(true))));
 def common_vector($a;$b):
   vector_layers($a;$b) |
-  if .depth and .same then
+  .leaf as $left | .required as $right |
+  fuma_vector_leaf([.depth, (.same or ($left|accepts_result($right))),
+                            (.same or ($right|accepts_result($left)))]) as $index |
+  if $index>=0 then
     fuma_vector_bounds(.pairs) as $bounds |
-    reduce ($bounds|reverse[]) as $n (.leaf;{minimum:$n,positions:{},element:.})
+    reduce ($bounds|reverse[]) as $n ([$left,$right][$index];{minimum:$n,positions:{},element:.})
   else {minimum:fuma_vector_bounds([.pairs[0]])[0],positions:{}} end;
 
 def matches_vector($v):
