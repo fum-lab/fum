@@ -36,11 +36,12 @@ emit_rules() {
         # Контрольная подмена намеренно ломает вывод. Её проверяет неизменённый анализатор.
         local analyzer="$candidate"
         if [[ $# == 2 ]]; then analyzer=fuma; fi
-        jq -L "$analyzer" -L fuma -es 'include "вызовы";
+        jq -L "$analyzer" -L fuma -es --arg replacement "${1-}" 'include "вызовы";
           all(range(0;length;2) as $i |
-            .[$i].contract."вход" as $inputType | .[$i+1] |
+            .[$i] as $plan | .[$i+1] |
             ."идентификатор" as $id |
-            try ([graph_kind({"вход":$inputType};{})]|length==1)
+            try (([graph_kind({"вход":$plan.contract."вход"};{})]|length==1) and
+                 ($id==$replacement or ([verify_creation_plan($plan).verified]==[true])))
             catch error($id+": "+tostring); .)' "${files[@]}" >/dev/null || exit 1
         cat "$candidate/правила-типов.jq"
     )

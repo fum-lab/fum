@@ -224,6 +224,27 @@ echo уточнять-вызов | bash "$v" --создание "$PWD/$refine.js
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==8 and
   ([.cases[]."вход"]|unique|length)==8 and all(.cases[]; fuma_refine(."вход")==."ожидание")' "$refine.json" >/dev/null
 emit_rules | cmp - fuma/правила-типов.jq
+# Обычный выпуск проверяет контракт, точное совпадение плана и примеры без прежнего модуля.
+(
+  stage="$tmp/самопроверка"
+  mkdir -p "$stage/fuma/packages/типизация"
+  cp fuma/{выпуск-типизации.sh.inc,выпустить-правила-типов.jq,реестр-типизации.json,вызовы.jq,запись.jq,типы-интерфейса.json} "$stage/fuma/"
+  cp fuma/packages/типизация/*.{fuma,json} "$stage/fuma/packages/типизация/"
+  cd "$stage"
+  source fuma/выпуск-типизации.sh.inc
+  emit_rules > original.jq
+  base=fuma/packages/типизация/подсказка-литерала
+  cp "$base.json" original.json
+  reject_plan() {
+    jq "$1" original.json > "$base.json"
+    if emit_rules > rejected.jq 2> reason; then exit 1; fi
+    test ! -s rejected.jq
+    grep -Fq "подсказка-литерала: $2" reason
+  }
+  reject_plan '.contract."выход"="строка" | .cases[]."ожидание"="текст"' 'Результат не соответствует контракту'
+  reject_plan '.cases=[]' 'Нужны переменные, результат и примеры точного контракта'
+  reject_plan '.result=["если",["истина"],.result,.result]' 'План конструктора расходится с графом'
+)
 # Тип результата не отменяет проверку вложенного выражения и арности.
 jq -en -L fuma '
   include "вызовы";
