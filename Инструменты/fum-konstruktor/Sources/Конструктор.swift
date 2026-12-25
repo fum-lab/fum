@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import FUMStructuringOperatorMemory
 
 // Один приватный файл на действие. Неполная запись требует сверки.
 func однократно(_ журнал: URL, _ вход: [Data], повтор: Bool = false, _ действие: () throws -> Void) throws {
@@ -134,6 +135,69 @@ private func выполнить(_ команда: String, _ параметры: 
     return вывод
 }
 
+// Привязка Git и интерпретатора. Сравнение проекций и вывод выполняет граф FUMA.
+private func диагнозЧтения(_ корень: URL, _ путь: String, _ имя: String, _ журнал: URL) throws -> Data {
+    let git = ["-C", корень.path, "--no-replace-objects", "--literal-pathspecs"]
+    func объект(_ ссылка: String) throws -> String {
+        String(decoding: try выполнить("git", git + ["rev-parse", "--verify", ссылка]), as: UTF8.self)
+            .trimmingCharacters(in: .newlines)
+    }
+    let версия = try объект("HEAD^{commit}")
+    func файл(_ имя: String) throws -> (String, Data) {
+        let запись = try выполнить("git", git + ["ls-tree", "--format=%(objectname)", версия, "--", имя])
+        let номер = String(decoding: запись, as: UTF8.self).trimmingCharacters(in: .newlines)
+        guard !номер.isEmpty, номер.allSatisfy(\.isHexDigit) else { throw Отказ("Нет файла в снимке Git: " + имя) }
+        let данные = try выполнить("git", git + ["cat-file", "blob", номер])
+        let адрес = корень.appendingPathComponent(имя)
+        let свойства = try адрес.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        guard свойства.isRegularFile == true, свойства.isSymbolicLink != true,
+              try Data(contentsOf: адрес) == данные else { throw Отказ("Снимок отличается от Git: " + имя) }
+        return (номер, данные)
+    }
+    let адрес = try цель(корень, путь)
+    let (графOID, граф) = try файл(путь)
+    let (планOID, план) = try файл(String(путь.dropLast(5)) + ".json")
+    let (операторOID, оператор) = try файл("fuma/packages/конструктор/диагноз-чтения.fuma")
+    let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let копия = каталог.appendingPathComponent("plan.json")
+    try план.write(to: копия)
+    let выпуск = каталог.appendingPathComponent("graph.fuma")
+    try граф.write(to: выпуск)
+    _ = try выполнить("jq", ["-e", "-L", "fuma", "--slurpfile", "plan", копия.path,
+        #"include "вызовы"; verify_creation_plan($plan[0])"#, выпуск.path])
+    guard let описание = try JSONSerialization.jsonObject(with: граф) as? [String: Any],
+          let номер = описание["версия"] as? Int, let цель = описание["идентификатор"] as? String,
+          цель == адрес.deletingPathExtension().lastPathComponent,
+          let данные = try JSONSerialization.jsonObject(with: план) as? [String: Any],
+          let связи = данные["create"], let контракт = данные["contract"] as? [String: Any],
+          let форма = контракт["вход"] else { throw Отказ("Нет согласованной пары плана и графа") }
+    let снимок: [Any] = [цель, номер, планOID, графOID, связи, форма]
+    let вход = try JSONSerialization.data(withJSONObject: ["диагноз-чтения", имя, снимок, снимок] as [Any], options: [.sortedKeys])
+    let (_, схема) = try файл("fuma/packages/конструктор/диагноз-чтения.json")
+    let контрактЗапроса = каталог.appendingPathComponent("contract.json")
+    let запрос = каталог.appendingPathComponent("request.json")
+    try схема.write(to: контрактЗапроса)
+    try вход.write(to: запрос)
+    guard try выполнить("jq", ["-L", "fuma", "--slurpfile", "plan", контрактЗапроса.path,
+        #"include "вызовы"; matches_input($plan[0].contract."вход")"#, запрос.path]) == Data("true\n".utf8)
+    else { throw Отказ("Диагноз чтения требует плана прямых чтений с закрытой формой входа") }
+    let определение = try ОпределениеОператора.разобрать(оператор)
+    func правило(_ имя: String) throws -> Data {
+        try файл("Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/" + имя + ".fuma").1
+    }
+    try определение.проверитьОперанды(бинарная: правило("тип-бинарной-операции"),
+        допуск: правило("допуск-операндов"), ветви: правило("тип-ветвей"))
+    guard try объект("HEAD^{commit}") == версия else { throw Отказ("Снимок Git изменился") }
+    return try исполнить(журнал, [Data(корень.path.utf8), Data(путь.utf8), Data(версия.utf8), Data(операторOID.utf8), вход],
+        чтение: true, повтор: false) {
+        let ответ = try AutomationExecutor.выполнить(определение, вход: .текст(String(decoding: вход, as: UTF8.self)))
+        guard case let .текст(строка) = ответ.результат else { throw Отказ("Нет ответа диагностики") }
+        return Data((строка + "\n").utf8)
+    }
+}
+
 @main struct Конструктор {
     static func main() {
         do {
@@ -176,10 +240,10 @@ private func выполнить(_ команда: String, _ параметры: 
         let повтор = параметры.first == "воспроизвести"
         guard (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
               (параметры.count == 3 && (запрос != nil || ["создать", "прочитать"].contains(параметры[0]))) ||
-              (параметры.count == 4 && параметры[0] == "показать") ||
+              (параметры.count == 4 && ["показать", "диагноз-чтения"].contains(параметры[0])) ||
               (параметры.count == 5 && параметры[0] == "записать") ||
               (параметры.count == 6 && параметры[0] == "однократно")
-        else { throw Отказ("fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
+        else { throw Отказ("fum-konstruktor диагноз-чтения путь.fuma имя UUID.jsonl или fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
         if параметры[0] == "создать" {
@@ -218,6 +282,10 @@ private func выполнить(_ команда: String, _ параметры: 
             try исполнить(журнал, [Data(корень.path.utf8), Data(путь.utf8)], чтение: true, повтор: повтор) {
                 try Data(contentsOf: исходник(путь))
             }
+        }
+        if параметры[0] == "диагноз-чтения" {
+            try FileHandle.standardOutput.write(contentsOf: диагнозЧтения(корень, путь, параметры[2], адрес(параметры[3])))
+            return
         }
         if параметры[0] == "прочитать" || запрос != nil {
             let снимок = try прочитать(адрес(параметры[2]), путь)
