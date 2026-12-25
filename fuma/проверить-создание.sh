@@ -147,6 +147,22 @@ jq -L fuma 'include "вызовы"; create_source("пустая-замена")' 
       plan | .create[0][1][2]=$raw |
       try (create_source("выбор")|false) catch
         (.binding=="выбор" and .form==($raw|type) and .suggestion==[$op]))' >/dev/null
+  jq -ne -L fuma 'include "вызовы";
+    {contract:{"вход":["массив",[]],"выход":"целое"},
+     create:[["длины",["массив",["длина",["переменная","вход"]]]]],
+     cases:[{"вход":[],"ожидание":1}],
+     result:["если",["равно",["переменная","длины"],["массив",0]],1,false]} as $p |
+    ($p | .result[3]=["ложь"] | create_source("пример")) as $valid |
+    (try ($p | .result=1 |
+        .definitions=[{"идентификатор":"локальное","версия":1,"вход":"целое","выход":"целое",
+          "граф":($valid."шаги"[0]."аргументы"."граф" | ."переменные"=[] | ."результат"=false)}] |
+        create_source("пример") | false)
+     catch (.definition==["локальное",1] and .suggestion==["ложь"])) and
+    all([[true,"истина"],[false,"ложь"],[null,"null"]][]; . as [$raw,$op] |
+      (try ($p | .result[3]=$raw | create_source("пример") | false)
+       catch (.suggestion==[$op] and .binding==null)) and
+      ($valid | ."шаги"[0]."аргументы"."граф"."результат"[3]=$raw |
+       translation_check.status=="conflict"))' >/dev/null
   base=fuma/packages/внимание/пороги-двух-чтений
   b=fuma/packages/типизация/классы-порогов
   # Даже при пустом примере тип элемента должен быть задан и проверен.

@@ -1042,6 +1042,22 @@ def closed_kind:
   elif type=="object" and has("minimum") then result_vector
   else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 
+def literal_failure:
+  {reason:"В выражении нужен явный оператор литерала",form:type,operation:null,
+   suggestion:[if .==null then "null" elif . then "истина" else "ложь" end]};
+
+# Форма исходника обязательна и для ветвей, исключённых по длине входа.
+def validate_literals:
+  def failure($location):
+    ((."переменные"[]? | {binding:."имя",expr:."значение"}),
+     {binding:null,expr:."результат"}) |
+    .binding as $name | .expr | .. | select(type=="boolean" or .==null) |
+    literal_failure + {binding:$name} + $location;
+  (first((."шаги"[]?."аргументы"."граф" | failure({})),
+         (."определения"[]? | [."идентификатор",."версия"] as $key |
+          ."граф" | failure({definition:$key}))) // null) as $failure |
+  if $failure==null then . else error($failure) end;
+
 def infer_with($env;$strict;$functions;$lengths):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{});
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -1055,8 +1071,7 @@ def infer_with($env;$strict;$functions;$lengths):
     then "целое" else error("Неточное число") end
   elif type=="string" then "строка"
   elif $strict and (type=="boolean" or .==null) then
-    error({reason:"В выражении нужен явный оператор литерала",form:type,operation:null,
-           suggestion:[if .==null then "null" elif . then "истина" else "ложь" end]})
+    error(literal_failure)
   elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
   elif type!="array" then null
   elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer or (type=="object" and (has("tailOf") or has("tagOf") or has("indexTargets"))) then "целое" else . end
@@ -2181,7 +2196,10 @@ def dependent_audit:
 def translation_check:
   . as $doc |
   (."определения"|length) as $count |
-  try (local_signatures(true) as $known | ($known|length) as $checked |
+  try ((try validate_literals catch
+       if type=="object" and has("suggestion") then error({conflict:true,reason:.reason})
+       else error(.) end) |
+    local_signatures(true) as $known | ($known|length) as $checked |
     (try (shape_signature($known) |
       root_status as $root | {root:$root} + (if $root=="dynamic" then {reason:{partialResult:.result}} else {} end))
      catch {root:"dynamic",reason:.}) |
@@ -2562,6 +2580,7 @@ def measured_cases($arg):
   if (reduce .[] as $p (1; fuma_shape_step([.,($p.shapes|length)])))==0 then [] else . end;
 
 def exact_result($arg):
+  validate_literals |
   # Только закрытая форма задаёт весь набор полей. Список требований может быть пустым
   # и для непустого объекта. Связки вычисляются до выбора ветви и сохраняются.
   def verify($input_type):
