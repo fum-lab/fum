@@ -257,5 +257,9 @@
   {
     "graph": "допуск-границ-требования",
     "name": "fuma_valid_bounds"
+  },
+  {
+    "graph": "пересечение-целых-диапазонов",
+    "name": "fuma_intersect_bounds"
   }
 ]

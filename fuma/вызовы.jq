@@ -1443,6 +1443,22 @@ def result_nodes($test;$array):
     fuma_result_walk([.[0],$test,$array]) as [$start,$count] |
     .[$start:(if $count<0 then length else $start+$count end)][]) | arrays;
 
+# До передачи в типизированное правило исключаем сравнения разных типов JSON.
+def checked_ranges:
+  def bound($key):
+    if has($key)|not then ["нет",0]
+    elif .[$key]|exact_safe_integer then ["целое",.[$key]]
+    else ["ошибка",0] end;
+  map(bound("lower") as $lo | bound("upper") as $hi |
+    if fuma_valid_bounds([.kind=="целое",$lo[0],$hi[0],$lo[1],$hi[1]]) then .
+    else error("Некорректный диапазон индекса "+(.path|tostring)) end);
+def merge_integer_rules:
+  checked_ranges | map(select(has("upper"))) as $ranges |
+  reduce $ranges[1:][] as $r ($ranges[0] // .[0];
+    fuma_intersect_bounds([.lower,.upper,$r.lower,$r.upper]) as [$lo,$hi,$empty] |
+    if $empty then error("Пустое пересечение диапазонов "+(.path|tostring))
+    else .lower=$lo | .upper=$hi end);
+
 def graph_requirements($infer_sums;$known):
   # Одинаковые требования FUMA для прямых аргументов и именованных связок.
   def arguments_with_demand($expected):
@@ -1691,7 +1707,7 @@ def graph_requirements($infer_sums;$known):
     if (map(.kind)|unique|length)>1 then error("Несовместимые требования к входу "+(.[0].path|tostring))
     elif .[0].kind=="объект" then (map(.fields[])|unique) as $keys | .[0]+{fields:$keys}
     elif .[0].kind=="массив" then merge_array_rules
-    elif any(.[];has("upper")) then map(select(has("upper")))|min_by(.upper)
+    elif any(.[];has("upper") or has("lower")) then merge_integer_rules
     else max_by(.minimum) end) |
   . as $rules | map(. as $r |
     if any($rules[]; has("element") and .path==$r.path[:-1] and
@@ -1876,7 +1892,8 @@ def vector_cases($known):
     select($adjusted!=$base) |
     [$parts[] as $part |
       ($adjusted + [$part.rules[] | select(.kind!="с-длиной")] |
-        group_by(.path) | map(if .[0].kind=="массив" then merge_array_rules else .[0] end)) as $inputs |
+        group_by(.path) | map(if .[0].kind=="массив" then merge_array_rules
+          elif all(.[];.kind=="целое") then merge_integer_rules else .[0] end)) as $inputs |
       environment_for($inputs) as $env |
       {body:($part.doc."шаги"[0]."аргументы"."граф"|grouped_reads),
        sizes:$part.sizes,paths:$paths,
@@ -1997,15 +2014,6 @@ def input_requirements($infer_sums): local_signatures as $known |
   (if $infer_sums then (length_cases($known) // vector_cases($known)).requirements else null end) // graph_requirements($infer_sums;$known);
 def input_requirements: input_requirements(true);
 
-# До передачи в типизированное правило исключаем сравнения разных типов JSON.
-def checked_ranges:
-  def bound($key):
-    if has($key)|not then ["нет",0]
-    elif .[$key]|exact_safe_integer then ["целое",.[$key]]
-    else ["ошибка",0] end;
-  map(bound("lower") as $lo | bound("upper") as $hi |
-    if fuma_valid_bounds([.kind=="целое",$lo[0],$hi[0],$lo[1],$hi[1]]) then .
-    else error("Некорректный диапазон индекса "+(.path|tostring)) end);
 def check_bounds($rules;$value):
   reduce ($rules|checked_ranges|.[]|select(has("upper"))) as $rule (.;
     ($value|getpath($rule.path)) as $n |

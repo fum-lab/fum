@@ -691,6 +691,12 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
       try (binding_edit($edit;true)|false) catch true)) and
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
     try (binding_edit($edit;true)|false) catch true)' >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  def r($a;$b): {path:[],kind:"целое",lower:$a,upper:$b};
+  ([r(0;4),r(2;6)] | merge_integer_rules==r(2;4)) and
+  ([r(2;6),r(0;4),r(4;5)] | merge_integer_rules==r(4;4)) and
+  ([{path:[],kind:"целое"},r(2;3)] | merge_integer_rules==r(2;3)) and
+  ([r(0;1),r(2;3)] | try (merge_integer_rules|false) catch contains("Пустое пересечение"))' >/dev/null
 jq -ne -L fuma 'include "правила-типов";
   all(([false,true][] as $k | ["нет","целое","ошибка"][] as $l | ["нет","целое","ошибка"][] as $u | range(-1;2) as $a | range(-1;2) as $b | [$k,$l,$u,$a,$b]);
     fuma_valid_bounds(.) == (.[1:3]==["нет","нет"] or (.[0] and .[1:3]==["целое","целое"] and .[3]<=.[4])))' >/dev/null
