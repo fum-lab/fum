@@ -162,7 +162,7 @@ private func таблицаФорм(_ форма: Any) -> (рёбра: [[Any]], 
     return (рёбра, очередь)
 }
 
-private func диагнозЧтения(_ корень: URL, _ путь: String, _ имя: String, _ журнал: URL) throws -> Data {
+private func диагнозЧтения(_ корень: URL, _ путь: String, _ имя: String, _ журнал: URL, индексВектора: Int?) throws -> Data {
     let git = ["-C", корень.path, "--no-replace-objects", "--literal-pathspecs"]
     func объект(_ ссылка: String) throws -> String {
         String(decoding: try выполнить("git", git + ["rev-parse", "--verify", ссылка]), as: UTF8.self)
@@ -247,6 +247,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     let прямое = try подходит(вход, схема)
     let определение = try загрузить(оператор)
     var контекст: Data?
+    var запросИндекса: Data?
     if !прямое {
         struct СтрокаКаталога: Decodable { let имя: String; let ссылки: [String] }
         let каталог = try выполнить("jq", ["-L", "fuma", #"include "вызовы"; binding_catalog"#, выпуск.path])
@@ -292,6 +293,12 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         throw Отказ("Ссылка на вектор не согласована с таблицей")
                     }
                     сведения["форма"] = вектор
+                    if let индексВектора, let минимум = вектор["minimum"] as? Int {
+                        let пакет: [Any] = [имя, минимум, индексВектора]
+                        let чтение = try ответГрафа("чтение-вектора", пакет)
+                        сведения["чтениеВектора"] = try JSONSerialization.jsonObject(with: чтение)
+                        запросИндекса = try JSONSerialization.data(withJSONObject: пакет)
+                    }
                 } else if диагноз.номерФормы != -1 || диагноз.длина != -1 {
                     guard таблица.узлы.indices.contains(диагноз.номерФормы),
                           let формаУзла = таблица.узлы[диагноз.номерФормы] as? [Any],
@@ -322,7 +329,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         контекст = try JSONSerialization.data(withJSONObject: сведения, options: [.sortedKeys]) + Data([10])
     }
     guard try объект("HEAD^{commit}") == версия else { throw Отказ("Снимок Git изменился") }
-    return try исполнить(журнал, [Data(корень.path.utf8), Data(путь.utf8), Data(версия.utf8), Data(операторOID.utf8), вход],
+    guard индексВектора == nil || запросИндекса != nil else { throw Отказ("Не подтверждена форма вектора") }
+    var входыЖурнала = [Data(корень.path.utf8), Data(путь.utf8), Data(версия.utf8), Data(операторOID.utf8), вход]
+    if let запросИндекса { входыЖурнала.append(запросИндекса) }
+    return try исполнить(журнал, входыЖурнала,
         чтение: true, повтор: false) {
         if let контекст { return контекст }
         let ответ = try AutomationExecutor.выполнить(определение, вход: .текст(String(decoding: вход, as: UTF8.self)))
@@ -374,9 +384,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         guard (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
               (параметры.count == 3 && (запрос != nil || ["создать", "прочитать"].contains(параметры[0]))) ||
               (параметры.count == 4 && ["показать", "диагноз-чтения"].contains(параметры[0])) ||
-              (параметры.count == 5 && параметры[0] == "записать") ||
+              (параметры.count == 5 && ["записать", "диагноз-чтения"].contains(параметры[0])) ||
               (параметры.count == 6 && параметры[0] == "однократно")
-        else { throw Отказ("fum-konstruktor диагноз-чтения путь.fuma имя UUID.jsonl или fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
+        else { throw Отказ("fum-konstruktor диагноз-чтения путь.fuma имя [индекс-вектора] UUID.jsonl или fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
         if параметры[0] == "создать" {
@@ -417,7 +427,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
         }
         if параметры[0] == "диагноз-чтения" {
-            try FileHandle.standardOutput.write(contentsOf: диагнозЧтения(корень, путь, параметры[2], адрес(параметры[3])))
+            var индекс: Int?
+            if параметры.count == 5 {
+                guard let число = Int(параметры[3]), (-9007199254740991...9007199254740991).contains(число) else {
+                    throw Отказ("Нужен точно представимый целый индекс вектора")
+                }
+                индекс = число
+            }
+            try FileHandle.standardOutput.write(contentsOf: диагнозЧтения(корень, путь, параметры[2], адрес(параметры[параметры.count - 1]), индексВектора: индекс))
             return
         }
         if параметры[0] == "прочитать" || запрос != nil {
