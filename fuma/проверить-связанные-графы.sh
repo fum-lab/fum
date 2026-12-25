@@ -166,6 +166,15 @@ jq -ne -L fuma 'include "вызовы";
   fails(check(["переменная","флаг"]);true) and
   (check(["ложь"])|branch_environment(env;true)."а".minimum==2) and
   (check(["ложь"])|branch_environment(env;false)==env)' >/dev/null
+# При доказанном i ≤ n исключение равенства даёт i < n в обоих порядках.
+jq -ne -L fuma 'include "вызовы";
+  def ref($n): ["переменная",$n];
+  def strict($a;$b;$yes):
+    ["равно",$a,$b]|branch_environment({c:{checked:true,bounds:{index:"i",size:"n",array:"a"}}};$yes)|.c.strictIndex==true;
+  ref("i") as $i | ref("n") as $n | ["длина",ref("a")] as $len |
+  all(($n,$len); . as $b |
+    strict($i;$b;false) and strict($b;$i;false) and
+    (strict($b;$i;true)|not) and (strict($b;ref("j");false)|not))' >/dev/null
 # Проверенная длина даёт границу и без сведений о типе столбцов.
 jq -ne -L fuma 'include "вызовы";
   def env: {"а":{minimum:0,positions:{}}};

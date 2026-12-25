@@ -565,9 +565,11 @@ def branch_environment($env;$yes):
   elif ($yes|not) and type=="array" and .[0]=="равно" and (.[2]|type)=="array" then
     $env | with_entries(
       if (.value|type)=="object" and .value.checked==true and
-         $test[1]==["переменная",.value.bounds.index] and
-         ($test[2]==["переменная",.value.bounds.size] or
-          $test[2]==["длина",["переменная",.value.bounds.array]])
+         (.value.bounds as $bounds |
+          any((1,2); . as $i |
+            $test[$i]==["переменная",$bounds.index] and
+            ($test[3-$i]==["переменная",$bounds.size] or
+             $test[3-$i]==["длина",["переменная",$bounds.array]])))
       then .value.strictIndex=true else . end)
   elif type=="array" and .[0]=="равно" and (.[2]|type)=="number" and
      (.[2]|exact_safe_integer) then
