@@ -166,6 +166,18 @@ jq -ne -L fuma 'include "вызовы";
   fails(check(["переменная","флаг"]);true) and
   (check(["ложь"])|branch_environment(env;true)."а".minimum==2) and
   (check(["ложь"])|branch_environment(env;false)==env)' >/dev/null
+# Положение числового кода не меняет уточнение диапазона и метки.
+jq -ne -L fuma 'include "вызовы";
+  def code: ["переменная","c"];
+  def env: {c:{lower:-1,upper:9,nonnegative:3,selected:{x:"целое"}}};
+  def tag: {c:{tagOf:"a",tag:0,other:"целое",bounds:{index:"i",size:"n",array:"a"}}};
+  all((["равно",code,-1],["равно",-1,code]);
+    (branch_environment(env;false) | .c.lower==3 and .x=="целое") and
+    (branch_environment(env;true)==env)) and
+  all((["равно",code,0],["равно",0,code]);
+    (branch_environment(tag;false) | .c.checked==true and .a=="целое") and
+    (branch_environment(tag;true)==tag)) and
+  (["меньше",-1,code]|branch_environment(env;false)==env)' >/dev/null
 # При доказанном i ≤ n исключение равенства даёт i < n в обоих порядках.
 jq -ne -L fuma 'include "вызовы";
   def ref($n): ["переменная",$n];

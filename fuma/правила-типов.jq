@@ -183,8 +183,8 @@ def fuma_length_order($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   ($arg | checked_item(2)) as $v2 |
-  (if (($v1 == "длина-поля") | checked_condition) then 3 else (if (($v1 == "длина") | checked_condition) then 2 else (if (($v1 == "число") | checked_condition) then 1 else 0 end) end) end) as $v3 |
-  (if (($v2 == "длина-поля") | checked_condition) then 3 else (if (($v2 == "длина") | checked_condition) then 2 else (if (($v2 == "число") | checked_condition) then 1 else 0 end) end) end) as $v4 |
+  (if (($v1 == "длина-поля") | checked_condition) then 3 else (if (($v1 == "длина") | checked_condition) then 2 else (if (($v1 == "переменная") | checked_condition) then 2 else (if (($v1 == "число") | checked_condition) then 1 else 0 end) end) end) end) as $v3 |
+  (if (($v2 == "длина-поля") | checked_condition) then 3 else (if (($v2 == "длина") | checked_condition) then 2 else (if (($v2 == "переменная") | checked_condition) then 2 else (if (($v2 == "число") | checked_condition) then 1 else 0 end) end) end) end) as $v4 |
   (if (($v0 == "равно") | checked_condition) then (if (($v3 == 0) | checked_condition) then "нет" else (if (($v4 == 0) | checked_condition) then "нет" else (if (([$v4,$v3] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "прямой" else (if (([$v3,$v4] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "обратный" else "нет" end) end) end) end) else "нет" end);
 def fuma_result_walk($arg):
   ($arg | checked_item(0)) as $v0 |

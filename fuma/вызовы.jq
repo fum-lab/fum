@@ -471,6 +471,8 @@ def tail_offset:
 def length_test($named):
   def operand:
     if type=="number" then "число"
+    elif ($named|not) and type=="array" and length==2 and .[0]=="переменная" and
+         (.[1]|type)=="string" then "переменная"
     elif type=="array" and length==2 and .[0]=="длина" and
       (($named|not) or ((.[1]|type)=="array" and (.[1]|length)==2 and
        .[1][0]=="переменная" and (.[1][1]|type)=="string")) then
@@ -1507,7 +1509,7 @@ def grouped_reads:
       $v."имя" as $key | if $constants[$key]!=null then .known[$key]=$constants[$key] else . end)) as $state |
     ."переменные"=$state.vars | ."результат"|=expand_known($state.known)
   end) |
-  # В копии для анализа ставим длину поля перед другой длиной, а длину перед числом при равенстве.
+  # В равенствах копии для анализа ставим длину поля первой, числовой литерал последним.
   walk(length_test(false) // .) |
   ."переменные" as $vars |
   ([$vars[] | ."значение" as $v |
