@@ -32,7 +32,23 @@ if [[ ${1-} == --создание || ${1-} == --допуск || ${1-} == --св�
         jq -es -L "$root/fuma" --arg name "$name" '
             include "вызовы";
             if length==1 then .[0]|create_source($name) else error("Нужен один план") end
-        ' plan.json > created.fuma
+        ' plan.json > created.fuma || {
+            status=$?
+            # Передаём снимок плана интерпретатору FUMA. Сохраняем исходный отказ.
+            probe=${FUMA_MESH_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
+            if [[ -x "$probe" ]] && diagnosis=$(
+                {
+                    jq -ces --arg name "$name" 'select(length==1) | {"имя":$name,"план":.[0]}' plan.json |
+                        "$probe" исполнить --определение "$root/fuma/packages/конструктор/проект-из-плана.fuma" --вход текст |
+                        jq -ce '."результат"."значение" | fromjson | .[0]' |
+                        "$probe" исполнить --определение "$root/fuma/packages/конструктор/адресный-отказ.fuma" --вход текст |
+                        jq -ce '."результат"."значение" | fromjson | .[]'
+                } 2>/dev/null
+            ); then
+                printf '%s\n' "$diagnosis" >&2
+            fi
+            exit "$status"
+        }
         jq -e '.cases' plan.json > cases.json
         check_graph created.fuma cases.json created >&2
         cat created.fuma

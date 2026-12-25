@@ -282,6 +282,9 @@ class Emitter {
     case 'байтов-JSON':
       arity(1);
       return this.value('graph_json_bytes(' + emit(args[0]) + ')');
+    case 'это-целое':
+      arity(1);
+      return this.value('(Value){' + emit(args[0]) + '.kind == INT, 0, BOOL}');
     case 'не-null':
       arity(1);
       return this.value('(Value){' + emit(args[0]) + '.kind != NIL, 0, BOOL}');
