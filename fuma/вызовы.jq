@@ -386,6 +386,10 @@ def sum_prefix_types:
     [range(0;length+1) as $i | [("пусто"|select($rows[1][$i])),("целое"|select($rows[2][$i]))] | scalar_mask | mask_kind]
   end;
 
+def exact_int64_literal:
+  ("9007199254740993"|fromjson|tostring)=="9007199254740993" and
+  (tostring | explode | fuma_int64_literal(.));
+
 # Выражение уже проверено. Границы действуют при успешном вычислении.
 def integer_range($env):
   if exact_safe_integer and fabs<9007199254740991 then {lower:.,upper:.}
@@ -423,9 +427,13 @@ def integer_range($env):
   elif .[0]=="если" and .[2]==-1 and (.[1]|type)=="array" and .[1][0]=="меньше" then
     (.[1][1]|integer_range($env)) as $l | (.[1][2]|integer_range($env)) as $r |
     (.[3]|integer_range($env)) as $other |
-    # Литерал Int64 может выходить за область точной арифметики jq.
     ([$l.lower,$l.upper,$r.lower,$r.upper] |
       if all(.[]; exact_safe_integer) then fuma_compare_bounds(.)
+      elif all(.[]; type=="number" and (exact_safe_integer or exact_int64_literal)) then
+        # Для строгого сравнения достаточно рангов. Восстанавливаем десятичные
+        # литералы и исключаем арифметику jq над большими границами.
+        map(tostring|fromjson) | unique as $ordered |
+        map(. as $n | $ordered|index($n)) | fuma_compare_bounds(.)
       else [false,false] end) as [$always,$never] |
     if $always then {lower:-1,upper:-1}
     elif $never then $other
@@ -904,10 +912,6 @@ def body_kind($initial; evaluate):
      then $range+{checkedLengthOf:$e[1][1][1]} else $range end) as $range |
     .scope[$name]=($guard // $range // ($e|tail_info($defs)) // $kind)) | .scope) as $env |
   ."результат"|checked_expression($env;null);
-
-def exact_int64_literal:
-  ("9007199254740993"|fromjson|tostring)=="9007199254740993" and
-  (tostring | explode | fuma_int64_literal(.));
 
 # Проверяем включённый диапазон без материализации промежутков разреженного массива.
 def index_type($index):

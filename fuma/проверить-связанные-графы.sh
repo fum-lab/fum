@@ -740,11 +740,17 @@ jq -e -L fuma 'include "вызовы";
   (map(try infer_kind({};true) catch .)==["Неточное число","целое","целое","целое","целое","Неточное число"]) and
   all((1,3); . as $i |
     $limits[$i] as $a | $limits[$i+1] as $b |
+    (branch(bounded($a;$a);bounded($b;$b))|integer_range({})=={lower:-1,upper:-1}) and
+    (branch(bounded($b;$b);bounded($a;$a))|integer_range({})=={lower:7,upper:7}) and
+    (branch(bounded($a;$b);bounded($a;$b))|mixed) and
+    (branch(bounded($b;$b);bounded($b;$b))|integer_range({})=={lower:7,upper:7}) and
     (bounded($b;$a)|try (integer_range({})|false) catch .=="Пустой диапазон") and
     (["вычесть",["если",["меньше",["переменная","вход"],$a],4,8],["если",["меньше",["переменная","вход"],$b],1,5]] |
       integer_range({})==null)) and
-  all((bounded(0;9007199254740992), bounded(-9007199254740992;0),
-       bounded(0;$limits[4]),bounded($limits[1];0));
+  all((bounded(-9007199254740992;0),bounded($limits[1];0)); . as $x |
+    (branch($x;3)|integer_range({})=={lower:-1,upper:-1}) and
+    (branch(3;$x)|integer_range({})=={lower:7,upper:7})) and
+  all((bounded(0;9007199254740992),bounded(0;$limits[4]),bounded($limits[0];0),bounded(0;$limits[5]),["переменная","нет"]);
     . as $x |
     (branch($x;3)|mixed) and (branch(3;$x)|mixed)) and
   (branch(bounded(0;9007199254740991);-1)|integer_range({})=={lower:7,upper:7}) and
