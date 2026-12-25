@@ -129,6 +129,21 @@ jq -ne -L fuma 'include "вызовы";
     bad as $a |
     (try (common_prefix($a;$a)|false) catch .=="Некорректный номер позиции") and
     (try ($a|index_type({lower:1,upper:1})|false) catch .=="Некорректный номер позиции"))' >/dev/null
+# Доказательство длины требует целочисленных границ с обеих сторон.
+jq -ne -L fuma 'include "вызовы";
+  def shape($n): {minimum:$n,positions:{}};
+  def rule($n): [{path:[],kind:"массив",minimum:$n}];
+  def fits($a;$b): try (check_input(rule($b);shape($a))|true) catch false;
+  def keeps($a;$b): try (preserves_rules(rule($a);rule($b))|true) catch false;
+  all((null,"1",{},[],true,-1,1.5,9007199254740992); . as $n |
+    (fits($n;1)|not) and (fits(1;$n)|not) and
+    (shape($n)|within_shape(shape($n))|not) and
+    (shape($n)|within_shape(shape(1))|not) and
+    (keeps($n;$n)|not) and (keeps($n;0)|not) and (keeps(1;$n)|not)) and
+  all((0,1,2,9007199254740991) as $a | (0,1,2,9007199254740991) as $b | [$a,$b];
+    . as [$a,$b] | (fits($a;$b)==($a>=$b)) and
+    (keeps($a;$b)==($a>=$b)) and
+    ((shape($a)|within_shape(shape($b)))==($a>=$b)))' >/dev/null
 # Проверяем длину и индексы строки до чтения первого элемента.
 jq -ne -L fuma 'include "вызовы";
   def accepts($rule;$arg): try (check_input([$rule];$arg)|true) catch false;

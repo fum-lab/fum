@@ -381,6 +381,11 @@ def result_vector:
   if type=="object" and has("element") then vector_kind(false;(fixed_kind or result_vector))
   else false end;
 
+# Гарантия длины покрывает требование, когда содержит весь отрезок от нуля.
+def covers_length($required):
+  exact_safe_integer and ($required|exact_safe_integer) and
+  fuma_range_contains([0,$required,0,.]);
+
 def closed_kind:
   valid_shape(scalar_kind or scalar_union or result_vector);
 
@@ -392,7 +397,7 @@ def accepts_result($actual):
       fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
     elif .==$actual then true
     elif result_vector and ($actual|type)=="array" and $actual[0]=="массив" then
-      .element as $kind | ($actual[1]|length)>=.minimum and
+      .element as $kind | .minimum as $n | ($actual[1]|length|covers_length($n)) and
       all($actual[1][]; . as $item | $kind|matches($item))
     elif type=="array" and .[0]=="объект" and ($actual|type)=="array" and $actual[0]=="объект" then
       .[1] as $fields | ($fields|keys)==($actual[1]|keys) and
@@ -717,7 +722,7 @@ def accepts_elements($element):
       . as $row | .==$element or
       ((if type=="array" and .[0]=="массив" then (.[1]|length)
         elif result_vector then .minimum else -1 end) as $bound |
-       $bound>=$element.minimum and
+       ($bound|covers_length($element.minimum)) and
        all($element.positions|to_entries[]; (.key|position_number) as $i |
          fuma_index([$i,$i,$bound]) and
          (($row|if type=="array" then .[1][$i] else at_position($i) end) as $actual |
@@ -734,7 +739,9 @@ def checked_element:
   then $kind else error("Неоднородные позиции массива") end;
 
 def check_input($rules;$declared):
-  if ($declared|valid_shape|not) then error("Некорректная форма входа") else . end |
+  if ($declared|valid_shape|not) or
+     ($declared|type=="object" and has("minimum") and (.minimum|covers_length(0)|not))
+  then error("Некорректная форма входа") else . end |
   # Закрытый объект и вход с известными полями проверяются по одной таблице.
   (if ($declared|type)=="array" and $declared[0]=="объект"
    then {fields:($declared[1]|keys),positions:$declared[1]}
@@ -756,16 +763,15 @@ def check_input($rules;$declared):
       catch error("Контракт нарушает требование "+($r|tostring))
     else $declared as $actual |
     # Промежуточный элемент может быть открытым. Требование контракта проверяем до выборки.
-    if (if $r.kind=="массив" and ($r.minimum|exact_safe_integer and .>=0|not) then false
-        elif $r.kind=="массив" and $r.element!=null and ($r.element|closed_kind or row_requirement|not) then false
+    if (if $r.kind=="массив" and $r.element!=null and ($r.element|closed_kind or row_requirement|not) then false
         elif $r.kind=="массив" and ($actual|type)=="object" then
-          ($actual|has("minimum")) and $actual.minimum>=$r.minimum and
+          ($actual.minimum|covers_length($r.minimum)) and
           ($actual|accepts_elements($r.element)) and
           (($r.shapes//[])-($actual.shapes//[])==[]) and (($r.whenLength//[])-($actual.whenLength//[])==[]) and
           (($r.nested//[])-($actual.nested//[])==[]) and
           (($r.columns//[])-($actual.columns//[])==[]) and
           (($r.suffix//[])-($actual.suffix//[])==[])
-        elif $r.kind=="массив" then ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length)>=$r.minimum
+        elif $r.kind=="массив" then ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length|covers_length($r.minimum))
           and ($actual|accepts_elements($r.element))
           and all($r.columns[]?; . as $c | ($actual[1]|length)!=$c.size or $actual[1][$c.index]=="целое")
           and all($r.suffix[]?; . as $s |
@@ -797,7 +803,8 @@ def guarded_read:
 # Для пустого массива проверяем условные требования без переноса происхождения.
 def within_shape($wide):
   . as $actual |
-  if .==$wide then true
+  if any((.,$wide); type=="object" and has("minimum") and (.minimum|covers_length(0)|not)) then false
+  elif .==$wide then true
   elif .==["массив",[]] and ($wide|type)=="object" and $wide.minimum==0 and $wide.positions=={} and
        ($wide|keys-["minimum","positions","nested","columns","shapes","whenLength","suffix"])==[]
   then try (check_input([$wide|del(.positions)+{path:[],kind:"массив"}];$actual)|true) catch false
@@ -811,7 +818,7 @@ def within_shape($wide):
        {minimum:(.[1]|length),positions:(.[1]|to_entries|map(.key|=tostring)|from_entries)}
      elif type=="object" and has("minimum") and has("positions") then .
      else null end) as $shape |
-    $shape!=null and $shape.minimum>=$wide.minimum and
+    $shape!=null and ($shape.minimum|covers_length($wide.minimum)) and
     all($wide.positions|keys[]; . as $key |
       ($shape.positions|has($key)) and ($shape.positions[$key]|within_shape($wide.positions[$key])))
   else false end;
@@ -1603,7 +1610,9 @@ def checked_ranges:
     elif .[$key]|exact_safe_integer then ["целое",.[$key]]
     else ["ошибка",0] end;
   map(bound("lower") as $lo | bound("upper") as $hi |
-    if fuma_valid_bounds([.kind=="целое",$lo[0],$hi[0],$lo[1],$hi[1]]) then .
+    if .kind=="массив" and (.minimum|covers_length(0)|not) then
+      error("Некорректная минимальная длина "+(.path|tostring))
+    elif fuma_valid_bounds([.kind=="целое",$lo[0],$hi[0],$lo[1],$hi[1]]) then .
     else error("Некорректный диапазон индекса "+(.path|tostring)) end);
 def merge_integer_rules:
   checked_ranges | map(select(has("upper"))) as $ranges |
@@ -2346,7 +2355,7 @@ def preserves_rules($before;$after):
     elif .kind!=$next.kind then false
     elif .kind=="объект" then ($next.fields-.fields)==[]
     elif .kind=="массив" then
-      . as $old | .minimum>=$next.minimum and
+      . as $old | (.minimum|covers_length($next.minimum)) and
       ($next.element==null or $next.element==.element) and
       all(["shapes","nested","whenLength","suffix","columns"][];
         . as $key | (($next[$key]//[])-($old[$key]//[]))==[])
