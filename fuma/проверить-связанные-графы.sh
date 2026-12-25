@@ -122,6 +122,20 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Даже пустая выборка требует известного типа элемента.
+jq -ne -L fuma 'include "вызовы";
+  def fits($rule;$arg): try (check_input([$rule];$arg)|true) catch false;
+  def inputs($k):
+    fits({path:[],kind:$k};$k),
+    fits({path:[0],kind:$k};["массив",[$k]]),
+    fits({path:["x"],kind:$k};["объект",{x:$k}]),
+    ((["массив",[]],["массив",[$k]],{minimum:0,positions:{},element:$k}) as $a |
+      fits({path:[],kind:"массив",minimum:0,element:$k};$a));
+  all(("целоее","","любое","JSON") as $k | inputs($k); not) and
+  ({minimum:0,positions:{},element:"любое"}|checked_element=="любое") and
+  all(("целое","строка","пусто","логическое") as $k | inputs($k); .) and
+  fits({path:[],kind:"с-длиной"};"строка") and
+  fits({path:[],kind:"массив",minimum:0};["массив",[]])' >/dev/null
 # Совпадение неизвестных имён не доказывает тип результата.
 jq -ne -L fuma 'include "вызовы";
   def union: {"одинИз":["строка","целое"]};

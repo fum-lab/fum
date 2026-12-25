@@ -746,7 +746,9 @@ def check_input($rules;$declared):
       try check_input([$r|.path|=.[1:]];$child)
       catch error("Контракт нарушает требование "+($r|tostring))
     else $declared as $actual |
-    if (if $r.kind=="массив" and ($actual|type)=="object" then
+    # Промежуточный элемент может быть открытым. Требование контракта проверяем до выборки.
+    if (if $r.kind=="массив" and $r.element!=null and ($r.element|closed_kind or row_requirement|not) then false
+        elif $r.kind=="массив" and ($actual|type)=="object" then
           ($actual|has("minimum")) and $actual.minimum>=$r.minimum and
           ($actual|accepts_elements($r.element)) and
           (($r.shapes//[])-($actual.shapes//[])==[]) and (($r.whenLength//[])-($actual.whenLength//[])==[]) and
@@ -768,7 +770,7 @@ def check_input($rules;$declared):
         elif $r.kind=="объект" then ($actual|type)=="object" and ($actual|has("fields")) and
           all($r.fields[]; . as $key | $actual.positions|has($key))
         elif $r.kind=="с-длиной" then ($actual|has_length_kind)
-        else $actual==$r.kind end) then .
+        else ($r.kind|scalar_kind) and $actual==$r.kind end) then .
     else error("Контракт нарушает требование "+($r|tostring)) end end) end;
 
 def guarded_read:
