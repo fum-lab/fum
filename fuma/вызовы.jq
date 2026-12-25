@@ -525,9 +525,17 @@ def length_group:
   type=="array" and length==3 and .[0]=="равно" and
   all(.[1:][]; type=="array" and .[0]=="массив") and
   fuma_length_group([(.[1][1:]|map(length_test(true)!=null)),(.[2][1:]|map(.==["истина"]))]);
+# Равенство массивов доказывает равенство соответствующих позиций только в истинной ветви.
+def length_facts:
+  if length_group then [.[1][1:][] | length_test(true)]
+  elif type=="array" and length==3 and .[0]=="равно" and
+       all(.[1:][]; type=="array" and .[0]=="массив") and (.[1]|length)==(.[2]|length) then
+    [range(1;.[1]|length) as $i | ["равно",.[1][$i],.[2][$i]] | length_test(true) | select(.!=null)]
+  else [] end;
 def branch_environment($env;$yes):
-  if length_group then
-    if $yes then reduce .[1][1:][] as $test ($env; . as $scope | $test|branch_environment($scope;true))
+  length_facts as $facts |
+  if $facts!=[] then
+    if $yes then reduce $facts[] as $test ($env; . as $scope | $test|branch_environment($scope;true))
     else $env end
   else
   if type=="array" and length==4 and .[0]=="если" and (.[1]|length_test(true)) then
@@ -822,7 +830,7 @@ def body_kind($initial; evaluate):
         .[1][0]=="переменная" and (.[1][1]|type)=="string" then
        .[1][1] as $id | $defs[$id] as $guard |
        if $env[$id]=="логическое" and
-          (($guard|length_test(true)) or ($guard|length_group) or (($guard|type)=="array" and $guard[0]=="если" and ($guard[1]|length_test(true))))
+          (($guard|length_test(true)) or ($guard|length_facts!=[]) or (($guard|type)=="array" and $guard[0]=="если" and ($guard[1]|length_test(true))))
        then .[1]=$guard else . end
      else . end);
   def checked_expression($env;$name):
@@ -1526,7 +1534,7 @@ def graph_requirements($infer_sums;$known):
     (if ($test|type)=="array" and $test[0]=="если" then
        (true,false) as $yes | select(($test|branch_fact($yes))=="да") |
        {guard:($test[1]|length_test(true)),branch:(if $yes then 2 else 3 end)}
-     elif ($test|length_group) then $test[1][1:][] | {guard:length_test(true),branch:2}
+     elif ($test|length_facts!=[]) then $test|length_facts[] | {guard:.,branch:2}
      else {guard:($test|length_test(true)),branch:2} end) as $proof |
     $proof.guard as $guard |
     select($guard!=null) | $guard[1][1] as $v | $guard[2] as $n |
