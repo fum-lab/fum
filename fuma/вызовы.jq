@@ -907,7 +907,7 @@ def index_type($index):
   then error("Не доказан диапазон индекса") else . end |
   if type=="object" and has("minimum") and fuma_index([$index.lower,$index.upper,.minimum]) then
     (.positions // {} | to_entries | map(select((.key|tonumber) as $i |
-      $i>=$index.lower and $i<=$index.upper)) | map(.value)) as $known |
+      fuma_range_contains([$i,$i,$index.lower,$index.upper]))) | map(.value)) as $known |
     if ($known|length)==($index.upper-$index.lower+1) then $known|combine_positions
     else ($known+[.element // "любое"])|combine_positions end
   elif type=="array" and .[0]=="массив" and fuma_index([$index.lower,$index.upper,(.[1]|length)])
@@ -2000,7 +2000,7 @@ def input_requirements: input_requirements(true);
 def check_bounds($rules;$value):
   reduce ($rules[]|select(has("upper"))) as $rule (.;
     ($value|getpath($rule.path)) as $n |
-    if ($n|type)=="number" and ($n|exact_safe_integer) and $n>=$rule.lower and $n<=$rule.upper
+    if ($n|type)=="number" and ($n|exact_safe_integer) and fuma_range_contains([$n,$n,$rule.lower,$rule.upper])
     then . else error("Вход вне диапазона индекса") end);
 
 def check_bounds($value): check_bounds(input_requirements;$value);
@@ -2137,11 +2137,13 @@ def linked_audit:
 # Каждое новое предусловие должно следовать из прежнего на том же пути.
 def preserves_rules($before;$after):
   def implies($next):
-    if .==$next then true
+    if .kind=="целое" and $next.kind=="целое" then
+      if (.upper==null)!=(.lower==null) or ($next.upper==null)!=($next.lower==null) then false
+      elif .upper==null then $next.upper==null
+      else fuma_range_contains([.lower,.upper,($next.lower // .lower),($next.upper // .upper)]) end
+    elif .==$next then true
     elif $next.kind=="с-длиной" then (.kind|has_length_kind)
     elif .kind!=$next.kind then false
-    elif .kind=="целое" then
-      ($next.upper==null or (.upper!=null and .lower>=$next.lower and .upper<=$next.upper))
     elif .kind=="объект" then ($next.fields-.fields)==[]
     elif .kind=="массив" then
       . as $old | .minimum>=$next.minimum and

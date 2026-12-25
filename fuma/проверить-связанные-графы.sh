@@ -691,6 +691,14 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
       try (binding_edit($edit;true)|false) catch true)) and
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
     try (binding_edit($edit;true)|false) catch true)' >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  def rule($a;$b): [{path:[],kind:"целое",lower:$a,upper:$b}];
+  def accepted($a;$b): try (preserves_rules($a;$b)|true) catch false;
+  accepted(rule(-1;1);rule(-2;1)) and
+  (accepted(rule(-1;1);rule(0;1))|not) and
+  (accepted(rule(1;0);rule(1;0))|not) and
+  (accepted(rule(-1;1);rule(null;1))|not) and
+  (accepted(rule(1;0);rule(-1;1))|not)' >/dev/null
 jq -ne -L fuma 'include "правила-типов";
   [[false,false],[false,true],[true,false],[true,true]] | map(fuma_root_status(.)) ==
     ["dynamic","dynamic","conditional","checked"]' >/dev/null

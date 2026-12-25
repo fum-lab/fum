@@ -249,5 +249,9 @@
   {
     "graph": "статус-корневой-сигнатуры",
     "name": "fuma_root_status"
+  },
+  {
+    "graph": "вложенность-целых-диапазонов",
+    "name": "fuma_range_contains"
   }
 ]
