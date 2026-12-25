@@ -24,9 +24,11 @@ def reuse_bindings:
   def rewrite($known):
     if type!="array" then .
     elif $known[tojson]!=null then $known[tojson].ref
-    elif .[0]=="отобразить" and length==4 then
-      .[2] as $local | .[1] |= rewrite($known) |
-      .[3] |= rewrite($known|with_entries(select((.value.names|index($local))==null)))
+    elif (.[0]=="отобразить" and length==4) or (.[0]=="свернуть-массив" and length==6) then
+      (if length==4 then 2 else 3 end) as $first |
+      .[$first:-1] as $locals |
+      .[1:$first] |= map(rewrite($known)) |
+      .[-1] |= rewrite($known|with_entries(select(all(.value.names[]; . as $n | $locals|index($n)==null))))
     elif (.[0] as $op|["массив","если","длина","равно","меньше","путь","побитовое-и",
           "вычесть","сложить","умножить","разделить-неотрицательные-вниз","сумма"]|index($op))!=null
     then [.[0]]+ (.[1:]|map(rewrite($known)))

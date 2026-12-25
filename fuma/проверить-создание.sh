@@ -339,6 +339,17 @@ emit_rules пересечение-целых-диапазонов "$tmp/fold.fum
 jq -ne -L "$tmp" -L fuma 'include "правила-типов";
   fuma_intersect_bounds([])==[9] and fuma_intersect_bounds([3,1,3])==[9,3,1,3] and
   (try (fuma_intersect_bounds({})|false) catch .=="Свёртка требует массив")' >/dev/null
+jq -ne -L fuma 'include "свёртка";
+  ["путь",["переменная","вход"],0] as $x |
+  ["переменная","а"] as $ref |
+  def check($item;$state;$expected):
+    {"шаги":[{"оператор":"вычислить-JSON","аргументы":{"граф":{
+      "схема":"fuma.граф-JSON.2","переменные":[{"имя":"а","значение":$x}],
+      "результат":["свернуть-массив",$x,$x,$item,$state,["массив",$x]]}}}]} |
+    reuse_bindings | ."шаги"[0]."аргументы"."граф"."результат" ==
+      ["свернуть-массив",$ref,$ref,$item,$state,["массив",$expected]];
+  check("х";"с";$ref) and check("а";"с";$x) and check("х";"а";$x) and
+  check("вход";"с";$x) and check("х";"вход";$x)' >/dev/null
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
     if emit_rules добавить-тип "$tmp/bad-mask" > /dev/null 2>"$tmp/error"; then exit 1; fi
