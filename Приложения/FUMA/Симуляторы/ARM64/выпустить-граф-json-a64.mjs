@@ -222,7 +222,8 @@ class Emitter {
   expression(node, scope) {
     const emit = item => this.expression(item, scope);
     if (!Array.isArray(node)) {
-      if (node !== null && typeof node === 'object') return this.object(node, emit);
+      require(node !== null && typeof node !== 'boolean', 'В выражении нужен явный оператор литерала');
+      if (typeof node === 'object') return this.object(node, emit);
       return this.atom(node);
     }
     const [operation, ...args] = node;

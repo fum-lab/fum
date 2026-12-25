@@ -1312,6 +1312,21 @@ jq -ne -L fuma 'include "вызовы";
     (translation_check|.status=="dynamic" and .count==1 and .root=="dynamic") and
     (."шаги"[0]."аргументы"."граф"."результат"=["вызвать","место","пример",1,1] |
       translation_check|.status=="checked" and .count==1 and .root=="checked"))' >/dev/null
+# Логические значения и null допустимы в данных. В выражениях нужны операторы.
+literal_graph() {
+  attention_graph "$attention" восстановить | jq --argjson expr "$1" '
+    ."определения"=[] |
+    ."шаги"[0]."аргументы"."граф"+={"переменные":[],"результат":["массив",$expr,["ложь"],["null"]]}' |
+    node "$translator" /dev/stdin <(echo '[{"вход":[true,false,null],"ожидание":[true,false,null]}]') --тесты-fuma
+}
+for literal in true false null; do
+  if reason=$(literal_graph "$literal" 2>&1); then
+    echo "Транслятор принял литерал $literal без оператора" >&2
+    exit 1
+  fi
+  [[ "$reason" == *"В выражении нужен явный оператор литерала"* ]]
+done
+literal_graph '["истина"]' >/dev/null
 # Проверка диапазона не должна скрывать несовместимость типа индекса.
 index_graph() {
   attention_graph "$attention" восстановить | jq '
