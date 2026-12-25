@@ -1601,6 +1601,8 @@ linked_inputs | jq -se -L fuma 'include "вызовы"; map(select(.source|endsw
     translation_check.root=="dynamic") and
   (walk(if type=="array" and .[0]=="длина" and (.[1]|type)=="array" and .[1][0]=="путь"
         then .[1][-1]="другие" else . end) | translation_check.root=="dynamic") and
+  (walk(if type=="array" and .[0]=="равно" and (.[1]|type)=="array" and .[1][0]=="длина"
+        then [.[0],.[2],.[1]] else . end) | translation_check.root=="conditional") and
   ($answers[1]|length)==22 and
   (infer==["варианты-массива",[[],["целое"]]]) and
   (."шаги"[0]."аргументы"."граф"."переменные"[] |=

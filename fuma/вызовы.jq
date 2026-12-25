@@ -473,7 +473,8 @@ def length_test($named):
     if type=="number" then "число"
     elif type=="array" and length==2 and .[0]=="длина" and
       (($named|not) or ((.[1]|type)=="array" and (.[1]|length)==2 and
-       .[1][0]=="переменная" and (.[1][1]|type)=="string")) then "длина"
+       .[1][0]=="переменная" and (.[1][1]|type)=="string")) then
+      if ($named|not) and (.[1]|type)=="array" and .[1][0]=="путь" then "длина-поля" else "длина" end
     else "" end;
   if type=="array" and length==3 and (.[0]|type)=="string" then
     fuma_length_order([.[0],(.[1]|operand),(.[2]|operand)]) as $order |
@@ -1506,7 +1507,7 @@ def grouped_reads:
       $v."имя" as $key | if $constants[$key]!=null then .known[$key]=$constants[$key] else . end)) as $state |
     ."переменные"=$state.vars | ."результат"|=expand_known($state.known)
   end) |
-  # Канонизируем лишь сравнение длины с числовым литералом в копии для анализа.
+  # В копии для анализа ставим длину поля перед другой длиной, а длину перед числом при равенстве.
   walk(length_test(false) // .) |
   ."переменные" as $vars |
   ([$vars[] | ."значение" as $v |
