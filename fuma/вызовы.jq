@@ -1055,10 +1055,16 @@ def body_kind($initial; evaluate):
     .scope[$name]=($guard // $range // ($e|tail_info($defs)) // $kind)) | .scope) as $env |
   ."результат"|checked_expression($env;null);
 
+# Значение извлекается только после решения FUMA о доступности позиции.
+def path_access($known;$complete;$optional;read;$failure):
+  fuma_path_access([$known,$complete,$optional]) as $action |
+  if $action=="читать" then read
+  elif $action=="пропуск-пути" then $action else error($failure) end;
+
 # Проверяем включённый диапазон без материализации промежутков разреженного массива.
 def variant_items($lo;$hi;$optional):
-  [array_shapes | if fuma_index([$lo,$hi,length]) then .[$lo:($hi+1)][]
-    elif $optional then "пропуск-пути" else error("Индекс доступен не во всех ветвях") end];
+  [array_shapes | path_access(fuma_index([$lo,$hi,length]);true;$optional;
+    .[$lo:($hi+1)][];"Индекс доступен не во всех ветвях")];
 def index_type($index):
   if (valid_shape|not) then error("Некорректная форма таблицы") else . end |
   if any([$index.lower,$index.upper][]; exact_safe_integer|not)
@@ -1256,9 +1262,10 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
       if (valid_shape|not) then error("Некорректная форма источника пути")
       elif .=="пропуск-пути" then ($i|infer_kind($env;true)) as $checked | .
       elif ($i|type)=="string" then
-        if type=="object" and has("fields") and (.positions|has($i)) then .positions[$i]
+        if type=="object" and has("fields") then
+          path_access((.positions|has($i));false;$optional;.positions[$i];"Не подтверждено поле "+$i)
         elif type=="array" and .[0]=="объект" then
-          if .[1]|has($i) then .[1][$i] elif $optional then "пропуск-пути" else error("Не подтверждено поле "+$i) end
+          path_access((.[1]|has($i));true;$optional;.[1][$i];"Не подтверждено поле "+$i)
         else error("Не подтверждено поле "+$i) end
       elif ($i|type)=="array" then
         ($i|infer_kind($env;true)) as $kind |
@@ -1308,9 +1315,8 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
         error({reason:"Индекс требует массива",operation:$expr[0],kind:.,index:$i,
           source:(if ($expr[1]|type)=="array" and $expr[1][0]=="переменная" then $expr[1][1] else null end)})
       elif type!="array" or .[0]!="массив" then error("Индекс требует массива")
-      elif (fuma_index([$i,$i,(.[1]|length)])|not) then
-        if $optional then "пропуск-пути" else error("Индекс за границей массива") end
-      else .[1][$i] end] | if length>1 then unique else . end) |
+      else path_access(fuma_index([$i,$i,(.[1]|length)]);true;$optional;.[1][$i];"Индекс за границей массива")
+      end] | if length>1 then unique else . end) |
     map(if .=="пропуск-пути" then "пусто" else . end) |
     if length==1 then .[0] else combine_positions end
   elif $strict and .[0]=="вызвать" then

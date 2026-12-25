@@ -423,6 +423,10 @@
     "name": "fuma_branch_obligation"
   },
   {
+    "graph": "решение-чтения-пути",
+    "name": "fuma_path_access"
+  },
+  {
     "graph": "допустимая-длина-пути",
     "name": "fuma_path_length"
   },
