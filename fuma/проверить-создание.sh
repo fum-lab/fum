@@ -331,6 +331,14 @@ jq '."шаги"[0]."аргументы"."граф"."результат"=["лож
 emit_rules совместимость-источников "$tmp/no-sources.fuma" > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "вызовы"; [[0],[1]]|merged_options==null' >/dev/null
 jq -ne -L fuma 'include "вызовы"; [[0],[1]]|merged_options=={options:[[0],[1]]}' >/dev/null
+jq '."шаги"[0]."аргументы"."граф" |= (."переменные"=[] |
+  ."результат"=["свернуть-массив",["переменная","вход"],["массив",9],"х","итог",
+    ["соединить-массивы",["переменная","итог"],["массив",["переменная","х"]]]])' \
+  fuma/packages/типизация/пересечение-целых-диапазонов.fuma > "$tmp/fold.fuma"
+emit_rules пересечение-целых-диапазонов "$tmp/fold.fuma" > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "правила-типов";
+  fuma_intersect_bounds([])==[9] and fuma_intersect_bounds([3,1,3])==[9,3,1,3] and
+  (try (fuma_intersect_bounds({})|false) catch .=="Свёртка требует массив")' >/dev/null
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
     if emit_rules добавить-тип "$tmp/bad-mask" > /dev/null 2>"$tmp/error"; then exit 1; fi

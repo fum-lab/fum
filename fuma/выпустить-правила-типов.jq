@@ -43,6 +43,12 @@ def lower($env):
       .[2] as $name | (.[3]|lower($env+{($name):$var})) as $body |
       "(\(.[1]|lower($env)) | map(. as \($var) | \($body)))"
     end
+  elif type=="array" and .[0]=="свернуть-массив" and length==6 and .[3]!=.[4] and
+       all(.[3:5][]; type=="string" and (. as $key | $env|has($key)|not)) then
+    ($env|length|tostring) as $id | ("$item"+$id) as $item | ("$state"+$id) as $state |
+    .[3] as $x | .[4] as $s |
+    (.[5]|lower($env+{($x):$item,($s):$state})) as $body |
+    "([\(.[1]|lower($env)),\(.[2]|lower($env))] | if (.[0]|type)==\"array\" then reduce .[0][] as \($item) (.[1]; . as \($state) | \($body)) else error(\"Свёртка требует массив\") end)"
   elif type=="array" and .[0]=="префиксные-суммы" and length==2 then
     "(reduce (\(.[1]|lower($env)))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error(\"Нужен признак 0 или 1\") end))"
   elif type!="array" then error("Неподдерживаемый литерал")

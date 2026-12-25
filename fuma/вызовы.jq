@@ -129,6 +129,9 @@ def call_refs($bound):
   elif .[0]=="переменная" then .[1] | select(. as $s|($bound|index($s))==null)
   elif .[0]=="отобразить" then
     .[2] as $x | (.[1]|call_refs($bound)),(.[3]|call_refs($bound+[$x]))
+  elif .[0]=="свернуть-массив" then
+    .[3:5] as $locals |
+    (.[1],.[2] | call_refs($bound)), (.[5]|call_refs($bound+$locals))
   elif .[0]=="обойти-множество-целых" then
     .[4:6] as $locals |
     (.[1],.[3] | call_refs($bound)), (.[6]|call_refs($bound+$locals))
@@ -146,6 +149,10 @@ def call_context($p;$name;$version):
     ({bound:["вход"],refs:[],frames:[]};
       ($doc|getpath($p[:$j])) as $v |
       if ($v|type)!="array" then .
+      elif $v[0]=="свернуть-массив" and $p[$j]==5 then
+        .bound as $b | .refs+=[($v[1],$v[2])|call_refs($b)] |
+        .bound+=$v[3:5] |
+        .frames+=[[$v[0],($v[1]|text_exact),($v[2]|text_exact),$v[3],$v[4]]]
       elif $v[0]=="обойти-множество-целых" and $p[$j]==6 then
         .bound as $b | .refs+=[($v[1],$v[3])|call_refs($b)] |
         .bound+=$v[4:6] |
@@ -1391,6 +1398,7 @@ def graph_order: graph_order(binding_catalog);
 def grouped_reads:
   # Подстановка длины только при однозначных именах без затенения.
   ([..|arrays|if .[0]=="отобразить" then .[2]
+                elif .[0]=="свернуть-массив" then .[3],.[4]
                 elif .[0]=="обойти-множество-целых" then .[4],.[5]
                 else empty end] + (."переменные"|map(."имя")|group_by(.)|map(select(length>1)|.[0]))) as $shadow |
   ([."переменные"[] | ."значение" as $v | select(($v|type)=="array" and ($v[1]|type)=="array" and
