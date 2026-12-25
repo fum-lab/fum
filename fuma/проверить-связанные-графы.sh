@@ -187,6 +187,15 @@ jq -ne -L fuma 'include "вызовы";
   all(($n,$len); . as $b |
     strict($i;$b;false) and strict($b;$i;false) and
     (strict($b;$i;true)|not) and (strict($b;ref("j");false)|not))' >/dev/null
+# Постоянный индекс и доказанный одноточечный диапазон дают один тип.
+jq -ne -L fuma 'include "вызовы";
+  def read($a;$i): ["путь",["переменная","a"],$i]|infer_kind({a:["варианты-массива",$a],i:{lower:0,upper:0}};true);
+  ["массив",[]] as $empty | ["массив",["целое"]] as $one |
+  all((0,["переменная","i"]); . as $i |
+    (read([["целое"],["строка"]];$i)=={"одинИз":["строка","целое"]}) and
+    (read([[$empty],[$one]];$i)==["варианты-массива",[[],["целое"]]]) and
+    (read([[{originPaths:[[1]]}],[{originPaths:[[0]]}]];$i)=={originPaths:[[0],[1]]}) and
+    (try (read([[$one],["целое"]];$i)|false) catch .=="Разные типы в диапазоне индекса"))' >/dev/null
 # Доступность постоянного и вычисленного индекса не зависит от порядка форм.
 jq -ne -L fuma 'include "вызовы";
   def read($rows;$op;$i):

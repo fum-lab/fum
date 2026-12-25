@@ -294,12 +294,6 @@ def mask_kind:
   if $class=="нет" then null
   elif $class=="один" then first(.[]|select(.!=""))
   else {"одинИз":map(select(.!=""))} end;
-def combine_positions:
-  unique |
-  if length==1 then .[0]
-  elif all(.[];scalar_kind or scalar_union) then
-    scalar_mask | mask_kind
-  else error("Разные типы в диапазоне индекса") end;
 
 # Граф получает только длины. Исходные типы с происхождением остаются без преобразований.
 def forms_by_length($n;$yes):
@@ -337,6 +331,17 @@ def join_arrays:
       (join_arrays | type=="array")))
   then ["варианты-массива",$shapes]
   else error("Разные типы общей позиции ветвей") end;
+
+def combine_positions:
+  unique |
+  if length==1 then .[0] else
+    map(if scalar_kind or scalar_union then "скаляр"
+        elif type=="array" and (.[0]|IN("массив","варианты-массива")) then "массив"
+        else "прочее" end) as $classes |
+    if fuma_uniform(["скаляр",$classes]) then scalar_mask | mask_kind
+    elif fuma_uniform(["массив",$classes]) then join_arrays
+    else merge_origins // error("Разные типы в диапазоне индекса") end
+  end;
 
 # Для массива решение узла равно локальному допуску И допуску всех детей.
 def fixed_node(children):
@@ -1190,7 +1195,7 @@ def infer_with($env;$strict;$functions;$lengths):
       elif type=="array" and .[0]=="варианты-массива" then
         variant_items($i;$i;$optional) |
         if index("пропуск-пути")!=null then .[]
-        else unique | if length==1 then .[0] else merge_origins // join_arrays end end
+        else combine_positions end
       elif .=="любое" then
         error({reason:"Индекс требует массива",operation:$expr[0],kind:.,index:$i,
           source:(if ($expr[1]|type)=="array" and $expr[1][0]=="переменная" then $expr[1][1] else null end)})
