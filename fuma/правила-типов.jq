@@ -311,4 +311,10 @@ def fuma_range_contains($arg):
   ($arg)[2] as $v2 |
   ($arg)[3] as $v3 |
   (if ($v1 < $v0) then false else (if ($v0 < $v2) then false else (if ($v3 < $v1) then false else true end) end) end);
+def fuma_valid_bounds($arg):
+  ($arg)[0] as $v0 |
+  [($arg)[1], ($arg)[2]] as $v1 |
+  ($arg)[3] as $v2 |
+  ($arg)[4] as $v3 |
+  (if ($v1 == ["нет", "нет"]) then true else (if $v0 then (if ($v1 == ["целое", "целое"]) then (if ($v3 < $v2) then false else true end) else false end) else false end) end);
 def fuma_fixed_stream: true;

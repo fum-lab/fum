@@ -1999,11 +1999,13 @@ def input_requirements: input_requirements(true);
 
 # До передачи в типизированное правило исключаем сравнения разных типов JSON.
 def checked_ranges:
-  map(if has("lower") or has("upper") then
-    if .kind=="целое" and (.lower|exact_safe_integer) and (.upper|exact_safe_integer) and
-       fuma_range_contains([.lower,.upper,.lower,.upper]) then .
-    else error("Некорректный диапазон индекса "+(.path|tostring)) end
-  else . end);
+  def bound($key):
+    if has($key)|not then ["нет",0]
+    elif .[$key]|exact_safe_integer then ["целое",.[$key]]
+    else ["ошибка",0] end;
+  map(bound("lower") as $lo | bound("upper") as $hi |
+    if fuma_valid_bounds([.kind=="целое",$lo[0],$hi[0],$lo[1],$hi[1]]) then .
+    else error("Некорректный диапазон индекса "+(.path|tostring)) end);
 def check_bounds($rules;$value):
   reduce ($rules|checked_ranges|.[]|select(has("upper"))) as $rule (.;
     ($value|getpath($rule.path)) as $n |

@@ -253,5 +253,9 @@
   {
     "graph": "вложенность-целых-диапазонов",
     "name": "fuma_range_contains"
+  },
+  {
+    "graph": "допуск-границ-требования",
+    "name": "fuma_valid_bounds"
   }
 ]
