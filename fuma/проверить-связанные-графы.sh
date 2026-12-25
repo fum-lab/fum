@@ -122,6 +122,20 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Длина определяет число позиций. Равенство допускает разные значения JSON.
+jq -e -L fuma 'include "вызовы";
+  def accepts($v): input_requirements as $rules |
+    try (check_input($rules;($v|data_kind(true)))|true) catch false;
+  (accepts([4,0,1,1]) and accepts([4,[0],[1],[1]]) and accepts([4,0,[1],0])
+   and accepts([]) and (accepts([[],0,1,1])|not) and (inferred_signature.result|closed_kind))
+  and (."шаги"[0]."аргументы"."граф"."результат"=["меньше",["переменная","ответ"],0] |
+    (accepts([4,0,1,[]])|not))' fuma/packages/внимание/сверить-прогнозы.fuma >/dev/null
+attention_graph "$attention" сверить-историю-возврата | jq -e -L fuma 'include "вызовы";
+  input_requirements as $rules |
+  def accepts: . as $v | try (check_input($rules;($v|data_kind(true)))|true) catch false;
+  (inferred_signature.result|closed_kind) and
+  ([0,4,[0,4,0],[0,4,1],[0,[0,4,0]]] |
+    accepts and (.[1]=[]|accepts|not) and (.[4]=0|accepts|not))' >/dev/null
 # Префикс и диапазон читают номера тем же способом, что и контракт.
 jq -ne -L fuma 'include "вызовы";
   def bad: {minimum:2,positions:{(.):"целое"}};

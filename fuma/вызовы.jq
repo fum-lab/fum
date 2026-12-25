@@ -670,7 +670,7 @@ def fits_interface($kind): fits_interface($kind;false);
 
 def matches_shape($shape):
   . as $items | length==($shape|length) and
-    all(range(0;length); . as $i | $items[$i]|fits_interface($shape[$i];true));
+    all(range(0;length); . as $i | $shape[$i]=="любое" or ($items[$i]|fits_interface($shape[$i];true)));
 
 def interface_kind:
   . as $name | first($interfaces[0][] | select(."имя"==$name) | ."тип") // error("Неизвестный тип определения");
@@ -1465,7 +1465,11 @@ def infer_with($env;$strict;$functions;$lengths):
       if .=="разные-типы" then unresolved_branches elif .=="ошибка-условия" then error("Неверный тип аргумента") else . end
     elif $a==$b then $a
     elif $strict and guarded_shape!=null then
-      guarded_shape as $shape | ($shape|length) as $n |
+      guarded_shape as $fallback | ($fallback|length) as $n |
+      (if ($a|type)=="object" then
+         first($a.shapes[]? | select(length==$n and any(.[];.=="любое") and
+           (.[0:] as $s | all(range($n); $s[.]=="любое" or $s[.]==$fallback[.])))) // $fallback
+       else $fallback end) as $shape |
       if ($a|type)=="object" and
          (any($a.shapes[]?; .==$shape) or (all($shape[];.=="целое") and any($a.whenLength[]?;.==$n)))
       then ["массив",[range($n) as $i |
@@ -1722,7 +1726,7 @@ def graph_requirements($infer_sums;$known):
     elif type=="array" and .[0]=="массив" and $rule.path==[] and $rule.kind=="массив" then
       (length-1) as $n |
       . as $items |
-      (($rule.shapes // []) | forms_by_length($n;true)[] | to_entries[] | . as $item |
+      (($rule.shapes // []) | forms_by_length($n;true)[] | to_entries[] | select(.value!="любое") | . as $item |
        $items[$item.key+1] | project($env;
          if $item.value=="массив" then {path:[],kind:"массив",minimum:0}
          else {path:[],kind:$item.value} end)),
@@ -1826,9 +1830,45 @@ def graph_requirements($infer_sums;$known):
         else .[$use.name]=$use.kind end))
   end) as $required |
   (if (."переменные"|length)==($defs|length) then $defs else {} end) as $stable |
+  # Стираем только непосредственные аргументы равенства в копии для анализа.
+  # Любое иное чтение связки или всей строки сохраняет исходное требование.
+  def comparison_shape($name;$shape):
+    ["переменная",$name] as $row |
+    def read: type=="array" and length==3 and .[0]=="путь" and .[1]==$row
+      and (.[2]|type)=="number";
+    ([$defs|to_entries[] | select(.value|read) | ["переменная",.key]]) as $aliases |
+    walk(if type=="array" and .[0]=="равно" and length==3 then
+           .[1:] |= map(. as $arg | if read or any($aliases[];.==$arg) then null else . end)
+         elif type=="array" and length==5 and .[0]=="вызвать" then
+           $known[.[2:4]|tojson].rules as $rules |
+           if ($rules|length)==1 and ($rules[0].shapes|length)==1 and
+              $rules[0]=={path:[],kind:"массив",minimum:0,shapes:$rules[0].shapes} then
+             $rules[0].shapes[0] as $fields |
+             if .[4]==$row and ($shape|length)==($fields|length) then
+               .[4]=["массив", (range(0;($fields|length)) | select($fields[.]!="любое") | ["путь",$row,.])]
+             elif (.[4]|type)=="array" and .[4][0]=="массив" and (.[4]|length)==1+($fields|length) then
+               .[4] |= (to_entries|map(if .key>0 and $fields[.key-1]=="любое" and (.value|read)
+                                        then null else .value end))
+             else . end
+           else . end
+         else . end) as $uses |
+    ($uses | ."переменные" |= map(. as $v |
+      if (."значение"|read) and (any($uses|..|arrays;.==["переменная",$v."имя"])|not)
+      then ."значение"=null else . end)) |
+    [..|arrays|select(read)|.[2]] as $keep |
+    if (walk(if read then null else . end)|any(..|arrays;.==$row)) then $shape
+    else [$shape|to_entries[] | .key as $i |
+      if any($keep[];.==$i) then .value else "любое" end] end;
+  . as $body |
   (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{},tuples:{}};
     .env as $env |
-    .items+=[$v."значение"|constraints($env;$required[$v."имя"])] |
+    .items+=[$v."значение"|constraints($env;$required[$v."имя"]) |
+      if (.whenLength!=null or .shapes!=null) and .path==[] and ($v."значение"|guarded_shape)!=null
+         and $v."значение"[2]==["переменная","вход"] and ($stable|length)>0 then
+        ($v."значение"|guarded_shape) as $original |
+        ($body|comparison_shape($v."имя";$original)) as $shape |
+        if $shape==$original then . else del(.whenLength) | .shapes=[$shape] end
+      else . end] |
     # Для требований к позициям достаточно внутренней проверки с тем же отказом.
     $v."значение" as $raw |
     (if ($raw|type)=="array" and $raw[0]=="если" and ($raw[2]|guarded_shape)!=null and $raw[3]==$raw[2][3]
