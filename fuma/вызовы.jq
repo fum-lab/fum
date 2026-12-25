@@ -1674,15 +1674,22 @@ def grouped_reads:
     def resolve($op):
       if type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string" and
          $known[.[1]][0]==$op then $known[.[1]] else . end;
-    if $known=={} then . else
-    (if $removal then [.. | arrays | select(.[0]=="без-элемента") | .[1] | address($known) | tojson]
-     else [] end) as $sources |
-    walk(
-      if type=="array" and length==3 and .[0]=="равно" then .[1:] |= map(resolve("длина"))
-      elif type=="array" and length==4 and .[0]=="отобразить" then .[1] |= resolve("массив")
-      elif type=="array" and (.[0]|IN("длина","без-элемента")) and length>=2 then
+    # В правило FUMA передаются только источники из ветвей данного условия.
+    def bind_length($sources):
+      if type=="array" and length==2 and .[0]=="длина" then
         (.[1]|address($known)) as $target |
         if .[1]!=$target and fuma_source_member([($target|tojson),$sources]) then .[1]=$target else . end
+      else . end;
+    if $known=={} then . else walk(
+      if type=="array" and length==3 and .[0]=="равно" then .[1:] |= map(resolve("длина"))
+      elif type=="array" and length==4 and .[0]=="отобразить" then .[1] |= resolve("массив")
+      elif type=="array" and .[0]=="без-элемента" and length==3 then
+        .[1] |= address($known) | (.[1]|tojson) as $source |
+        if (.[2]|type)=="array" and .[2][0]=="вычесть" and (.[2]|length)==3
+        then .[2][1] |= bind_length([$source]) else . end
+      elif $removal and type=="array" and .[0]=="если" and length==4 and (.[1]|length_test(false)) then
+        ([.[2:] | .. | arrays | select(.[0]=="без-элемента") | .[1] | tojson]) as $sources |
+        .[1][1:] |= map(bind_length($sources))
       else . end) end;
   (if $constants=={} then . else
     (reduce ."переменные"[] as $v ({known:{},vars:[]};
