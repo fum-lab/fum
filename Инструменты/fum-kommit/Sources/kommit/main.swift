@@ -103,6 +103,53 @@ struct Repozitorij {
         return json
     }
 
+    // Связывает два зафиксированных дерева с интерпретатором. Входы создаются
+    // из объектов Git, без чтения файлов кандидата из рабочего каталога.
+    func допускПутей(_ база: String, _ дерево: String, факты: [Data: Data]) throws -> [Data: String] {
+        let пакет = "fuma/packages/fiksaciya-git"
+        func правило(_ имя: String) throws -> ОпределениеОператора {
+            let путь = "\(пакет)/\(имя).fuma"
+            if факты[Data(путь.utf8)] != nil {
+                _ = try ОпределениеОператора.разобрать(git("cat-file", "blob", "\(дерево):\(путь)"))
+            }
+            return try ОпределениеОператора.разобрать(git("cat-file", "blob", "\(база):\(путь)"))
+        }
+        let снятие = try правило("снятие-кода")
+        let свидетельство = try правило("свидетельство-изменения")
+        let допуск = try правило("допуск-изменения")
+        var ответы: [Data: String] = [:]
+        for ключ in факты.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
+            guard let путь = String(data: ключ, encoding: .utf8), let вход = факты[ключ],
+                  let поля = try JSONSerialization.jsonObject(with: вход) as? [Any],
+                  let режим = поля[2] as? String else { throw Oshibka.git }
+            let ответ = try JSONDecoder().decode(String.self, from: Data(исполнить(снятие, вход).utf8))
+            let суффикс = (путь as NSString).pathExtension.lowercased()
+            var граф = false, текст = false, записи = false
+            if режим == "100644" {
+                let байты = try git("cat-file", "blob", "\(дерево):\(путь)")
+                текст = !байты.contains(0) && String(data: байты, encoding: .utf8) != nil
+                if суффикс == "fuma" {
+                    граф = (try? ОпределениеОператора.разобрать(байты)) != nil
+                }
+                if суффикс == "json" || суффикс == "jsonl" {
+                    let части = суффикс == "json" ? [байты] : байты.split(separator: 10).map { Data($0) }
+                    записи = !части.isEmpty && части.allSatisfy {
+                        (try? JSONSerialization.jsonObject(with: $0)) != nil
+                    }
+                }
+            }
+            let данные = try JSONSerialization.data(withJSONObject: [ответ, режим, суффикс, граф, текст, записи] as [Any])
+            let вывод = try исполнить(свидетельство, данные)
+            let решение = try исполнить(допуск, Data(вывод.utf8))
+            guard решение == "true" else {
+                FileHandle.standardError.write(Data("FUMA: нет подтверждения для \(путь.debugDescription) — \(вывод)\n".utf8))
+                throw Oshibka.sostoyaniye
+            }
+            ответы[ключ] = вывод
+        }
+        return ответы
+    }
+
     func назначение() throws -> НазначениеGit {
         let configured = try git("config", "--get-all", "remote.origin.url", нетСовпаденийДопустимо: true)
         if configured.isEmpty {
@@ -376,6 +423,14 @@ func vypolnitj() throws {
     }
     guard argumentyi.count >= 3, argumentyi[2].hasPrefix("/") else { throw Oshibka.argumentyi }
     let repo = Repozitorij(korenj: argumentyi[2])
+    if argumentyi[1] == "допуск-путей" {
+        guard argumentyi.count == 5 else { throw Oshibka.argumentyi }
+        let база = try repo.stroka(repo.git("rev-parse", "--verify", "--end-of-options", argumentyi[3] + "^{tree}"))
+        let дерево = try repo.stroka(repo.git("rev-parse", "--verify", "--end-of-options", argumentyi[4] + "^{tree}"))
+        let ответы = try repo.допускПутей(база, дерево, факты: repo.фактыИзменений(база, дерево))
+        print("FUMA PASS \(ответы.count)")
+        return
+    }
     if argumentyi[1] == "факты-изменения" || argumentyi[1] == "снятие-кода" {
         guard argumentyi.count == 6 else { throw Oshibka.argumentyi }
         func дерево(_ имя: String) throws -> String {
@@ -591,6 +646,7 @@ do {
     plan <korenj> <puti...>
     факты-изменения <корень> <база> <дерево> <путь>
     снятие-кода <корень> <база> <дерево> <путь>
+    допуск-путей <корень> <база> <дерево>
     показать-время <каталог-квитанций> <OID>
     kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> [--без-установки] <puti...>
     kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> [--требовать-модель] [--без-установки] <puti...>
