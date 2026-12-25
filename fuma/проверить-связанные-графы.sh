@@ -729,6 +729,16 @@ jq -ne -L fuma 'include "правила-типов";
       . as $i | try (fuma_intersect_bounds([0,1,0,1]|.[$i]=$bad|[.[:2],[.[2:]]])|false)
         catch .=="Для сравнения нужны два точных целых числа")) and
   (fuma_intersect_bounds([[-9007199254740991,9007199254740991],[[0,1]]])==[0,1,false])' >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  def bounded($a;$b): ["потребовать-диапазон",["переменная","вход"],$a,$b];
+  def branch($l;$r): ["если",["меньше",$l,$r],-1,7];
+  def mixed: integer_range({})=={lower:-1,upper:7,nonnegative:7};
+  all((bounded(0;9007199254740992), bounded(-9007199254740992;0),
+       bounded(0;9223372036854775807),bounded(-9223372036854775808;0));
+    . as $x |
+    (branch($x;3)|mixed) and (branch(3;$x)|mixed)) and
+  (branch(bounded(0;9007199254740991);-1)|integer_range({})=={lower:7,upper:7}) and
+  (branch(bounded(0;1.5);3)|try (infer_kind({"вход":"целое"};true)|false) catch .=="Неточное число")' >/dev/null
 # Сверяем границы с перебором конкретных значений, включая совпадающие концы.
 jq -ne -L fuma 'include "вызовы";
   def intervals: range(4) as $a | range($a;4) as $b | {lower:$a,upper:$b};

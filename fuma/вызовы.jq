@@ -423,8 +423,10 @@ def integer_range($env):
   elif .[0]=="если" and .[2]==-1 and (.[1]|type)=="array" and .[1][0]=="меньше" then
     (.[1][1]|integer_range($env)) as $l | (.[1][2]|integer_range($env)) as $r |
     (.[3]|integer_range($env)) as $other |
-    (if $l!=null and $r!=null then fuma_compare_bounds([$l.lower,$l.upper,$r.lower,$r.upper])
-     else [false,false] end) as [$always,$never] |
+    # Литерал Int64 может выходить за область точной арифметики jq.
+    ([$l.lower,$l.upper,$r.lower,$r.upper] |
+      if all(.[]; exact_safe_integer) then fuma_compare_bounds(.)
+      else [false,false] end) as [$always,$never] |
     if $always then {lower:-1,upper:-1}
     elif $never then $other
     elif $other!=null and $other.lower>=0 then {lower:-1,upper:$other.upper,nonnegative:$other.lower}
