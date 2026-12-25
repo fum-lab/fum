@@ -321,5 +321,17 @@
   {
     "graph": "требование-позиции",
     "name": "fuma_position_demand"
+  },
+  {
+    "graph": "скалярные-альтернативы",
+    "name": "fuma_scalar_alternatives"
+  },
+  {
+    "graph": "маска-скалярных-типов",
+    "name": "fuma_scalar_membership"
+  },
+  {
+    "graph": "тип-из-маски",
+    "name": "fuma_mask_result"
   }
 ]

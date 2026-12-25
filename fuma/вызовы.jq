@@ -300,16 +300,13 @@ def scalar_kind:
   type=="string" and fuma_mask_class(fuma_add_type([(fuma_scalar_names|map(false)),.]))!="нет";
 def scalar_union:
   type=="object" and keys==["одинИз"] and
-  (."одинИз"|type=="array" and length>=2 and .==unique and all(.[];scalar_kind));
+  (."одинИз"|type=="array" and all(.[];type=="string") and fuma_scalar_alternatives([fuma_scalar_names,.]));
 def alternatives: if scalar_union then ."одинИз"[] else . end;
 def scalar_mask:
-  reduce (.[]|alternatives) as $kind ((fuma_scalar_names|map(false)); fuma_add_type([.,$kind]));
+  fuma_scalar_membership([fuma_scalar_names,[.[]|alternatives]]);
 def mask_kind:
   fuma_select_types([.,fuma_scalar_names]) |
-  fuma_mask_class(map(.!="")) as $class |
-  if $class=="нет" then null
-  elif $class=="один" then first(.[]|select(.!=""))
-  else {"одинИз":map(select(.!=""))} end;
+  fuma_mask_result([fuma_mask_class(map(.!="")),map(select(.!=""))])[-1];
 
 # Граф получает только длины. Исходные типы с происхождением остаются без преобразований.
 def forms_by_length($n;$yes):
