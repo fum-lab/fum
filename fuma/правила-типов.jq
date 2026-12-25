@@ -379,4 +379,12 @@ def fuma_literal_failure($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   {"reason": ("В выражении нужен явный оператор литерала"), "form": ((if ($v0 | checked_condition) then "null" else "boolean" end)), "operation": (null), "suggestion": ([(if ($v0 | checked_condition) then "null" else (if ($v1 | checked_condition) then "истина" else "ложь" end) end)])};
+def fuma_strict_index_bound($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
+  (if (($v0 == $v2) | checked_condition) then $v1 else $v0 end) as $v5 |
+  (if ((if (($v0 == $v2) | checked_condition) then true else ($v1 == $v2) end) | checked_condition) then (if (($v5 == $v3) | checked_condition) then true else ($v5 == $v4) end) else false end);
 def fuma_fixed_stream: true;

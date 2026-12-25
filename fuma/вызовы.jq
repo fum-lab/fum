@@ -566,10 +566,8 @@ def branch_environment($env;$yes):
     $env | with_entries(
       if (.value|type)=="object" and .value.checked==true and
          (.value.bounds as $bounds |
-          any((1,2); . as $i |
-            $test[$i]==["переменная",$bounds.index] and
-            ($test[3-$i]==["переменная",$bounds.size] or
-             $test[3-$i]==["длина",["переменная",$bounds.array]])))
+          fuma_strict_index_bound([$test[1],$test[2],["переменная",$bounds.index],
+            ["переменная",$bounds.size],["длина",["переменная",$bounds.array]]] | map(tojson)))
       then .value.strictIndex=true else . end)
   elif type=="array" and .[0]=="равно" and (.[2]|type)=="number" and
      (.[2]|exact_safe_integer) then
