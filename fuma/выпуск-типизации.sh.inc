@@ -14,10 +14,13 @@ type_rules() {
 # Для контрольной подмены передаются имя графа и файл.
 emit_rules() {
     local rows graph name mode found=0
+    local dispatch='def evaluate($id): if false then empty'
     local -a files=()
     [[ $# == 0 || ( $# == 2 && -n $1 && -f $2 ) ]] || return 64
     rows=$(type_rules) || return 1
     while IFS=$'\t' read -r graph name mode; do
+        # Имена для вызова ограничены алфавитом реестра. Данные примеров остаются входом.
+        dispatch+=" elif \$id==\"$graph\" then $name(.)"
         files+=("fuma/packages/типизация/$graph.json")
         if [[ $graph == "${1-}" ]]; then
             files+=("$2")
@@ -36,12 +39,18 @@ emit_rules() {
         # Контрольная подмена намеренно ломает вывод. Её проверяет неизменённый анализатор.
         local analyzer="$candidate"
         if [[ $# == 2 ]]; then analyzer=fuma; fi
-        jq -L "$analyzer" -L fuma -es --arg replacement "${1-}" 'include "вызовы";
+        jq -L "$analyzer" -L fuma -es --arg replacement "${1-}" 'include "вызовы"; include "правила-типов";
+          '"$dispatch"' else error("Нет правила для примеров") end;
+          def examples($id):
+            all(.cases | to_entries[];
+              if ([.value."вход" | evaluate($id)] == [.value."ожидание"]) then true
+              else error("Расхождение результата, пример "+((.key+1)|tostring)) end);
           all(range(0;length;2) as $i |
             .[$i] as $plan | .[$i+1] |
             ."идентификатор" as $id |
             try (([graph_kind({"вход":$plan.contract."вход"};{})]|length==1) and
-                 ($id==$replacement or ([verify_creation_plan($plan).verified]==[true])))
+                 ($id==$replacement or
+                  (([verify_creation_plan($plan).verified]==[true]) and ($plan|examples($id)))))
             catch error($id+": "+tostring); .)' "${files[@]}" >/dev/null || exit 1
         cat "$candidate/правила-типов.jq"
     )
