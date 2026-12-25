@@ -1054,6 +1054,23 @@ def validate_literals:
           ."граф" | failure({definition:$key}))) // null) as $failure |
   if $failure==null then . else error($failure) end;
 
+# Уточняем только индексы. В теле вложенной связки одноимённый ключ уже другой.
+def literal_key_map:
+  .[2] as $name | (.[1]|type)=="array" and .[1][0]=="массив" and (.[1]|length)>1 and
+  all(.[1][1:][];type=="string") and
+  any(.[3]|..|arrays; (.[0]|IN("путь","путь-или-null")) and any(.[2:][]; .==["переменная",$name]));
+def bind_field($name;$key):
+  if type=="object" then map_values(bind_field($name;$key))
+  elif type!="array" then .
+  elif .[0]=="отобразить" and .[2]==$name then .[1]|=bind_field($name;$key)
+  elif .[0]=="свернуть-массив" and (.[3]==$name or .[4]==$name) then .[1:3]|=map(bind_field($name;$key))
+  elif .[0]=="обойти-множество-целых" and (.[4]==$name or .[5]==$name) then .[1:4]|=map(bind_field($name;$key))
+  else map(bind_field($name;$key)) |
+    if .[0]=="путь" or .[0]=="путь-или-null" then
+      .[2:] |= map(if .==["переменная",$name] then $key else . end)
+    else . end
+  end;
+
 def infer_with($env;$strict;$functions;$lengths):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{});
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -1253,6 +1270,11 @@ def infer_with($env;$strict;$functions;$lengths):
       .[1][1:] as $items |
       ($body|infer_kind($env+{($name):{lower:($items|min),upper:($items|max)}};true)) as $result |
       ["массив",($items|map($result))]
+    elif literal_key_map then
+      .[1][1:] as $keys |
+      (reduce ($keys|unique[]) as $key ({};
+        .[$key]=($body|bind_field($name;$key)|infer_kind($env+{($name):"строка"};true)))) as $results |
+      ["массив",($keys|map($results[.]))]
     else
       ($source[1]|if length==0 then ["любое"] else unique end) as $types |
       ($types|map(. as $item | $body|infer_kind($env+{($name):$item};true))) as $results |
@@ -1663,7 +1685,10 @@ def graph_requirements($infer_sums;$known):
        .[4] as $state | (.[2]|constraints($env;$expected)),
        (["отобразить",.[1],.[3],.[5]] | constraints($env|del(.[$state]);null))
      elif .[0]=="отобразить" and (.[2]|type)=="string" then
-       .[2] as $name | (.[1]|constraints($env;"массив")), (.[3]|constraints($env|del(.[$name]);null)),
+       .[2] as $name | (.[1]|constraints($env;"массив")),
+       (if literal_key_map then
+          (.[1][1:]|unique[]) as $key | .[3] | bind_field($name;$key)
+        else .[3] end | constraints($env|del(.[$name]);null)),
        (.[1] as $source | .[3] as $body |
         .[3]|constraints({($name):[]};null) |
         if .path==[] and .kind=="массив" and .minimum>0 and
