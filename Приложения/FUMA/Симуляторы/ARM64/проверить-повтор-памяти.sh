@@ -17,10 +17,24 @@ jq '.[0]."ожидание" = 0' ok.json > changed.json
 jq -e 'if length == 5 then . else error("Неполный снимок") end' "$here/снимок-повтора.json" > snapshot.json
 jq '.[0]."вход" = [3,2]' snapshot.json > altered.json
 jq '[.[0], (.[4] | ."адрес"=[0,9] | ."эталон"[0][0]=[0,9])]' snapshot.json > pages.json
-for variant in ok changed snapshot altered occupied mismatch capture restore corrupt alias tail header second duplicate missing short; do
+for variant in swipe swipeSave swipeResume swipeFault turn ok changed snapshot altered occupied mismatch capture restore corrupt alias tail header second duplicate missing short; do
     memory=()
     defines=()
     case "$variant" in
+        swipe) cp "$here/перелистнуть.json" swipe.json ;;
+        swipeSave)
+            jq '.[5:6]' swipe.json > swipeSave.json
+            memory=(-object memory-backend-file,id=ram,size=128M,mem-path=gesture.ram,share=on -machine memory-backend=ram)
+            ;;
+        swipeResume|swipeFault)
+            jq '.[6:7]' swipe.json > "$variant.json"
+            cp gesture.bin gesture-input.bin
+            if [[ $variant == swipeFault ]]; then
+                printf '\025' | dd of=gesture-input.bin bs=1 seek=24 conv=notrunc 2>/dev/null
+            fi
+            memory=(-device loader,file=gesture-input.bin,addr=0x45000000,force-raw=on)
+            ;;
+        turn) cp "$here/поворот-строки.json" turn.json ;;
         occupied|mismatch|capture)
             memory=(-object memory-backend-file,id=ram,size=128M,mem-path=ram.bin,share=on -machine memory-backend=ram)
             if [[ $variant == occupied ]]; then
@@ -61,19 +75,29 @@ for variant in ok changed snapshot altered occupied mismatch capture restore cor
     mode=()
     if [[ $variant == snapshot || $variant == altered ]]; then mode=(--повтор-памяти); fi
     if [[ ${#defines[@]} -gt 0 ]]; then mode=(--страница-повтора); fi
-    node "$here/выпустить-граф-json-a64.mjs" "$graph" "${variant}.json" ${mode[@]+"${mode[@]}"} > graph.c
+    program=$graph
+    if [[ $variant == swipeSave ]]; then mode=(--сохранить-поток); fi
+    if [[ $variant == swipeResume || $variant == swipeFault ]]; then mode=(--продолжить-поток); fi
+    if [[ $variant == swipe* ]]; then program="$here/../../../../fuma/packages/текстовый-буфер/перелистнуть.fuma"; fi
+    if [[ $variant == turn ]]; then program="$here/../../../../fuma/packages/текстовый-буфер/поворот-строки.json"; fi
+    node "$here/выпустить-граф-json-a64.mjs" "$program" "${variant}.json" ${mode[@]+"${mode[@]}"} > graph.c
     "$llvm/clang" --target=aarch64-none-elf -mgeneral-regs-only -ffreestanding -fno-builtin \
         -fno-stack-protector -fno-jump-tables -fpie -O2 -Wall -Wextra -Werror -I "$here" ${defines[@]+"${defines[@]}"} -c graph.c -o graph.o
     rejection=()
     if [[ $variant == changed || $variant == altered || $variant == corrupt ]]; then rejection=(-DFUMA_GRAPH_REJECTION=1); fi
     if [[ $variant == second || $variant == mismatch ]]; then rejection=(-DFUMA_GRAPH_REJECTION=1); fi
     if [[ $variant == occupied || $variant == header || $variant == duplicate ]]; then rejection=(-DFUMA_GRAPH_REJECTION=2); fi
-    if [[ $variant == alias || $variant == tail ]]; then rejection=(-DFUMA_GRAPH_REJECTION=3); fi
+    if [[ $variant == swipeFault || $variant == alias || $variant == tail ]]; then rejection=(-DFUMA_GRAPH_REJECTION=3); fi
     "$llvm/clang" --target=aarch64-none-elf ${rejection[@]+"${rejection[@]}"} -c "$here/загрузка-графа-json-a64.S" -o boot.o
     "${link[@]}" -m aarch64elf -T "$here/размещение-интерпретатора-vz.ld" boot.o graph.o -o graph.elf
     "$llvm/llvm-objcopy" -O binary graph.elf graph.Image
     timeout -s KILL 12 "$qemu" -machine virt -cpu cortex-a72 \
         -accel tcg -m 128M -nodefaults -display none -nic none -monitor none -serial none -kernel graph.Image ${memory[@]+"${memory[@]}"}
+    if [[ $variant == swipeSave ]]; then
+        dd if=gesture.ram of=gesture.bin bs=4096 skip=20480 count=1 2>/dev/null
+        unlink gesture.ram
+        printf '\001\000\000\000\000\000\000\000\003' | cmp -n 9 - gesture.bin
+    fi
     if [[ $variant == occupied || $variant == mismatch ]]; then
         dd if=/dev/zero of=expected.bin bs=4096 count=2 2>/dev/null
         if [[ $variant == occupied ]]; then

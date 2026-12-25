@@ -600,10 +600,11 @@ fi
             [[ $fault != launch ]]
         }
         for fault in emit compile link launch missing damaged; do
-            if check_graph input cases probe; then exit 1; fi
+            if check_graph "$root/fuma/packages/типизация/динамический-выход.fuma" "$root/fuma/packages/типизация/динамический-выход.проверки.json" probe; then exit 1; fi
         done
     )
     p="$root/fuma/packages"
+    check_graph "$p/обратная-связь/исправить-адрес-журнала.fuma" "$p/обратная-связь/исправить-адрес-журнала.проверки.json" journal-address
     folds="$p/текстовый-буфер/бустрофедон.fuma"
     check_graph "$folds" "$here/бустрофедон.json" folds
     jq '.[14]."ожидание"[0][3]=8' "$here/бустрофедон.json" > wrong-fold.json
@@ -611,13 +612,17 @@ fi
     grep -Fxq 'Ошибка графа wrong-fold, код 15' wrong-fold.err
     # Вложенные определения проверяются до запуска, типы значений — в госте.
     nested="$p/самопоставка-ядра-с-определениями/проверки/runtime"
-    for i in 03 08 09; do
+    for i in 03 08; do
         jq -ns --slurpfile input "$nested/$i.вход.json" --slurpfile expected "$nested/$i.ожидание.json" '
             [$expected[0] as $e | {"вход":$input[0]} +
              (if ($e|type)=="object" then {"отказ":($e."код"|rtrimstr("-определения"))}
               else {"ожидание":$e} end)]' > "nested-$i.json"
         check_graph "$nested/$i.программа.json" "nested-$i.json" "nested-$i"
     done
+    # В 09 тип известен до выпуска. Для произвольного JSON ответ проверяет гость.
+    if node "$here/выпустить-граф-json-a64.mjs" "$nested/09.программа.json" nested-03.json > rejected.c 2> rejected.err; then exit 1; fi
+    [[ ! -s rejected.c ]] && grep -Fxq 'Error: Неверный тип выхода определения ["первое",1]' rejected.err || exit 1
+    check_graph "$p/типизация/динамический-выход.fuma" "$p/типизация/динамический-выход.проверки.json" nested-09-dynamic
     jq '."определения" |= reverse' "$nested/03.программа.json" > reversed.fuma
     check_graph reversed.fuma nested-03.json nested-reversed
     # По одному вызову на каждый вид, с одинаковым именем и разными версиями.
@@ -704,6 +709,11 @@ JSON
             else error("Ожидались две колонки JSON") end)|
             if length==$count then "["+join(",")+"]" else error("Изменилось число примеров") end' "$1"
     }
+    for tree_plan in 15-переход-обхода-дерева 2-порядок-преобразования-дерева 1-подстановка-снизу-вверх 7-согласование-литералов-и-формы 2-сохранность-дерева 1-явные-логические-листья 1-вывод-вложенной-замены 2-вывод-ветвей-листа 2-вывод-вариантов-дерева 8-порядок-свёртки-дерева 5-цели-вызовов; do
+        tree_op="$p/обход-дерева/${tree_plan#*-}"
+        jq -e --argjson count "${tree_plan%%-*}" '.cases | select(length == $count)' "$tree_op.json" > tree.json
+        check_graph "$tree_op.fuma" tree.json "${tree_plan#*-}"
+    done
     graph_cases_tsv "$p/обратная-связь/операция-страницы.tsv" 6 > page-operation.json
     check_graph "$p/обратная-связь/операция-страницы.fuma" page-operation.json page-operation
     jq -n '[range(2) as $changed | range(2) as $failed | range(2) as $main | range(2) as $enabled | range(2) as $installed |
@@ -776,6 +786,11 @@ JSON
            "правила":[],"определения":[],"шаги":[{"идентификатор":"ответ","оператор":"вычислить-JSON",
            "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":$tree}}}]}}]' > builder.json
     run_horizon построить-наблюдение builder.json builder
+    for plan in "$p/горизонты/"*.json; do
+        horizon=${plan##*/}
+        jq -e '.cases' "$plan" > horizon-cases.json
+        run_horizon "${horizon%.json}" horizon-cases.json "horizon-${horizon%.json}"
+    done
     (cd "$p/горизонты" && printf '%s\n' *.fuma) | LC_ALL=C sort > horizons-all
     printf '%s\n' "${horizon_graphs[@]}" | LC_ALL=C sort | diff -u horizons-all -
     echo 'PASS horizons'
@@ -788,14 +803,18 @@ JSON
         out="$d"
         check() { printf '%s\t%s\n' "$1" "$2" >> attention.tsv; }
         run_attention() {
-            graph_cases_tsv attention.tsv "$2" > attention.json
+            if [[ -n ${3:-} ]]; then
+                jq -ces --argjson count "$2" "select(length == \$count)" "$3" > attention.json
+            else
+                graph_cases_tsv attention.tsv "$2" > attention.json
+            fi
             check_graph attention.fuma attention.json "attention-$1"
             printf '%s\n' "$1" >> attention-ran
             : > attention.tsv
         }
         check_attention() {
             attention_graph "$attention" "$1" > attention.fuma
-            run_attention "$1" "$2"
+            run_attention "$@"
         }
         : > attention-ran
         : > attention.tsv
@@ -865,7 +884,7 @@ JSON
         reservation_cases use
         check_attention использовать-резерв 31
         publish_split_cases
-        check_attention публикация-разделения 418
+        check_attention публикация-разделения 434
         archive=$(mktemp -d "$out/возвраты.XXXXXXXX")
         return_fixtures "$archive"
         return_cases "$archive"
@@ -908,6 +927,8 @@ JSON
         reading_plans
         reading_cases
         check_attention продолжить-два-чтения 228
+        check_attention шаг-программы 16 "$attention/шаг-программы.jsonl"
+        check_attention связать-шаги 45 "$attention/связать-шаги.jsonl"
         # Каждый граф с вызовами должен пройти проверку ровно один раз.
         jq -r 'select(any(."шаги"[]?."аргументы"."граф" | .. | arrays; .[0]=="вызвать"))
             | input_filename | split("/")[-1] | rtrimstr(".fuma")' "$attention"/*.fuma |
@@ -1009,8 +1030,26 @@ JSON
         [[ $count == 50 ]]
         check '[]' "[${tables%,}]"
         check_standalone таблицы-разделения 1
-        (cd "$attention" && printf '%s\n' *.fuma) | sed 's/\.fuma$//' | LC_ALL=C sort > attention-all
-        LC_ALL=C sort attention-ran | diff -u attention-all -
+        # На Apple VM большие наборы из опытов чтения исполняются частями.
+        for sample in "$attention"/примеры/*.jsonl; do
+            spec=${sample##*/}
+            graph=${spec#*-}
+            graph=${graph%.jsonl}
+            jq -es --argjson count "${spec%%-*}" "select(length == \$count)" "$sample" > /dev/null
+            split -l 256 "$sample" attention-part-
+            for batch in attention-part-*; do
+                jq -cs . "$batch" > attention.json
+                check_graph "$attention/$graph.fuma" attention.json "$graph-$batch"
+                mv "$batch" "done-$batch"
+            done
+            printf '%s\n' "$graph" >> attention-ran
+        done
+        jq -e '.cases | select(length == 4)' "$attention/пороги-двух-чтений.json" > attention.json
+        check_graph "$attention/пороги-двух-чтений.fuma" attention.json пороги-двух-чтений
+        printf '%s\n' пороги-двух-чтений >> attention-ran
+        # macOS может вернуть имя с разложенной «й». Сравниваем в одной форме.
+        (cd "$attention" && printf '%s\n' *.fuma) | sed 's/\.fuma$//' | iconv -f UTF-8-MAC -t UTF-8 | LC_ALL=C sort > attention-all
+        iconv -f UTF-8-MAC -t UTF-8 attention-ran | LC_ALL=C sort | diff -u attention-all -
         [[ ! -s attention.tsv ]]
     )
     echo 'PASS attention'
