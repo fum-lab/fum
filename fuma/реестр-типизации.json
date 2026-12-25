@@ -231,6 +231,10 @@
     "name": "fuma_join_leaves"
   },
   {
+    "graph": "допуск-имени-источника",
+    "name": "fuma_source_alias"
+  },
+  {
     "graph": "координаты-удаления",
     "name": "fuma_removal_coordinates"
   },

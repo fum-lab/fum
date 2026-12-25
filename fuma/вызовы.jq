@@ -1655,12 +1655,21 @@ def grouped_reads:
                 elif (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then .[3],.[4]
                 elif .[0]=="обойти-множество-целых" then .[4],.[5]
                 else empty end] + (."переменные"|map(."имя")|group_by(.)|map(select(length>1)|.[0]))) as $shadow |
+  # Канонический адрес вычисляется только для прямых ссылок и фиксированных путей.
+  def alias_source:
+    (if static_path then .[1] else . end) |
+    select(type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string") | .[1];
+  any(.. | arrays; .[0]=="без-элемента") as $removal |
   ([."переменные"[] | ."значение" as $v | select(($v|type)=="array" and
      ((($v[1]|type)=="array" and $v==["длина",["переменная",$v[1][1]]] and
        ([$v[1][1],."имя"]-$shadow|length)==2) or
       ($v[0]=="массив" and ($v|length)>1 and ([."имя"]-$shadow|length)==1 and
-       (all($v[1:][];type=="string") or all($v[1:][]; exact_safe_integer and fabs<9007199254740991))))) |
+       (all($v[1:][];type=="string") or all($v[1:][]; exact_safe_integer and fabs<9007199254740991))) or
+      ($removal and (."имя" as $id | any($v|alias_source; fuma_source_alias([$id,.,$shadow])))))) |
      {key:."имя",value:$v}]|from_entries) as $constants |
+  def address($known):
+    if type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string" and
+       ($known[.[1]][0]|IN("переменная","путь")) then $known[.[1]] else . end;
   def expand_known($known):
     def resolve($op):
       if type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string" and
@@ -1668,11 +1677,12 @@ def grouped_reads:
     if $known=={} then . else walk(
       if type=="array" and length==3 and .[0]=="равно" then .[1:] |= map(resolve("длина"))
       elif type=="array" and length==4 and .[0]=="отобразить" then .[1] |= resolve("массив")
+      elif type=="array" and (.[0]|IN("длина","без-элемента")) and length>=2 then .[1] |= address($known)
       else . end) end;
   (if $constants=={} then . else
     (reduce ."переменные"[] as $v ({known:{},vars:[]};
       .known as $known | .vars+=[$v|."значение"|=expand_known($known)] |
-      $v."имя" as $key | if $constants[$key]!=null then .known[$key]=$constants[$key] else . end)) as $state |
+      $v."имя" as $key | if $constants[$key]!=null then .known[$key]=($constants[$key]|address($known)) else . end)) as $state |
     ."переменные"=$state.vars | ."результат"|=expand_known($state.known)
   end) |
   # В равенствах копии для анализа ставим длину поля первой, числовой литерал последним.

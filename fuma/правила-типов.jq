@@ -296,6 +296,11 @@ def fuma_join_leaves($arg):
   $arg as $v0 |
   ($v0 | checked_array | map(. as $item2 | [($item2 | checked_item(0)), ([($item2 | checked_item(1)), ($item2 | checked_item(2))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)])) as $v1 |
   [$v1, (($v1 | checked_array | map(. as $item3 | ($item3 | checked_item(1)))) | if type=="array" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error("Нужен массив") end)];
+def fuma_source_alias($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ([$v2,(if (($v0 == $v1) | checked_condition) then false else (if (($v0 == "вход") | checked_condition) then false else true end) end)] | if (.[0]|type)=="array" then reduce .[0][] as $item4 (.[1]; . as $state4 | (if (($v0 == $item4) | checked_condition) then false else (if (($v1 == $item4) | checked_condition) then false else $state4 end) end)) else error("Свёртка требует массив") end);
 def fuma_removal_coordinates($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
