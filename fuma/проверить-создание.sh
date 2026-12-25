@@ -137,6 +137,16 @@ jq -L fuma 'include "вызовы"; create_source("пустая-замена")' 
 )
 # Данные двух последовательно проверяемых графов связаны с планами чтений.
 (
+  jq -ne -L fuma 'include "вызовы";
+    def plan: {contract:{"вход":"логическое","выход":"логическое"},
+      create:[["выбор",["если",["переменная","вход"],["истина"],["ложь"]]]],
+      result:["переменная","выбор"],
+      cases:[{"вход":true,"ожидание":true},{"вход":false,"ожидание":false}]};
+    (plan|create_source("выбор")|type=="object") and
+    all([[true,"истина"],[false,"ложь"],[null,"null"]][]; . as [$raw,$op] |
+      plan | .create[0][1][2]=$raw |
+      try (create_source("выбор")|false) catch
+        (.binding=="выбор" and .form==($raw|type) and .suggestion==[$op]))' >/dev/null
   base=fuma/packages/внимание/пороги-двух-чтений
   b=fuma/packages/типизация/классы-порогов
   # Даже при пустом примере тип элемента должен быть задан и проверен.

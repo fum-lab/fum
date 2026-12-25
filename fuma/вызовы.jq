@@ -1054,6 +1054,9 @@ def infer_with($env;$strict;$functions;$lengths):
     if exact_safe_integer or (int64_key!=null)
     then "целое" else error("Неточное число") end
   elif type=="string" then "строка"
+  elif $strict and (type=="boolean" or .==null) then
+    error({reason:"В выражении нужен явный оператор литерала",form:type,operation:null,
+           suggestion:[if .==null then "null" elif . then "истина" else "ложь" end]})
   elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
   elif type!="array" then null
   elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer or (type=="object" and (has("tailOf") or has("tagOf") or has("indexTargets"))) then "целое" else . end
