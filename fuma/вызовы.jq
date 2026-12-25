@@ -452,7 +452,7 @@ def integer_range($env):
     if $r!=null and
        all(($r.lower,$r.upper); exact_safe_integer) and
        fuma_can_increment([$r.lower,$r.upper])
-    then fuma_successor_bounds([$r.lower,$r.upper]) | {lower:.[0],upper:.[1]}
+    then fuma_subtract_bounds([$r.lower,$r.upper,-1]) | {lower:.[0],upper:.[1]}
     else null end
   elif .[0]=="вычесть" and length==3 and
        all(.[1:][]; type=="array" and length==4 and .[0]=="если") and

@@ -306,10 +306,10 @@ if emit_rules неизвестный "$t" >/dev/null 2>&1; then exit 1; fi
 # Проверяем входы уже выпущенных правил отдельно от проверки исходного графа.
 jq -ne -L fuma 'include "правила-типов";
   all(("1.0000000000000001","1e-400"); fromjson as $n |
-    (try (fuma_successor_bounds([$n,2])|false) catch startswith("Нужен точный целый")) and
+    (try (fuma_subtract_bounds([$n,2,-1])|false) catch .=="Нужна точная целая разность") and
     (try (fuma_paired_differences([12,4,3,$n])|false) catch .=="Нужна точная целая разность") and
     (try (fuma_mask_indices([3,4,$n,15])|false) catch startswith("Нужны две беззнаковые"))) and
-  (fuma_successor_bounds([("1.00"|fromjson),2])==[2,3])' >/dev/null
+  (fuma_subtract_bounds([("1.00"|fromjson),2,-1])==[2,3])' >/dev/null
 # Сверяем границы с прежним условием, включая крайние точные целые.
 jq -ne -L fuma 'include "правила-типов";
   def edge: (-9007199254740991,-9007199254740990,range(-32;33),9007199254740989,9007199254740990,9007199254740991);

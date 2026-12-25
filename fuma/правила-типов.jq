@@ -211,10 +211,6 @@ def fuma_paired_differences($arg):
   ([$v0,$v1] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v4 |
   ([$v2,$v3] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v5 |
   (if (([$v4,$v5] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then [$v4, $v5] else [$v5, $v4] end);
-def fuma_successor_bounds($arg):
-  ($arg | checked_item(0)) as $v0 |
-  ($arg | checked_item(1)) as $v1 |
-  [($v0 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), ($v1 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end)];
 def fuma_mask_indices($arg):
   ($arg | checked_item(0)) as $v0 |
   ([($arg | checked_item(3)),$v0] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v1 |

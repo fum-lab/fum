@@ -175,10 +175,6 @@
     "name": "fuma_paired_differences"
   },
   {
-    "graph": "сдвиг-границ-на-единицу",
-    "name": "fuma_successor_bounds"
-  },
-  {
     "graph": "индексы-разбиения-маски",
     "name": "fuma_mask_indices"
   },
