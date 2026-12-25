@@ -360,14 +360,17 @@ def combine_positions:
   end;
 
 # Для массива решение узла равно локальному допуску И допуску всех детей.
-def fixed_node(children):
+def fixed_node(leaf;children):
   if type=="array" and length==2 and (.[0]|type)=="string" and (.[1]|type)=="array"
   then fuma_fixed([false,.[0],(.[1]|children)])
-  else fuma_fixed([scalar_kind,"",[]]) end;
-def fixed_nodes(nodes): all(nodes;fixed_node([]));
-def fixed_kind:
-  if fuma_fixed_stream then fixed_nodes(recurse(arrays | .[1] | arrays | .[]))
-  else fixed_node(map(fixed_kind)) end;
+  else fuma_fixed([leaf,"",[]]) end;
+def fixed_node(children): fixed_node(scalar_kind;children);
+def fixed_nodes(nodes;leaf): all(nodes;fixed_node(leaf;[]));
+def fixed_nodes(nodes): fixed_nodes(nodes;scalar_kind);
+def fixed_kind(leaf):
+  if fuma_fixed_stream then fixed_nodes(recurse(arrays | .[1] | arrays | .[]);leaf)
+  else fixed_node(leaf;map(fixed_kind(leaf))) end;
+def fixed_kind: fixed_kind(scalar_kind);
 
 def vector_kind($input_rule; allowed):
   type=="object" and fuma_scalar_vector([
@@ -377,7 +380,7 @@ def vector_kind($input_rule; allowed):
 def scalar_vector($input_rule): vector_kind($input_rule;scalar_kind);
 # Вложенные векторы результата проверяются до фиксированного типа листа.
 def result_vector:
-  if type=="object" and has("element") then vector_kind(false;(fixed_kind or result_vector))
+  if type=="object" and has("element") then vector_kind(false;(fixed_kind(scalar_kind or scalar_union) or result_vector))
   else false end;
 
 # Гарантия длины покрывает требование, когда содержит весь отрезок от нуля.
@@ -716,7 +719,7 @@ def row_requirement:
 # На входе два проверенных вектора. Отсутствующий уровень обозначается
 # числом −1, чтобы отличить его от допустимой нулевой границы.
 def vector_layers($a;$b):
-  def layers: [recurse(select(type=="object") | .element)];
+  def layers: [recurse(objects | select(has("element")) | .element)];
   ($a|layers) as $x | ($b|layers) as $y |
   {leaf:$x[-1],same:($x[-1]==$y[-1]),depth:(($x|length)==($y|length)),
    pairs:[range(0;([$x,$y]|map(length)|max)-1) as $i |
