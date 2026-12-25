@@ -99,7 +99,7 @@ def scalar_catalog:
     if .!=unique then error("Нарушен порядок скалярных типов или есть повтор")
     else "def fuma_scalar_names: "+tojson+";" end
   end;
-def emit($name;$id):
+def emit($name;$id;$inputType):
   if ."идентификатор"!=$id or ."версия"!=1 or ."определения"!=[] or ."правила"!=[] or
      (."шаги"|length)!=1 or ."шаги"[0]."оператор"!="вычислить-JSON"
   then error("Нужен один граф правила") else . end |
@@ -107,6 +107,16 @@ def emit($name;$id):
   if $g."схема"!="fuma.граф-JSON.2" then error("Неизвестная схема") else . end |
   # Проверяем и числа, которые оптимизация заменяет константами без вызова lower.
   if any($g|..|numbers; exact_safe_integer|not) then error("Неподдерживаемый литерал") else . end |
+  # Здесь доступны только объявленный вход и непосредственно записанные массивы.
+  # checked_item остаётся в выпуске для проверки фактических данных.
+  (if ($inputType|type)=="array" and $inputType[0]=="массив" then
+     if ($inputType[1]|type)=="array" then ($inputType[1]|length) else error("Нет формы входа правила") end
+   else null end) as $size |
+  if any($g|..|arrays|select(length==3 and .[0]=="путь" and (.[2]|type)=="number");
+    (if .[1]==["переменная","вход"] then $size
+     elif (.[1]|type)=="array" and .[1][0]=="массив" then (.[1]|length)-1
+     else null end) as $bound | $bound!=null and .[2]>=$bound)
+  then error("Индекс вне массива правила типов: "+$id) else . end |
   reduce $g."переменные"[] as $v ({env:{"вход":"$arg"},lines:[]};
     ("$v"+(.lines|length|tostring)) as $var |
     if (.env|has($v."имя")) then error("Повтор переменной") else . end |
@@ -114,6 +124,9 @@ def emit($name;$id):
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
   .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
 $registry[0] as $rules |
+if length!=2*($rules|length) then error("Нужны пары планов и графов") else . end |
+[range(0;length;2) as $i | .[$i].contract."вход" // error("Нет контракта входа правила")] as $types |
+[range(1;length;2) as $i | .[$i]] |
 if length!=($rules|length) or ($registry|length)!=1 then error("Состав графов расходится с реестром") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   "include \"запись\";",
@@ -127,7 +140,7 @@ if length!=($rules|length) or ($registry|length)!=1 then error("Состав г�
   "def checked_item($i): if type==\"array\" and $i>=0 and $i<length then .[$i] else error(\"Индекс вне массива правила типов\") end;",
   "def checked_condition: if type==\"boolean\" then . else error(\"Условие графа должно быть логическим\") end;",
   (range(length) as $i | $rules[$i] as $rule | .[$i] |
-    emit($rule.name;$rule.graph),
+    emit($rule.name;$rule.graph;$types[$i]),
     (select($rule.name=="fuma_add_type") | scalar_catalog)),
   "def fuma_fixed_stream: "+(.[($rules|map(.name)|index("fuma_fixed"))]|streamable|tostring)+";"
 end

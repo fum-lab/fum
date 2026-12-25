@@ -18,6 +18,7 @@ emit_rules() {
     [[ $# == 0 || ( $# == 2 && -n $1 && -f $2 ) ]] || return 64
     rows=$(type_rules) || return 1
     while IFS=$'\t' read -r graph name mode; do
+        files+=("fuma/packages/типизация/$graph.json")
         if [[ $graph == "${1-}" ]]; then
             files+=("$2")
             found=1

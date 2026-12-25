@@ -337,11 +337,17 @@ for literal in 9007199254740993 1.0000000000000001; do
   if emit_rules подсказка-литерала "$tmp/object-bound.fuma" >/dev/null 2>"$tmp/object-bound.err"; then exit 1; fi
   grep -q 'Неподдерживаемый литерал' "$tmp/object-bound.err"
 done
-jq '."шаги"[0]."аргументы"."граф"."результат"={"позиция":["путь",["массив",1],1]}' \
-  fuma/packages/типизация/подсказка-литерала.fuma > "$tmp/missing.fuma"
-emit_rules подсказка-литерала "$tmp/missing.fuma" > "$tmp/правила-типов.jq"
-jq -ne -L "$tmp" -L fuma 'include "правила-типов";
-  try (fuma_literal_failure([false,true]) | false) catch .=="Индекс вне массива правила типов"' >/dev/null
+# Постоянный промах виден при выпуске и для литерала, и для фиксированного входа.
+for expr in '["путь",["массив",1],1]' '["путь",["переменная","вход"],2]'; do
+  jq --argjson expr "$expr" '."шаги"[0]."аргументы"."граф"."результат"={"позиция":$expr}' \
+    fuma/packages/типизация/подсказка-литерала.fuma > "$tmp/missing.fuma"
+  if emit_rules подсказка-литерала "$tmp/missing.fuma" >/dev/null 2>"$tmp/missing.err"; then exit 1; fi
+  grep -q 'Индекс вне массива правила типов' "$tmp/missing.err"
+done
+jq '."шаги"[0]."аргументы"."граф"."переменные"[7]."значение"[2]=8' \
+  fuma/packages/типизация/уточнение-по-коду.fuma > "$tmp/missing.fuma"
+if emit_rules уточнение-по-коду "$tmp/missing.fuma" >/dev/null 2>"$tmp/missing.err"; then exit 1; fi
+grep -q 'Индекс вне массива правила типов' "$tmp/missing.err"
 # Отображение и префиксные суммы принимают только массивы.
 for op in отобразить префиксные-суммы; do
   jq --arg op "$op" '."шаги"[0]."аргументы"."граф" |=
