@@ -732,10 +732,12 @@ def common_vector($a;$b):
   vector_layers($a;$b) |
   .leaf as $left | .required as $right |
   fuma_vector_leaf([.depth, (.same or ($left|accepts_result($right))),
-                            (.same or ($right|accepts_result($left)))]) as $index |
+                            (.same or ($right|accepts_result($left))),
+                            all(($left,$right);scalar_kind or scalar_union)]) as $index |
   if $index>=0 then
     fuma_vector_bounds(.pairs) as $bounds |
-    reduce ($bounds|reverse[]) as $n ([$left,$right][$index];{minimum:$n,positions:{},element:.})
+    ([$left,$right] | if $index==2 then combine_positions else .[$index] end) as $leaf |
+    reduce ($bounds|reverse[]) as $n ($leaf;{minimum:$n,positions:{},element:.})
   else {minimum:fuma_vector_bounds([.pairs[0]])[0],positions:{}} end;
 
 def matches_vector($v):

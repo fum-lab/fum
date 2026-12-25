@@ -1096,8 +1096,8 @@ jq -ne -L fuma 'include "вызовы";
     batch(([$a,$b]|min)) as $expected |
     (batch($a)|append_array_kind(batch($b)))==$expected and
     common_prefix(batch($a);batch($b))==$expected)) and
-  (batch(2)|append_array_kind(batch(1)|.element.element="строка")|has("element")|not) and
-  (common_prefix(batch(1);(batch(2)|.element.element="строка"))|has("element")|not) and
+  (batch(2)|append_array_kind(batch(1)|.element.element="строка"))==(batch(1)|.element.element={"одинИз":["строка","целое"]}) and
+  common_prefix(batch(1);(batch(2)|.element.element="строка"))==(batch(1)|.element.element={"одинИз":["строка","целое"]}) and
   (common_prefix(batch(2);["массив",[]])==batch(2))' >/dev/null
 jq -ne -L fuma 'include "вызовы";
   def cube($n;$m): {minimum:1,positions:{},element:{minimum:$n,positions:{},element:{minimum:$m,positions:{},element:"целое"}}};
