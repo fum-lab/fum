@@ -737,8 +737,12 @@ def common_vector($a;$b):
   def paired:
     .[0] as $a | .[1] as $b |
     fuma_join_leaves([($a | path(recurse(arrays | .[1][]) | select(type!="array"))) as $p |
-      [$p,[$a|getpath($p)|alternatives],[$b|getpath($p)|alternatives]]]) as $edits |
-    reduce $edits[] as $edit ($a; setpath($edit[0]; ($edit[1]|scalar_mask|mask_kind)));
+      [$p,[$a|getpath($p)|alternatives],[$b|getpath($p)|alternatives]]]) as [$edits,$first] |
+    # Граф FUMA назначает одинаковым спискам один слот в пределах пакета.
+    reduce range(0; $edits|length) as $i ({tree:$a,types:[]};
+      $first[$i] as $slot |
+      (.types[$slot] // ($edits[$i][1]|scalar_mask|mask_kind)) as $kind |
+      .types[$slot]=$kind | .tree |= setpath($edits[$i][0]; $kind)) | .tree;
   vector_layers($a;$b) |
   .leaf as $left | .required as $right |
   fuma_vector_leaf([.depth, (.same or ($left|accepts_result($right))),

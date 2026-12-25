@@ -294,7 +294,8 @@ def fuma_vector_leaf($arg):
   (if ($v0 | checked_condition) then (if ($v1 | checked_condition) then 0 else (if ($v2 | checked_condition) then 1 else (if ($v5 | checked_condition) then (if ($v6 | checked_condition) then 2 else -1 end) else -1 end) end) end) else -1 end);
 def fuma_join_leaves($arg):
   $arg as $v0 |
-  ($v0 | checked_array | map(. as $item2 | [($item2 | checked_item(0)), ([($item2 | checked_item(1)), ($item2 | checked_item(2))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)]));
+  ($v0 | checked_array | map(. as $item2 | [($item2 | checked_item(0)), ([($item2 | checked_item(1)), ($item2 | checked_item(2))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)])) as $v1 |
+  [$v1, (($v1 | checked_array | map(. as $item3 | ($item3 | checked_item(1)))) | if type=="array" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error("Нужен массив") end)];
 def fuma_vector_bounds($arg):
   $arg as $v0 |
   ($v0 | checked_array | map(. as $item2 | (if (([($item2 | checked_item(0)),($item2 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($item2 | checked_item(0)) else ($item2 | checked_item(1)) end)));
