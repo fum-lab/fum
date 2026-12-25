@@ -604,7 +604,21 @@ def branch_environment($env;$yes):
   else . end |
   (length_test(false) // .) |
   . as $test |
-  if $yes and type=="array" and length==3 and .[0]=="равно" and
+  # Фиксированная позиция получает ту же гипотезу, что и именованный вектор.
+  if type=="array" and length==3 and .[0]=="равно" and (.[2]|exact_safe_integer) and
+     (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|static_path) and
+     (.[1][1][1]|type)=="array" and .[1][1][1][0]=="переменная" and
+     all(.[1][1][2:][];type=="number") then
+    .[1][1] as $path |
+    ([$path[1][1]]+[$path[2:][] | 1,.]) as $at |
+    (try ($env|getpath($at)) catch null) as $source |
+    if ($source|result_vector) and all(range(1; $at|length; 2); . as $end |
+         $env|getpath($at[:$end])|type=="array" and .[0]=="массив") then
+      (["равно",["длина",["переменная","поле"]],$test[2]] |
+        branch_environment({"поле":$source};$yes)) as $scope |
+      $env|setpath($at;$scope."поле")
+    else $env end
+  elif $yes and type=="array" and length==3 and .[0]=="равно" and
      (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|static_path) and
      (.[1][1][1]|type)=="array" and .[1][1][1][0]=="переменная" and
      all(.[1][1][2:][];type=="string") then
@@ -1433,9 +1447,14 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
   elif $strict and .[0]=="без-элемента" then
     (arity(2)|.[1]|infer_kind($env;true)) as $source |
     (.[2]|infer_kind($env;true)) as $index |
-    (.[2]|integer_range($env)) as $r |
+    .[2] as $i |
+    (($i|type)=="array" and ($i|length)==3 and $i[0]=="вычесть" and
+      $i[1]==["длина",.[1]] and (.[1]|type)=="array" and
+      (.[1][0]=="переменная" or (.[1]|static_path))) as $relative |
+    (if $relative then $i[2] else $i end | integer_range($env)) as $r |
     if ($source|result_vector) and $index=="целое" and ($r|bounded_integer) then
-      fuma_removal_minimum([$source.minimum,false,$r.lower,$r.upper]) as $minimum |
+      fuma_removal_coordinates([$relative,$r.lower,$r.upper]) as $coordinates |
+      fuma_removal_minimum([$source.minimum,$coordinates[]]) as $minimum |
       if $minimum<0 then error("Удаление за пределами гарантированной длины")
       else $source + {minimum:$minimum} end
     else error("Для удаления нужны однородный вектор и доказанный диапазон индекса") end
