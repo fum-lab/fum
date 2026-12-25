@@ -309,5 +309,9 @@
   {
     "graph": "допуск-вариантов-массива",
     "name": "fuma_valid_array_variants"
+  },
+  {
+    "graph": "обход-формы-типа",
+    "name": "fuma_shape_traversal"
   }
 ]

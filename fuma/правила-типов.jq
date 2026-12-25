@@ -412,4 +412,11 @@ def fuma_valid_array_variants($arg):
   ($arg | checked_item(2)) as $v2 |
   ($arg | checked_item(3)) as $v3 |
   (if ($v0 | checked_condition) then (if ($v1 | checked_condition) then (if ($v2 | checked_condition) then (if ($v3 | checked_condition) then true else false end) else false end) else false end) else false end);
+def fuma_shape_traversal($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
+  (if ($v1 | checked_condition) then (if (($v0 == "объект") | checked_condition) then (if ($v3 | checked_condition) then "поля" else "отказ" end) else (if ($v2 | checked_condition) then (if (($v0 == "массив") | checked_condition) then "позиции" else (if (($v0 == "варианты-массива") | checked_condition) then (if ($v4 | checked_condition) then "варианты" else "отказ" end) else "отказ" end) end) else "отказ" end) end) else "отказ" end);
 def fuma_fixed_stream: true;

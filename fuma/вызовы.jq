@@ -273,16 +273,21 @@ def binding_inputs($name):
 
 # Частичный вывод для выражений графа. null означает отсутствие сведений.
 # BEGIN TYPE CORE
-# Проверяем только структуру типа. Открытые листья разрешены.
-def valid_shape:
-  if type!="array" then true
-  elif .[0]=="варианты-массива" then
-    (.[1]|type=="array") as $list |
-    fuma_valid_array_variants([length==2,$list,($list and (.[1]|length)>0),
-      ($list and all(.[1][];type=="array"))]) and all(.[1][][];valid_shape)
-  elif .[0]=="массив" then length==2 and (.[1]|type=="array") and all(.[1][];valid_shape)
-  elif .[0]=="объект" then length==2 and (.[1]|type=="object") and all(.[1][];valid_shape)
-  else false end;
+# Один обход для открытой формы и для проверки замкнутости листьев.
+def valid_shape(leaf):
+  def visit:
+    if type!="array" then leaf else
+      (.[1]|type=="array") as $list |
+      (.[0]|if type=="string" then . else "" end) as $tag |
+      fuma_shape_traversal([$tag,length==2,$list,(.[1]|type=="object"),
+        ($tag=="варианты-массива" and fuma_valid_array_variants([length==2,$list,
+          ($list and (.[1]|length)>0),($list and all(.[1][];type=="array"))]))]) as $mode |
+      if $mode=="варианты" then all(.[1][][];visit)
+      elif $mode=="поля" or $mode=="позиции" then all(.[1][];visit)
+      else false end
+    end;
+  visit;
+def valid_shape: valid_shape(true);
 def has_length_kind:
   valid_shape and
   fuma_length_kind([
@@ -1083,11 +1088,8 @@ def compare_evidence($sizes;$expected):
     [fuma_length_witness([$minimum,$expected[$i],$variants]),$expected[$i]]]) end;
 
 def closed_kind:
-  if (valid_shape|not) then false
-  elif type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
-  elif type=="array" then all(array_shapes[];closed_kind)
-  elif type=="object" and has("minimum") then result_vector
-  else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
+  valid_shape(if type=="object" and has("minimum") then result_vector
+    else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end);
 
 # Форма исходника обязательна и для ветвей, исключённых по длине входа.
 def validate_literals:
