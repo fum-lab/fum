@@ -350,6 +350,17 @@ jq -ne -L fuma 'include "свёртка";
       ["свернуть-массив",$ref,$ref,$item,$state,["массив",$expected]];
   check("х";"с";$ref) and check("а";"с";$x) and check("х";"а";$x) and
   check("вход";"с";$x) and check("х";"вход";$x)' >/dev/null
+bounds=fuma/packages/типизация/пересечение-целых-диапазонов
+jq -e -L fuma --slurpfile plan "$bounds.json" '
+  include "резерв";
+  $plan[0].cases as $rows |
+  (."шаги"[0]."аргументы"."граф" as $g |
+    [$rows[]."вход" as $x | $g|reserve_cells($x)]==[11,14,14,14,14,22,22]) and
+  (fixture_cells($rows)==25) and
+  (."шаги"[0]."аргументы"."граф" | ."переменные"=[] |
+    ."результат"=["свернуть-массив",["переменная","вход"],0,"х","с",["массив",["переменная","с"]]] |
+    (reserve_cells([])==0) and (reserve_cells([1])==2) and
+    (try (reserve_cells([1,2])|false) catch .=="Растущая форма накопителя"))' "$bounds.fuma" >/dev/null
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
     if emit_rules добавить-тип "$tmp/bad-mask" > /dev/null 2>"$tmp/error"; then exit 1; fi

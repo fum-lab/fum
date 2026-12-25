@@ -18,6 +18,20 @@ def reserve_with_reference($input_value; $reference_cells):
       (.[2:]|map(estimate($env))) as $arms |
       {cost:(($c.cost+($arms|map(.cost)|max))|bounded),
        form:($arms|map(.form)|join_shapes)}
+    elif .[0]=="свернуть-массив" then
+      (.[1]|estimate($env)) as $src |
+      (.[2]|estimate($env)) as $init |
+      ($src.form[0]//0) as $n |
+      (($src.cost+$init.cost)|bounded) as $base |
+      if $n==0 then {cost:$base,form:$init.form}
+      else
+        .[3] as $item | .[4] as $state |
+        (.[5]|estimate($env+{($item):$src.form[1:],($state):$init.form})) as $step |
+        # Верхняя граница длины может включать пустой вход.
+        ([$init.form,$step.form]|join_shapes) as $form |
+        if $n>1 and $form!=$init.form then error("Растущая форма накопителя")
+        else {cost:(($base+$n*$step.cost)|bounded),form:$form} end
+      end
     elif .[0]=="отобразить" then
       (.[1]|estimate($env)) as $src |
       ($src.form[0]//0) as $n |
@@ -71,7 +85,7 @@ def fixture_cells($rows):
   ."шаги"[0]."аргументы"."граф" as $g |
   [1, ($rows[] |
     if keys!=["вход","ожидание"] or
-       (."ожидание"|any(..; type!="array" and type!="number"))
+       (."ожидание"|any(..; type!="array" and type!="number" and type!="boolean"))
     then error("Неизвестный формат проверки") else . end |
     ."вход" as $x |
     ([."ожидание"|..|arrays|length]|add//0) as $reference |
