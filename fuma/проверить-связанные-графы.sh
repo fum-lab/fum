@@ -1592,6 +1592,15 @@ linked_inputs | jq -se -L fuma 'include "вызовы"; map(select(.source|endsw
   ($k[["ответы-адреса-3",1]|tojson].result) as $answers |
   ["объект",{"входы":$inputs,"ответы":$answers}] as $stage |
   def infer: graph_kind({"вход":["объект",{"до":$stage,"после":$stage}]};$k);
+  (translation_check.root=="conditional") and
+  ([input_requirements[] | select(.path[1]=="ответы")] | sort_by(.path)==[
+    {path:["до","ответы"],kind:"массив",minimum:0},
+    {path:["после","ответы"],kind:"массив",minimum:0}]) and
+  (."шаги"[0]."аргументы"."граф"."переменные"[] |=
+    (if ."имя"=="номера" then ."значение"+=[22] else . end) |
+    translation_check.root=="dynamic") and
+  (walk(if type=="array" and .[0]=="длина" and (.[1]|type)=="array" and .[1][0]=="путь"
+        then .[1][-1]="другие" else . end) | translation_check.root=="dynamic") and
   ($answers[1]|length)==22 and
   (infer==["варианты-массива",[[],["целое"]]]) and
   (."шаги"[0]."аргументы"."граф"."переменные"[] |=

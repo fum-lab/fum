@@ -551,7 +551,17 @@ def branch_environment($env;$yes):
   else . end |
   (length_test(false) // .) |
   . as $test |
-  if ($yes|not) and type=="array" and .[0]=="равно" and (.[2]|type)=="array" then
+  if $yes and type=="array" and length==3 and .[0]=="равно" and
+     (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|static_path) and
+     (.[1][1][1]|type)=="array" and .[1][1][1][0]=="переменная" and
+     all(.[1][1][2:][];type=="string") then
+    .[1][1] as $path | (.[2]|integer_range($env)) as $r |
+    ([$path[1][1]]+[$path[2:][] | "positions",.]) as $at |
+    (try ($env|getpath($at)) catch null) as $source |
+    if ($source|type)=="object" and ($source.minimum|exact_safe_integer) and
+       ($r|bounded_integer) and $r.lower>$source.minimum
+    then $env|setpath($at+["minimum"];$r.lower) else $env end
+  elif ($yes|not) and type=="array" and .[0]=="равно" and (.[2]|type)=="array" then
     $env | with_entries(
       if (.value|type)=="object" and .value.checked==true and
          $test[1]==["переменная",.value.bounds.index] and
@@ -1692,6 +1702,11 @@ def graph_requirements($infer_sums;$known):
        (["отобразить",.[1],.[3],.[5]] | constraints($env|del(.[$state]);null))
      elif .[0]=="отобразить" and (.[2]|type)=="string" then
        .[2] as $name | (.[1]|constraints($env;"массив")),
+       (select((.[1]|type)=="array" and .[1][0]=="массив" and (.[1]|length)>1 and
+               all(.[1][1:][];exact_safe_integer)) |
+        .[3] | if type=="array" and .[0]=="равно" then .[1:][] else . end |
+        select(type=="array" and .[0]=="путь" and length>3 and .[-1]==["переменная",$name]) |
+        .[:-1] | select(static_path) | constraints($env|del(.[$name]);"массив")),
        (if literal_key_map then
           (.[1][1:]|unique[]) as $key | .[3] | bind_field($name;$key)
         else .[3] end | constraints($env|del(.[$name]);null)),
