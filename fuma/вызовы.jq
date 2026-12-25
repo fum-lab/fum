@@ -129,7 +129,7 @@ def call_refs($bound):
   elif .[0]=="переменная" then .[1] | select(. as $s|($bound|index($s))==null)
   elif .[0]=="отобразить" then
     .[2] as $x | (.[1]|call_refs($bound)),(.[3]|call_refs($bound+[$x]))
-  elif .[0]=="свернуть-массив" then
+  elif (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then
     .[3:5] as $locals |
     (.[1],.[2] | call_refs($bound)), (.[5]|call_refs($bound+$locals))
   elif .[0]=="обойти-множество-целых" then
@@ -149,7 +149,7 @@ def call_context($p;$name;$version):
     ({bound:["вход"],refs:[],frames:[]};
       ($doc|getpath($p[:$j])) as $v |
       if ($v|type)!="array" then .
-      elif $v[0]=="свернуть-массив" and $p[$j]==5 then
+      elif ($v[0]|IN("свернуть-массив","свернуть-массивы-дерева")) and $p[$j]==5 then
         .bound as $b | .refs+=[($v[1],$v[2])|call_refs($b)] |
         .bound+=$v[3:5] |
         .frames+=[[$v[0],($v[1]|text_exact),($v[2]|text_exact),$v[3],$v[4]]]
@@ -1134,7 +1134,7 @@ def bind_field($name;$key):
   if type=="object" then map_values(bind_field($name;$key))
   elif type!="array" then .
   elif .[0]=="отобразить" and .[2]==$name then .[1]|=bind_field($name;$key)
-  elif .[0]=="свернуть-массив" and (.[3]==$name or .[4]==$name) then .[1:3]|=map(bind_field($name;$key))
+  elif (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) and (.[3]==$name or .[4]==$name) then .[1:3]|=map(bind_field($name;$key))
   elif .[0]=="обойти-множество-целых" and (.[4]==$name or .[5]==$name) then .[1:4]|=map(bind_field($name;$key))
   else map(bind_field($name;$key)) |
     if .[0]=="путь" or .[0]=="путь-или-null" then
@@ -1299,7 +1299,7 @@ def infer_with($env;$strict;$functions;$lengths):
           $fn.body | specialize
         else $fn.result end
       else error("Неверный тип входа вызова "+$key) end end
-  elif $strict and .[0]=="свернуть-массив" then
+  elif $strict and (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then
     (arity(5)|.[1]|infer_kind($env;true)) as $source |
     (.[2]|infer_kind($env;true)) as $initial |
     .[3] as $item | .[4] as $state | .[5] as $step |
@@ -1307,7 +1307,8 @@ def infer_with($env;$strict;$functions;$lengths):
     then error("Нужны два свободных имени свёртки")
     elif ($initial|closed_kind|not) then error("Не определена форма накопителя")
     else
-      (if ($source|type)=="array" then [$source|array_shapes[]]
+      (if .[0]=="свернуть-массивы-дерева" then [{minimum:0,positions:{}}]
+       elif ($source|type)=="array" then [$source|array_shapes[]]
        elif ($source|type)=="object" and ($source|has("minimum")) then [$source|checked_element]
        else error("Свёртка требует массив") end) | unique |
       # Проверяем инвариант для каждого возможного типа элемента, включая поздние позиции.
@@ -1548,7 +1549,7 @@ def graph_order: graph_order(binding_catalog);
 def grouped_reads:
   # Подстановка длины только при однозначных именах без затенения.
   ([..|arrays|if .[0]=="отобразить" then .[2]
-                elif .[0]=="свернуть-массив" then .[3],.[4]
+                elif (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then .[3],.[4]
                 elif .[0]=="обойти-множество-целых" then .[4],.[5]
                 else empty end] + (."переменные"|map(."имя")|group_by(.)|map(select(length>1)|.[0]))) as $shadow |
   ([."переменные"[] | ."значение" as $v | select(($v|type)=="array" and
@@ -1764,6 +1765,9 @@ def graph_requirements($infer_sums;$known):
        (select(.[0]=="если") | guarded_shape as $shape | select($shape!=null) | .[2]|origin($env)|select(.!=null) |
          {path:.,kind:"массив",minimum:0} +
          (if any($shape[];.=="массив") then {shapes:[$shape]} else {whenLength:[($shape|length)]} end))
+     elif .[0]=="свернуть-массивы-дерева" and length==6 then
+       .[3:5] as $locals | (.[1]|constraints($env;null)), (.[2]|constraints($env;$expected)),
+       (.[5]|constraints($env|del(.[$locals[0]],.[$locals[1]]);null))
      elif .[0]=="свернуть-массив" and length==6 then
        .[4] as $state | (.[2]|constraints($env;$expected)),
        (["отобразить",.[1],.[3],.[5]] | constraints($env|del(.[$state]);null))
@@ -1816,8 +1820,9 @@ def graph_requirements($infer_sums;$known):
     if type=="object" then .[]|demanded("любое")
     elif type!="array" then empty
     elif .[0]=="переменная" then select($expected!="любое") | {name:.[1],kind:$expected}
-    elif .[0]=="свернуть-массив" then
-      .[3:5] as $locals | (.[1]|demanded("массив")), (.[2]|demanded($expected)),
+    elif (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then
+      .[3:5] as $locals | (if .[0]=="свернуть-массив" then "массив" else "любое" end) as $source |
+      (.[1]|demanded($source)), (.[2]|demanded($expected)),
       (.[5]|demanded("любое")|select(.name as $name|$locals|index($name)==null))
     elif .[0]=="отобразить" then
       .[2] as $local | (.[1]|demanded("любое")), (.[3]|demanded("любое")|select(.name!=$local))

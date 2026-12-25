@@ -24,7 +24,7 @@ def reuse_bindings:
   def rewrite($known):
     if type!="array" then .
     elif $known[tojson]!=null then $known[tojson].ref
-    elif (.[0]=="отобразить" and length==4) or (.[0]=="свернуть-массив" and length==6) then
+    elif (.[0]=="отобразить" and length==4) or ((.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) and length==6) then
       (if length==4 then 2 else 3 end) as $first |
       .[$first:-1] as $locals |
       .[1:$first] |= map(rewrite($known)) |

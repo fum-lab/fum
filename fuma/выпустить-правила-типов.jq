@@ -46,12 +46,15 @@ def lower($env):
       .[2] as $name | (.[3]|lower($env+{($name):$var})) as $body |
       "(\(.[1]|lower($env)) | checked_array | map(. as \($var) | \($body)))"
     end
-  elif type=="array" and .[0]=="свернуть-массив" and length==6 and .[3]!=.[4] and
+  elif type=="array" and (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) and length==6 and .[3]!=.[4] and
        all(.[3:5][]; type=="string" and (. as $key | $env|has($key)|not)) then
     ($env|length|tostring) as $id | ("$item"+$id) as $item | ("$state"+$id) as $state |
     .[3] as $x | .[4] as $s |
     (.[5]|lower($env+{($x):$item,($s):$state})) as $body |
-    "([\(.[1]|lower($env)),\(.[2]|lower($env))] | if (.[0]|type)==\"array\" then reduce .[0][] as \($item) (.[1]; . as \($state) | \($body)) else error(\"Свёртка требует массив\") end)"
+    if .[0]=="свернуть-массивы-дерева" then
+      "(def visit: if type==\"array\" then ., (.[]|visit) elif type==\"object\" then . as $obj | keys[] as $key | $obj[$key]|visit else empty end; reduce (\(.[1]|lower($env)) | visit) as \($item) (\(.[2]|lower($env)); . as \($state) | \($body)))"
+    else
+    "([\(.[1]|lower($env)),\(.[2]|lower($env))] | if (.[0]|type)==\"array\" then reduce .[0][] as \($item) (.[1]; . as \($state) | \($body)) else error(\"Свёртка требует массив\") end)" end
   elif type=="array" and .[0]=="префиксные-суммы" and length==2 then
     "(\(.[1]|lower($env)) | checked_array | checked_prefixes)"
   elif type!="array" then error("Неподдерживаемый литерал")
@@ -68,6 +71,8 @@ def lower($env):
   elif .[0]=="меньше" and length==3 then
     "([\(.[1]|lower($env)),\(.[2]|lower($env))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error(\"Для сравнения нужны два точных целых числа\") end)"
   elif .[0]=="переменная" and length==2 then $env[.[1]] // error("Неизвестная переменная")
+  elif .[0]=="длина" and length==2 then
+    "(\(.[1]|lower($env)) | if (type|IN(\"array\",\"object\",\"string\")) then length else error(\"Нет длины у скаляра\") end)"
   elif .[0]=="путь" and length==3 and (.[2]|exact_safe_integer and .>=0) then
     "(\(.[1]|lower($env)) | checked_item(\(.[2])))"
   elif .[0]=="равно" and length==3 then

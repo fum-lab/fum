@@ -136,6 +136,23 @@ attention_graph "$attention" сверить-историю-возврата | jq
   (inferred_signature.result|closed_kind) and
   ([0,4,[0,4,0],[0,4,1],[0,[0,4,0]]] |
     accepts and (.[1]=[]|accepts|not) and (.[4]=0|accepts|not))' >/dev/null
+# Узел дерева — произвольный массив, в том числе пустой. Тип состояния неизменен.
+jq -ne -L fuma 'include "вызовы";
+  def tree($body): ["свернуть-массивы-дерева",["переменная","вход"],0,"узел","итог",$body];
+  def infer: infer_kind({"вход":"любое"};true);
+  (tree(["длина",["переменная","узел"]])|infer=="целое") and
+  (tree(["истина"])|try (infer|false) catch .=="Шаг свёртки меняет тип накопителя") and
+  (tree(["путь",["переменная","узел"],0])|try (infer|false) catch true) and
+  (tree(0)|.[4]="узел"|try (infer|false) catch true)' >/dev/null
+# Порядок обхода виден по цифрам длин, включая два повторных вхождения.
+tree_rule=$(jq -c '.contract={"вход":"любое"} | {contract},
+  (del(.contract)|."шаги"[0]."аргументы"."граф" |= (."переменные"=[] |
+   ."результат"=["свернуть-массивы-дерева",["переменная","вход"],0,"узел","итог",
+    ["вычесть",["умножить",["переменная","итог"],10],["вычесть",0,["длина",["переменная","узел"]]]]]))' \
+  fuma/packages/типизация/требование-позиции.fuma |
+  jq -rs -L fuma --argjson registry '[[{"graph":"требование-позиции","name":"fuma_fixed"}]]' -f fuma/выпустить-правила-типов.jq)
+jq -ne -L fuma "$tree_rule"'
+  fuma_fixed({z:[1,2],a:[[],[3],[3]]})==30112 and fuma_fixed(0)==0 and fuma_fixed([[],[]])==200' >/dev/null
 # Префикс и диапазон читают номера тем же способом, что и контракт.
 jq -ne -L fuma 'include "вызовы";
   def bad: {minimum:2,positions:{(.):"целое"}};
