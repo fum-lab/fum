@@ -31,6 +31,30 @@ vector_rule=fuma/packages/типизация/скалярный-вектор
 v=Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh
 tmp=$(mktemp -d "$PWD/.build/type-test.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
+build_interpreter() {
+    local package=Прототипы/память-структурирующих-операторов bin
+    swift build --package-path "$package" --product FUMStructuringOperatorMemoryProbe >&2
+    bin=$(swift build --package-path "$package" --show-bin-path)
+    interpreter="$bin/FUMStructuringOperatorMemoryProbe"
+}
+check_interpreter() {
+    local base=$1 arg i=0
+    jq -c '.cases[]."вход"' "$base.json" |
+    while IFS= read -r arg; do
+        i=$((i+1))
+        printf '%s' "$arg" | "$interpreter" исполнить --определение "$base.fuma" --вход текст || {
+            echo "Отказ интерпретатора $base, пример $i" >&2
+            exit 1
+        }
+    done | jq -es --slurpfile plan "$base.json" --arg base "$base" '
+      $plan[0].cases as $cases |
+      if length==0 or length!=($cases|length) then error("Число ответов интерпретатора "+$base)
+      else . as $rows |
+        all(range(length); . as $i |
+          if ($rows[$i]."результат"."значение"|fromjson)==$cases[$i]."ожидание" then true
+          else error("Расхождение интерпретатора "+$base+", пример "+(($i+1)|tostring)) end)
+      end' >/dev/null
+}
 check_type_rule() {
     local graph=$1 name=$2 module=$3
     local base=fuma/packages/типизация/$graph
@@ -53,8 +77,10 @@ if [[ ${1-} == --правило ]]; then
         names+=("$selected")
     done
     emit_rules > "$tmp/правила-типов.jq"
+    build_interpreter
     index=0
     for requested in "$@"; do
+        check_interpreter "fuma/packages/типизация/$requested"
         check_type_rule "$requested" "${names[$index]}" "$tmp"
         echo "Проверены примеры правила $requested"
         index=$((index+1))
@@ -209,11 +235,9 @@ jq -ne -L "$tmp" -L fuma 'include "вызовы";
   ("проба"|scalar_kind) and all(("целое",null,1,false,[],{});scalar_kind|not)' >/dev/null
 # Для нового правила достаточно занести граф и функцию в реестр.
 rows=$(type_rules)
+build_interpreter
 while IFS=$'\t' read -r graph name mode; do
-    # Закрытый разбор интерпретатора считает корень первым узлом глубины ноль.
-    jq -e 'reduce paths as $p (1; if ($p|length)>16 or .>=8192
-      then error("Превышен предел структуры интерпретатора в "+input_filename) else .+1 end)' \
-      "fuma/packages/типизация/$graph.fuma" >/dev/null
+    check_interpreter "fuma/packages/типизация/$graph"
     [[ $mode == standard ]] || continue
     check_type_rule "$graph" "$name" fuma
 done <<< "$rows"
