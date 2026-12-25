@@ -333,5 +333,81 @@
   {
     "graph": "тип-из-маски",
     "name": "fuma_mask_result"
+  },
+  {
+    "graph": "маски-префиксов",
+    "name": "fuma_prefix_masks"
+  },
+  {
+    "graph": "режим-преобразования-дерева",
+    "name": "fuma_tree_mode"
+  },
+  {
+    "graph": "объединить-с-любым",
+    "name": "fuma_join_top"
+  },
+  {
+    "graph": "минимум-источника",
+    "name": "fuma_source_minimum"
+  },
+  {
+    "graph": "минимум-по-чтению",
+    "name": "fuma_read_minimum"
+  },
+  {
+    "graph": "допуск-точной-специализации",
+    "name": "fuma_exact_specialization"
+  },
+  {
+    "graph": "проверка-формы-замены",
+    "name": "fuma_verify_leaf_shape"
+  },
+  {
+    "graph": "режим-объединения-позиций",
+    "name": "fuma_position_mode"
+  },
+  {
+    "graph": "смещение-от-конца",
+    "name": "fuma_tail_offset"
+  },
+  {
+    "graph": "проверка-условной-позиции",
+    "name": "fuma_conditional_position"
+  },
+  {
+    "graph": "согласование-условных-позиций",
+    "name": "fuma_position_agreement"
+  },
+  {
+    "graph": "уточнение-вложенной-длины",
+    "name": "fuma_nested_length"
+  },
+  {
+    "graph": "совмещение-минимумов-позиции",
+    "name": "fuma_position_minimum"
+  },
+  {
+    "graph": "единственное-место-вызова",
+    "name": "fuma_single_call"
+  },
+  {
+    "graph": "основание-статуса-типизации",
+    "name": "fuma_type_evidence"
+  },
+  {
+    "graph": "область-проверки-требования",
+    "name": "fuma_requirement_scope"
+  },
+  {
+    "graph": "достижимость-ветви",
+    "name": "fuma_branch_reachability"
+  },
+  {
+    "graph": "остаток-требования-ветви",
+    "name": "fuma_branch_obligation"
+  },
+  {
+    "graph": "выбор-проверенной-ветви",
+    "name": "fuma_verified_branch"
   }
 ]

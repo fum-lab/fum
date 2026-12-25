@@ -127,7 +127,7 @@ def call_refs($bound):
   if type=="object" then .[]|call_refs($bound)
   elif type!="array" then empty
   elif .[0]=="переменная" then .[1] | select(. as $s|($bound|index($s))==null)
-  elif .[0]=="отобразить" then
+  elif (.[0]|IN("отобразить","преобразовать-дерево")) then
     .[2] as $x | (.[1]|call_refs($bound)),(.[3]|call_refs($bound+[$x]))
   elif (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then
     .[3:5] as $locals |
@@ -158,9 +158,10 @@ def call_context($p;$name;$version):
         .bound+=$v[4:6] |
         .frames+=[[$v[0],($v[1]|text_exact),$v[2],($v[3]|text_exact),$v[4],$v[5]]]
       elif ($v[0]=="если" and ($p[$j]==2 or $p[$j]==3)) or
-           ($v[0]=="отобразить" and $p[$j]==3) then
+           (($v[0]|IN("отобразить","преобразовать-дерево")) and $p[$j]==3) then
         .bound as $b | .refs+=[$v[1]|call_refs($b)] |
-        if $v[0]=="отобразить" then .bound+=[$v[2]] | .frames+=[[$v[2],($v[1]|text_exact)]]
+        if $v[0]=="преобразовать-дерево" then .bound+=[$v[2]] | .frames+=[[$v[0],$v[2],($v[1]|text_exact)]]
+        elif $v[0]=="отобразить" then .bound+=[$v[2]] | .frames+=[[$v[2],($v[1]|text_exact)]]
         else .frames+=[[$p[$j],($v[1]|text_exact)]] end
       else . end) |
   .bound as $b | .refs+=[$doc|getpath($p)|call_refs($b)] | .defs=[] |
@@ -352,8 +353,9 @@ def combine_positions:
     map(if scalar_kind or scalar_union then "скаляр"
         elif type=="array" and (.[0]|IN("массив","варианты-массива")) then "массив"
         else "прочее" end) as $classes |
-    if fuma_uniform(["скаляр",$classes]) then scalar_mask | mask_kind
-    elif fuma_uniform(["массив",$classes]) then join_arrays
+    fuma_position_mode([$classes]) as $mode |
+    if $mode=="маска" then scalar_mask | mask_kind
+    elif $mode=="варианты" then join_arrays
     else merge_origins // error("Разные типы в диапазоне индекса") end
   end;
 
@@ -411,10 +413,8 @@ def sum_prefix_types:
   map(if bounded_integer then "целое" else . end |
     if scalar_kind or scalar_union then [.]|scalar_mask
     else error("Неверный тип слагаемого") end) |
-  fuma_sum_scan(.) as $rows |
-  if $rows[0][-1]!=true then error("Неверный тип слагаемого") else
-    [range(0;length+1) as $i | [("пусто"|select($rows[1][$i])),("целое"|select($rows[2][$i]))] | scalar_mask | mask_kind]
-  end;
+  fuma_prefix_masks(fuma_sum_scan(.) | transpose) |
+  if length==0 then error("Неверный тип слагаемого") else map(mask_kind) end;
 
 def int64_key:
   if type!="number" then null
@@ -493,9 +493,6 @@ def tail_info($defs):
     then {tailOf:$len[1][1],window:.[1][2]} else null end
   else null end;
 
-def tail_offset:
-  type=="array" and length==3 and .[0]=="вычесть" and (.[1]|type)=="array" and .[1][0]=="переменная" and
-  (.[2]|type)=="number" and (.[2]|exact_safe_integer) and .[2]>=0;
 
 # Для раскрытия имени нужна длина конкретной переменной.
 def length_test($named):
@@ -524,7 +521,7 @@ def environment_for($rules):
 def merge_array_rules:
   ([.[].whenLength[]?]|unique) as $sizes |
   ([.[].columns[]? | .size as $n |
-    select((($sizes|index($n))!=null and fuma_index([.index,.index,$n]))|not)]|unique) as $columns |
+    select(((.kind // "целое")=="целое" and ($sizes|index($n))!=null and fuma_index([.index,.index,$n]))|not)]|unique) as $columns |
   (max_by(.minimum)|del(.whenLength,.shapes,.nested,.suffix,.columns)) +
   (if any(.[];has("suffix")) then {suffix:([.[].suffix[]?]|unique)} else {} end) +
   (if any(.[];has("nested")) then {nested:([.[].nested[]?]|unique)} else {} end) +
@@ -565,6 +562,14 @@ def length_facts:
        all(.[1:][]; type=="array" and .[0]=="массив") and (.[1]|length)==(.[2]|length) then
     [range(1;.[1]|length) as $i | ["равно",.[1][$i],.[2][$i]] | length_test(true) | select(.!=null)]
   else [] end;
+def fits_interface($kind;$position):
+  valid_shape and
+  fuma_type_match([$kind,({string:"строка",array:"массив",object:"объект"}[type] // ""),
+    (if type=="string" then . elif type=="array" and (.[0]|type)=="string" then .[0] else "" end),
+    (if type=="object" then [has("fields"),has("minimum"),has("element")] else [false,false,false] end),
+    $position]);
+def fits_interface($kind): fits_interface($kind;false);
+
 def branch_environment($env;$yes):
   length_facts as $facts |
   if $facts!=[] then
@@ -623,14 +628,42 @@ def branch_environment($env;$yes):
          ($env[$name].minimum|exact_safe_integer and fabs<9007199254740991) and
          ($n|fabs)<9007199254740991 then
       $env[$name] as $source |
-      fuma_length_bound([$yes,$source.minimum,$n,any($source.whenLength[]?;.==$n)]) as $mode |
-      $env | if $mode=="целые" then
+      fuma_length_bound([$yes,$source.minimum,$n,any($source.whenLength[]?;.==$n)]) as $bound |
+      fuma_position_agreement([$bound,
+        [($source.columns[]?|select(.size==$n)|[.index as $i | ($source|at_position($i)),(.kind // "целое"),.index]),
+         ($source.nested[]?|select(.outer==$n)|.index as $i |
+          [($source.positions[$i|tostring] // $source.element // "любое"|if fits_interface("массив") then "массив" else . end),"массив",$i])],
+        $n,($source.element // "любое"),
+        [($source.positions // {})|to_entries[]|[.value,fuma_position_number(.key|explode)]]]) as $mode |
+      $env | if $mode=="конфликт" then error("Несовместимые типы позиции при заданной длине")
+      elif $mode=="целые" then
         .[$name]={minimum:$n,positions:{},element:"целое",whenLength:[$n]}
       elif $mode=="позиции" then
         .[$name].minimum=$n |
         reduce ($source.nested[]?|select(.outer==$n)|.index) as $i (.;
-          .[$name].positions[$i|tostring]=($source|nested_array($n;$i))) |
-        reduce ($source.columns[]?|select(.size==$n)) as $c (.; .[$name].positions[$c.index|tostring]="целое")
+          ($source.positions[$i|tostring] // $source.element // "любое") as $old |
+          ($source|nested_array($n;$i)|.positions|=with_entries(
+             .key as $key | (($old|objects|.positions[$key]) // null) as $a | .value as $b |
+            fuma_position_minimum([($a|type=="object" and .=={minimum:.minimum,positions:{}}),
+              ($b|type=="object" and keys==["minimum","positions"]),
+              (($a|objects|.minimum)//0),(($b|objects|.minimum)//0)]) as $min |
+            if $min == -1 then . else .value.minimum=$min end)) as $child |
+          fuma_nested_length([( $old | if type=="object" then "вектор" elif type=="array" then .[0] else "нет" end),
+            ($old|if type=="object" then .minimum elif type=="array" then ([array_shapes|length]|min) else 0 end),
+            $child.minimum, ($child=={minimum:$child.minimum,positions:{}}),
+            ($old|type=="object" and keys==["minimum","positions"]),$old==$child,
+            (($old|objects|.positions)//{}),
+            ((($old|objects|.positions)//{})|to_entries|map(.value=($child.positions[.key] // $child.element // "любое"))|from_entries),($child|keys==["minimum","positions"]),
+            ((($old|objects|.positions)//{})|to_entries|map(.value as $a | ($child.positions[.key] // $a) as $b |
+              [$a==$b,($a|type=="object" and .=={minimum:.minimum,positions:{}}),($b|type=="object" and has("minimum") and has("positions")),
+               (($a|objects|.minimum)//0),(($b|objects|.minimum)//0)]))]) as $action |
+          .[$name].positions[$i|tostring]=(if $action=="сохранить" then $old
+            elif $action=="принять" then $child elif $action=="увеличить" then $old+{minimum:$child.minimum}
+            elif $action=="поднять" then $child+{minimum:$old.minimum}
+            elif $action=="дополнить" then $child+{positions:($old.positions+$child.positions)}
+            elif $action=="дополнить-с-подъёмом" then $old+{positions:($old.positions+$child.positions)}
+            else error("Не доказано уточнение вложенной формы") end)) |
+        reduce ($source.columns[]?|select(.size==$n)) as $c (.; .[$name].positions[$c.index|tostring]=($c.kind // "целое"))
       else . end
     elif $name!=null and ($env[$name]|type)=="array" and $env[$name][0]=="варианты-массива" then
       ($env[$name][1]|forms_by_length($n;$yes)) as $kept |
@@ -656,14 +689,6 @@ def branch_environment($env;$yes):
     elif $limit>=0 then $env | .[$name].lower=([$limit,($r.nonnegative // $limit)]|max)
     else $env | .[$name].lower=$limit end
   else $env end end end;
-
-def fits_interface($kind;$position):
-  valid_shape and
-  fuma_type_match([$kind,({string:"строка",array:"массив",object:"объект"}[type] // ""),
-    (if type=="string" then . elif type=="array" and (.[0]|type)=="string" then .[0] else "" end),
-    (if type=="object" then [has("fields"),has("minimum"),has("element")] else [false,false,false] end),
-    $position]);
-def fits_interface($kind): fits_interface($kind;false);
 
 def matches_shape($shape):
   . as $items | length==($shape|length) and
@@ -766,11 +791,12 @@ def check_input($rules;$declared):
           ($actual|accepts_elements($r.element)) and
           (($r.shapes//[])-($actual.shapes//[])==[]) and (($r.whenLength//[])-($actual.whenLength//[])==[]) and
           (($r.nested//[])-($actual.nested//[])==[]) and
-          (($r.columns//[])-($actual.columns//[])==[]) and
+          all((($r.columns//[])-($actual.columns//[]))[]; . as $c |
+            fuma_conditional_position([$c.size,$c.index,($c.kind // "целое"),$actual.minimum,($actual|at_position($c.index)),true])) and
           (($r.suffix//[])-($actual.suffix//[])==[])
         elif $r.kind=="массив" then ($actual|type)=="array" and $actual[0]=="массив" and ($actual[1]|length|covers_length($r.minimum))
           and ($actual|accepts_elements($r.element))
-          and all($r.columns[]?; . as $c | ($actual[1]|length)!=$c.size or $actual[1][$c.index]=="целое")
+          and all($r.columns[]?; . as $c | fuma_conditional_position([$c.size,$c.index,($c.kind // "целое"),($actual[1]|length),($actual[1][$c.index] // ""),false]))
           and all($r.suffix[]?; . as $s |
             ($actual[1]|length)<$s.window or
             ($actual[1][-1-$s.back] | type=="array" and (.[0]|IN("массив","варианты-массива")) and
@@ -793,7 +819,7 @@ def guarded_read:
      (.[2][1][1]|type)=="string" and (.[1]|type)=="array" and
      all((.[1][2],.[2][2]);exact_safe_integer and fabs<9007199254740991)
   then fuma_guarded_read([.[1],.[2][1][1],.[1][2],.[2][2],
-    (if (.[3]|type)=="number" then "целое" elif .[3]==["массив"] then "массив" else "" end)])
+    (if (.[3]|type)=="number" then "целое" elif (.[3]|type)=="string" then "строка" elif .[3]==["массив"] then "массив" else "" end)])
   else "" end;
 
 # Может ли каждый результат этой ветви использоваться при указанной форме?
@@ -1130,7 +1156,7 @@ def literal_key_map:
 def bind_field($name;$key):
   if type=="object" then map_values(bind_field($name;$key))
   elif type!="array" then .
-  elif .[0]=="отобразить" and .[2]==$name then .[1]|=bind_field($name;$key)
+  elif (.[0]|IN("отобразить","преобразовать-дерево")) and .[2]==$name then .[1]|=bind_field($name;$key)
   elif (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) and (.[3]==$name or .[4]==$name) then .[1:3]|=map(bind_field($name;$key))
   elif .[0]=="обойти-множество-целых" and (.[4]==$name or .[5]==$name) then .[1:4]|=map(bind_field($name;$key))
   else map(bind_field($name;$key)) |
@@ -1139,8 +1165,8 @@ def bind_field($name;$key):
     else . end
   end;
 
-def infer_with($env;$strict;$functions;$lengths):
-  def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{});
+def infer_with($env;$strict;$functions;$lengths;$tree):
+  def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{};$tree);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k):
     if .==null or .==$k then .
@@ -1197,7 +1223,7 @@ def infer_with($env;$strict;$functions;$lengths):
       elif ($i|type)=="array" then
         ($i|infer_kind($env;true)) as $kind |
         (($i|integer_range($env)) // $kind) as $index |
-        (if ($i|tail_offset) then $env[$i[1][1]] else null end) as $tail |
+        (if (try (($i[1][1]|type)=="string" and fuma_tail_offset($i)) catch false) then $env[$i[1][1]] else null end) as $tail |
         if ($tail|type)=="object" and $tail.checkedLengthOf!=null and
            ($expr|length)==3 and $expr[1]==["переменная",$tail.checkedLengthOf] and
            type=="object" and has("minimum") and $i[2]<9007199254740991 and
@@ -1299,6 +1325,23 @@ def infer_with($env;$strict;$functions;$lengths):
           $fn.body | specialize
         else $fn.result end
       else error("Неверный тип входа вызова "+$key) end end
+  elif $strict and .[0]=="преобразовать-дерево" then
+    (arity(3)|.[1]|infer_kind($env;true)) as $source |
+    .[2] as $local |
+    (if ($local|type)=="string" then fuma_tree_mode([$local,($env|keys),.[3]==["переменная",$local]]) else "отказ" end) as $mode |
+    if $mode=="отказ" then error("Нужно свободное имя узла")
+    elif $mode=="источник" then $source
+    else
+      (.[3]|infer_with($env+{($local):"любое"};true;$functions;{};true)) as $base |
+      (try [.[3][2][1],.[3][3][2][1]] catch []) as $labels |
+      if $base=="любое" and ($source|valid_shape(scalar_kind)) and
+         ($labels|length==2 and all(.[];type=="string")) then
+        ([$local]+$labels+[.[3],{"форма":$source}]) as $request |
+        leaf_shape_prediction($request) as $answer |
+        if fuma_verify_leaf_shape($request+[$answer]) and ($answer."форма"|valid_shape(scalar_kind))
+        then $answer."форма" else $base end
+      else $base end
+    end
   elif $strict and (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then
     (arity(5)|.[1]|infer_kind($env;true)) as $source |
     (.[2]|infer_kind($env;true)) as $initial |
@@ -1443,7 +1486,7 @@ def infer_with($env;$strict;$functions;$lengths):
         if $child.minimum==0 then $child else error("Запасной массив короче требуемого") end
       else error("Не доказан тип вложенного массива") end
     elif $strict and (guarded_read=="целое") and ($env[.[2][1][1]]|type)=="object" and
-       (. as $read | any($env[$read[2][1][1]].columns[]?; .size==$read[1][2] and .index==$read[2][2]))
+       (. as $read | any($env[$read[2][1][1]].columns[]?; (.kind // "целое")=="целое" and .size==$read[1][2] and .index==$read[2][2]))
     then .[3]|infer_kind($env;true)|needs("целое")
     elif $strict and (guarded_read=="целое") and
        ((.[1][1]|integer_range($env)) as $r | $r!=null and $r.upper!=.[1][2])
@@ -1459,7 +1502,7 @@ def infer_with($env;$strict;$functions;$lengths):
     else
     (.[1]|branch_environment($env;true)) as $yes |
     (.[1]|branch_environment($env;false)) as $no |
-    (.[2]|infer_with($yes;$strict;$functions;$lengths)) as $a | (.[3]|infer_with($no;$strict;$functions;$lengths)) as $b |
+    (.[2]|infer_with($yes;$strict;$functions;$lengths;$tree)) as $a | (.[3]|infer_with($no;$strict;$functions;$lengths;$tree)) as $b |
     def unresolved_branches:
       if $strict then
         error({reason:"Не выведен тип вложенного выражения",operation:"если",form:"array",
@@ -1472,6 +1515,7 @@ def infer_with($env;$strict;$functions;$lengths):
       fuma_branch([$condition,$a,$b]) |
       if .=="разные-типы" then unresolved_branches elif .=="ошибка-условия" then error("Неверный тип аргумента") else . end
     elif $a==$b then $a
+    elif $strict and fuma_join_top([$condition=="логическое",$a=="любое",$b=="любое",$tree]) then "любое"
     elif $strict and guarded_shape!=null then
       guarded_shape as $fallback | ($fallback|length) as $n |
       (if ($a|type)=="object" then
@@ -1525,6 +1569,7 @@ def infer_with($env;$strict;$functions;$lengths):
            form:($expr|type)})
   else . end;
 
+def infer_with($env;$strict;$functions;$lengths): infer_with($env;$strict;$functions;$lengths;false);
 def infer_with($env;$strict;$functions): infer_with($env;$strict;$functions;{});
 def infer_kind($env;$strict): infer_with($env;$strict;{});
 def binding_kind($env): infer_kind($env;false);
@@ -1555,7 +1600,7 @@ def graph_order: graph_order(binding_catalog);
 # BEGIN TYPE CORE
 def grouped_reads:
   # Подстановка длины только при однозначных именах без затенения.
-  ([..|arrays|if .[0]=="отобразить" then .[2]
+  ([..|arrays|if (.[0]|IN("отобразить","преобразовать-дерево")) then .[2]
                 elif (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then .[3],.[4]
                 elif .[0]=="обойти-множество-целых" then .[4],.[5]
                 else empty end] + (."переменные"|map(."имя")|group_by(.)|map(select(length>1)|.[0]))) as $shadow |
@@ -1636,11 +1681,22 @@ def merge_integer_rules:
     else .lower=$lo | .upper=$hi end
   end;
 
-def graph_requirements($infer_sums;$known):
+def graph_requirements($infer_sums;$known;$contract):
   # Одинаковые требования FUMA для прямых аргументов и именованных связок.
   def arguments_with_demand($expected):
     fuma_demand([.[0],fuma_integer_arity(.[0])!=0,($expected // "любое")]) as $args |
-    (.[1:2][] | {expr:.,kind:$args[0]}), (.[2:][] | {expr:.,kind:$args[1]});
+    . as $op | range(1;length) as $i |
+    {expr:$op[$i],kind:$args[if $i==1 then 0 else 1 end],slot:$i};
+  # Адаптер передаёт условие тому же уточнителю, что и вывод результата.
+  def argument_contract($env;$slot):
+    if $contract==null or .[0]!="если" then null else
+      (.[1]|length_test(true)) as $test |
+      ($test[1][1][1] // "") as $name |
+      fuma_requirement_scope([.[0],$slot,($contract|result_vector),
+        ($env[$name]==[]),($env."вход"==[])]) as $scope |
+      if $scope=="вход" or $test==null then null
+      else ($test|branch_environment({($name):$contract};$scope=="да"))[$name] end
+    end;
   def member($guards):
     if type=="array" and length==3 and .[0]=="путь" and (.[1]|type)=="array" and
        .[1][0]=="переменная" and (.[2]|type)=="number" and .[2]>=0 and (.[2]|exact_safe_integer) then
@@ -1760,6 +1816,8 @@ def graph_requirements($infer_sums;$known):
         (.[2]|origin($env)) as $key | select($key!=null) |
         if (.[1]|length)<2 then error("Пустая таблица")
         else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)} end)
+     elif guarded_read=="строка" then . as $read | .[2][1]|origin($env)|select(.!=null)|
+       {path:.,kind:"массив",minimum:0,columns:[{size:$read[1][2],index:$read[2][2],kind:($read|guarded_read)}]}
      elif guarded_read=="массив" and .[1][2]==1 and .[2][2]==0 and (.[2][1]|origin($env))!=null then
        .[2][1]|origin($env)|
        {path:.,kind:"массив",minimum:0,shapes:[["массив"]]}
@@ -1768,10 +1826,16 @@ def graph_requirements($infer_sums;$known):
        .[2][1]|origin($env)|select(.!=null)|
        {path:.,kind:"массив",minimum:0,columns:[{size:$n,index:$i}]}
      elif .[0]=="если" or fuma_integer_arity(.[0])!=0 or (.[0]|IN("массив","равно","путь-или-null")) then
-       (arguments_with_demand($expected) | .kind as $k | .expr|constraints($env;if $k=="любое" then null else $k end)),
+       (. as $op | arguments_with_demand($expected) | .kind as $k | .slot as $slot |
+        ($op|argument_contract($env;$slot)) as $local |
+        .expr|constraints($env;if $k=="любое" then null else $k end) |
+        if $local==null or $local==$contract then .
+        else . as $rule | try (check_input([$rule];$local)|empty) catch $rule end),
        (select(.[0]=="если") | guarded_shape as $shape | select($shape!=null) | .[2]|origin($env)|select(.!=null) |
          {path:.,kind:"массив",minimum:0} +
          (if any($shape[];.=="массив") then {shapes:[$shape]} else {whenLength:[($shape|length)]} end))
+     elif .[0]=="преобразовать-дерево" and length==4 then
+       .[2] as $local | (.[1]|constraints($env;null)), (.[3]|constraints($env|del(.[$local]);null))
      elif .[0]=="свернуть-массивы-дерева" and length==6 then
        .[3:5] as $locals | (.[1]|constraints($env;null)), (.[2]|constraints($env;$expected)),
        (.[5]|constraints($env|del(.[$locals[0]],.[$locals[1]]);null))
@@ -1831,7 +1895,7 @@ def graph_requirements($infer_sums;$known):
       .[3:5] as $locals | (if .[0]=="свернуть-массив" then "массив" else "любое" end) as $source |
       (.[1]|demanded($source)), (.[2]|demanded($expected)),
       (.[5]|demanded("любое")|select(.name as $name|$locals|index($name)==null))
-    elif .[0]=="отобразить" then
+    elif (.[0]|IN("отобразить","преобразовать-дерево")) then
       .[2] as $local | (.[1]|demanded("любое")), (.[3]|demanded("любое")|select(.name!=$local))
     else arguments_with_demand($expected) | .kind as $k | .expr|demanded($k) end;
   (if (."переменные"|length)!=($defs|length) then {} else
@@ -1908,7 +1972,7 @@ def graph_requirements($infer_sums;$known):
       else . end |
       $defs[$x[2][1][1]] as $row |
       if ($row|type)=="array" and $row[0]=="если" and ($row[3]|type)=="array" and
-         $row[3][0]=="путь" and ($row[3][2]|tail_offset) then
+         $row[3][0]=="путь" and (try (($row[3][2][1][1]|type)=="string" and fuma_tail_offset($row[3][2])) catch false) then
         $row[3][2] as $idx | ($defs[$idx[1][1]]|tail_info($defs)) as $tail |
         .members[$tail.tailOf // ""] as $m |
         if $m!=null and $idx[2]<$tail.window and $row[3][1]==["переменная",$tail.tailOf] then
@@ -1937,7 +2001,11 @@ def graph_requirements($infer_sums;$known):
       .tuples[$v."имя"]=($x[1:]|map(argument($guards;$members)))
     else del(.tuples[$v."имя"]) end |
     .env[$v."имя"]=($v."значение"|resolve_argument($env;[])))) as $state |
-  ($state.items+[."результат"|guarded_members($state.members;$stable),constraints($state.env;null),member_calls($state.guards;$state.members;$state.tuples)]) |
+  ($state.items+[."результат"|
+      (. as $read | arrays | .[2] | select(exact_safe_integer and .<9007199254740991) as $i |
+       ($read[1]|arrays|.[1]|strings) as $name | ($stable[$name]|arrays) as $op |
+       fuma_read_minimum([$i,fuma_source_minimum([($i+1),[fuma_min_length([$op[0],0])]]),$op[1],$read,$name])[]),
+      guarded_members($state.members;$stable),constraints($state.env;null),member_calls($state.guards;$state.members;$state.tuples)]) |
   group_by(.path) | map(
     (if any(.[];.kind!="с-длиной") and all(.[];.kind|has_length_kind)
      then map(select(.kind!="с-длиной")) else . end) |
@@ -1950,6 +2018,8 @@ def graph_requirements($infer_sums;$known):
     if any($rules[]; has("element") and .path==$r.path[:-1] and
            ($r.path|length)>0 and .element!=$r.kind)
     then error("Тип позиции несовместим с типом элементов массива") else . end);
+
+def graph_requirements($infer_sums;$known): graph_requirements($infer_sums;$known;null);
 
 def data_kind($fields):
   if type=="array" then ["массив",map(data_kind($fields))]
@@ -2261,7 +2331,26 @@ def check_bounds($rules;$value):
 
 def check_bounds($value): check_bounds(input_requirements;$value);
 
-def check_input($declared): check_input(input_requirements;$declared);
+def checked_specialization($declared):
+  ."шаги"[0]."аргументы"."граф" as $body |
+  $body."результат" as $expr |
+  if ($declared|type)!="array" or $declared[0]!="массив" or
+     ($expr|type)!="array" or $expr[0]!="если" then . else
+    ($expr[1]|length_test(true)) as $guard |
+    if $guard==null or ($guard[2]|exact_safe_integer|not) then . else
+      (reduce $body."переменные"[]? as $v ({"вход":[]};
+        . as $env | .[$v."имя"]=($v."значение"|resolve_argument($env;[])))) as $env |
+      ($declared[1]|length) as $n |
+      [2,3 | fuma_requirement_scope([$expr[0],.,true,($guard[1][1]|origin($env))==[], $env."вход"==[]]) |
+        fuma_branch_reachability([.,$guard[0],$guard[2],$n,$n]) |
+        fuma_branch_obligation(["исполнение",.])] as $arms |
+      local_signatures as $known | (try shape_signature($known) catch null) as $proof |
+      fuma_verified_branch($arms+[$proof.result!=null]) as $slot |
+      if $slot==0 then . else ."шаги"[0]."аргументы"."граф"."результат"=$expr[$slot] end
+    end
+  end;
+def check_input($declared):
+  (checked_specialization($declared)|input_requirements) as $rules | check_input($rules;$declared);
 
 def compound_kind($initial):
   local_signatures as $functions |
@@ -2358,15 +2447,8 @@ def dependent_signature:
 def dependent_audit:
   . as $doc | try {dependent:dependent_signature} catch {dependentFailure:located_failure($doc)};
 
-# Отказ в доказательстве не всегда означает противоречие с объявлением.
-def translation_check:
+def definition_context($known):
   def key: definition_key;
-  . as $doc |
-  (."определения"|length) as $count |
-  try ((try validate_literals catch
-       if type=="object" and has("suggestion") then error({conflict:true,reason:.reason})
-       else error(.) end) |
-    local_signatures(true) as $known | ($known|length) as $checked |
     # Отложенные тела доступны только при доказательстве корня. Они не попадают
     # в счётчик общих сигнатур и не получают тип результата по объявлению.
     (reduce (."определения"[]? | select(. as $d | $known|has($d|key)|not)) as $d ($known;
@@ -2375,9 +2457,19 @@ def translation_check:
         ({"шаги":[{"аргументы":{"граф":$d."граф"}}]}|graph_requirements(true;$known)) as $rules |
         .[($d|key)]={deferred:true,arg:($d."вход"|interface_kind),out:($d."выход"|interface_kind),
           rules:$rules,body:($d."граф"|grouped_reads)}
-      ) catch $prior end)) as $context |
+      ) catch $prior end));
+
+# Отказ в доказательстве не всегда означает противоречие с объявлением.
+def translation_report:
+  . as $doc |
+  (."определения"|length) as $count |
+  try ((try validate_literals catch
+       if type=="object" and has("suggestion") then error({conflict:true,reason:.reason})
+       else error(.) end) |
+    local_signatures(true) as $known | ($known|length) as $checked |
+    definition_context($known) as $context |
     (try (shape_signature($context) |
-      root_status as $root | {root:$root} + (if $root=="dynamic" then {reason:{partialResult:.result}} else {} end))
+      root_status as $root | {root:$root,signature:.} + (if $root=="dynamic" then {reason:{partialResult:.result}} else {} end))
      catch {root:"dynamic",reason:.}) |
     (if ($doc|object_modes) then
        ($doc|dependent_audit) as $audit |
@@ -2387,6 +2479,15 @@ def translation_check:
     . + {status:fuma_translation_status([$count,$checked,.root,(.objectModes // "none")]),count:$checked,closed:([$known[]|select(.result|closed_kind)]|length)})
   catch if type=="object" and .conflict==true then {status:"conflict",reason:.reason}
         else {status:"dynamic",reason:.} end;
+
+def translation_check: translation_report | del(.signature);
+
+def constructor_type_report:
+  (."определения" | length) as $total |
+  translation_report |
+  .evidence=fuma_type_evidence([.status,(.root // ""),(.count // 0),$total,
+    (.objectModes // "none"),(.signature.requirements|length)]) |
+  .definitions={checked:.count,total:$total};
 
 def linked_audit:
   . as $doc |
@@ -2562,6 +2663,7 @@ def constructor_step($cmd):
   if $cmd==["каталог"] then .answer=($d|binding_catalog)
   elif $cmd==["вне-результата"] then .answer=($d|unused_bindings)
   elif $cmd==["контракт"] then .answer=($d|inferred_signature)
+  elif $cmd==["диагноз-типизации"] then .answer=($d|constructor_type_report)
   elif ($cmd|length)==2 and $cmd[0]=="проверить" then
     if (.program.steps|length)==0 or .answer!=$n then error("Ответ не совпал с ожиданием") else . end
   elif ($cmd|length==2 or length==3) and $cmd[0]=="выбрать" then
@@ -2642,7 +2744,7 @@ def call_targets: [..|arrays|select(.[0]=="вызвать")|.[2:4]];
 def unique_calls($calls):
   (."переменные"[]."значение",."результат") |
   result_nodes(false;false) | select(.[0]=="вызвать") | .[2:4] as $key |
-  select(([$calls[]|select(.==$key)]|length)==1);
+  select(fuma_single_call([$key,$calls]));
 def direct_calls:
   call_targets as $calls | ."шаги"[0]."аргументы"."граф" | unique_calls($calls);
 
@@ -2764,9 +2866,20 @@ def exact_result($arg):
         $input_type[0]=="объект" and ($input_type[1]|type)=="object" and object_modes then
        object_branch(if $input_type[1]=={} then 2 else 3 end)
      else . end) |
-    specialize_lengths($input_type) |
-    check_input(input_requirements(false);$input_type) | closed_result({"вход":$input_type});
-  local_signatures as $checked | . as $doc |
+    checked_specialization($input_type) | specialize_lengths($input_type) |
+    local_signatures as $verified |
+    check_input(graph_requirements(false;$verified;$input_type);$input_type) | closed_result({"вход":$input_type});
+  . as $doc | local_signatures(true) as $known |
+  definition_context($known) as $context |
+  ."шаги"[0]."аргументы"."граф" as $body |
+  if fuma_exact_specialization([(."определения"|length),($context|length),
+      (($context|keys)-($known|keys)),
+      [..|arrays|select(.[0]=="вызвать")|.[2:4]|tojson],
+      [($body."переменные"[]?."значение",$body."результат")|arrays|select(.[0]=="вызвать")|.[2:4]|tojson]])
+  then check_input(graph_requirements(false;$context;$arg);$arg) |
+       graph_kind({"вход":$arg};$context) |
+       if closed_kind then . else error("Не определена полная форма результата") end
+  else local_signatures as $checked |
   try verify($arg) catch (
     . as $reason | $doc | measured_cases($arg) as $cases |
     if $cases==[] then error($reason) else
@@ -2780,7 +2893,7 @@ def exact_result($arg):
       if length==1 then .[0]
       elif all(.[];type=="array" and (.[0]|IN("массив","варианты-массива"))) then join_arrays
       else error($reason) end
-    end);
+    end) end;
 
 def check_admission($cases):
   inferred_signature as $sig |

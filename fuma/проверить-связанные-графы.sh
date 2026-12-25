@@ -77,8 +77,9 @@ done
 }
 
 audit_inputs() {
-    jq -L "$1" -ce '
+    jq -L "$1" -nce '
        include "вызовы";
+       inputs |
        .source as $src | .declaredContract as $contract | .graph | linked_audit as $audit |
        (if $contract==null then {} else {declaredContract:$contract} end) +
          {equalFields:(."шаги"[0]."аргументы"."граф"|equal_fields),source:$src,root:[."идентификатор",."версия"]} + $audit + {translation:translation_check} +
@@ -1813,7 +1814,7 @@ linked_inputs | jq -se -L fuma 'include "вызовы"; map(select(.source|endsw
   (."шаги"[0]."аргументы"."граф"."переменные"[] |=
     (if ."имя"=="номера" then ."значение"+=[22] else . end) |
     try (infer|false) catch .=="Диапазон индекса выходит за таблицу")' >/dev/null
-linked_inputs --контракты | jq -L fuma -ce 'include "вызовы";
+linked_inputs --контракты | jq -L fuma -nce 'include "вызовы";
   def swap_equalities:
     def operand: type=="number" or
       (type=="array" and length==2 and (.[0]|IN("переменная","длина")));
@@ -1823,6 +1824,7 @@ linked_inputs --контракты | jq -L fuma -ce 'include "вызовы";
          then ["равно",.[2],.[1]] else . end);
   def evidence:
     {translation:translation_check,requirements:[try {result:input_requirements} catch {failure:.}]};
+  inputs |
   # Тождественное преобразование тоже обратимо. Проверяем сам факт перестановки.
   if (["равно",0,["переменная","i"]]|swap_equalities)!=["равно",["переменная","i"],0]
   then "Не переставлено равенство с числом слева\n" | halt_error(1)
