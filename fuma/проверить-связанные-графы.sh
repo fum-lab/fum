@@ -684,6 +684,8 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
     (linked_audit | .stage=="проверено" and .dependent.result.emptyObject.requirements==[{path:[],kind:"объект",fields:[]}] and
       .dependent.result.nonemptyObject.requirements[0].fields==["исходное"]) and
     (."шаги"[0]."аргументы"."граф"."результат"[2][1]=["путь",["переменная","вход"],"нет"] |
+      (translation_check | .root=="conditional" and .status=="dynamic" and
+        .objectModes=="unproved" and (.dependentFailure.reason|contains("нет"))) and
       (linked_audit | .signature.result=="логическое" and (has("dependent")|not) and
         (.dependentFailure.reason|contains("нет"))) and
       try (binding_edit($edit;true)|false) catch true)) and
@@ -696,7 +698,7 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
   $empty.requirements==[{path:[],kind:"объект",fields:[]}] and
   ($empty.result[1]|length)==22 and $other.result=="логическое" and
   $other.requirements==[{path:[],kind:"объект",fields:["исходное"]}] and
-  (linked_audit.dependent==$sig and translation_check.root=="dynamic") and
+  (linked_audit.dependent==$sig and (translation_check | .root=="dynamic" and .objectModes=="proved")) and
   (."шаги"[0]."аргументы"."граф"."результат"[1] |= [.[0],.[2],.[1]] | dependent_signature==$sig) and
   (."шаги"[0]."аргументы"."граф"."переменные"+=[{"имя":"вход","значение":1}] | object_modes|not) and
   (."шаги"[0]."аргументы"."граф"."результат"[3]=["равно",["путь",["переменная","вход"],"другое"],1] |

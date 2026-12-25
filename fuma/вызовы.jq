@@ -1992,18 +1992,6 @@ def shape_signature($known):
     graph_requirements(true;$known) as $rules | environment_for($rules) as $initial |
     {requirements:$rules,result:graph_kind($initial;$known)});
 
-# Отказ в доказательстве не всегда означает противоречие с объявлением.
-def translation_check:
-  (."определения"|length) as $count |
-  try (local_signatures(true) as $known | ($known|length) as $checked |
-    (try (shape_signature($known) |
-      if (.result|closed_kind|not) then {root:"dynamic",reason:{partialResult:.result}}
-      else {root:(if .requirements==[] then "checked" else "conditional" end)} end)
-     catch {root:"dynamic",reason:.}) |
-    . + {status:(if $checked==$count and .root=="checked" then "checked" else "dynamic" end),count:$checked,closed:([$known[]|select(.result|closed_kind)]|length)})
-  catch if type=="object" and .conflict==true then {status:"conflict",reason:.reason}
-        else {status:"dynamic",reason:.} end;
-
 
 def input_requirements($infer_sums): local_signatures as $known |
   (if $infer_sums then (length_cases($known) // vector_cases($known)).requirements else null end) // graph_requirements($infer_sums;$known);
@@ -2107,6 +2095,27 @@ def dependent_signature:
   then {requirements:$rules,result:$result}
   else error("Не установлено происхождение формы результата") end end;
 
+def dependent_audit:
+  . as $doc | try {dependent:dependent_signature} catch {dependentFailure:located_failure($doc)};
+
+# Отказ в доказательстве не всегда означает противоречие с объявлением.
+def translation_check:
+  . as $doc |
+  (."определения"|length) as $count |
+  try (local_signatures(true) as $known | ($known|length) as $checked |
+    (try (shape_signature($known) |
+      if (.result|closed_kind|not) then {root:"dynamic",reason:{partialResult:.result}}
+      else {root:(if .requirements==[] then "checked" else "conditional" end)} end)
+     catch {root:"dynamic",reason:.}) |
+    (if ($doc|object_modes) then
+       ($doc|dependent_audit) as $audit |
+       if ($audit|has("dependent")) then .objectModes="proved"
+       else .objectModes="unproved" | .dependentFailure=$audit.dependentFailure end
+     else . end) |
+    . + {status:(if $checked==$count and .root=="checked" then "checked" else "dynamic" end),count:$checked,closed:([$known[]|select(.result|closed_kind)]|length)})
+  catch if type=="object" and .conflict==true then {status:"conflict",reason:.reason}
+        else {status:"dynamic",reason:.} end;
+
 def linked_audit:
   . as $doc |
   try (
@@ -2120,7 +2129,7 @@ def linked_audit:
         catch {stage:"типизация",reason:located_failure($doc)}) |
        # Условная сигнатура может исключить пустой объект даже при одинаковых типах ветвей.
        if .stage=="типизация" or ($doc|object_modes) then
-         . + (try ($doc|{dependent:dependent_signature}) catch {dependentFailure:located_failure($doc)})
+         . + ($doc|dependent_audit)
        else . end)
     end)
   catch {stage:"связывание",reason:.};
