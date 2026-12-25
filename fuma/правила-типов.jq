@@ -325,4 +325,9 @@ def fuma_intersect_bounds($arg):
   ($v2)[0] as $v3 |
   ($v2)[1] as $v4 |
   [$v3, $v4, ([$v4,$v3] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end)];
+def fuma_fold_shape($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  (if (([$v0,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([$v0,2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then true else ($v1 == $v2) end) end);
 def fuma_fixed_stream: true;

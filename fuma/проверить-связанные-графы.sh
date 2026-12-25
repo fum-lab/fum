@@ -572,6 +572,7 @@ jq -ne -L fuma 'include "покрытие-типов";
     =={count:1,total:2,percent:50}) and
   all(("# fuma_a(.)","\"fuma_a(.)\"","other_fuma_a(.)","\"# текст\" # fuma_a(.)"); . as $fake |
     (try migration("def fuma_a($arg):";"# BEGIN TYPE CORE\ndef x: "+$fake+"\n# END TYPE CORE") catch null)==null) and
+  (migration("def fuma_a($arg):\ndef fuma_b($arg):";"# BEGIN TYPE CORE\ndef x: fuma_a(.);\n# END TYPE CORE";"rules::fuma_b(.)")==metric(1;2)) and
   ((try migration("def fuma_a($arg):";"def menu: 1;") catch null)==null)' >/dev/null
 # Сверяем каждый признак независимо от решения графа «уточнять-вызов».
 jq -ne -L fuma 'include "вызовы";
@@ -1474,7 +1475,7 @@ jq -L fuma -e 'include "вызовы";
 linked_inputs --контракты | jq -L fuma -ce 'include "вызовы";
   if has("plan") then .plan as $plan | del(.plan) |
     .declaredContract=(.graph|verify_creation_plan($plan)) else . end' |
-audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile manual fuma/вызовы.jq '
+audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile reserve fuma/резерв.jq --rawfile manual fuma/вызовы.jq '
   include "покрытие-типов";
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
   elif any(.[]; .translation.root=="dynamic" and .translation.reason==null) then error("Не указана причина динамического результата")
@@ -1483,4 +1484,4 @@ audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-ти�
   then error("Расхождение вывода корневого типа при выпуске ARM64")
   elif any(.[]; .stage=="типизация" and (has("dependent")==has("dependentFailure")))
   then error("Нужна зависимая сигнатура или причина отказа")
-  else {total:length,coverage:type_coverage,migration:migration($generated;$manual),counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'
+  else {total:length,coverage:type_coverage,migration:migration($generated;$manual;$reserve),counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'

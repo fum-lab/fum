@@ -261,5 +261,9 @@
   {
     "graph": "пересечение-целых-диапазонов",
     "name": "fuma_intersect_bounds"
+  },
+  {
+    "graph": "допуск-формы-накопителя",
+    "name": "fuma_fold_shape"
   }
 ]

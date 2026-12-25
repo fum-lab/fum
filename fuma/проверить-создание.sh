@@ -361,6 +361,14 @@ jq -e -L fuma --slurpfile plan "$bounds.json" '
     ."результат"=["свернуть-массив",["переменная","вход"],0,"х","с",["массив",["переменная","с"]]] |
     (reserve_cells([])==0) and (reserve_cells([1])==2) and
     (try (reserve_cells([1,2])|false) catch .=="Растущая форма накопителя"))' "$bounds.fuma" >/dev/null
+mkdir "$tmp/shape"
+# Отказ правила FUMA должен отключить сокращение резерва даже при постоянной форме.
+jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' \
+  fuma/packages/типизация/допуск-формы-накопителя.fuma > "$tmp/shape/no-fold.fuma"
+emit_rules допуск-формы-накопителя "$tmp/shape/no-fold.fuma" > "$tmp/shape/правила-типов.jq"
+jq -e -L "$tmp/shape" -L fuma --slurpfile plan "$bounds.json" '
+  include "резерв";
+  try (fixture_cells($plan[0].cases)|false) catch .=="Растущая форма накопителя"' "$bounds.fuma" >/dev/null
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
     if emit_rules добавить-тип "$tmp/bad-mask" > /dev/null 2>"$tmp/error"; then exit 1; fi

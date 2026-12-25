@@ -1,3 +1,4 @@
+import "правила-типов" as rules;
 # Верхняя граница числа ячеек для проверенного числового графа ARM64.
 # Форма хранит максимальную длину массива на каждой глубине.
 def reserve_with_reference($input_value; $reference_cells):
@@ -29,7 +30,7 @@ def reserve_with_reference($input_value; $reference_cells):
         (.[5]|estimate($env+{($item):$src.form[1:],($state):$init.form})) as $step |
         # Верхняя граница длины может включать пустой вход.
         ([$init.form,$step.form]|join_shapes) as $form |
-        if $n>1 and $form!=$init.form then error("Растущая форма накопителя")
+        if (rules::fuma_fold_shape([$n,$init.form,$form])|not) then error("Растущая форма накопителя")
         else {cost:(($base+$n*$step.cost)|bounded),form:$form} end
       end
     elif .[0]=="отобразить" then
