@@ -299,10 +299,16 @@ def mask_kind:
 def forms_by_length($n;$yes):
   fuma_length_mask([$n,$yes,map(length)]) as $mask |
   [range(length) as $i | select($mask[$i]) | .[$i]];
+def valid_variants:
+  if type=="array" and .[0]=="варианты-массива" then
+    (.[1]|type=="array") as $list |
+    fuma_valid_array_variants([length==2,$list,($list and (.[1]|length)>0),
+      ($list and all(.[1][];type=="array"))])
+  else true end;
 def array_shapes:
   if type!="array" then error("Ожидался тип массива")
   elif .[0]=="массив" then .[1]
-  elif .[0]=="варианты-массива" then .[1][]
+  elif .[0]=="варианты-массива" and valid_variants then .[1][]
   else error("Неизвестная форма массива") end;
 
 # Для прямого чтения храним множество возможных путей от корня входа.
@@ -633,6 +639,7 @@ def branch_environment($env;$yes):
   else $env end end end;
 
 def fits_interface($kind;$position):
+  valid_variants and
   fuma_type_match([$kind,({string:"строка",array:"массив",object:"объект"}[type] // ""),
     (if type=="string" then . elif type=="array" and (.[0]|type)=="string" then .[0] else "" end),
     (if type=="object" then [has("fields"),has("minimum"),has("element")] else [false,false,false] end),
@@ -706,7 +713,7 @@ def check_input($rules;$declared):
    then {fields:($declared[1]|keys),positions:$declared[1]}
    else $declared end) as $declared |
   if ($declared|type)=="array" and $declared[0]=="варианты-массива" then
-    reduce $declared[1][] as $shape (.;check_input($rules;["массив",$shape]))
+    reduce ($declared|array_shapes) as $shape (.;check_input($rules;["массив",$shape]))
   else
   reduce $rules[] as $r (.;
     if ($r.path|length)>0 then
@@ -1068,7 +1075,7 @@ def compare_evidence($sizes;$expected):
 
 def closed_kind:
   if type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
-  elif type=="array" then all(array_shapes[];closed_kind)
+  elif type=="array" then valid_variants and all(array_shapes[];closed_kind)
   elif type=="object" and has("minimum") then result_vector
   else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 

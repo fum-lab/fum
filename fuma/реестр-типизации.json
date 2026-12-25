@@ -305,5 +305,9 @@
   {
     "graph": "признаки-уточнения",
     "name": "fuma_refinement_flags"
+  },
+  {
+    "graph": "допуск-вариантов-массива",
+    "name": "fuma_valid_array_variants"
   }
 ]

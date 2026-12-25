@@ -406,4 +406,10 @@ def fuma_result_origin($arg):
 def fuma_refinement_flags($arg):
   ([$arg,[false, false, true]] | if (.[0]|type)=="array" then reduce .[0][] as $item1 (.[1]; . as $state1 | [(if (($item1 | checked_item(0)) | checked_condition) then true else (if (($item1 | checked_item(1)) | checked_condition) then true else ($state1 | checked_item(0)) end) end), (if (($item1 | checked_item(2)) | checked_condition) then (if (($item1 | checked_item(3)) | checked_condition) then true else (if (($item1 | checked_item(4)) | checked_condition) then true else ($state1 | checked_item(1)) end) end) else ($state1 | checked_item(1)) end), false]) else error("Свёртка требует массив") end) as $v0 |
   $v0;
+def fuma_valid_array_variants($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  (if ($v0 | checked_condition) then (if ($v1 | checked_condition) then (if ($v2 | checked_condition) then (if ($v3 | checked_condition) then true else false end) else false end) else false end) else false end);
 def fuma_fixed_stream: true;

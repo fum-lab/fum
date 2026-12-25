@@ -122,6 +122,13 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Отсутствие вариантов не доказывает произвольный контракт.
+jq -ne -L fuma 'include "вызовы";
+  def accepts($k): try (check_input([{path:[],kind:$k,minimum:0}];.)|true) catch false;
+  all((["варианты-массива",[]],["варианты-массива",{}],["варианты-массива",[{}]],["варианты-массива",[[]],1]);
+    (closed_kind|not) and (fits_interface("массив")|not) and (accepts("целое")|not) and (accepts("массив")|not)) and
+  all((["массив",[]],["варианты-массива",[[]]]);
+    closed_kind and fits_interface("массив") and accepts("массив") and (accepts("целое")|not))' >/dev/null
 # Имена типов представления jq преобразуются перед проверкой правила FUMA.
 jq -ne -L fuma 'include "вызовы";
   all(("целое","строка","пусто","логическое") as $k | $k;
