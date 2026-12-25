@@ -732,10 +732,12 @@ def common_vector($a;$b):
   # Сериализация проверенной фиксированной формы: арности в прямом обходе,
   # −1 для скаляра и его альтернатив. Нулевая арность означает пустой массив.
   def arities: [recurse(arrays | .[1][]) | if type=="array" then .[1]|length else -1 end];
-  # Граф разрешает совместный обход только после сравнения обеих форм.
+  # После проверки формы адреса JSON совпадают. Пустые узлы остаются в каркасе.
   def paired:
-    if (.[0]|type)=="array" then ["массив",(map(.[1])|transpose|map(paired))]
-    else combine_positions end;
+    .[0] as $a | .[1] as $b |
+    reduce ($a | path(recurse(arrays | .[1][]) | select(type!="array"))) as $p
+      ($a; fuma_join_leaf_at([$p,[$a|getpath($p)|alternatives],[$b|getpath($p)|alternatives]]) as $edit |
+           setpath($edit[0]; ($edit[1]|scalar_mask|mask_kind)));
   vector_layers($a;$b) |
   .leaf as $left | .required as $right |
   fuma_vector_leaf([.depth, (.same or ($left|accepts_result($right))),

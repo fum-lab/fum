@@ -227,6 +227,10 @@
     "name": "fuma_vector_leaf"
   },
   {
+    "graph": "свести-листья-по-адресу",
+    "name": "fuma_join_leaf_at"
+  },
+  {
     "graph": "общие-границы-векторов",
     "name": "fuma_vector_bounds"
   },
