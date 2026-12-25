@@ -281,5 +281,9 @@
   {
     "graph": "сравнение-границ-64",
     "name": "fuma_compare_int64_bounds"
+  },
+  {
+    "graph": "допуск-входа-определения",
+    "name": "fuma_definition_input"
   }
 ]

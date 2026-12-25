@@ -2038,10 +2038,11 @@ def local_signatures($dynamic):
           supplied_element(($d|key);.path[0]) as $element |
           if $element==null then . else .+{kind:"массив",minimum:0,element:$element} end
         else . end))) as $rules |
-      if any($rules[]; .path==[] and $arg!="JSON" and .kind!=$arg and
-             (.kind!="с-длиной" or ($arg|has_length_kind|not)))
-      then error({conflict:true,reason:("Тело противоречит типу входа определения "+($d|key))}) else . end |
-      if any($rules[];has("upper")) then error("Нужна проверка диапазона аргумента вызова") else . end |
+      fuma_definition_input([$arg, ([$rules[] | select(.path==[]) | .kind][0] // ""),
+        ($arg|has_length_kind), any($rules[];has("upper"))]) as $decision |
+      if $decision=="конфликт" then error({conflict:true,reason:("Тело противоречит типу входа определения "+($d|key))})
+      elif $decision=="диапазон" then error("Нужна проверка диапазона аргумента вызова")
+      elif $decision!="допуск" then error("Неизвестный результат проверки входа определения") else . end |
       ($cases.result // ($doc|graph_kind({"вход":(if $rules!=[] and ($arg=="JSON" or $rules[0].kind!="с-длиной") then (environment_for($rules)."вход")
           elif $arg=="JSON" then "любое"
           elif $arg=="массив" then {minimum:0,positions:{}}

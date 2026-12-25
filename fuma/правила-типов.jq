@@ -358,4 +358,11 @@ def fuma_compare_int64_bounds($arg):
   ($arg)[2] as $v2 |
   ($arg)[3] as $v3 |
   [(if ((($v1)[0] == ($v2)[0]) | checked_condition) then (if ((($v1)[1] == ($v2)[1]) | checked_condition) then ([($v1)[2],($v2)[2]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else ([($v1)[1],($v2)[1]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) else ([($v1)[0],($v2)[0]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end), (if ((if ((($v0)[0] == ($v3)[0]) | checked_condition) then (if ((($v0)[1] == ($v3)[1]) | checked_condition) then ([($v0)[2],($v3)[2]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else ([($v0)[1],($v3)[1]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) else ([($v0)[0],($v3)[0]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) | checked_condition) then false else true end)];
+def fuma_definition_input($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  (if ($v3 | checked_condition) then "диапазон" else "допуск" end) as $v4 |
+  (if (($v0 == "JSON") | checked_condition) then $v4 else (if (($v1 == "") | checked_condition) then $v4 else (if (($v0 == $v1) | checked_condition) then $v4 else (if (($v1 == "с-длиной") | checked_condition) then (if ($v2 | checked_condition) then $v4 else "конфликт" end) else "конфликт" end) end) end) end);
 def fuma_fixed_stream: true;
