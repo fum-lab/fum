@@ -1307,7 +1307,14 @@ def infer_with($env;$strict;$functions;$lengths):
     then error("Нужны два свободных имени свёртки")
     elif ($initial|closed_kind|not) then error("Не определена форма накопителя")
     else
-      (if .[0]=="свернуть-массивы-дерева" then [{minimum:0,positions:{}}]
+      # Собираем надмножество форм всех посещаемых массивов.
+      def visits:
+        if scalar_kind or scalar_union then empty
+        elif type!="array" then {minimum:0,positions:{}}
+        elif .[0]=="объект" then .[1][] | visits
+        else array_shapes | (["массив",.], (.[] | visits)) end;
+      (if .[0]=="свернуть-массивы-дерева" then
+         [$source|visits] | if length==0 then [{minimum:0,positions:{}}] else . end
        elif ($source|type)=="array" then [$source|array_shapes[]]
        elif ($source|type)=="object" and ($source|has("minimum")) then [$source|checked_element]
        else error("Свёртка требует массив") end) | unique |
