@@ -1119,6 +1119,19 @@ for name in диапазон добавить ссылка использова�
        item({minimum:0,columns:$columns,positions:{}}),item($range+{columns:$columns}) end)]])' >/dev/null
 done
 
+# При возврате входа длина известна, типы элементов ещё открыты.
+jq -ne -L fuma 'include "вызовы";
+  def branch($n;$other): ["если",["равно",["длина",["переменная","вход"]],$n],["переменная","вход"],$other];
+  {"определения":[],"шаги":[{"аргументы":{"граф":{"переменные":[{"имя":"а","значение":branch(1;branch(2;["массив"]))}],"результат":["переменная","а"]}}}]} |
+  def swap: [.[0],.[2],.[1]];
+  def reverse_tests: walk(if type=="array" and .[0]=="равно" then swap else . end);
+  def size($n): ."шаги"[0]."аргументы"."граф"."переменные"[0]."значение"[1][2]=$n;
+  all((.,reverse_tests);
+    length_cases({}).result==["варианты-массива",[[],["любое"],["любое","любое"]]] and
+    (length_cases({}).result|closed_kind|not)) and
+  (size(0)|length_cases({}).result[1]|map(length)==[0,2]) and
+  (size(64)|length_cases({}).result[1]|map(length)==[0,2,64]) and
+  all((size(65),size(1000000000)); try (length_cases({})|false) catch .=="Ожидался тип массива")' >/dev/null
 # Ветвь отказа при неподходящей длине входа создаёт четыре пустых массива.
 attention_graph "$attention" согласовать-прогноз | jq -e -L fuma 'include "вызовы";
   ."шаги"[0]."аргументы"."граф" |= (grouped_reads |

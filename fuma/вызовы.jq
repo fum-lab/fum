@@ -1968,7 +1968,14 @@ def length_cases($known):
           elif $action=="вложить" then {outer:$n,index:$i,rule:(.path|=.[1:])}
           else error("Требования не ограничены выбранной длиной") end
         end] as $nested |
-      {result:graph_kind(environment_for($rules);$known),nested:$nested}] |
+      # Для точной длины раскрываем позиции в пределах бюджета форм.
+      # В общей ветви длина остаётся неизвестной.
+      (environment_for($rules) |
+        if $n==0 or ($n!=null and fuma_shape_step([1,$n])>0) then
+          ."вход" |= (if type=="object" and has("positions") then . else {positions:{}} end |
+            ["массив",[range(0;$n) as $i | at_position($i)]])
+        else . end) as $initial |
+      {result:graph_kind($initial;$known),nested:$nested}] |
     {requirements:[{path:[],kind:"массив",minimum:0,nested:([.[].nested[]]|unique)}],
      result:["варианты-массива",([.[].result|array_shapes]|unique)]}
   end;
