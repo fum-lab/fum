@@ -418,13 +418,15 @@ def integer_range($env):
   elif .[0]=="вычесть" and (.[2]|type)=="number" and .[2]>=0 and .[2]<9007199254740991 and (.[2]|exact_safe_integer) then
     .[2] as $k | (.[1]|integer_range($env)) as $r |
     if $r!=null and $r.lower>=0 and $r.upper<9007199254740991 then
-      {lower:($r.lower-$k),upper:($r.upper-$k)}
+      fuma_subtract_bounds([$r.lower,$r.upper,$k]) | {lower:.[0],upper:.[1]}
     else null end
   elif .[0]=="если" and .[2]==-1 and (.[1]|type)=="array" and .[1][0]=="меньше" then
     (.[1][1]|integer_range($env)) as $l | (.[1][2]|integer_range($env)) as $r |
     (.[3]|integer_range($env)) as $other |
-    if $l!=null and $r!=null and $l.upper<$r.lower then {lower:-1,upper:-1}
-    elif $l!=null and $r!=null and $l.lower>=$r.upper then $other
+    (if $l!=null and $r!=null then fuma_compare_bounds([$l.lower,$l.upper,$r.lower,$r.upper])
+     else [false,false] end) as [$always,$never] |
+    if $always then {lower:-1,upper:-1}
+    elif $never then $other
     elif $other!=null and $other.lower>=0 then {lower:-1,upper:$other.upper,nonnegative:$other.lower}
     else null end
   elif .[0]=="длина" and (.[1]|type)=="array" and .[1][0]=="переменная" then

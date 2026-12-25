@@ -729,6 +729,20 @@ jq -ne -L fuma 'include "правила-типов";
       . as $i | try (fuma_intersect_bounds([0,1,0,1]|.[$i]=$bad|[.[:2],[.[2:]]])|false)
         catch .=="Для сравнения нужны два точных целых числа")) and
   (fuma_intersect_bounds([[-9007199254740991,9007199254740991],[[0,1]]])==[0,1,false])' >/dev/null
+# Сверяем границы с перебором конкретных значений, включая совпадающие концы.
+jq -ne -L fuma 'include "вызовы";
+  def intervals: range(4) as $a | range($a;4) as $b | {lower:$a,upper:$b};
+  def values: range(.lower;.upper+1);
+  all(intervals; . as $l |
+    all(range(5); . as $k |
+      [$l|values-$k] as $v |
+      (["вычесть",["переменная","л"],$k]|integer_range({"л":$l}))=={lower:($v|min),upper:($v|max)}) and
+    all(intervals; . as $r |
+      [($l|values)<($r|values)]|unique as $out |
+      (["если",["меньше",["переменная","л"],["переменная","п"]],-1,7] |
+        integer_range({"л":$l,"п":$r}))==
+      (if $out==[true] then {lower:-1,upper:-1} elif $out==[false] then {lower:7,upper:7}
+       else {lower:-1,upper:7,nonnegative:7} end)))' >/dev/null
 jq -ne -L fuma 'include "вызовы";
   def r($a;$b): {path:[],kind:"целое",lower:$a,upper:$b};
   ([r(0;4),r(2;6)] | merge_integer_rules==r(2;4)) and

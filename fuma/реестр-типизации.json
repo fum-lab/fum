@@ -265,5 +265,13 @@
   {
     "graph": "допуск-формы-накопителя",
     "name": "fuma_fold_shape"
+  },
+  {
+    "graph": "вычитание-из-диапазона",
+    "name": "fuma_subtract_bounds"
+  },
+  {
+    "graph": "сравнение-целых-диапазонов",
+    "name": "fuma_compare_bounds"
   }
 ]
