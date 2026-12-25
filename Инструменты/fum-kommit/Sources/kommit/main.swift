@@ -62,6 +62,35 @@ struct Repozitorij {
         return String(stroka.dropLast())
     }
 
+    // Только декодирование протокола Git. Решение о снятии кода принимает граф FUMA.
+    func фактыИзменений(_ база: String, _ дерево: String) throws -> [Data: Data] {
+        let ответ = try git("diff-tree", "-r", "--no-renames", "--no-ext-diff", "--no-textconv",
+                            "--raw", "--numstat", "-z", база, дерево, "--")
+        guard ответ.last == 0 else { throw Oshibka.sostoyaniye }
+        let записи = ответ.dropLast().split(separator: 0, omittingEmptySubsequences: false)
+        guard записи.count.isMultiple(of: 3) else { throw Oshibka.git }
+        let число = записи.count / 3
+        var итог: [Data: Data] = [:]
+        func счётчик(_ байты: Data) throws -> Int {
+            if байты == Data([45]) { return -1 } // Git выводит «-» для двоичных файлов.
+            guard let n = Int(String(decoding: байты, as: UTF8.self)), n >= 0 else { throw Oshibka.git }
+            return n
+        }
+        for i in 0..<число {
+            let поля = записи[i * 2].split(separator: 32)
+            let путь = Data(записи[i * 2 + 1])
+            let строки = записи[2 * число + i].split(separator: 9, maxSplits: 2, omittingEmptySubsequences: false)
+            guard поля.count == 5, поля[0].first == 58, строки.count == 3,
+                  !путь.isEmpty, строки[2] == путь, итог[путь] == nil else { throw Oshibka.git }
+            let вход: [Any] = [String(decoding: поля[4], as: UTF8.self),
+                               String(decoding: поля[0].dropFirst(), as: UTF8.self),
+                               String(decoding: поля[1], as: UTF8.self),
+                               try счётчик(строки[0]), try счётчик(строки[1])]
+            итог[путь] = try JSONSerialization.data(withJSONObject: вход)
+        }
+        return итог
+    }
+
     func назначение() throws -> НазначениеGit {
         let configured = try git("config", "--get-all", "remote.origin.url", нетСовпаденийДопустимо: true)
         if configured.isEmpty {
@@ -199,8 +228,7 @@ struct Repozitorij {
             throw Oshibka.историяВнеИндекса(пути.joined(separator: "\n"))
         }
         let derevo = try stroka(git("write-tree"))
-        let izmeneniya = try git("diff-tree", "-r", "--no-renames", "--name-only", "-z", baza, derevo)
-        let sostav = izmeneniya.split(separator: 0).map { Data($0) }
+        let sostav = try фактыИзменений(baza, derevo).keys
         guard !sostav.isEmpty, Set(sostav) == Set(puti.map { Data($0.utf8) }),
               sostav.count == puti.count else { throw Oshibka.sostoyaniye }
         _ = try git("diff-tree", "-r", "--check", baza, derevo)
@@ -321,6 +349,16 @@ func vypolnitj() throws {
     }
     guard argumentyi.count >= 3, argumentyi[2].hasPrefix("/") else { throw Oshibka.argumentyi }
     let repo = Repozitorij(korenj: argumentyi[2])
+    if argumentyi[1] == "факты-изменения" {
+        guard argumentyi.count == 6 else { throw Oshibka.argumentyi }
+        func дерево(_ имя: String) throws -> String {
+            try repo.stroka(repo.git("rev-parse", "--verify", "--end-of-options", имя + "^{tree}"))
+        }
+        let факты = try repo.фактыИзменений(дерево(argumentyi[3]), дерево(argumentyi[4]))
+        guard let вход = факты[Data(argumentyi[5].utf8)] else { throw Oshibka.sostoyaniye }
+        FileHandle.standardOutput.write(вход)
+        return
+    }
     if argumentyi[1] == "проверить-коммиттера" {
         guard argumentyi.count == 3,
               try repo.stroka(repo.git("rev-parse", "--show-toplevel")) == repo.korenj
@@ -518,6 +556,7 @@ do {
     Otkaz fum-kommit.
     коммит-по-метаданным <корень> <ветка> <родитель> <дерево> <сообщение> <модель> <усилие> [--без-установки] <пути...>
     plan <korenj> <puti...>
+    факты-изменения <корень> <база> <дерево> <путь>
     показать-время <каталог-квитанций> <OID>
     kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> [--без-установки] <puti...>
     kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> [--требовать-модель] [--без-установки] <puti...>
