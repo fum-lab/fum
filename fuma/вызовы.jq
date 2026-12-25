@@ -483,10 +483,10 @@ def integer_range($env):
                       else integer_range($env) end)) as [$l,$r] |
     (.[3]|integer_range($env)) as $other |
     ([$l.lower,$l.upper,$r.lower,$r.upper] |
-      if all(.[]; exact_safe_integer) then fuma_compare_bounds(.)
-      else map(int64_key) |
-        if any(.[]; .==null) then [false,false] else fuma_compare_int64_bounds(.) end
-      end) as [$always,$never] |
+      # Все четыре ключа должны использовать одно и то же вложение порядка.
+      if all(.[]; exact_safe_integer) then map([.,0,0]) else map(int64_key) end |
+      if any(.[]; .==null) then [false,false] else fuma_compare_int64_bounds(.) end
+    ) as [$always,$never] |
     if $always then {lower:-1,upper:-1}
     elif $never then $other
     elif $other!=null and $other.lower>=0 then {lower:-1,upper:$other.upper,nonnegative:$other.lower}
