@@ -74,7 +74,7 @@ def lower($env):
       "(\(.[1]|lower($env)) == \(.[2]|lower($env)))" end
   elif .[0]=="массив" then "["+(.[1:]|map(lower($env))|join(", "))+"]"
   elif .[0]=="если" and length==4 then
-    "(if \(.[1]|lower($env)) then \(.[2]|lower($env)) else \(.[3]|lower($env)) end)"
+    "(if (\(.[1]|lower($env)) | checked_condition) then \(.[2]|lower($env)) else \(.[3]|lower($env)) end)"
   else error("Неподдерживаемая операция правила типов") end;
 def scalar_catalog:
   ."шаги"[0]."аргументы"."граф"."переменные" as $vars |
@@ -108,6 +108,7 @@ $registry[0] as $rules |
 if length!=($rules|length) or ($registry|length)!=1 then error("Состав графов расходится с реестром") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   "include \"запись\";",
+  "def checked_condition: if type==\"boolean\" then . else error(\"Условие графа должно быть логическим\") end;",
   (range(length) as $i | $rules[$i] as $rule | .[$i] |
     emit($rule.name;$rule.graph),
     (select($rule.name=="fuma_add_type") | scalar_catalog)),

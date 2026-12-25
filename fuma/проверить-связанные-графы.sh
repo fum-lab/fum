@@ -692,6 +692,12 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
     try (binding_edit($edit;true)|false) catch true)' >/dev/null
 jq -ne -L fuma 'include "правила-типов";
+  all(("false",0,1,null,[],{});
+    . as $bad |
+    (try (fuma_root_status([$bad,true])|false) catch .=="Условие графа должно быть логическим") and
+    (try (fuma_root_status([true,$bad])|false) catch .=="Условие графа должно быть логическим") and
+    fuma_root_status([false,$bad])=="dynamic")' >/dev/null
+jq -ne -L fuma 'include "правила-типов";
   all(("a",null,false,[],{},1.5,9007199254740992);
     . as $bad | all(range(4);
       . as $i | try (fuma_intersect_bounds([0,1,0,1]|.[$i]=$bad)|false)
