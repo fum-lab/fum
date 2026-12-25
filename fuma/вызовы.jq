@@ -273,7 +273,18 @@ def binding_inputs($name):
 
 # Частичный вывод для выражений графа. null означает отсутствие сведений.
 # BEGIN TYPE CORE
+# Проверяем только структуру типа. Открытые листья разрешены.
+def valid_shape:
+  if type!="array" then true
+  elif .[0]=="варианты-массива" then
+    (.[1]|type=="array") as $list |
+    fuma_valid_array_variants([length==2,$list,($list and (.[1]|length)>0),
+      ($list and all(.[1][];type=="array"))]) and all(.[1][][];valid_shape)
+  elif .[0]=="массив" then length==2 and (.[1]|type=="array") and all(.[1][];valid_shape)
+  elif .[0]=="объект" then length==2 and (.[1]|type=="object") and all(.[1][];valid_shape)
+  else false end;
 def has_length_kind:
+  valid_shape and
   fuma_length_kind([
     (if type=="string" then . else "" end),
     (if type=="array" and (.[0]|type)=="string" then .[0] else "" end),
@@ -299,16 +310,11 @@ def mask_kind:
 def forms_by_length($n;$yes):
   fuma_length_mask([$n,$yes,map(length)]) as $mask |
   [range(length) as $i | select($mask[$i]) | .[$i]];
-def valid_variants:
-  if type=="array" and .[0]=="варианты-массива" then
-    (.[1]|type=="array") as $list |
-    fuma_valid_array_variants([length==2,$list,($list and (.[1]|length)>0),
-      ($list and all(.[1][];type=="array"))])
-  else true end;
 def array_shapes:
   if type!="array" then error("Ожидался тип массива")
+  elif (valid_shape|not) then error("Некорректная форма массива")
   elif .[0]=="массив" then .[1]
-  elif .[0]=="варианты-массива" and valid_variants then .[1][]
+  elif .[0]=="варианты-массива" then .[1][]
   else error("Неизвестная форма массива") end;
 
 # Для прямого чтения храним множество возможных путей от корня входа.
@@ -371,7 +377,8 @@ def result_vector:
   else false end;
 
 def accepts_result($actual):
-  if scalar_union then
+  if (valid_shape|not) or ($actual|valid_shape|not) then false
+  elif scalar_union then
     ($actual | type=="string" or scalar_union) and
     fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
   elif .==$actual then true
@@ -639,7 +646,7 @@ def branch_environment($env;$yes):
   else $env end end end;
 
 def fits_interface($kind;$position):
-  valid_variants and
+  valid_shape and
   fuma_type_match([$kind,({string:"строка",array:"массив",object:"объект"}[type] // ""),
     (if type=="string" then . elif type=="array" and (.[0]|type)=="string" then .[0] else "" end),
     (if type=="object" then [has("fields"),has("minimum"),has("element")] else [false,false,false] end),
@@ -708,6 +715,7 @@ def checked_element:
   then $kind else error("Неоднородные позиции массива") end;
 
 def check_input($rules;$declared):
+  if ($declared|valid_shape|not) then error("Некорректная форма входа") else . end |
   # Закрытый объект и вход с известными полями проверяются по одной таблице.
   (if ($declared|type)=="array" and $declared[0]=="объект"
    then {fields:($declared[1]|keys),positions:$declared[1]}
@@ -959,6 +967,7 @@ def variant_items($lo;$hi;$optional):
   [array_shapes | if fuma_index([$lo,$hi,length]) then .[$lo:($hi+1)][]
     elif $optional then "пропуск-пути" else error("Индекс доступен не во всех ветвях") end];
 def index_type($index):
+  if (valid_shape|not) then error("Некорректная форма таблицы") else . end |
   if any([$index.lower,$index.upper][]; exact_safe_integer|not)
   then error("Не доказан диапазон индекса") else . end |
   if type=="object" and has("minimum") and fuma_index([$index.lower,$index.upper,.minimum]) then
@@ -1074,8 +1083,9 @@ def compare_evidence($sizes;$expected):
     [fuma_length_witness([$minimum,$expected[$i],$variants]),$expected[$i]]]) end;
 
 def closed_kind:
-  if type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
-  elif type=="array" then valid_variants and all(array_shapes[];closed_kind)
+  if (valid_shape|not) then false
+  elif type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
+  elif type=="array" then all(array_shapes[];closed_kind)
   elif type=="object" and has("minimum") then result_vector
   else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 
@@ -1156,7 +1166,8 @@ def infer_with($env;$strict;$functions;$lengths):
      else [(.[1]|infer_kind($env;true)),.[2:]] end) as [$root,$indices] |
     (.[0]=="путь-или-null") as $optional |
     reduce $indices[] as $i ([$root]; [.[] |
-      if .=="пропуск-пути" then ($i|infer_kind($env;true)) as $checked | .
+      if (valid_shape|not) then error("Некорректная форма источника пути")
+      elif .=="пропуск-пути" then ($i|infer_kind($env;true)) as $checked | .
       elif ($i|type)=="string" then
         if type=="object" and has("fields") and (.positions|has($i)) then .positions[$i]
         elif type=="array" and .[0]=="объект" then

@@ -122,6 +122,19 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Даже одинаковые описания результата требуют корректной вложенной формы.
+jq -ne -L fuma 'include "вызовы";
+  def rejected: . as $t | (accepts_result($t)|not) and (closed_kind|not) and
+    (try (check_input([{path:[],kind:"массив",minimum:0}];$t)|false) catch true);
+  all((["варианты-массива",[]],["массив",{}],["массив",[],0],["объект",[]]);
+    rejected and (has_length_kind|not) and
+    (["массив",[.]]|rejected) and (["объект",{x:.}]|rejected) and
+    (["варианты-массива",[[.],[]]]|rejected) and
+    (. as $bad | all(("путь","путь-или-null");
+      [.,["переменная","а"],0] |
+      try (infer_kind({"а":["массив",[$bad]]};true)|false) catch .=="Некорректная форма источника пути")) and
+    (try (index_type({lower:0,upper:0})|false) catch true)) and
+  (["массив",[["объект",{x:["варианты-массива",[[]]]}]]]|accepts_result(.) and closed_kind)' >/dev/null
 # Отсутствие вариантов не доказывает произвольный контракт.
 jq -ne -L fuma 'include "вызовы";
   def accepts($k): try (check_input([{path:[],kind:$k,minimum:0}];.)|true) catch false;
