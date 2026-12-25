@@ -313,5 +313,9 @@
   {
     "graph": "обход-формы-типа",
     "name": "fuma_shape_traversal"
+  },
+  {
+    "graph": "номер-позиции",
+    "name": "fuma_position_number"
   }
 ]

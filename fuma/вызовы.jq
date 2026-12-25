@@ -675,13 +675,16 @@ def uniform_kind($kind):
   fuma_uniform([$kind, (if type=="array" then .[1]
                         else [.element,.positions[]?] end)]);
 
+# Ограничиваем объём входа до разложения ключа на коды.
+def position_number:
+  (if type=="string" and length<=16 then fuma_position_number(explode) else -1 end) |
+  if .<0 then error("Некорректный номер позиции") else . end;
 def row_requirement:
   type=="object" and (.minimum as $bound |
   keys==["minimum","positions"] and
   ($bound|exact_safe_integer and .>=0) and (.positions|type=="object") and
   all(.positions|to_entries[];
-    (.key|test("^(0|[1-9][0-9]{0,15})\\z")) and
-    ((.key|tonumber) as $i | ($i|exact_safe_integer) and fuma_index([$i,$i,$bound])) and
+    ((.key|try position_number catch -1) as $i | fuma_index([$i,$i,$bound])) and
     (.value|scalar_kind or .=="с-длиной" or scalar_vector(true))));
 # На входе два проверенных вектора. Отсутствующий уровень обозначается
 # числом −1, чтобы отличить его от допустимой нулевой границы.
@@ -715,7 +718,7 @@ def accepts_elements($element):
       ((if type=="array" and .[0]=="массив" then (.[1]|length)
         elif result_vector then .minimum else -1 end) as $bound |
        $bound>=$element.minimum and
-       all($element.positions|to_entries[]; (.key|tonumber) as $i |
+       all($element.positions|to_entries[]; (.key|position_number) as $i |
          fuma_index([$i,$i,$bound]) and
          (($row|if type=="array" then .[1][$i] else at_position($i) end) as $actual |
          if .value=="с-длиной" then ($actual|has_length_kind)
@@ -821,10 +824,11 @@ def common_prefix($a;$other):
    else $other end) as $b |
   {minimum:fuma_prefix([$a.minimum,$b.minimum,0,false])[0],
    positions:([(($a.positions+$b.positions)|keys[]) as $key |
-     ($a|at_position($key|tonumber)) as $left |
-     ($b|at_position($key|tonumber)) as $right |
+     ($key|position_number) as $i |
+     ($a|at_position($i)) as $left |
+     ($b|at_position($i)) as $right |
      ([$left,$right]|unique|merge_origins) as $merged |
-     select(fuma_prefix([$a.minimum,$b.minimum,($key|tonumber),($merged!=null and $merged!="любое")])[1]) |
+     select(fuma_prefix([$a.minimum,$b.minimum,$i,($merged!=null and $merged!="любое")])[1]) |
      {key:$key,value:$merged}]|from_entries)} +
   (if ($a|result_vector) and $other==["массив",[]] then {element:$a.element}
    else {} end) +
@@ -990,7 +994,7 @@ def index_type($index):
   if any([$index.lower,$index.upper][]; exact_safe_integer|not)
   then error("Не доказан диапазон индекса") else . end |
   if type=="object" and has("minimum") and fuma_index([$index.lower,$index.upper,.minimum]) then
-    (.positions // {} | to_entries | map(select((.key|tonumber) as $i |
+    (.positions // {} | to_entries | map(select((.key|position_number) as $i |
       fuma_range_contains([$i,$i,$index.lower,$index.upper]))) | map(.value)) as $known |
     if ($known|length)==($index.upper-$index.lower+1) then $known|combine_positions
     else ($known+[.element // "любое"])|combine_positions end
@@ -1703,7 +1707,7 @@ def graph_requirements($infer_sums;$known):
       .[1:][] | project($env;{path:[],kind:"массив",minimum:0,element:$rule.element})
     elif type=="array" and .[0]=="массив" and $rule.path==[] and ($rule.element|row_requirement) then
       .[1:][] | $rule.element.positions as $fields |
-      ($fields|to_entries[]) as $field | project($env;{path:[($field.key|tonumber)]} +
+      ($fields|to_entries[]) as $field | project($env;{path:[($field.key|position_number)]} +
         (if ($field.value|scalar_vector(true)) then {kind:"массив",minimum:0,element:$field.value.element}
          else {kind:$field.value} end))
     elif type=="array" and .[0]=="массив" and $rule.path==[] and $rule.kind=="массив" then

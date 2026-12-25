@@ -122,6 +122,13 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Префикс и диапазон читают номера тем же способом, что и контракт.
+jq -ne -L fuma 'include "вызовы";
+  def bad: {minimum:2,positions:{(.):"целое"}};
+  all(("01","1e0","-1","1.0","", "x","9007199254740992");
+    bad as $a |
+    (try (common_prefix($a;$a)|false) catch .=="Некорректный номер позиции") and
+    (try ($a|index_type({lower:1,upper:1})|false) catch .=="Некорректный номер позиции"))' >/dev/null
 # Проверяем длину и индексы строки до чтения первого элемента.
 jq -ne -L fuma 'include "вызовы";
   def accepts($rule;$arg): try (check_input([$rule];$arg)|true) catch false;
