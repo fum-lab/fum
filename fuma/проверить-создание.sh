@@ -398,7 +398,7 @@ jq -e -L "$tmp/shape" -L fuma --slurpfile plan "$bounds.json" '
   include "резерв";
   try (fixture_cells($plan[0].cases)|false) catch .=="Растущая форма накопителя"' "$bounds.fuma" >/dev/null
 mkdir "$tmp/literal"
-jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' \
+jq '."шаги"[0]."аргументы"."граф"."результат"[1]=["ложь"]' \
   fuma/packages/типизация/допуск-литерала-64.fuma > "$tmp/literal/no-int64.fuma"
 emit_rules допуск-литерала-64 "$tmp/literal/no-int64.fuma" > "$tmp/literal/правила-типов.jq"
 printf '%s\n' '9223372036854775807' | jq -e -L "$tmp/literal" -L fuma 'include "вызовы";

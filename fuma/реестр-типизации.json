@@ -277,5 +277,9 @@
   {
     "graph": "допуск-литерала-64",
     "name": "fuma_int64_literal"
+  },
+  {
+    "graph": "сравнение-границ-64",
+    "name": "fuma_compare_int64_bounds"
   }
 ]

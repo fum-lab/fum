@@ -386,9 +386,14 @@ def sum_prefix_types:
     [range(0;length+1) as $i | [("пусто"|select($rows[1][$i])),("целое"|select($rows[2][$i]))] | scalar_mask | mask_kind]
   end;
 
-def exact_int64_literal:
-  ("9007199254740993"|fromjson|tostring)=="9007199254740993" and
-  (tostring | explode | fuma_int64_literal(.));
+def int64_key:
+  if type!="number" then null
+  elif exact_safe_integer then floor|tostring
+  elif ("9007199254740993"|fromjson|tostring)=="9007199254740993" then tostring
+  else null end |
+  if .==null then null else
+    explode | fuma_int64_literal(.) | if .[0] then .[1] else null end
+  end;
 
 # Выражение уже проверено. Границы действуют при успешном вычислении.
 def integer_range($env):
@@ -429,12 +434,9 @@ def integer_range($env):
     (.[3]|integer_range($env)) as $other |
     ([$l.lower,$l.upper,$r.lower,$r.upper] |
       if all(.[]; exact_safe_integer) then fuma_compare_bounds(.)
-      elif all(.[]; type=="number" and (exact_safe_integer or exact_int64_literal)) then
-        # Для строгого сравнения достаточно рангов. Восстанавливаем десятичные
-        # литералы и исключаем арифметику jq над большими границами.
-        map(tostring|fromjson) | unique as $ordered |
-        map(. as $n | $ordered|index($n)) | fuma_compare_bounds(.)
-      else [false,false] end) as [$always,$never] |
+      else map(int64_key) |
+        if any(.[]; .==null) then [false,false] else fuma_compare_int64_bounds(.) end
+      end) as [$always,$never] |
     if $always then {lower:-1,upper:-1}
     elif $never then $other
     elif $other!=null and $other.lower>=0 then {lower:-1,upper:$other.upper,nonnegative:$other.lower}
@@ -1039,7 +1041,7 @@ def infer_with($env;$strict;$functions;$lengths):
     else error("Неверный тип аргумента") end;
   . as $expr |
   if type=="number" then
-    if exact_safe_integer or exact_int64_literal
+    if exact_safe_integer or (int64_key!=null)
     then "целое" else error("Неточное число") end
   elif type=="string" then "строка"
   elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
