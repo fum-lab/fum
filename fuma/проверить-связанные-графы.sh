@@ -1587,6 +1587,16 @@ jq -L fuma -e 'include "вызовы";
   ."шаги"[0]."аргументы"."граф" |
   equal_fields==[{at:["результат",3,4,1],fields:[1,2,3]}]' "$attention/порог-после-ответа.fuma" >/dev/null
 
+linked_inputs | jq -se -L fuma 'include "вызовы"; map(select(.source|endswith("/проверить-улучшение-журнала.fuma")))| if length==1 then .[0].graph else error("Нужен один граф проверки журнала") end |local_signatures as $k |
+  ($k[["входы-адреса-3",1]|tojson].result) as $inputs |
+  ($k[["ответы-адреса-3",1]|tojson].result) as $answers |
+  ["объект",{"входы":$inputs,"ответы":$answers}] as $stage |
+  def infer: graph_kind({"вход":["объект",{"до":$stage,"после":$stage}]};$k);
+  ($answers[1]|length)==22 and
+  (infer==["варианты-массива",[[],["целое"]]]) and
+  (."шаги"[0]."аргументы"."граф"."переменные"[] |=
+    (if ."имя"=="номера" then ."значение"+=[22] else . end) |
+    try (infer|false) catch .=="Диапазон индекса выходит за таблицу")' >/dev/null
 linked_inputs --контракты | jq -L fuma -ce 'include "вызовы";
   if has("plan") then .plan as $plan | del(.plan) |
     .declaredContract=(.graph|verify_creation_plan($plan)) else . end' |

@@ -1476,19 +1476,25 @@ def grouped_reads:
                 elif .[0]=="свернуть-массив" then .[3],.[4]
                 elif .[0]=="обойти-множество-целых" then .[4],.[5]
                 else empty end] + (."переменные"|map(."имя")|group_by(.)|map(select(length>1)|.[0]))) as $shadow |
-  ([."переменные"[] | ."значение" as $v | select(($v|type)=="array" and ($v[1]|type)=="array" and
-     $v==["длина",["переменная",$v[1][1]]] and ([$v[1][1],."имя"]-$shadow|length)==2) |
-     {key:."имя",value:$v}]|from_entries) as $lengths |
-  def expand_lengths($known):
-    if $known=={} then . else walk(if type=="array" and length==3 and .[0]=="равно" then
-      .[1:] |= map(if type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string"
-                   then $known[.[1]] // . else . end)
+  ([."переменные"[] | ."значение" as $v | select(($v|type)=="array" and
+     ((($v[1]|type)=="array" and $v==["длина",["переменная",$v[1][1]]] and
+       ([$v[1][1],."имя"]-$shadow|length)==2) or
+      ($v[0]=="массив" and ($v|length)>1 and ([."имя"]-$shadow|length)==1 and
+       (all($v[1:][];type=="string") or all($v[1:][]; exact_safe_integer and fabs<9007199254740991))))) |
+     {key:."имя",value:$v}]|from_entries) as $constants |
+  def expand_known($known):
+    def resolve($op):
+      if type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string" and
+         $known[.[1]][0]==$op then $known[.[1]] else . end;
+    if $known=={} then . else walk(
+      if type=="array" and length==3 and .[0]=="равно" then .[1:] |= map(resolve("длина"))
+      elif type=="array" and length==4 and .[0]=="отобразить" then .[1] |= resolve("массив")
       else . end) end;
-  (if $lengths=={} then . else
+  (if $constants=={} then . else
     (reduce ."переменные"[] as $v ({known:{},vars:[]};
-      .known as $known | .vars+=[$v|."значение"|=expand_lengths($known)] |
-      $v."имя" as $key | if $lengths[$key]!=null then .known[$key]=$lengths[$key] else . end)) as $state |
-    ."переменные"=$state.vars | ."результат"|=expand_lengths($state.known)
+      .known as $known | .vars+=[$v|."значение"|=expand_known($known)] |
+      $v."имя" as $key | if $constants[$key]!=null then .known[$key]=$constants[$key] else . end)) as $state |
+    ."переменные"=$state.vars | ."результат"|=expand_known($state.known)
   end) |
   # Канонизируем лишь сравнение длины с числовым литералом в копии для анализа.
   walk(length_test(false) // .) |
