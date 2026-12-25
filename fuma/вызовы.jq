@@ -56,6 +56,9 @@ def reference_origin($env):
 def origin($env):
   reference_origin($env) | if type=="array" then . else null end;
 
+# Вход графа области требования. Неизвестный адрес отличается от корня глубины 0.
+def source_depth: if .==null then -1 else length end;
+
 # Равенство полей при построении конкретного массива в данном выражении.
 # Путь указывает на конструктор, включая ветвь условия или аргумент вызова.
 def equal_fields:
@@ -1772,8 +1775,8 @@ def graph_requirements($infer_sums;$known;$contract):
       (.[1]|length_test(false)) as $test |
       (if ($test[1]|type)=="array" and $test[1][0]=="длина"
        then $test[1][1]|origin($env) else null end) as $path |
-      fuma_requirement_scope([.[0],$slot,(($contract|result_vector) or ($path!=null and $path!=[])),
-        ($path!=null),($env."вход"==[])]) as $scope |
+      fuma_requirement_scope([.[0],$slot,($contract|result_vector),
+        ($path|source_depth),($env."вход"==[]),true]) as $scope |
       if $scope=="вход" then null
       else ($test | .[1][1]=(["переменная","вход"] | if $path==[] then . else ["путь",.]+$path end) |
         branch_environment({"вход":$contract};$scope=="да"))."вход" end
@@ -2434,7 +2437,9 @@ def checked_specialization($declared):
       (reduce $body."переменные"[]? as $v ({"вход":[]};
         . as $env | .[$v."имя"]=($v."значение"|resolve_argument($env;[])))) as $env |
       ($declared[1]|length) as $n |
-      [2,3 | fuma_requirement_scope([$expr[0],.,true,($guard[1][1]|origin($env))==[], $env."вход"==[]]) |
+      ($guard[1][1]|origin($env)) as $path |
+      [2,3 | fuma_requirement_scope([$expr[0],.,true,
+        ($path|source_depth),$env."вход"==[],false]) |
         fuma_branch_reachability([.,$guard[0],$guard[2],$n,$n]) |
         fuma_branch_obligation(["исполнение",.])] as $arms |
       local_signatures as $known | (try shape_signature($known) catch null) as $proof |

@@ -595,7 +595,9 @@ def fuma_requirement_scope($arg):
   ($arg | checked_item(2)) as $v2 |
   ($arg | checked_item(3)) as $v3 |
   ($arg | checked_item(4)) as $v4 |
-  (if (($v0 == "если") | checked_condition) then (if ($v2 | checked_condition) then (if ($v3 | checked_condition) then (if ($v4 | checked_condition) then (if (($v1 == 2) | checked_condition) then "да" else (if (($v1 == 3) | checked_condition) then "нет" else "вход" end) end) else "вход" end) else "вход" end) else "вход" end) else "вход" end);
+  ($arg | checked_item(5)) as $v5 |
+  (if (([$v3,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (($v3 == 0) | checked_condition) then $v2 else $v5 end) end) as $v6 |
+  (if (($v0 == "если") | checked_condition) then (if ($v4 | checked_condition) then (if ($v6 | checked_condition) then (if (($v1 == 2) | checked_condition) then "да" else (if (($v1 == 3) | checked_condition) then "нет" else "вход" end) end) else "вход" end) else "вход" end) else "вход" end);
 def fuma_branch_reachability($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
