@@ -121,6 +121,10 @@ def fuma_scalar_vector($arg):
   ($arg | checked_item(3)) as $v3 |
   ($arg | checked_item(4)) as $v4 |
   (if ($v0 | checked_condition) then (if ($v2 | checked_condition) then (if ($v3 | checked_condition) then (if ($v4 | checked_condition) then ($v1 == 0) else (if (([$v1,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end) end) else false end) else false end) else false end);
+def fuma_redundant_positions($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ([$v1,(if (([$v0,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end)] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | (if ($state3 | checked_condition) then (if (($item3 | checked_item(1)) | checked_condition) then (if (([($item3 | checked_item(0)),0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else ([($item3 | checked_item(0)),$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) else false end) else false end)) else error("Свёртка требует массив") end);
 def fuma_guarded_read($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |

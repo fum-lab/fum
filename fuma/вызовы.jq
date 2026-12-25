@@ -2033,6 +2033,17 @@ def data_kind($fields):
 
 def data_kind: data_kind(false);
 
+# Привязка результата к графу «избыточность-позиций». Ошибочный ключ
+# передаётся как −1, чтобы ни одна позиция не пропала при упаковке.
+def canonical_vector_result:
+  if type=="object" and (.positions|type=="object" and length>0) and
+     (.positions={} | result_vector) then
+    .element as $element |
+    if fuma_redundant_positions([.minimum,
+        (.positions|to_entries|map([(try (.key|position_number) catch -1),.value==$element]))])
+    then .positions={} else . end
+  else . end;
+
 def graph_kind($initial;$functions):
   # Только у результата с пустой ветвью отказа оба чтения требуют ненулевой маски.
   # Имена берём из связей графа. Незнакомая форма оставляет обычный вывод.
@@ -2074,7 +2085,8 @@ def graph_kind($initial;$functions):
     .env as $base |
     (if .final and all($ranges|keys[]; . as $k | ($initial|has($k)|not) and $base[$k]=="целое")
      then $base+$ranges else $base end) as $scope |
-    .lengths as $lengths | .expr | infer_with($scope;true;$functions;$lengths));
+    .lengths as $lengths | .expr | infer_with($scope;true;$functions;$lengths)) |
+  canonical_vector_result;
 
 # Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
 def definition_key: [."идентификатор",."версия"]|tojson;

@@ -119,6 +119,10 @@
     "name": "fuma_scalar_vector"
   },
   {
+    "graph": "избыточность-позиций",
+    "name": "fuma_redundant_positions"
+  },
+  {
     "graph": "чтение-по-длине",
     "name": "fuma_guarded_read"
   },
