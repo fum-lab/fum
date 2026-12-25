@@ -136,6 +136,24 @@ private func выполнить(_ команда: String, _ параметры: 
 }
 
 // Привязка Git и интерпретатора. Сравнение проекций и вывод выполняет граф FUMA.
+// Сериализация фиксированной формы из JSON плана в рёбра с номерами узлов.
+private func таблицаФорм(_ форма: Any) -> [[Any]]? {
+    var очередь: [Any] = [форма]
+    var рёбра: [[Any]] = []
+    var номер = 0
+    while номер < очередь.count {
+        defer { номер += 1 }
+        if очередь[номер] is String { continue }
+        guard let узел = очередь[номер] as? [Any], узел.count == 2,
+              узел[0] as? String == "массив", let дети = узел[1] as? [Any] else { return nil }
+        for (индекс, ребёнок) in дети.enumerated() {
+            рёбра.append([номер, индекс, очередь.count, ребёнок as? String ?? "массив"])
+            очередь.append(ребёнок)
+        }
+    }
+    return рёбра
+}
+
 private func диагнозЧтения(_ корень: URL, _ путь: String, _ имя: String, _ журнал: URL) throws -> Data {
     let git = ["-C", корень.path, "--no-replace-objects", "--literal-pathspecs"]
     func объект(_ ссылка: String) throws -> String {
@@ -189,13 +207,16 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         try граф.проверитьОперанды(бинарная: бинарная, допуск: допуск, ветви: ветви)
         return граф
     }
-    func отбор(_ имяГрафа: String, _ пакет: [Any], обратно: Bool = false) throws -> [[Any]] {
+    func запросГрафа<T: Decodable>(_ имяГрафа: String, _ пакет: [Any]) throws -> T {
         let выбор = try загрузить(файл("fuma/packages/конструктор/" + имяГрафа + ".fuma").1)
         let ключи = try JSONSerialization.data(withJSONObject: пакет)
         let ответ = try AutomationExecutor.выполнить(выбор, вход: .текст(String(decoding: ключи, as: UTF8.self)))
-        guard case let .текст(биты) = ответ.результат,
-              var маска = try? JSONDecoder().decode([Bool].self, from: Data(биты.utf8)),
-              маска.count == строки.count else { throw Отказ("Не подтверждена маска привязок") }
+        guard case let .текст(текст) = ответ.результат else { throw Отказ("Нет ответа графа " + имяГрафа) }
+        return try JSONDecoder().decode(T.self, from: Data(текст.utf8))
+    }
+    func отбор(_ имяГрафа: String, _ пакет: [Any], обратно: Bool = false) throws -> [[Any]] {
+        var маска: [Bool] = try запросГрафа(имяГрафа, пакет)
+        guard маска.count == строки.count else { throw Отказ("Не подтверждена маска привязок") }
         if обратно { маска.reverse() }
         return zip(строки, маска).compactMap { $1 ? $0 : nil }
     }
@@ -205,11 +226,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     let (_, схема) = try файл("fuma/packages/конструктор/диагноз-чтения.json")
     let контрактЗапроса = каталог.appendingPathComponent("contract.json")
     let запрос = каталог.appendingPathComponent("request.json")
-    try схема.write(to: контрактЗапроса)
-    try вход.write(to: запрос)
-    let проверка = try выполнить("jq", ["-L", "fuma", "--slurpfile", "plan", контрактЗапроса.path,
-        #"include "вызовы"; matches_input($plan[0].contract."вход")"#, запрос.path])
-    let прямое = try JSONDecoder().decode(Bool.self, from: проверка)
+    func подходит(_ данные: Data, _ контракт: Data) throws -> Bool {
+        try контракт.write(to: контрактЗапроса)
+        try данные.write(to: запрос)
+        let проверка = try выполнить("jq", ["-L", "fuma", "--slurpfile", "plan", контрактЗапроса.path,
+            #"include "вызовы"; matches_input($plan[0].contract."вход")"#, запрос.path])
+        return try JSONDecoder().decode(Bool.self, from: проверка)
+    }
+    let прямое = try подходит(вход, схема)
     let определение = try загрузить(оператор)
     var контекст: Data?
     if !прямое {
@@ -219,10 +243,22 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         guard записи.map(\.имя) == имена else { throw Отказ("Порядок каталога отличается от плана") }
         let ряды = записи.reversed().map { [$0.имя] + $0.ссылки }
         let входы = try отбор("зависимости-привязки", [[имя], ряды], обратно: true)
-        контекст = try JSONSerialization.data(withJSONObject: [
+        var сведения: [String: Any] = [
             "статус": "тип не доказан", "узел": имя, "привязки": входы,
             "граф": графOID, "план": планOID
-        ] as [String: Any], options: [.sortedKeys]) + Data([10])
+        ]
+        let (_, планПути) = try файл("fuma/packages/конструктор/путь-цепочки-чтений.json")
+        if входы.last?.first as? String == имя,
+           try подходит(JSONSerialization.data(withJSONObject: входы), планПути) {
+            let индексы: [Int] = try запросГрафа("путь-цепочки-чтений", входы)
+            if !индексы.isEmpty, let таблица = таблицаФорм(форма) {
+                let тип: String = try запросГрафа("лист-таблицы-форм", [таблица, индексы])
+                сведения["путь"] = индексы
+                сведения["тип"] = тип
+                if тип != "не-доказано" { сведения["статус"] = "тип доказан" }
+            }
+        }
+        контекст = try JSONSerialization.data(withJSONObject: сведения, options: [.sortedKeys]) + Data([10])
     }
     guard try объект("HEAD^{commit}") == версия else { throw Отказ("Снимок Git изменился") }
     return try исполнить(журнал, [Data(корень.path.utf8), Data(путь.utf8), Data(версия.utf8), Data(операторOID.utf8), вход],
