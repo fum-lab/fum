@@ -430,7 +430,9 @@ def integer_range($env):
       fuma_subtract_bounds([$r.lower,$r.upper,$k]) | {lower:.[0],upper:.[1]}
     else null end
   elif .[0]=="если" and .[2]==-1 and (.[1]|type)=="array" and .[1][0]=="меньше" then
-    (.[1][1]|integer_range($env)) as $l | (.[1][2]|integer_range($env)) as $r |
+    # Только для сравнения сохраняем литерал целиком до проверки ключа Int64.
+    (.[1][1:3] | map(if type=="number" then {lower:.,upper:.}
+                      else integer_range($env) end)) as [$l,$r] |
     (.[3]|integer_range($env)) as $other |
     ([$l.lower,$l.upper,$r.lower,$r.upper] |
       if all(.[]; exact_safe_integer) then fuma_compare_bounds(.)

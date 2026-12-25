@@ -738,8 +738,14 @@ jq -e -L fuma 'include "вызовы";
   (map(tostring)==["-9223372036854775809","-9223372036854775808","-9223372036854775807",
                    "9223372036854775806","9223372036854775807","9223372036854775808"]) and
   (map(try infer_kind({};true) catch .)==["Неточное число","целое","целое","целое","целое","Неточное число"]) and
+  (branch($limits[0];0)|mixed) and (branch(0;$limits[5])|mixed) and
   all((1,3); . as $i |
     $limits[$i] as $a | $limits[$i+1] as $b |
+    (branch($a;$b)|integer_range({})=={lower:-1,upper:-1}) and
+    (branch($b;$a)|integer_range({})=={lower:7,upper:7}) and
+    (branch($a;$a)|integer_range({})=={lower:7,upper:7}) and
+    (branch($a;bounded($b;$b))|integer_range({})=={lower:-1,upper:-1}) and
+    (branch(bounded($a;$b);$b)|mixed) and
     (branch(bounded($a;$a);bounded($b;$b))|integer_range({})=={lower:-1,upper:-1}) and
     (branch(bounded($b;$b);bounded($a;$a))|integer_range({})=={lower:7,upper:7}) and
     (branch(bounded($a;$b);bounded($a;$b))|mixed) and
