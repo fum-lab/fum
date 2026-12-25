@@ -381,22 +381,27 @@ def result_vector:
   if type=="object" and has("element") then vector_kind(false;(fixed_kind or result_vector))
   else false end;
 
+def closed_kind:
+  valid_shape(scalar_kind or scalar_union or result_vector);
+
 def accepts_result($actual):
-  if (valid_shape|not) or ($actual|valid_shape|not) then false
-  elif scalar_union then
-    ($actual | type=="string" or scalar_union) and
-    fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
-  elif .==$actual then true
-  elif result_vector and ($actual|type)=="array" and $actual[0]=="массив" then
-    .element as $kind | ($actual[1]|length)>=.minimum and
-    all($actual[1][]; . as $item | $kind|accepts_result($item))
-  elif type=="array" and .[0]=="объект" and ($actual|type)=="array" and $actual[0]=="объект" then
-    .[1] as $fields | ($fields|keys)==($actual[1]|keys) and
-      all($fields|keys[]; . as $key | $fields[$key]|accepts_result($actual[1][$key]))
-  elif type=="array" and (.[0]|IN("массив","варианты-массива")) and ($actual|type)=="array" and $actual[0]=="массив" then
-    any(array_shapes; . as $shape | length==($actual[1]|length) and
-      all(range(0;length); . as $i | $shape[$i]|accepts_result($actual[1][$i])))
-  else false end;
+  # Проверяем оба дерева один раз до сравнения их частей.
+  def matches($actual):
+    if scalar_union then
+      ($actual | type=="string" or scalar_union) and
+      fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
+    elif .==$actual then true
+    elif result_vector and ($actual|type)=="array" and $actual[0]=="массив" then
+      .element as $kind | ($actual[1]|length)>=.minimum and
+      all($actual[1][]; . as $item | $kind|matches($item))
+    elif type=="array" and .[0]=="объект" and ($actual|type)=="array" and $actual[0]=="объект" then
+      .[1] as $fields | ($fields|keys)==($actual[1]|keys) and
+        all($fields|keys[]; . as $key | $fields[$key]|matches($actual[1][$key]))
+    elif type=="array" and (.[0]|IN("массив","варианты-массива")) and ($actual|type)=="array" and $actual[0]=="массив" then
+      any(array_shapes; . as $shape | length==($actual[1]|length) and
+        all(range(0;length); . as $i | $shape[$i]|matches($actual[1][$i])))
+    else false end;
+  closed_kind and ($actual|closed_kind) and matches($actual);
 
 def bounded_integer: type=="object" and has("lower") and has("upper");
 # Граф вычисляет три ряда признаков от нулевого префикса до полной суммы.
@@ -1087,9 +1092,6 @@ def compare_evidence($sizes;$expected):
     $sizes[$i] as [$minimum,$variants] |
     [fuma_length_witness([$minimum,$expected[$i],$variants]),$expected[$i]]]) end;
 
-def closed_kind:
-  valid_shape(if type=="object" and has("minimum") then result_vector
-    else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end);
 
 # Форма исходника обязательна и для ветвей, исключённых по длине входа.
 def validate_literals:

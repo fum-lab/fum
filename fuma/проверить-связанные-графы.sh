@@ -122,6 +122,16 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Совпадение неизвестных имён не доказывает тип результата.
+jq -ne -L fuma 'include "вызовы";
+  def union: {"одинИз":["строка","целое"]};
+  all(("целоее","","любое","с-длиной","JSON","массив","объект");
+    . as $bad | (union|accepts_result($bad)|not) and
+    all(($bad,["массив",[$bad]],["объект",{x:$bad}],["варианты-массива",[[],[$bad]]]);
+      (closed_kind|not) and (accepts_result(.)|not) and
+      ({requirements:[],result:.}|root_status=="dynamic"))) and
+  all(("целое","строка","пусто","логическое",union); closed_kind and accepts_result(.)) and
+  (union|accepts_result("целое") and (accepts_result("логическое")|not))' >/dev/null
 # Даже одинаковые описания результата требуют корректной вложенной формы.
 jq -ne -L fuma 'include "вызовы";
   def rejected: . as $t | (accepts_result($t)|not) and (closed_kind|not) and
