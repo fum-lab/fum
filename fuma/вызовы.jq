@@ -2483,7 +2483,7 @@ def field_projection:
 # Метка не означает, что вход сам является массивом.
 def input_parameter: {fromInput:[],parameter:true};
 
-def parameter_signature:
+def parameter_signature(requirements):
   def supported:
     if type!="array" then type!="object"
     elif .[0]=="переменная" then length==2
@@ -2499,12 +2499,13 @@ def parameter_signature:
   if any(."определения"[]?; ."вход"!="массив" or
        (."граф"| (."переменные"|length)!=0 or field_projection==null)) or
      any($g."переменные"[]; ."имя"=="вход" or (."значение"|supported|not)) or
-     ($g."результат"|supported|not) or input_requirements!=[]
+     ($g."результат"|supported|not) or requirements!=[]
   then error("Не доказан свободный тип входа") else . end |
   compound_kind({"вход":$t}) as $result |
   if ($result|complete) and ($result|any(..; .==$t))
   then {requirements:[],result:$result,parameter:true}
   else error("Результат не сохраняет параметр входа") end;
+def parameter_signature: parameter_signature(input_requirements);
 
 # Происхождение типа через выбор поля с запасным пустым массивом.
 # Отдельный анализ не даёт допуска вместо замкнутого результата.
@@ -2525,7 +2526,8 @@ def dependent_signature:
     then error("Непустая ветвь требует несовместимого входа") else
       {requirements:[{path:[],kind:"объект",fields:[]}],
        result:{emptyObject:$empty,nonemptyObject:$other}} end
-  elif input_requirements==[] then parameter_signature else
+  else input_requirements as $rules |
+  if $rules==[] then parameter_signature($rules) else
   # Передаём признаки листьев. Имена полей объекта не являются свидетельствами.
   def leaves:
     if type=="array" and .[0]=="объект" then .[1][]|leaves
@@ -2534,13 +2536,13 @@ def dependent_signature:
       [closed_kind,has("minimum"),(.fromInput|type=="array"),
        (.originPaths|type=="array" and length>0),.parameter==true]
     else [closed_kind,false,false,false,false] end;
-  input_requirements as $rules | environment_for($rules) as $env |
+  environment_for($rules) as $env |
   if ($env."вход"|type)!="object" or ($env."вход"|has("minimum")|not)
   then error("Нужен массив на входе") else . end |
   compound_kind($env|."вход".fromInput=[]|."вход".originPaths=[[]]) as $result |
   if fuma_result_origin([$result|leaves])
   then {requirements:$rules,result:$result}
-  else error("Не установлено происхождение формы результата") end end;
+  else error("Не установлено происхождение формы результата") end end end;
 
 def dependent_audit:
   . as $doc | try {dependent:dependent_signature} catch {dependentFailure:located_failure($doc)};
