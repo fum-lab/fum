@@ -3,9 +3,15 @@ import ПланировщикПроцессов
 
 enum Сбой: Error { case параметры, git, занято, несовпадение }
 
-func ветка(_ имя: String) throws -> String {
+enum Режим: String {
+    case обычный = "fum-lab/fum"
+    case предпубликация = "preprint"
+    case личное = "lichnoye"
+}
+
+func ветка(_ имя: String, режим: Режим = .обычный) throws -> String {
     guard имя != "master", имя.wholeMatch(of: /[a-z0-9][a-z0-9-]{0,99}/) != nil else { throw Сбой.параметры }
-    return "fum-lab/fum/" + имя
+    return режим.rawValue + "/" + имя
 }
 
 func git(_ путь: String, _ args: String...) throws -> String {
@@ -20,11 +26,19 @@ func git(_ путь: String, _ args: String...) throws -> String {
     return String(decoding: вывод, as: UTF8.self).trimmingCharacters(in: .newlines)
 }
 
-func запустить(_ a: [String]) throws {
+func запустить(_ аргументы: [String]) throws {
+    let режим: Режим
+    switch аргументы.first {
+    case "--предпубликация": режим = .предпубликация
+    case "--личное": режим = .личное
+    default: режим = .обычный
+    }
+    let локально = режим != .обычный
+    let a = Array(аргументы.dropFirst(локально ? 1 : 0))
     guard a.count >= 3 else { throw Сбой.параметры }
     let корень = FileManager.default.currentDirectoryPath
-    let имя = a[1], метка = try ветка(имя), ref = "refs/heads/" + метка
-    let путь = корень + "/корень/фон-" + имя
+    let имя = a[1], метка = try ветка(имя, режим: режим), ref = "refs/heads/" + метка
+    let путь = корень + (локально ? "/.git/фон-" + режим.rawValue + "-" : "/корень/фон-") + имя
     let основа = a[2]
     guard try git(корень, "rev-parse", "--show-toplevel") == корень,
           try git(корень, "symbolic-ref", "HEAD") == "refs/heads/fum-lab/fum/master",
@@ -46,8 +60,8 @@ func запустить(_ a: [String]) throws {
         let блок = try JSONDecoder().decode(БлокУправленияПроцессом.self, from: FileHandle.standardInput.readDataToEndOfFile())
         guard блок.номерПроцесса == имя, блок.команды.count == 1, блок.команды.first?.исполнитель == .агент, !среда.isEmpty, !a[3].isEmpty,
               try git(корень, "rev-parse", "HEAD") == основа,
-              try git(корень, "ls-remote", "origin", "refs/heads/fum-lab/fum/master") == основа + "\trefs/heads/fum-lab/fum/master",
-              try git(корень, "ls-remote", "origin", ref).isEmpty,
+              try локально || (git(корень, "ls-remote", "origin", "refs/heads/fum-lab/fum/master") == основа + "\trefs/heads/fum-lab/fum/master" &&
+              git(корень, "ls-remote", "origin", ref).isEmpty),
               try git(корень, "branch", "--list", метка).isEmpty else { throw Сбой.занято }
         try FileManager.default.createDirectory(atPath: путь, withIntermediateDirectories: false)
         try код.encode(Планировщик(политика: .очередь)).write(to: URL(fileURLWithPath: путь + "/начало.json"), options: .withoutOverwriting)
@@ -55,7 +69,7 @@ func запустить(_ a: [String]) throws {
         _ = try ИсторияДиспетчера.выполнить(путь, запрос: (.создать(блок, []), 0))
         try Data((основа + "\n").utf8).write(to: URL(fileURLWithPath: путь + "/основа.txt"), options: .withoutOverwriting)
         _ = try git(корень, "branch", "--no-track", метка, основа)
-        let ввод = "Подготовка фоновой карточки \(имя). Только в новом отдельном linked worktree FUM проверь pwd -P, HEAD \(основа), индекс и ref. В основной копии ничего не меняй. Если HEAD отсоединён на указанном OID и дерево чистое, переключись на существующую ветку \(метка) без создания, сброса и force. Сообщи физический путь, полный ref и HEAD. Дождись привязки до исполнения карточки. Не меняй общий журнал."
+        let ввод = (локально ? "Только локально. Запрещены push, PR и публикация. " : "") + "Подготовка фоновой карточки \(имя). Только в новом отдельном linked worktree FUM проверь pwd -P, HEAD \(основа), индекс и ref. В основной копии ничего не меняй. Если HEAD отсоединён на указанном OID и дерево чистое, переключись на существующую ветку \(метка) без создания, сброса и force. Сообщи физический путь, полный ref и HEAD. Дождись привязки до исполнения карточки. Не меняй общий журнал."
         let запрос: [String: Any] = ["prompt": ввод, "title": метка,
             "target": ["type":"project", "projectId":a[3], "environment":["type":"worktree",
                 "startingState":["type":"branch", "branchName":метка, "onMissing":"error"]]]]
@@ -81,7 +95,7 @@ func запустить(_ a: [String]) throws {
         let план = try ИсторияДиспетчера.выполнить(путь, запрос: (.диспетчеризовать, 2))
         guard план.процессорныйСлот == имя else { throw Сбой.несовпадение }
         _ = try ИсторияДиспетчера.выполнить(путь, запрос: (.изСеанса(сеанс, .начатьКоманду(имя, UUID())), 3))
-        print("Исполняй только в \(дерево), \(ref), от \(основа). Фоновый слот ведёт родитель, общий журнал не меняй. " + план.процессы[0].блок.команды[0].инструкция)
+        print((локально ? "Только локально. Без push, PR и публикации. " : "") + "Исполняй только в \(дерево), \(ref), от \(основа). Фоновый слот ведёт родитель, общий журнал не меняй. " + план.процессы[0].блок.команды[0].инструкция)
     default: throw Сбой.параметры
     }
 }
