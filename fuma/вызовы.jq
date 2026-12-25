@@ -1019,6 +1019,12 @@ def compare_evidence($sizes;$expected):
     $sizes[$i] as [$minimum,$variants] |
     [fuma_length_witness([$minimum,$expected[$i],$variants]),$expected[$i]]]) end;
 
+def closed_kind:
+  if type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
+  elif type=="array" then all(array_shapes[];closed_kind)
+  elif type=="object" and has("minimum") then result_vector
+  else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
+
 def infer_with($env;$strict;$functions;$lengths):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{});
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -1174,6 +1180,22 @@ def infer_with($env;$strict;$functions;$lengths):
           $fn.body | specialize
         else $fn.result end
       else error("Неверный тип входа вызова "+$key) end end
+  elif $strict and .[0]=="свернуть-массив" then
+    (arity(5)|.[1]|infer_kind($env;true)) as $source |
+    (.[2]|infer_kind($env;true)) as $initial |
+    .[3] as $item | .[4] as $state | .[5] as $step |
+    if $item==$state or any(($item,$state); type!="string" or .=="" or (. as $key|$env|has($key)))
+    then error("Нужны два свободных имени свёртки")
+    elif ($initial|closed_kind|not) then error("Не определена форма накопителя")
+    else
+      (if ($source|type)=="array" then [$source|array_shapes[]]
+       elif ($source|type)=="object" and ($source|has("minimum")) then [$source|checked_element]
+       else error("Свёртка требует массив") end) | unique |
+      # Проверяем инвариант для каждого возможного типа элемента, включая поздние позиции.
+      reduce .[] as $kind ($initial;
+        ($step|infer_kind($env+{($item):$kind,($state):$initial};true)) as $next |
+        if $next==$initial then . else error("Шаг свёртки меняет тип накопителя") end)
+    end
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)) as $source |
     .[2] as $name | .[3] as $body |
@@ -1598,6 +1620,9 @@ def graph_requirements($infer_sums;$known):
        (select(.[0]=="если") | guarded_shape as $shape | select($shape!=null) | .[2]|origin($env)|select(.!=null) |
          {path:.,kind:"массив",minimum:0} +
          (if any($shape[];.=="массив") then {shapes:[$shape]} else {whenLength:[($shape|length)]} end))
+     elif .[0]=="свернуть-массив" and length==6 then
+       .[4] as $state | (.[2]|constraints($env;$expected)),
+       (["отобразить",.[1],.[3],.[5]] | constraints($env|del(.[$state]);null))
      elif .[0]=="отобразить" and (.[2]|type)=="string" then
        .[2] as $name | (.[1]|constraints($env;"массив")), (.[3]|constraints($env|del(.[$name]);null)),
        (.[1] as $source | .[3] as $body |
@@ -1639,6 +1664,9 @@ def graph_requirements($infer_sums;$known):
     if type=="object" then .[]|demanded("любое")
     elif type!="array" then empty
     elif .[0]=="переменная" then select($expected!="любое") | {name:.[1],kind:$expected}
+    elif .[0]=="свернуть-массив" then
+      .[3:5] as $locals | (.[1]|demanded("массив")), (.[2]|demanded($expected)),
+      (.[5]|demanded("любое")|select(.name as $name|$locals|index($name)==null))
     elif .[0]=="отобразить" then
       .[2] as $local | (.[1]|demanded("любое")), (.[3]|demanded("любое")|select(.name!=$local))
     else arguments_with_demand($expected) | .kind as $k | .expr|demanded($k) end;
@@ -1799,12 +1827,6 @@ def definition_order:
 def located_failure($doc):
   (if type=="object" then . else {reason:.} end) |
   .definition //= [$doc."идентификатор",$doc."версия"];
-
-def closed_kind:
-  if type=="array" and .[0]=="объект" then all(.[1][];closed_kind)
-  elif type=="array" then all(array_shapes[];closed_kind)
-  elif type=="object" and has("minimum") then result_vector
-  else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 
 # Разделяем только верхние проверки длины входа. Вложенные области имён
 # и тела операторов остаются нетронутыми. null обозначает остальные длины.

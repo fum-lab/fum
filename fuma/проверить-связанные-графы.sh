@@ -691,6 +691,27 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
       try (binding_edit($edit;true)|false) catch true)) and
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
     try (binding_edit($edit;true)|false) catch true)' >/dev/null
+journal_graph "$journal/испытать-пример-журнала.fuma" | jq -e -L fuma 'include "вызовы";
+  ."шаги"[0]."аргументы"."граф" |= (."переменные"=[] |
+    ."результат"=["свернуть-массив",["переменная","вход"],0,"х","с",
+      ["сложить",["переменная","х"],["переменная","с"]]]) |
+  (linked_audit.signature=={requirements:[{path:[],kind:"массив",minimum:0,element:"целое"}],result:"целое"}) and
+  (translation_check.root=="conditional")' >/dev/null
+jq -ne -L fuma 'include "вызовы";
+  def fold($items;$start;$body): ["свернуть-массив",$items,$start,"х","с",$body];
+  def rejected: try (infer_kind({};true)|false) catch true;
+  ["переменная","х"] as $x | ["переменная","с"] as $s |
+  ["массив",0,1] as $pair | ["массив",["целое","целое"]] as $type |
+  ["массив",["путь",$s,1],["путь",$x,0]] as $step |
+  (fold(["массив",$pair,$pair];$pair;$step)|infer_kind({};true)==$type) and
+  (fold(["переменная","вход"];$pair;$step) |
+    infer_kind({"вход":{minimum:0,positions:{},element:$type}};true)==$type) and
+  (fold(["массив",1,"строка"];0;$x)|rejected) and
+  (fold(["массив",1];$pair;["массив",0])|rejected) and
+  (fold(["массив"];0;$x)|infer_kind({};true)=="целое") and
+  (fold(1;0;$s)|rejected) and
+  (fold(["массив",1];0;$s)|.[3]="с"|rejected) and
+  (fold(["массив",1];0;$s)|try (infer_kind({"с":"целое"};true)|false) catch true)' >/dev/null
 jq -ne -L fuma 'include "вызовы";
   ["свернуть-массив",["переменная","список"],["переменная","начало"],"х","с",
    ["массив",["переменная","х"],["переменная","с"],["переменная","параметр"]]] |
