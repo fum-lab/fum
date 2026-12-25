@@ -117,7 +117,20 @@ struct Repozitorij {
         let снятие = try правило("снятие-кода")
         let свидетельство = try правило("свидетельство-изменения")
         let сверка = try правило("сверка-выпуска")
+        let привязка = try правило("сверка-привязки")
         let допуск = try правило("допуск-изменения")
+        // Независимая от кандидата локальная заметка к точному дереву.
+        struct Проверка: Decodable {
+            let база, дерево, путьBase64, обоснование: String
+        }
+        let заметка = try git("notes", "--ref=refs/notes/fum-platform-review", "show", дерево,
+                              нетСовпаденийДопустимо: true)
+        let проверки = заметка.isEmpty ? [] : try JSONDecoder().decode([Проверка].self, from: заметка)
+        var поПути: [String: Проверка] = [:]
+        for запись in проверки {
+            guard !запись.обоснование.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  поПути.updateValue(запись, forKey: запись.путьBase64) == nil else { throw Oshibka.sostoyaniye }
+        }
         var ответы: [Data: String] = [:]
         for ключ in факты.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
             guard let путь = String(data: ключ, encoding: .utf8), let вход = факты[ключ],
@@ -154,10 +167,14 @@ struct Repozitorij {
             let ответГрафа = try исполнить(свидетельство, данные)
             let тройка = try JSONDecoder().decode([String].self, from: Data(ответГрафа.utf8))
             let входСверки = try JSONSerialization.data(withJSONObject: [тройка, суффикс, режим, совпадает] as [Any])
-            let вывод = try исполнить(сверка, входСверки)
+            let выпуск = try JSONDecoder().decode([String].self, from: Data(исполнить(сверка, входСверки).utf8))
+            let адрес = ключ.base64EncodedString()
+            let проверено = поПути[адрес].map { [$0.база, $0.дерево, $0.путьBase64] } ?? ["", "", ""]
+            let запрос = try JSONSerialization.data(withJSONObject: [выпуск, режим, [база, дерево, адрес], проверено] as [Any])
+            let вывод = try исполнить(привязка, запрос)
             let решение = try исполнить(допуск, Data(вывод.utf8))
             guard решение == "true" else {
-                FileHandle.standardError.write(Data("FUMA: нет подтверждения для \(путь.debugDescription) — \(вывод)\n".utf8))
+                FileHandle.standardError.write(Data("FUMA: нет подтверждения для \(путь.debugDescription) — \(вывод)\nБаза \(база) дерево \(дерево) путьBase64 \(адрес)\n".utf8))
                 throw Oshibka.sostoyaniye
             }
             ответы[ключ] = вывод
@@ -316,19 +333,11 @@ struct Repozitorij {
         try проверитьДиалоги(derevo, пути: puti)
         let фон = назначение.допускает(vetka) ? nil : try фоновыйСеанс(vetka, основа: baza, назначение: назначение)
         // В самостоятельных репозиториях без пакета фиксации этого графа нет.
-        var снятие: [Data: String] = [:]
+        var допуски: [Data: String] = [:]
         if try !git("ls-tree", "-z", baza, "--", "fuma/packages/fiksaciya-git").isEmpty {
-            let правило = try графСнятия(baza)
-            for (путь, вход) in факты {
-                let ответ = try исполнить(правило, вход)
-                снятие[путь] = try JSONDecoder().decode(String.self, from: Data(ответ.utf8))
-            }
-            // Последующая проверка должна по-прежнему иметь исполнимое определение.
-            if факты[Data("fuma/packages/fiksaciya-git/снятие-кода.fuma".utf8)] != nil {
-                _ = try графСнятия(derevo)
-            }
+            допуски = try допускПутей(baza, derevo, факты: факты)
         }
-        return Snimok(vetka: vetka, baza: baza, derevo: derevo, назначение: назначение, фон: фон, снятие: снятие)
+        return Snimok(vetka: vetka, baza: baza, derevo: derevo, назначение: назначение, фон: фон, допуски: допуски)
     }
 
     func проверитьТребования(_ дерево: String) throws {
@@ -419,7 +428,7 @@ struct Snimok: Equatable {
     let derevo: String
     let назначение: НазначениеGit
     let фон: UUID?
-    let снятие: [Data: String]
+    let допуски: [Data: String]
 
     var основная: Bool { назначение.основнаяВетка(vetka) }
 }
@@ -440,7 +449,7 @@ func vypolnitj() throws {
     let repo = Repozitorij(korenj: argumentyi[2])
     if argumentyi[1] == "допуск-путей" {
         guard argumentyi.count == 5 else { throw Oshibka.argumentyi }
-        let база = try repo.stroka(repo.git("rev-parse", "--verify", "--end-of-options", argumentyi[3] + "^{tree}"))
+        let база = try repo.stroka(repo.git("rev-parse", "--verify", "--end-of-options", argumentyi[3] + "^{commit}"))
         let дерево = try repo.stroka(repo.git("rev-parse", "--verify", "--end-of-options", argumentyi[4] + "^{tree}"))
         let ответы = try repo.допускПутей(база, дерево, факты: repo.фактыИзменений(база, дерево))
         print("FUMA PASS \(ответы.count)")
