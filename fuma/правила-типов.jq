@@ -608,6 +608,10 @@ def fuma_branch_obligation($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   (if (($v0 == "структура") | checked_condition) then "проверить" else (if (($v0 == "исполнение") | checked_condition) then (if (($v1 == "никогда") | checked_condition) then "снять" else (if (($v1 == "всегда") | checked_condition) then "проверить" else (if (($v1 == "иногда") | checked_condition) then "сохранить условие" else (if (($v1 == "неизвестно") | checked_condition) then "сохранить условие" else "отказ" end) end) end) end) else "отказ" end) end);
+def fuma_source_member($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ([$v1,false] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | (if (($item3 == $v0) | checked_condition) then true else $state3 end)) else error("Свёртка требует массив") end);
 def fuma_verified_branch($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |

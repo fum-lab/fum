@@ -431,6 +431,10 @@
     "name": "fuma_branch_obligation"
   },
   {
+    "graph": "адрес-среди-источников",
+    "name": "fuma_source_member"
+  },
+  {
     "graph": "выбор-проверенной-ветви",
     "name": "fuma_verified_branch"
   }

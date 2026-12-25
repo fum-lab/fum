@@ -1674,10 +1674,15 @@ def grouped_reads:
     def resolve($op):
       if type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string" and
          $known[.[1]][0]==$op then $known[.[1]] else . end;
-    if $known=={} then . else walk(
+    if $known=={} then . else
+    (if $removal then [.. | arrays | select(.[0]=="без-элемента") | .[1] | address($known) | tojson]
+     else [] end) as $sources |
+    walk(
       if type=="array" and length==3 and .[0]=="равно" then .[1:] |= map(resolve("длина"))
       elif type=="array" and length==4 and .[0]=="отобразить" then .[1] |= resolve("массив")
-      elif type=="array" and (.[0]|IN("длина","без-элемента")) and length>=2 then .[1] |= address($known)
+      elif type=="array" and (.[0]|IN("длина","без-элемента")) and length>=2 then
+        (.[1]|address($known)) as $target |
+        if .[1]!=$target and fuma_source_member([($target|tojson),$sources]) then .[1]=$target else . end
       else . end) end;
   (if $constants=={} then . else
     (reduce ."переменные"[] as $v ({known:{},vars:[]};
