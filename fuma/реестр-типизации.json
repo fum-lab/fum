@@ -301,5 +301,9 @@
   {
     "graph": "происхождение-результата",
     "name": "fuma_result_origin"
+  },
+  {
+    "graph": "признаки-уточнения",
+    "name": "fuma_refinement_flags"
   }
 ]

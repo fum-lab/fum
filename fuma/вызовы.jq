@@ -1047,14 +1047,12 @@ def refinement_flags:
     if type=="array" and length==2 and .[0]=="объект" and (.[1]|type=="object")
     then {}, (.[1][]|nodes)
     else ., (.[]? | nodes) end;
-  reduce (nodes | if type=="object" then
-      if has("fromInput") or has("originPaths") then "origin"
-      elif keys==["minimum","positions"] and ($tuple or (.positions|length)>0) then "positions"
-      else "open" end
-    elif .=="любое" or .=="с-длиной" then "open" else empty end) as $flag
-    ({}; if has($flag) then . else .[$flag]=true end)
-  # У кортежа известны позиции даже при неполной длине одного из массивов.
-  | [has("origin"),has("positions"),.=={}];
+  fuma_refinement_flags([nodes |
+    if type=="object" then
+      (keys==["minimum","positions"]) as $shape |
+      [has("fromInput"),has("originPaths"),$shape,($shape and (.positions|length)>0),$tuple]
+    elif .=="любое" or .=="с-длиной" then [false,false,false,false,$tuple]
+    else empty end]);
 
 # Общие данные о длинах для вызова и специализации тела.
 def length_evidence:
