@@ -1430,6 +1430,15 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
       reduce .[1:][] as $part (["массив",[]];
         append_array_kind($part|infer_kind($env;true)))
     end
+  elif $strict and .[0]=="без-элемента" then
+    (arity(2)|.[1]|infer_kind($env;true)) as $source |
+    (.[2]|infer_kind($env;true)) as $index |
+    (.[2]|integer_range($env)) as $r |
+    if ($source|result_vector) and $index=="целое" and ($r|bounded_integer) then
+      fuma_removal_minimum([$source.minimum,false,$r.lower,$r.upper]) as $minimum |
+      if $minimum<0 then error("Удаление за пределами гарантированной длины")
+      else $source + {minimum:$minimum} end
+    else error("Для удаления нужны однородный вектор и доказанный диапазон индекса") end
   elif $strict and .[0]=="индекс-равных" then
     (arity(1)|.[1]|infer_kind($env;true)) as $kind |
     if ($kind|type)=="array" and $kind[0]=="массив" then

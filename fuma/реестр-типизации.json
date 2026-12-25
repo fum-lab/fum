@@ -231,6 +231,10 @@
     "name": "fuma_join_leaves"
   },
   {
+    "graph": "граница-удаления-плоская",
+    "name": "fuma_removal_minimum"
+  },
+  {
     "graph": "общие-границы-векторов",
     "name": "fuma_vector_bounds"
   },

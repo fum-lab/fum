@@ -296,6 +296,16 @@ def fuma_join_leaves($arg):
   $arg as $v0 |
   ($v0 | checked_array | map(. as $item2 | [($item2 | checked_item(0)), ([($item2 | checked_item(1)), ($item2 | checked_item(2))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)])) as $v1 |
   [$v1, (($v1 | checked_array | map(. as $item3 | ($item3 | checked_item(1)))) | if type=="array" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error("Нужен массив") end)];
+def fuma_removal_minimum($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  (if ($v1 | checked_condition) then (if (([$v3,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ([-1,$v3] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) else -1 end) else $v2 end) as $v4 |
+  (if ($v1 | checked_condition) then (if (([$v3,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ([-1,$v2] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) else -1 end) else $v3 end) as $v5 |
+  $v0 as $v6 |
+  (if (([$v4,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([$v5,$v4] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else ([$v5,$v6] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) end) as $v7 |
+  (if ($v7 | checked_condition) then ([$v0,1] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) else -1 end);
 def fuma_vector_bounds($arg):
   $arg as $v0 |
   ($v0 | checked_array | map(. as $item2 | (if (([($item2 | checked_item(0)),($item2 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($item2 | checked_item(0)) else ($item2 | checked_item(1)) end)));
