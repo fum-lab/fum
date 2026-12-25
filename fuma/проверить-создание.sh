@@ -88,6 +88,7 @@ if [[ ${1-} == --правило ]]; then
     emit_rules > "$tmp/правила-типов.jq"
     build_interpreter
     check_constructor_cases "$tmp" fuma/packages/готовность/границы-снятия.jsonl
+    check_constructor_cases "$tmp" fuma/packages/готовность/границы-пути.jsonl
     index=0
     for requested in "$@"; do
         check_interpreter "fuma/packages/типизация/$requested"
@@ -295,6 +296,7 @@ jq -ne -L "$tmp" -L fuma 'include "вызовы";
 rows=$(type_rules)
 build_interpreter
 check_constructor_cases fuma fuma/packages/готовность/границы-снятия.jsonl
+check_constructor_cases fuma fuma/packages/готовность/границы-пути.jsonl
 while IFS=$'\t' read -r graph name mode; do
     check_interpreter "fuma/packages/типизация/$graph"
     [[ $mode == standard ]] || continue

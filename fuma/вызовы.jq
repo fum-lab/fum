@@ -11,7 +11,7 @@ def guarded_shape:
 
 
 def static_path:
-  type=="array" and .[0]=="путь" and length>=3 and length<=11 and
+  type=="array" and .[0]=="путь" and fuma_path_length(length-2) and
   all(.[2:][]; type=="string" or (exact_safe_integer and .>=0 and .<9007199254740991));
 
 # Альтернативы служат переносу требований. Они не доказывают равенство значений.
@@ -1227,7 +1227,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
   elif .[0]=="массив" then (.[1:]|map(infer_kind($env;$strict))) as $children |
     if $strict then ["массив",$children] else "массив" end
   elif $strict and (.[0]=="путь" or .[0]=="путь-или-null") then
-    if length<3 or length>11 then error("Нужно от одного до девяти индексов") else . end |
+    if fuma_path_length(length-2) then . else error("Нужно от одного до девяти индексов") end |
     # На границе A ++ B индекс длина(A) равен нулю относительно B.
     # Ограничение арности проверяется у каждого узла. Листья собираются
     # один раз после проверки дерева, с сохранением порядка и повторов.

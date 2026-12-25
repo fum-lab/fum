@@ -431,6 +431,10 @@
     "name": "fuma_branch_obligation"
   },
   {
+    "graph": "допустимая-длина-пути",
+    "name": "fuma_path_length"
+  },
+  {
     "graph": "адрес-среди-источников",
     "name": "fuma_source_member"
   },

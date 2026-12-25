@@ -610,6 +610,8 @@ def fuma_branch_obligation($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   (if (($v0 == "структура") | checked_condition) then "проверить" else (if (($v0 == "исполнение") | checked_condition) then (if (($v1 == "никогда") | checked_condition) then "снять" else (if (($v1 == "всегда") | checked_condition) then "проверить" else (if (($v1 == "иногда") | checked_condition) then "сохранить условие" else (if (($v1 == "неизвестно") | checked_condition) then "сохранить условие" else "отказ" end) end) end) end) else "отказ" end) end);
+def fuma_path_length($arg):
+  (if (([0,$arg] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ([$arg,10] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else false end);
 def fuma_source_member($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
