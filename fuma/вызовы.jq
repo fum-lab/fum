@@ -1997,8 +1997,15 @@ def input_requirements($infer_sums): local_signatures as $known |
   (if $infer_sums then (length_cases($known) // vector_cases($known)).requirements else null end) // graph_requirements($infer_sums;$known);
 def input_requirements: input_requirements(true);
 
+# До передачи в типизированное правило исключаем сравнения разных типов JSON.
+def checked_ranges:
+  map(if has("lower") or has("upper") then
+    if .kind=="целое" and (.lower|exact_safe_integer) and (.upper|exact_safe_integer) and
+       fuma_range_contains([.lower,.upper,.lower,.upper]) then .
+    else error("Некорректный диапазон индекса "+(.path|tostring)) end
+  else . end);
 def check_bounds($rules;$value):
-  reduce ($rules[]|select(has("upper"))) as $rule (.;
+  reduce ($rules|checked_ranges|.[]|select(has("upper"))) as $rule (.;
     ($value|getpath($rule.path)) as $n |
     if ($n|type)=="number" and ($n|exact_safe_integer) and fuma_range_contains([$n,$n,$rule.lower,$rule.upper])
     then . else error("Вход вне диапазона индекса") end);
@@ -2138,9 +2145,7 @@ def linked_audit:
 def preserves_rules($before;$after):
   def implies($next):
     if .kind=="целое" and $next.kind=="целое" then
-      if (.upper==null)!=(.lower==null) or ($next.upper==null)!=($next.lower==null) then false
-      elif .upper==null then $next.upper==null
-      else fuma_range_contains([.lower,.upper,($next.lower // .lower),($next.upper // .upper)]) end
+      ($next.upper==null or (.upper!=null and fuma_range_contains([.lower,.upper,$next.lower,$next.upper])))
     elif .==$next then true
     elif $next.kind=="с-длиной" then (.kind|has_length_kind)
     elif .kind!=$next.kind then false
@@ -2151,8 +2156,9 @@ def preserves_rules($before;$after):
       all(["shapes","nested","whenLength","suffix","columns"][];
         . as $key | (($next[$key]//[])-($old[$key]//[]))==[])
     else false end;
-  reduce $after[] as $next (.;
-    if any($before[]; .path==$next.path and implies($next)) then .
+  ($before|checked_ranges) as $valid |
+  reduce ($after|checked_ranges|.[]) as $next (.;
+    if any($valid[]; .path==$next.path and implies($next)) then .
     else error("Усилено требование к входу "+($next.path|tostring)) end);
 
 def preserves_inputs($before): preserves_rules($before;input_requirements);

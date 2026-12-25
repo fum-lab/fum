@@ -694,6 +694,13 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
 jq -ne -L fuma 'include "вызовы";
   def rule($a;$b): [{path:[],kind:"целое",lower:$a,upper:$b}];
   def accepted($a;$b): try (preserves_rules($a;$b)|true) catch false;
+  def input_ok($r): try (check_bounds($r;0)|true) catch false;
+  all((rule(0;"нет"),rule(-0.5;2),rule(null;null),rule(0;9007199254740992),
+       (rule(0;1)|del(.[0].upper)),(rule(0;1)|del(.[0].lower)));
+    . as $bad | (input_ok($bad)|not) and (accepted($bad;$bad)|not) and
+    (accepted(rule(0;0);$bad)|not) and (accepted($bad;[])|not)) and
+  input_ok(rule(0;0)) and input_ok([{kind:"целое",path:[]}]) and
+  accepted(rule(0;0);[{kind:"целое",path:[]}]) and
   accepted(rule(-1;1);rule(-2;1)) and
   (accepted(rule(-1;1);rule(0;1))|not) and
   (accepted(rule(1;0);rule(1;0))|not) and
