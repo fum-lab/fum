@@ -34,6 +34,11 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .target(name: "МодельГлифа", path: "Приложения/FUMA/Packages/МодельГлифа/Sources/FUMGlyphModel",
+                swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-enable-actor-data-race-checks", "-warnings-as-errors"])]),
+        .target(name: "FUMStructuringOperatorMemory", dependencies: ["МодельГлифа"],
+                path: "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory",
+                resources: [.copy("Фикстуры"), .copy("Определения")]),
         .executableTarget(name: "FUMConstructor", path: "Инструменты/fum-konstruktor/Sources"),
         .testTarget(name: "FUMConstructorTests", dependencies: ["FUMConstructor"], path: "Инструменты/fum-konstruktor/Tests"),
         .executableTarget(name: "FUMWebKitComparison", path: "fuma/packages/браузер/WebKit"),
@@ -110,7 +115,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "kommit",
-            dependencies: ["chteniyemodelikhoda", "ПланировщикПроцессов"],
+            dependencies: ["chteniyemodelikhoda", "ПланировщикПроцессов", "FUMStructuringOperatorMemory"],
             path: "Инструменты/fum-kommit/Sources/kommit",
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"] + импортGit)],
             linkerSettings: [.unsafeFlags(связьGit)]

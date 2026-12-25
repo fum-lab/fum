@@ -2,6 +2,7 @@ import Darwin
 import ПланировщикПроцессов
 import Foundation
 import chteniyemodelikhoda
+import FUMStructuringOperatorMemory
 
 private let общийРепозиторий = "fum-lab/fum"
 
@@ -89,6 +90,17 @@ struct Repozitorij {
             итог[путь] = try JSONSerialization.data(withJSONObject: вход)
         }
         return итог
+    }
+
+    func графСнятия(_ база: String) throws -> ОпределениеОператора {
+        let данные = try git("cat-file", "blob", "\(база):fuma/packages/fiksaciya-git/снятие-кода.fuma")
+        return try ОпределениеОператора.разобрать(данные)
+    }
+
+    func исполнить(_ граф: ОпределениеОператора, _ вход: Data) throws -> String {
+        let результат = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: вход, as: UTF8.self)))
+        guard case .текст(let json) = результат.результат else { throw Oshibka.sostoyaniye }
+        return json
     }
 
     func назначение() throws -> НазначениеGit {
@@ -228,7 +240,8 @@ struct Repozitorij {
             throw Oshibka.историяВнеИндекса(пути.joined(separator: "\n"))
         }
         let derevo = try stroka(git("write-tree"))
-        let sostav = try фактыИзменений(baza, derevo).keys
+        let факты = try фактыИзменений(baza, derevo)
+        let sostav = факты.keys
         guard !sostav.isEmpty, Set(sostav) == Set(puti.map { Data($0.utf8) }),
               sostav.count == puti.count else { throw Oshibka.sostoyaniye }
         _ = try git("diff-tree", "-r", "--check", baza, derevo)
@@ -240,7 +253,20 @@ struct Repozitorij {
         }
         try проверитьДиалоги(derevo, пути: puti)
         let фон = назначение.допускает(vetka) ? nil : try фоновыйСеанс(vetka, основа: baza, назначение: назначение)
-        return Snimok(vetka: vetka, baza: baza, derevo: derevo, назначение: назначение, фон: фон)
+        // В самостоятельных репозиториях без пакета фиксации этого графа нет.
+        var снятие: [Data: String] = [:]
+        if try !git("ls-tree", "-z", baza, "--", "fuma/packages/fiksaciya-git").isEmpty {
+            let правило = try графСнятия(baza)
+            for (путь, вход) in факты {
+                let ответ = try исполнить(правило, вход)
+                снятие[путь] = try JSONDecoder().decode(String.self, from: Data(ответ.utf8))
+            }
+            // Последующая проверка должна по-прежнему иметь исполнимое определение.
+            if факты[Data("fuma/packages/fiksaciya-git/снятие-кода.fuma".utf8)] != nil {
+                _ = try графСнятия(derevo)
+            }
+        }
+        return Snimok(vetka: vetka, baza: baza, derevo: derevo, назначение: назначение, фон: фон, снятие: снятие)
     }
 
     func проверитьТребования(_ дерево: String) throws {
@@ -331,6 +357,7 @@ struct Snimok: Equatable {
     let derevo: String
     let назначение: НазначениеGit
     let фон: UUID?
+    let снятие: [Data: String]
 
     var основная: Bool { назначение.основнаяВетка(vetka) }
 }
@@ -349,14 +376,20 @@ func vypolnitj() throws {
     }
     guard argumentyi.count >= 3, argumentyi[2].hasPrefix("/") else { throw Oshibka.argumentyi }
     let repo = Repozitorij(korenj: argumentyi[2])
-    if argumentyi[1] == "факты-изменения" {
+    if argumentyi[1] == "факты-изменения" || argumentyi[1] == "снятие-кода" {
         guard argumentyi.count == 6 else { throw Oshibka.argumentyi }
         func дерево(_ имя: String) throws -> String {
             try repo.stroka(repo.git("rev-parse", "--verify", "--end-of-options", имя + "^{tree}"))
         }
-        let факты = try repo.фактыИзменений(дерево(argumentyi[3]), дерево(argumentyi[4]))
+        let база = try дерево(argumentyi[3])
+        let факты = try repo.фактыИзменений(база, дерево(argumentyi[4]))
         guard let вход = факты[Data(argumentyi[5].utf8)] else { throw Oshibka.sostoyaniye }
-        FileHandle.standardOutput.write(вход)
+        if argumentyi[1] == "снятие-кода" {
+            let правило = try repo.графСнятия(база)
+            print(try repo.исполнить(правило, вход))
+        } else {
+            FileHandle.standardOutput.write(вход)
+        }
         return
     }
     if argumentyi[1] == "проверить-коммиттера" {
@@ -557,6 +590,7 @@ do {
     коммит-по-метаданным <корень> <ветка> <родитель> <дерево> <сообщение> <модель> <усилие> [--без-установки] <пути...>
     plan <korenj> <puti...>
     факты-изменения <корень> <база> <дерево> <путь>
+    снятие-кода <корень> <база> <дерево> <путь>
     показать-время <каталог-квитанций> <OID>
     kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> [--без-установки] <puti...>
     kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> [--требовать-модель] [--без-установки] <puti...>
