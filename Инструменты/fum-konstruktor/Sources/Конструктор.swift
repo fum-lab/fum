@@ -207,12 +207,15 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         try граф.проверитьОперанды(бинарная: бинарная, допуск: допуск, ветви: ветви)
         return граф
     }
-    func запросГрафа<T: Decodable>(_ имяГрафа: String, _ пакет: [Any]) throws -> T {
+    func ответГрафа(_ имяГрафа: String, _ пакет: [Any]) throws -> Data {
         let выбор = try загрузить(файл("fuma/packages/конструктор/" + имяГрафа + ".fuma").1)
         let ключи = try JSONSerialization.data(withJSONObject: пакет)
         let ответ = try AutomationExecutor.выполнить(выбор, вход: .текст(String(decoding: ключи, as: UTF8.self)))
         guard case let .текст(текст) = ответ.результат else { throw Отказ("Нет ответа графа " + имяГрафа) }
-        return try JSONDecoder().decode(T.self, from: Data(текст.utf8))
+        return Data(текст.utf8)
+    }
+    func запросГрафа<T: Decodable>(_ имяГрафа: String, _ пакет: [Any]) throws -> T {
+        try JSONDecoder().decode(T.self, from: ответГрафа(имяГрафа, пакет))
     }
     func отбор(_ имяГрафа: String, _ пакет: [Any], обратно: Bool = false) throws -> [[Any]] {
         var маска: [Bool] = try запросГрафа(имяГрафа, пакет)
@@ -283,6 +286,19 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     }
                     сведения["форма"] = формаУзла
                     сведения["длина"] = диагноз.длина
+                    let данныеЧтений = try ответГрафа("доступные-чтения", [имя, диагноз.номерФормы, таблица.рёбра])
+                    guard let маска = try JSONSerialization.jsonObject(with: данныеЧтений) as? [[Any]],
+                          маска.count == таблица.рёбра.count else { throw Отказ("Неверная маска чтений") }
+                    var чтения: [[String: Any]] = []
+                    for строка in маска {
+                        guard строка.count == 3, let включить = строка[0] as? Bool,
+                              let выражение = строка[1] as? [Any], let вид = строка[2] as? String else {
+                            throw Отказ("Неверная строка маски чтений")
+                        }
+                        if включить { чтения.append(["выражение": выражение, "вид": вид]) }
+                    }
+                    guard чтения.count == диагноз.длина else { throw Отказ("Не совпало число чтений") }
+                    сведения["доступныеЧтения"] = чтения
                 }
                 if диагноз.пройдено < индексы.count {
                     сведения["остановка"] = входы[диагноз.пройдено].first
