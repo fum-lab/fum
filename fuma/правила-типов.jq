@@ -1,79 +1,80 @@
 # Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.
 include "запись";
+def checked_item($i): if type=="array" and $i>=0 and $i<length then .[$i] else error("Индекс вне массива правила типов") end;
 def checked_condition: if type=="boolean" then . else error("Условие графа должно быть логическим") end;
 def fuma_branch($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (($v0 == "логическое") | checked_condition) then (if (($v1 == $v2) | checked_condition) then $v1 else "разные-типы" end) else "ошибка-условия" end);
 def fuma_binary($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (([$v1, $v2] == ["целое", "целое"]) | checked_condition) then (if (($v0 == "меньше") | checked_condition) then "логическое" else "целое" end) else "ошибка-аргумента" end);
 def fuma_index($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (([$v0,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([$v1,$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else ([$v1,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) end);
 def fuma_add_type($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  [(if (($v1 == "логическое") | checked_condition) then true else ($v0)[0] end), (if (($v1 == "пусто") | checked_condition) then true else ($v0)[1] end), (if (($v1 == "строка") | checked_condition) then true else ($v0)[2] end), (if (($v1 == "целое") | checked_condition) then true else ($v0)[3] end)];
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  [(if (($v1 == "логическое") | checked_condition) then true else ($v0 | checked_item(0)) end), (if (($v1 == "пусто") | checked_condition) then true else ($v0 | checked_item(1)) end), (if (($v1 == "строка") | checked_condition) then true else ($v0 | checked_item(2)) end), (if (($v1 == "целое") | checked_condition) then true else ($v0 | checked_item(3)) end)];
 def fuma_scalar_names: ["логическое","пусто","строка","целое"];
 def fuma_sum_scan($arg):
-  (reduce (($arg | map(. as $item1 | (if (($item1)[0] | checked_condition) then 1 else (if (($item1)[2] | checked_condition) then 1 else (if (($item1)[1] | checked_condition) then 0 else (if (($item1)[3] | checked_condition) then 0 else 1 end) end) end) end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v0 |
-  (reduce (($arg | map(. as $item2 | (if (($item2)[1] | checked_condition) then 1 else 0 end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v1 |
-  (reduce (($arg | map(. as $item3 | (if (($item3)[3] | checked_condition) then 0 else 1 end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v2 |
+  (reduce (($arg | map(. as $item1 | (if (($item1 | checked_item(0)) | checked_condition) then 1 else (if (($item1 | checked_item(2)) | checked_condition) then 1 else (if (($item1 | checked_item(1)) | checked_condition) then 0 else (if (($item1 | checked_item(3)) | checked_condition) then 0 else 1 end) end) end) end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v0 |
+  (reduce (($arg | map(. as $item2 | (if (($item2 | checked_item(1)) | checked_condition) then 1 else 0 end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v1 |
+  (reduce (($arg | map(. as $item3 | (if (($item3 | checked_item(3)) | checked_condition) then 0 else 1 end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v2 |
   [($v0 | map(. as $item4 | ($item4 == 0))), ($v1 | map(. as $item4 | ([0,$item4] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end))), ($v2 | map(. as $item4 | ($item4 == 0)))];
 def fuma_guard($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   ["переменная", $v1] as $v3 |
   (if (([0,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($v0 == ["если", ["меньше", $v3, 0], -1, ["если", ["меньше", $v3, $v2], $v3, -1]]) else false end);
 def fuma_optional($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   (if ($v0 | checked_condition) then 0 else (if ($v1 | checked_condition) then (if ($v2 | checked_condition) then (if ($v3 | checked_condition) then 1 else -1 end) else -1 end) else -1 end) end);
 def fuma_prefix($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   (if (([$v0,$v1] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v0 else $v1 end) as $v4 |
   [$v4, (if (([$v2,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([$v2,$v4] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v3 else false end) end)];
 def fuma_paths($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   ($v0 | map(. as $item3 | ([$item3, [$v1]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)));
 def fuma_union($arg):
-  ([($arg)[0], ($arg)[1]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) as $v0 |
+  ([($arg | checked_item(0)), ($arg | checked_item(1))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) as $v0 |
   [$v0, ($v0 | if type=="array" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error("Нужен массив") end)];
 def fuma_first($arg):
-  ($arg | map(. as $item1 | (if ((($item1)[0] == ($item1)[1]) | checked_condition) then [($item1)[2]] else [] end)));
+  ($arg | map(. as $item1 | (if ((($item1 | checked_item(0)) == ($item1 | checked_item(1))) | checked_condition) then [($item1 | checked_item(2))] else [] end)));
 def fuma_demand($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (($v0 == "если") | checked_condition) then ["логическое", $v2] else (if ($v1 | checked_condition) then ["целое", "целое"] else ["любое", "любое"] end) end);
 def fuma_integer_arity($arg):
   (if (($arg == "разделить-точно") | checked_condition) then 2 else (if (($arg == "умножить") | checked_condition) then 2 else (if (($arg == "вычесть") | checked_condition) then 2 else (if (($arg == "сложить") | checked_condition) then 2 else (if (($arg == "меньше") | checked_condition) then 2 else 0 end) end) end) end) end) as $v0 |
   (if (($arg == "потребовать-диапазон") | checked_condition) then 3 else (if (($arg == "побитовое-исключающее-или") | checked_condition) then 2 else (if (($arg == "побитовое-или") | checked_condition) then 2 else (if (($arg == "побитовое-и") | checked_condition) then 2 else (if (($arg == "разделить-неотрицательные-вниз") | checked_condition) then 2 else $v0 end) end) end) end) end);
 def fuma_min_length($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   (if (([$v1,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then -1 else (if (($v0 == "префиксные-суммы") | checked_condition) then ($v1 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end) else (if (($v0 == "отобразить") | checked_condition) then $v1 else (if (($v0 == "индекс-равных") | checked_condition) then $v1 else -1 end) end) end) end);
 def fuma_uniform($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   ($v1 | if type=="array" then all(.[]; .==$v0) else error("Нужен массив") end);
 def fuma_fixed($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   true as $v3 |
   (if ($v0 | checked_condition) then $v3 else (if (($v1 == "массив") | checked_condition) then ($v2 | if type=="array" then all(.[]; .==$v3) else error("Нужен массив") end) else false end) end);
 def fuma_sources($arg):
@@ -81,149 +82,149 @@ def fuma_sources($arg):
   "сборка" as $v1 |
   (if (($arg == []) | checked_condition) then false else (if (($arg | if type=="array" then all(.[]; .==$v0) else error("Нужен массив") end) | checked_condition) then true else ($arg | if type=="array" then all(.[]; .==$v1) else error("Нужен массив") end) end) end);
 def fuma_refine($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if ($v0 | checked_condition) then true else (if ($v1 | checked_condition) then true else $v2 end) end);
 def fuma_length_kind($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (($v0 == "с-длиной") | checked_condition) then true else (if (($v0 == "строка") | checked_condition) then true else (if (($v0 == "массив") | checked_condition) then true else (if (($v0 == "объект") | checked_condition) then true else (if (($v1 == "массив") | checked_condition) then true else (if (($v1 == "варианты-массива") | checked_condition) then true else (if (($v1 == "объект") | checked_condition) then true else $v2 end) end) end) end) end) end) end);
 def fuma_select_types($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  [(if (($v0)[0] | checked_condition) then ($v1)[0] else "" end), (if (($v0)[1] | checked_condition) then ($v1)[1] else "" end), (if (($v0)[2] | checked_condition) then ($v1)[2] else "" end), (if (($v0)[3] | checked_condition) then ($v1)[3] else "" end)];
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  [(if (($v0 | checked_item(0)) | checked_condition) then ($v1 | checked_item(0)) else "" end), (if (($v0 | checked_item(1)) | checked_condition) then ($v1 | checked_item(1)) else "" end), (if (($v0 | checked_item(2)) | checked_condition) then ($v1 | checked_item(2)) else "" end), (if (($v0 | checked_item(3)) | checked_condition) then ($v1 | checked_item(3)) else "" end)];
 def fuma_accept_variants($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  (if (($v1 == [false, false, false, false]) | checked_condition) then false else ([(if (($v1)[0] | checked_condition) then ($v0)[0] else false end), (if (($v1)[1] | checked_condition) then ($v0)[1] else false end), (if (($v1)[2] | checked_condition) then ($v0)[2] else false end), (if (($v1)[3] | checked_condition) then ($v0)[3] else false end)] == $v1) end);
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  (if (($v1 == [false, false, false, false]) | checked_condition) then false else ([(if (($v1 | checked_item(0)) | checked_condition) then ($v0 | checked_item(0)) else false end), (if (($v1 | checked_item(1)) | checked_condition) then ($v0 | checked_item(1)) else false end), (if (($v1 | checked_item(2)) | checked_condition) then ($v0 | checked_item(2)) else false end), (if (($v1 | checked_item(3)) | checked_condition) then ($v0 | checked_item(3)) else false end)] == $v1) end);
 def fuma_string_signature($arg):
   (if (($arg == "скаляры-строки") | checked_condition) then ["строка", "массив", "целое", "", 1, 1] else (if (($arg == "число-графем") | checked_condition) then ["строка", "целое", "", "", 1, 1] else (if (($arg == "в-строку") | checked_condition) then ["целое", "строка", "", "", 1, 1] else (if (($arg == "соединить-строки") | checked_condition) then ["строка", "строка", "", "строка", 2, 2] else (if (($arg == "разбить-перед-и-после") | checked_condition) then ["строка", "массив", "строка", "пара-ASCII", 3, 3] else (if (($arg == "соединить") | checked_condition) then ["строка", "строка", "", "повтор", 1, 64] else ["", "", "", "", 0, 0] end) end) end) end) end) end);
 def fuma_prefix_indices($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   (if (($v0 == $v1) | checked_condition) then (if (($v2 == 1) | checked_condition) then ([0,$v3] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else false end) else false end);
 def fuma_scalar_vector($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
-  ($arg)[4] as $v4 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
   (if ($v0 | checked_condition) then (if ($v2 | checked_condition) then (if ($v3 | checked_condition) then (if ($v4 | checked_condition) then ($v1 == 0) else (if (([$v1,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end) end) else false end) else false end) else false end);
 def fuma_guarded_read($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
-  ($arg)[4] as $v4 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
   (if (($v0 == ["равно", ["длина", ["переменная", $v1]], $v2]) | checked_condition) then (if (([$v3,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "" else (if (([$v3,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v4 else "" end) end) else "" end);
 def fuma_length_condition($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (([$v1,$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "неизвестно" else (if (([$v2,$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "невозможно" else (if (([$v1,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "невозможно" else (if (($v0 == $v1) | checked_condition) then "точно" else "неизвестно" end) end) end) end);
 def fuma_exclude_tag($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   (if (($v0 == ["равно", ["переменная", $v1], $v2]) | checked_condition) then (if (($v2 == $v3) | checked_condition) then false else true end) else false end);
 def fuma_input_branch($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (($v0 == ["равно", ["длина", ["переменная", "вход"]], $v1]) | checked_condition) then (if (([$v1,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "оставить" else (if (($v1 == $v2) | checked_condition) then "да" else "нет" end) end) else "оставить" end);
 def fuma_branch_requirement($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
-  ($arg)[4] as $v4 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
   (if ($v4 | checked_condition) then "отказ" else (if ($v1 | checked_condition) then (if (($v2 == "с-длиной") | checked_condition) then "учтено" else (if (($v2 == "массив") | checked_condition) then (if (([$v3,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "отказ" else (if (([$v0,$v3] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "отказ" else "учтено" end) end) else "отказ" end) end) else (if (([$v3,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "отказ" else (if (([$v3,$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "вложить" else "отказ" end) end) end) end);
 def fuma_type_match($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
-  ($arg)[4] as $v4 |
-  ($v3)[0] as $v5 |
-  ($v3)[1] as $v6 |
-  ($v3)[2] as $v7 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
+  ($v3 | checked_item(0)) as $v5 |
+  ($v3 | checked_item(1)) as $v6 |
+  ($v3 | checked_item(2)) as $v7 |
   (if ($v4 | checked_condition) then (if (($v0 == "массив") | checked_condition) then (if (($v1 == "массив") | checked_condition) then (if (($v2 == "варианты-массива") | checked_condition) then true else ($v2 == "массив") end) else (if (($v1 == "объект") | checked_condition) then $v6 else false end) end) else (if (($v1 == "строка") | checked_condition) then ($v0 == $v2) else false end) end) else (if (($v0 == "JSON") | checked_condition) then true else (if (($v1 == "массив") | checked_condition) then (if (($v0 == "массив") | checked_condition) then (if (($v2 == "варианты-массива") | checked_condition) then true else ($v2 == "массив") end) else ($v0 == $v2) end) else (if (($v1 == "объект") | checked_condition) then (if ($v5 | checked_condition) then ($v0 == "объект") else (if (($v0 == "массив") | checked_condition) then (if ($v6 | checked_condition) then true else $v7 end) else false end) end) else (if (($v1 == "строка") | checked_condition) then ($v0 == $v2) else false end) end) end) end) end);
 def fuma_length_bound($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   (if ($v0 | checked_condition) then (if (([$v1,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "оставить" else (if (([$v2,$v1] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then "оставить" else (if ($v3 | checked_condition) then "целые" else "позиции" end) end) end) else "оставить" end);
 def fuma_mask_class($arg):
-  (if (($arg)[0] | checked_condition) then "один" else "нет" end) as $v0 |
-  (if (($arg)[1] | checked_condition) then (if (($v0 == "нет") | checked_condition) then "один" else "несколько" end) else $v0 end) as $v1 |
-  (if (($arg)[2] | checked_condition) then (if (($v1 == "нет") | checked_condition) then "один" else "несколько" end) else $v1 end) as $v2 |
-  (if (($arg)[3] | checked_condition) then (if (($v2 == "нет") | checked_condition) then "один" else "несколько" end) else $v2 end) as $v3 |
+  (if (($arg | checked_item(0)) | checked_condition) then "один" else "нет" end) as $v0 |
+  (if (($arg | checked_item(1)) | checked_condition) then (if (($v0 == "нет") | checked_condition) then "один" else "несколько" end) else $v0 end) as $v1 |
+  (if (($arg | checked_item(2)) | checked_condition) then (if (($v1 == "нет") | checked_condition) then "один" else "несколько" end) else $v1 end) as $v2 |
+  (if (($arg | checked_item(3)) | checked_condition) then (if (($v2 == "нет") | checked_condition) then "один" else "несколько" end) else $v2 end) as $v3 |
   $v3;
 def fuma_implication($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if ($v0 | checked_condition) then "ложь" else "истина" end) as $v3 |
   (if (($v1 == $v3) | checked_condition) then (if (($v2 == $v3) | checked_condition) then "?" else "нет" end) else (if (($v2 == $v3) | checked_condition) then "да" else "?" end) end);
 def fuma_length_order($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (($v0 == "равно") | checked_condition) then (if (($v1 == "длина") | checked_condition) then (if (($v2 == "число") | checked_condition) then "прямой" else "нет" end) else (if (($v2 == "длина") | checked_condition) then (if (($v1 == "число") | checked_condition) then "обратный" else "нет" end) else "нет" end) end) else "нет" end);
 def fuma_result_walk($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (($v0 == "если") | checked_condition) then (if ($v1 | checked_condition) then [1, -1] else [2, 2] end) else (if (($v0 == "массив") | checked_condition) then (if ($v2 | checked_condition) then [1, -1] else [0, 0] end) else (if (($v0 == "равно") | checked_condition) then (if ($v1 | checked_condition) then [1, 2] else [0, 0] end) else [0, 0] end) end) end);
 def fuma_and_bound($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   (if (([$v0,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then -1 else (if (([$v1,$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then -1 else $v1 end) end) as $v4 |
   (if (([$v2,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then -1 else (if (([$v3,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then -1 else $v3 end) end) as $v5 |
   (if (([$v4,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v5 else (if (([$v5,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v4 else (if (([$v4,$v5] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v4 else $v5 end) end) end);
 def fuma_paired_differences($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   ([$v0,$v1] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v4 |
   ([$v2,$v3] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v5 |
   (if (([$v4,$v5] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then [$v4, $v5] else [$v5, $v4] end);
 def fuma_successor_bounds($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   [($v0 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), ($v1 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end)];
 def fuma_mask_indices($arg):
-  ($arg)[0] as $v0 |
-  ([($arg)[3],$v0] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v1 |
-  ([$v1,($arg)[1]] | if all(.[]; exact_safe_integer and .>=0 and .<=65535) then . as $ab | reduce range(16) as $bit (0; pow(2;$bit) as $p | . + $p*(($ab[0]/$p|floor)%2)*(($ab[1]/$p|floor)%2)) else error("Нужны две беззнаковые 16-битные маски") end) as $v2 |
-  ([$v0,($arg)[2]] | if all(.[]; exact_safe_integer and .>=0 and .<=65535) then . as $ab | reduce range(16) as $bit (0; pow(2;$bit) as $p | . + $p*(($ab[0]/$p|floor)%2)*(($ab[1]/$p|floor)%2)) else error("Нужны две беззнаковые 16-битные маски") end) as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ([($arg | checked_item(3)),$v0] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) as $v1 |
+  ([$v1,($arg | checked_item(1))] | if all(.[]; exact_safe_integer and .>=0 and .<=65535) then . as $ab | reduce range(16) as $bit (0; pow(2;$bit) as $p | . + $p*(($ab[0]/$p|floor)%2)*(($ab[1]/$p|floor)%2)) else error("Нужны две беззнаковые 16-битные маски") end) as $v2 |
+  ([$v0,($arg | checked_item(2))] | if all(.[]; exact_safe_integer and .>=0 and .<=65535) then . as $ab | reduce range(16) as $bit (0; pow(2;$bit) as $p | . + $p*(($ab[0]/$p|floor)%2)*(($ab[1]/$p|floor)%2)) else error("Нужны две беззнаковые 16-битные маски") end) as $v3 |
   [([$v1,$v2] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), $v2, ([$v0,$v3] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), $v3];
 def fuma_value_result($arg):
   (if (($arg == "байтов-JSON") | checked_condition) then "целое" else (if (($arg == "не-null") | checked_condition) then "логическое" else (if (($arg == "допустимый-граф-JSON") | checked_condition) then "логическое" else "" end) end) end);
 def fuma_length_operand($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (($v0 == "равно") | checked_condition) then (if (($v1 == $v2) | checked_condition) then 0 else (if ($v1 | checked_condition) then 2 else 1 end) end) else 0 end);
 def fuma_prefix_boundary($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
-  ($arg)[4] as $v4 |
-  ($v0)[0] as $v5 |
-  ($v0)[1] as $v6 |
-  ($v0)[2] as $v7 |
-  ($v0)[3] as $v8 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
+  ($v0 | checked_item(0)) as $v5 |
+  ($v0 | checked_item(1)) as $v6 |
+  ($v0 | checked_item(2)) as $v7 |
+  ($v0 | checked_item(3)) as $v8 |
   (if ($v7 | checked_condition) then true else (if (([$v1,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then true else ([$v8,$v1] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) end) as $v9 |
   (if ($v9 | checked_condition) then $v8 else ([$v8,$v1] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end) end) as $v10 |
   (if ($v7 | checked_condition) then $v5 else ($v5 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end) end) as $v11 |
@@ -231,142 +232,142 @@ def fuma_prefix_boundary($arg):
   [$v11, $v6, false, $v10] as $v13 |
   (if ($v7 | checked_condition) then $v0 else (if ($v9 | checked_condition) then $v12 else (if (([$v2,$v3] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v13 else (if (($v2 == $v3) | checked_condition) then (if ($v4 | checked_condition) then (if (($v1 == $v8) | checked_condition) then [$v11, $v11, false, $v10] else $v13 end) else $v12 end) else $v12 end) end) end) end);
 def fuma_equal_length_terms($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   ([$v0, $v1] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) as $v2 |
   ([$v2,$v0] | if all(.[]; type=="array" and all(.[];type=="string")) then (reduce .[1][] as $key ({}; .[$key]+=1)) as $counts | .[0] | map($counts[.] // 0) else error("Нужны массивы имён") end) as $v3 |
   ([$v2,$v1] | if all(.[]; type=="array" and all(.[];type=="string")) then (reduce .[1][] as $key ({}; .[$key]+=1)) as $counts | .[0] | map($counts[.] // 0) else error("Нужны массивы имён") end) as $v4 |
   ($v3 == $v4);
 def fuma_can_increment($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   (if (([$v1,$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([$v0,-9007199254740990] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else ([$v1,9007199254740990] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) end);
 def fuma_length_group($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   true as $v2 |
   (if (($v0 == []) | checked_condition) then false else (if (($v0 == $v1) | checked_condition) then ($v0 | if type=="array" then all(.[]; .==$v2) else error("Нужен массив") end) else false end) end);
 def fuma_partial_lengths($arg):
   $arg as $v0 |
   true as $v1 |
   false as $v2 |
-  ($v0 | map(. as $item4 | (($item4)[0] == ($item4)[1]))) as $v3 |
-  ($v0 | map(. as $item5 | (if (([($item5)[0],0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if ((($item5)[0] == ($item5)[1]) | checked_condition) then false else true end) end))) as $v4 |
+  ($v0 | map(. as $item4 | (($item4 | checked_item(0)) == ($item4 | checked_item(1))))) as $v3 |
+  ($v0 | map(. as $item5 | (if (([($item5 | checked_item(0)),0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if ((($item5 | checked_item(0)) == ($item5 | checked_item(1))) | checked_condition) then false else true end) end))) as $v4 |
   (if (($v4 | if type=="array" then all(.[]; .==$v2) else error("Нужен массив") end) | checked_condition) then (if (($v3 | if type=="array" then all(.[]; .==$v1) else error("Нужен массив") end) | checked_condition) then "да" else "?" end) else "нет" end);
 def fuma_length_witness($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   ($v2 | map(. as $item4 | ($item4 == $v1))) as $v3 |
   true as $v4 |
   false as $v5 |
   (if (([$v1,$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v0 else (if (($v2 == []) | checked_condition) then -1 else (if (($v3 | if type=="array" then all(.[]; .==$v4) else error("Нужен массив") end) | checked_condition) then $v1 else (if (($v3 | if type=="array" then all(.[]; .==$v5) else error("Нужен массив") end) | checked_condition) then $v0 else -1 end) end) end) end);
 def fuma_shape_step($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   (if (([$v0,1] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then 0 else (if (([$v1,1] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then 0 else (if (([64,$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then 0 else (if (([64,$v1] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then 0 else (if (([64,([$v0,$v1] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end)] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then 0 else ([$v0,$v1] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end) end) end) end) end) end);
 def fuma_shape_extensions($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   ($v0 | map(. as $item3 | ($v1 | map(. as $item4 | ([$item3, [$item4]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)))));
 def fuma_vector_bounds($arg):
   $arg as $v0 |
-  ($v0 | map(. as $item2 | (if (([($item2)[0],($item2)[1]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($item2)[0] else ($item2)[1] end)));
+  ($v0 | map(. as $item2 | (if (([($item2 | checked_item(0)),($item2 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($item2 | checked_item(0)) else ($item2 | checked_item(1)) end)));
 def fuma_vector_fits($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   true as $v2 |
-  ($v1 | map(. as $item4 | (if (([($item4)[1],0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([($item4)[0],($item4)[1]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end) end))) as $v3 |
+  ($v1 | map(. as $item4 | (if (([($item4 | checked_item(1)),0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([($item4 | checked_item(0)),($item4 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end) end))) as $v3 |
   (if ($v0 | checked_condition) then (if (($v1 == []) | checked_condition) then false else ($v3 | if type=="array" then all(.[]; .==$v2) else error("Нужен массив") end) end) else false end);
 def fuma_choose_arm($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   ($v1 | map(. as $item3 | (if (($item3 == []) | checked_condition) then true else ($item3 == $v0) end))) as $v2 |
   (([$v2, [true]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) | if type=="array" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error("Нужен массив") end);
 def fuma_possible_arms($arg):
-  ($arg | map(. as $item1 | (if ((($item1)[1] == "нет") | checked_condition) then -1 else ($item1)[0] end)));
+  ($arg | map(. as $item1 | (if ((($item1 | checked_item(1)) == "нет") | checked_condition) then -1 else ($item1 | checked_item(0)) end)));
 def fuma_length_mask($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   ($v2 | map(. as $item4 | (($item4 == $v0) == $v1)));
 def fuma_object_modes($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   [$v2, $v3] as $v4 |
   (if ($v0 | checked_condition) then (if (($v1 == "равно") | checked_condition) then (if (($v4 == ["вход", "пустой объект"]) | checked_condition) then true else ($v4 == ["пустой объект", "вход"]) end) else false end) else false end);
 def fuma_translation_status($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   (if (($v0 == $v1) | checked_condition) then (if (($v2 == "checked") | checked_condition) then (if (($v3 == "none") | checked_condition) then "checked" else (if (($v3 == "proved") | checked_condition) then "checked" else "dynamic" end) end) else "dynamic" end) else "dynamic" end);
 def fuma_root_status($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   (if ($v0 | checked_condition) then (if ($v1 | checked_condition) then "checked" else "conditional" end) else "dynamic" end);
 def fuma_range_contains($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   (if (([$v1,$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([$v0,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([$v3,$v1] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end) end) end);
 def fuma_valid_bounds($arg):
-  ($arg)[0] as $v0 |
-  [($arg)[1], ($arg)[2]] as $v1 |
-  ($arg)[3] as $v2 |
-  ($arg)[4] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  [($arg | checked_item(1)), ($arg | checked_item(2))] as $v1 |
+  ($arg | checked_item(3)) as $v2 |
+  ($arg | checked_item(4)) as $v3 |
   (if (($v1 == ["нет", "нет"]) | checked_condition) then true else (if ($v0 | checked_condition) then (if (($v1 == ["целое", "целое"]) | checked_condition) then (if (([$v3,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end) else false end) else false end) end);
 def fuma_intersect_bounds($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ([$v1,$v0] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | [(if (([($state3)[0],($item3)[0]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($item3)[0] else ($state3)[0] end), (if (([($state3)[1],($item3)[1]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($state3)[1] else ($item3)[1] end)]) else error("Свёртка требует массив") end) as $v2 |
-  ($v2)[0] as $v3 |
-  ($v2)[1] as $v4 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ([$v1,$v0] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | [(if (([($state3 | checked_item(0)),($item3 | checked_item(0))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($item3 | checked_item(0)) else ($state3 | checked_item(0)) end), (if (([($state3 | checked_item(1)),($item3 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($state3 | checked_item(1)) else ($item3 | checked_item(1)) end)]) else error("Свёртка требует массив") end) as $v2 |
+  ($v2 | checked_item(0)) as $v3 |
+  ($v2 | checked_item(1)) as $v4 |
   [$v3, $v4, ([$v4,$v3] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end)];
 def fuma_fold_shape($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   (if (([$v0,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([$v0,2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then true else ($v1 == $v2) end) end);
 def fuma_subtract_bounds($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
   [([$v0,$v2] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), ([$v1,$v2] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end)];
 def fuma_compare_bounds($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   [([$v1,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end), (if (([$v0,$v3] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end)];
 def fuma_int64_literal($arg):
-  ([$arg,[0, false, 0, 0]] | if (.[0]|type)=="array" then reduce .[0][] as $item1 (.[1]; . as $state1 | (if ((if (([($state1)[0],19] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then (if (([$item1,48] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else ([$item1,58] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) else false end) | checked_condition) then (if (([($state1)[0],10] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then [(($state1)[0] | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), ($state1)[1], ([([($state1)[2],10] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end),([48,$item1] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end)] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), ($state1)[3]] else [(($state1)[0] | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), ($state1)[1], ($state1)[2], ([([($state1)[3],10] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end),([48,$item1] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end)] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end)] end) else (if (($item1 == 45) | checked_condition) then (if ((($state1)[0] == 0) | checked_condition) then (if (($state1)[1] | checked_condition) then [20, false, 0, 0] else [0, true, 0, 0] end) else [20, false, 0, 0] end) else [20, false, 0, 0] end) end)) else error("Свёртка требует массив") end) as $v0 |
-  ($v0)[0] as $v1 |
-  ($v0)[1] as $v2 |
-  ($v0)[2] as $v3 |
-  ($v0)[3] as $v4 |
+  ([$arg,[0, false, 0, 0]] | if (.[0]|type)=="array" then reduce .[0][] as $item1 (.[1]; . as $state1 | (if ((if (([($state1 | checked_item(0)),19] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then (if (([$item1,48] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else ([$item1,58] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) else false end) | checked_condition) then (if (([($state1 | checked_item(0)),10] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then [(($state1 | checked_item(0)) | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), ($state1 | checked_item(1)), ([([($state1 | checked_item(2)),10] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end),([48,$item1] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end)] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end), ($state1 | checked_item(3))] else [(($state1 | checked_item(0)) | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), ($state1 | checked_item(1)), ($state1 | checked_item(2)), ([([($state1 | checked_item(3)),10] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end),([48,$item1] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end)] | if all(.[]; exact_safe_integer) and ((.[0]-.[1])|fabs<=9007199254740991) then .[0]-.[1] else error("Нужна точная целая разность") end)] end) else (if (($item1 == 45) | checked_condition) then (if ((($state1 | checked_item(0)) == 0) | checked_condition) then (if (($state1 | checked_item(1)) | checked_condition) then [20, false, 0, 0] else [0, true, 0, 0] end) else [20, false, 0, 0] end) else [20, false, 0, 0] end) end)) else error("Свёртка требует массив") end) as $v0 |
+  ($v0 | checked_item(0)) as $v1 |
+  ($v0 | checked_item(1)) as $v2 |
+  ($v0 | checked_item(2)) as $v3 |
+  ($v0 | checked_item(3)) as $v4 |
   (if ($v2 | checked_condition) then 854775809 else 854775808 end) as $v5 |
   (if (($v1 == 0) | checked_condition) then false else (if (([$v1,19] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then true else (if (($v1 == 19) | checked_condition) then (if (([$v3,9223372036] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ([$v4,1000000000] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else (if (($v3 == 9223372036) | checked_condition) then ([$v4,$v5] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else false end) end) else false end) end) end) as $v6 |
   (if (($v3 == 0) | checked_condition) then 1 else (if ($v2 | checked_condition) then -1 else 1 end) end) as $v7 |
   [$v6, (if ($v6 | checked_condition) then [([$v7,$v1] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end), ([$v7,$v3] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end), ([$v7,$v4] | if all(.[]; exact_safe_integer) and ((.[0]*.[1])|fabs<=9007199254740991) then .[0]*.[1] else error("Нужно точное целое произведение") end)] else [0, 0, 0] end)];
 def fuma_compare_int64_bounds($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
-  [(if ((($v1)[0] == ($v2)[0]) | checked_condition) then (if ((($v1)[1] == ($v2)[1]) | checked_condition) then ([($v1)[2],($v2)[2]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else ([($v1)[1],($v2)[1]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) else ([($v1)[0],($v2)[0]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end), (if ((if ((($v0)[0] == ($v3)[0]) | checked_condition) then (if ((($v0)[1] == ($v3)[1]) | checked_condition) then ([($v0)[2],($v3)[2]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else ([($v0)[1],($v3)[1]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) else ([($v0)[0],($v3)[0]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) | checked_condition) then false else true end)];
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  [(if ((($v1 | checked_item(0)) == ($v2 | checked_item(0))) | checked_condition) then (if ((($v1 | checked_item(1)) == ($v2 | checked_item(1))) | checked_condition) then ([($v1 | checked_item(2)),($v2 | checked_item(2))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else ([($v1 | checked_item(1)),($v2 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) else ([($v1 | checked_item(0)),($v2 | checked_item(0))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end), (if ((if ((($v0 | checked_item(0)) == ($v3 | checked_item(0))) | checked_condition) then (if ((($v0 | checked_item(1)) == ($v3 | checked_item(1))) | checked_condition) then ([($v0 | checked_item(2)),($v3 | checked_item(2))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else ([($v0 | checked_item(1)),($v3 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) else ([($v0 | checked_item(0)),($v3 | checked_item(0))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) end) | checked_condition) then false else true end)];
 def fuma_definition_input($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
   (if ($v3 | checked_condition) then "диапазон" else "допуск" end) as $v4 |
   (if (($v0 == "JSON") | checked_condition) then $v4 else (if (($v1 == "") | checked_condition) then $v4 else (if (($v0 == $v1) | checked_condition) then $v4 else (if (($v1 == "с-длиной") | checked_condition) then (if ($v2 | checked_condition) then $v4 else "конфликт" end) else "конфликт" end) end) end) end);
 def fuma_literal_failure($arg):
-  ($arg)[0] as $v0 |
-  ($arg)[1] as $v1 |
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
   {"reason": ("В выражении нужен явный оператор литерала"), "form": ((if ($v0 | checked_condition) then "null" else "boolean" end)), "operation": (null), "suggestion": ([(if ($v0 | checked_condition) then "null" else (if ($v1 | checked_condition) then "истина" else "ложь" end) end)])};
 def fuma_fixed_stream: true;

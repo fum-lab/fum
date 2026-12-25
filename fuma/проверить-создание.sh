@@ -311,6 +311,27 @@ jq -ne -L fuma 'include "вызовы";
   (read|.[3]=["массив"]|guarded_read=="массив") and
   all((read|(.[1][1][1][1]="б",.[2][2]=2,.[2][2]= -1,.[1][2]=2.5,.[2][1]+=[0],.[3]="нет"));
     guarded_read=="")' >/dev/null
+# Имена полей остаются данными и при выпуске вложенных объектов.
+jq '."шаги"[0]."аргументы"."граф"."результат"={
+  "":{"кавычка\"\\(1+1)":["null"],"строка\nвторая":9007199254740991},
+  "пусто":["путь",["массив",["null"]],0],"ключ.ё":["массив",["ложь"],-9007199254740991,{}]}' \
+  fuma/packages/типизация/подсказка-литерала.fuma > "$tmp/object.fuma"
+emit_rules подсказка-литерала "$tmp/object.fuma" > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "правила-типов";
+  fuma_literal_failure([false,true])=={
+    "":{"кавычка\"\\(1+1)":null,"строка\nвторая":9007199254740991},
+    "пусто":null,"ключ.ё":[false,-9007199254740991,{}]}' >/dev/null
+for literal in 9007199254740993 1.0000000000000001; do
+  jq --argjson n "$literal" '."шаги"[0]."аргументы"."граф"."результат"[""]["число"]=$n' \
+    "$tmp/object.fuma" > "$tmp/object-bound.fuma"
+  if emit_rules подсказка-литерала "$tmp/object-bound.fuma" >/dev/null 2>"$tmp/object-bound.err"; then exit 1; fi
+  grep -q 'Неподдерживаемый литерал' "$tmp/object-bound.err"
+done
+jq '."шаги"[0]."аргументы"."граф"."результат"={"позиция":["путь",["массив",1],1]}' \
+  fuma/packages/типизация/подсказка-литерала.fuma > "$tmp/missing.fuma"
+emit_rules подсказка-литерала "$tmp/missing.fuma" > "$tmp/правила-типов.jq"
+jq -ne -L "$tmp" -L fuma 'include "правила-типов";
+  try (fuma_literal_failure([false,true]) | false) catch .=="Индекс вне массива правила типов"' >/dev/null
 # Входной и выходной режимы проверяются одним графом.
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$vector_rule.fuma" > "$tmp/no-vector.fuma"
 emit_rules скалярный-вектор "$tmp/no-vector.fuma" > "$tmp/правила-типов.jq"

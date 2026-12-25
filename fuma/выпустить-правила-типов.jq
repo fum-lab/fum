@@ -69,7 +69,7 @@ def lower($env):
     "([\(.[1]|lower($env)),\(.[2]|lower($env))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error(\"Для сравнения нужны два точных целых числа\") end)"
   elif .[0]=="переменная" and length==2 then $env[.[1]] // error("Неизвестная переменная")
   elif .[0]=="путь" and length==3 and (.[2]|IN(0,1,2,3,4)) then
-    "(\(.[1]|lower($env)))[\(.[2])]"
+    "(\(.[1]|lower($env)) | checked_item(\(.[2])))"
   elif .[0]=="равно" and length==3 then
     # Сравнение массива с его постоянным отображением. Локальная переменная
     # не должна затенять внешнюю или участвовать в теле отображения.
@@ -117,6 +117,7 @@ $registry[0] as $rules |
 if length!=($rules|length) or ($registry|length)!=1 then error("Состав графов расходится с реестром") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   "include \"запись\";",
+  "def checked_item($i): if type==\"array\" and $i>=0 and $i<length then .[$i] else error(\"Индекс вне массива правила типов\") end;",
   "def checked_condition: if type==\"boolean\" then . else error(\"Условие графа должно быть логическим\") end;",
   (range(length) as $i | $rules[$i] as $rule | .[$i] |
     emit($rule.name;$rule.graph),
