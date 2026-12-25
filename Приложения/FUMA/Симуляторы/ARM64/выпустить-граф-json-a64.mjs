@@ -208,8 +208,11 @@ class Emitter {
   }
 
   object(node, child) {
-    const fields = Object.entries(node);
-    const values = fields.flatMap(([key, item]) => [this.value(symbol(key)), child(item, key)]);
+    // Сначала выпускаем вычисления, затем размещаем ячейки в порядке ключей UTF-8.
+    const fields = Object.entries(node).map(([key, item]) =>
+      [Buffer.from(key), this.value(symbol(key)), child(item, key)]);
+    fields.sort(([a], [b]) => Buffer.compare(a, b));
+    const values = fields.flatMap(([, key, value]) => [key, value]);
     return this.collection('OBJECT', values, fields.length);
   }
 
@@ -329,6 +332,63 @@ class Emitter {
         if (!fold) this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
       });
       return state;
+    }
+    case 'свернуть-массивы-дерева':
+    case 'преобразовать-дерево': {
+      const fold = operation === 'свернуть-массивы-дерева';
+      arity(fold ? 5 : 3);
+      const names = fold ? args.slice(2, 4) : [args[1]];
+      require(names.every(n => typeof n === 'string' && n && !scope.has(n)) && new Set(names).size === names.length, 'Нужны свободные имена обхода');
+      const input = emit(args[0]);
+      const state = fold ? this.value(emit(args[1])) : null;
+      const transition = fresh();
+      const plan = read(new URL('../../../../fuma/packages/обход-дерева/переход-обхода-дерева.fuma', import.meta.url));
+      source.push('static Value ' + transition + '(Value input) {\n' +
+        new Emitter().graph(plan.шаги[0].аргументы.граф) + '\n}');
+      const result = this.value(input);
+      // Локальные координаты ячеек ARM64. Порядок и смещение задаёт граф перехода.
+      this.block('', () => {
+        this.line('int64_t parent = -1; uint32_t done = 0;');
+        this.block('while (!failed)', () => {
+          this.line('Value node = ' + result + ';');
+          this.line('uint32_t width = node.kind == ARRAY ? 1 : node.kind == OBJECT ? 2 : 0;');
+          this.line('if (node.kind == LOOKUP || node.kind == INVALID) { invalid(); break; }');
+          if (fold) {
+            this.block('if (node.kind == ARRAY && !done)', () => {
+              const item = this.value('node');
+              this.line('(void)' + item + ';');
+              const step = this.expression(args[4], new Map([...scope, [names[0], item], [names[1], state]]));
+              this.line(state + ' = ' + step + ';');
+            });
+          } else {
+            this.line('if (width && !done) {');
+            this.line('  Value copy = reserve(node.kind, node.count); if (failed) break;');
+            this.line('  for (uint32_t i = 0; i < width * node.count; ++i) cells[copy.data+i] = cells[node.data+i];');
+            this.line('  node = copy;');
+            this.line('}');
+          }
+          this.line('uint32_t mark = cursor; Value frame = reserve(ARRAY, 3); if (failed) break;');
+          this.line('cells[mark] = (Value){width,0,INT}; cells[mark+1] = (Value){width ? node.count : 0,0,INT}; cells[mark+2] = (Value){done,0,INT};');
+          this.line('Value offset = ' + transition + '(frame); cursor = mark;');
+          this.line('if (failed || offset.kind != INT || offset.data < -1 || offset.data >= (int64_t)width * node.count) { invalid(); break; }');
+          this.line('if (offset.data >= 0) {');
+          this.line('  (void)reserve(ARRAY, 3); if (failed) break;');
+          this.line('  cells[mark] = node; cells[mark+1] = (Value){parent,done,INT}; cells[mark+2] = offset;');
+          this.line('  parent = mark; done = 0; ' + result + ' = cells[node.data + offset.data]; continue;');
+          this.line('}');
+          if (!fold) {
+            const local = this.value('node');
+            this.line('(void)' + local + ';');
+            const body = this.expression(args[2], new Map([...scope, [args[1], local]]));
+            this.line(result + ' = ' + body + ';');
+          }
+          this.line('if (failed || parent < 0) break;');
+          this.line('node = cells[parent];');
+          if (!fold) this.line('cells[node.data + cells[parent+2].data] = ' + result + ';');
+          this.line(result + ' = node; done = cells[parent+1].count + 1; parent = cells[parent+1].data;');
+        });
+      });
+      return state ?? result;
     }
     case 'отобразить': {
       arity(3);

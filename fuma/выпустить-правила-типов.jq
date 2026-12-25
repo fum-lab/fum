@@ -37,6 +37,11 @@ def lower($env):
     "(\(.[1]|lower($env)) | if type==\"array\" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error(\"Нужен массив\") end)"
   elif type=="array" and .[0]=="соединить-массивы" and length<=65 then
     "(["+(.[1:]|map(lower($env))|join(", "))+"] | if all(.[]; type==\"array\") then add // [] else error(\"Нужны массивы\") end)"
+  elif type=="array" and .[0]=="преобразовать-дерево" and length==4 and
+       (.[2]|type=="string" and length>0) and (.[2] as $name | $env|has($name)|not) then
+    ("$node"+($env|length|tostring)) as $var |
+    .[2] as $name | (.[3]|lower($env+{($name):$var})) as $body |
+    "(\(.[1]|lower($env)) | walk(. as \($var) | \($body)))"
   elif type=="array" and .[0]=="отобразить" and length==4 and (.[2]|type)=="string" and
        (.[2] as $name | $env|has($name)|not) then
     if frequency_map($env) then
@@ -138,6 +143,9 @@ if length!=($rules|length) or ($registry|length)!=1 then error("Состав г�
   "def checked_condition: if type==\"boolean\" then . else error(\"Условие графа должно быть логическим\") end;",
   (range(length) as $i | $rules[$i] as $rule | .[$i] |
     emit($rule.name;$rule.graph;$types[$i]),
+    (select($rule.name=="fuma_verify_leaf_shape") |
+      ."шаги"[0]."аргументы"."граф"."результат"=["переменная","прогноз"] |
+      emit("leaf_shape_prediction";$rule.graph;$types[$i])),
     (select($rule.name=="fuma_add_type") | scalar_catalog)),
   "def fuma_fixed_stream: "+(.[($rules|map(.name)|index("fuma_fixed"))]|streamable|tostring)+";"
 end
