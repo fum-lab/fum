@@ -1,0 +1,40 @@
+{
+  "contract": {
+    "вход": ["массив",[
+      {"minimum":0,"positions":{},"element":"строка"},
+      {"minimum":0,"positions":{},"element":["массив",["логическое","логическое","логическое","логическое"]]},
+      {"minimum":0,"positions":{},"element":"строка"}
+    ]],
+    "выход": "логическое"
+  },
+  "create": [
+    ["словарь",["путь",["переменная","вход"],0]],
+    ["маски",["путь",["переменная","вход"],1]],
+    ["наблюдения",["путь",["переменная","вход"],2]],
+    ["номера",["отобразить",["переменная","маски"],"м",["сумма",["массив",
+      ["если",["путь",["переменная","м"],0],1,0],
+      ["если",["путь",["переменная","м"],1],2,0],
+      ["если",["путь",["переменная","м"],2],4,0],
+      ["если",["путь",["переменная","м"],3],8,0]
+    ]]]],
+    ["числа",["отобразить",["переменная","маски"],"м",["сумма",["массив",
+      ["если",["путь",["переменная","м"],0],1,0],
+      ["если",["путь",["переменная","м"],1],1,0],
+      ["если",["путь",["переменная","м"],2],1,0],
+      ["если",["путь",["переменная","м"],3],1,0]
+    ]]]],
+    ["классы",["отобразить",["переменная","числа"],"число",["если",["равно",["переменная","число"],0],"нет",["если",["равно",["переменная","число"],1],"один","несколько"]]]]
+  ],
+  "result": ["равно",
+    ["массив",["переменная","словарь"],["переменная","номера"],["переменная","наблюдения"]],
+    ["массив",["массив","логическое","пусто","строка","целое"],["массив",0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],["переменная","классы"]]
+  ],
+  "cases": [
+    {"вход":[["логическое","пусто","строка","целое"],[[false,false,false,false],[true,false,false,false],[false,true,false,false],[true,true,false,false],[false,false,true,false],[true,false,true,false],[false,true,true,false],[true,true,true,false],[false,false,false,true],[true,false,false,true],[false,true,false,true],[true,true,false,true],[false,false,true,true],[true,false,true,true],[false,true,true,true],[true,true,true,true]],["нет","один","один","несколько","один","несколько","несколько","несколько","один","несколько","несколько","несколько","несколько","несколько","несколько","несколько"]],"ожидание":true},
+    {"вход":[["логическое","пусто","строка","целое"],[[true,false,false,false],[false,true,false,false],[true,true,false,false],[false,false,true,false],[true,false,true,false],[false,true,true,false],[true,true,true,false],[false,false,false,true],[true,false,false,true],[false,true,false,true],[true,true,false,true],[false,false,true,true],[true,false,true,true],[false,true,true,true],[true,true,true,true]],["один","один","несколько","один","несколько","несколько","несколько","один","несколько","несколько","несколько","несколько","несколько","несколько","несколько"]],"ожидание":false},
+    {"вход":[["логическое","пусто","строка","целое"],[[true,false,false,false],[true,false,false,false],[false,true,false,false],[true,true,false,false],[false,false,true,false],[true,false,true,false],[false,true,true,false],[true,true,true,false],[false,false,false,true],[true,false,false,true],[false,true,false,true],[true,true,false,true],[false,false,true,true],[true,false,true,true],[false,true,true,true],[true,true,true,true]],["нет","один","один","несколько","один","несколько","несколько","несколько","один","несколько","несколько","несколько","несколько","несколько","несколько","несколько"]],"ожидание":false},
+    {"вход":[["логическое","пусто","строка","целое"],[[false,false,false,false],[true,false,false,false],[false,true,false,false],[true,true,false,false],[false,false,true,false],[true,false,true,false],[false,true,true,false],[true,true,true,false],[false,false,false,true],[true,false,false,true],[false,true,false,true],[true,true,false,true],[false,false,true,true],[true,false,true,true],[false,true,true,true],[true,true,true,true]],["нет","один","один","несколько","один","несколько","несколько","несколько","один","несколько","несколько","несколько","несколько","несколько","несколько","один"]],"ожидание":false},
+    {"вход":[["целое","строка","пусто","логическое"],[[false,false,false,false],[true,false,false,false],[false,true,false,false],[true,true,false,false],[false,false,true,false],[true,false,true,false],[false,true,true,false],[true,true,true,false],[false,false,false,true],[true,false,false,true],[false,true,false,true],[true,true,false,true],[false,false,true,true],[true,false,true,true],[false,true,true,true],[true,true,true,true]],["нет","один","один","несколько","один","несколько","несколько","несколько","один","несколько","несколько","несколько","несколько","несколько","несколько","несколько"]],"ожидание":false},
+    {"вход":[["логическое","пусто","строка","целое"],[[false,false,false,false],[true,false,false,false],[false,true,false,false],[true,true,false,false],[false,false,true,false],[true,false,true,false],[false,true,true,false],[true,true,true,false],[false,false,false,true],[true,false,false,true],[false,true,false,true],[true,true,false,true],[false,false,true,true],[true,false,true,true],[false,true,true,true],[true,true,true,true]],["один","один","несколько","один","несколько","несколько","несколько","один","несколько","несколько","несколько","несколько","несколько","несколько","несколько"]],"ожидание":false}
+  ]
+}
