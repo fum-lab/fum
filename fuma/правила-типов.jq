@@ -321,9 +321,8 @@ def fuma_valid_bounds($arg):
 def fuma_intersect_bounds($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
-  ($arg)[2] as $v2 |
-  ($arg)[3] as $v3 |
-  (if (([$v0,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v2 else $v0 end) as $v4 |
-  (if (([$v1,$v3] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v1 else $v3 end) as $v5 |
-  [$v4, $v5, ([$v5,$v4] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end)];
+  ([$v1,$v0] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | [(if (([($state3)[0],($item3)[0]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($item3)[0] else ($state3)[0] end), (if (([($state3)[1],($item3)[1]] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($state3)[1] else ($item3)[1] end)]) else error("Свёртка требует массив") end) as $v2 |
+  ($v2)[0] as $v3 |
+  ($v2)[1] as $v4 |
+  [$v3, $v4, ([$v4,$v3] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end)];
 def fuma_fixed_stream: true;

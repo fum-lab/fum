@@ -291,29 +291,38 @@ class Emitter {
     case 'массив':
       arity(0, 64);
       return this.collection('ARRAY', args.map(emit), args.length);
+    case 'свернуть-массив':
     case 'упорядочить-множество-целых':
     case 'обойти-множество-целых': {
-      require(this.composition, 'множество-тип');
+      const fold = operation === 'свернуть-массив';
+      require(this.composition, fold ? 'Свёртка требует граф v2' : 'множество-тип');
       const sorted = operation === 'упорядочить-множество-целых';
-      arity(sorted ? 2 : 6);
-      const [set, order, initial, itemName, stateName, step] = args;
-      require(Array.isArray(set) && set[0] === 'множество-целых', 'Нужен конструктор множества');
-      require(set.length <= 65, 'Не более 64 аргументов множества');
-      require(order === 'модуль-целого-затем-целое@1', 'Неизвестный порядок множества');
+      arity(fold ? 5 : sorted ? 2 : 6);
+      const [set, order, initial, itemName, stateName, step] = fold ? [args[0], null, ...args.slice(1)] : args;
       require(sorted || (typeof itemName === 'string' && typeof stateName === 'string' && itemName !== stateName),
         'Нужны разные имена элемента и состояния');
-      const items = this.collection('ARRAY', set.slice(1).map(emit), set.length - 1);
-      this.line('order_integer_set(&' + items + ');');
+      let items;
+      if (fold) {
+        require(itemName && stateName && !scope.has(itemName) && !scope.has(stateName), 'Нужны свободные имена свёртки');
+        items = emit(set);
+      } else {
+        require(Array.isArray(set) && set[0] === 'множество-целых', 'Нужен конструктор множества');
+        require(set.length <= 65, 'Не более 64 аргументов множества');
+        require(order === 'модуль-целого-затем-целое@1', 'Неизвестный порядок множества');
+        items = this.collection('ARRAY', set.slice(1).map(emit), set.length - 1);
+        this.line('order_integer_set(&' + items + ');');
+      }
       if (sorted) return items;
       const state = this.value(emit(initial));
-      this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
+      if (fold) this.line('if (' + items + '.kind != ARRAY) ' + state + ' = invalid();');
+      else this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
       const i = fresh();
       this.block('for (uint32_t ' + i + ' = 0; !failed && ' + i + ' < ' + items + '.count; ++' + i + ')', () => {
         const item = this.value('cells[' + items + '.data + ' + i + ']');
         this.line('(void)' + item + ';');
         const result = this.expression(step, new Map([...scope, [itemName, item], [stateName, state]]));
-        this.line(state + ' = ' + result + ';');
-        this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
+        if (result !== state) this.line(state + ' = ' + result + ';');
+        if (!fold) this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
       });
       return state;
     }

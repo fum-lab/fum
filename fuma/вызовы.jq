@@ -1484,10 +1484,13 @@ def checked_ranges:
     else error("Некорректный диапазон индекса "+(.path|tostring)) end);
 def merge_integer_rules:
   checked_ranges | map(select(has("upper"))) as $ranges |
-  reduce $ranges[1:][] as $r ($ranges[0] // .[0];
-    fuma_intersect_bounds([.lower,.upper,$r.lower,$r.upper]) as [$lo,$hi,$empty] |
+  if $ranges==[] then .[0] else
+    ($ranges|map([.lower,.upper])) as $pairs |
+    fuma_intersect_bounds([$pairs[0],$pairs[1:]]) as [$lo,$hi,$empty] |
+    $ranges[0] |
     if $empty then error("Пустое пересечение диапазонов "+(.path|tostring))
-    else .lower=$lo | .upper=$hi end);
+    else .lower=$lo | .upper=$hi end
+  end;
 
 def graph_requirements($infer_sums;$known):
   # Одинаковые требования FUMA для прямых аргументов и именованных связок.
