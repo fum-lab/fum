@@ -729,14 +729,21 @@ def row_requirement:
     ((.key|try position_number catch -1) as $i | fuma_index([$i,$i,$bound])) and
     (.value|scalar_kind or .=="с-длиной" or scalar_vector(true))));
 def common_vector($a;$b):
+  # Сериализация проверенной фиксированной формы: арности в прямом обходе,
+  # −1 для скаляра и его альтернатив. Нулевая арность означает пустой массив.
+  def arities: [recurse(arrays | .[1][]) | if type=="array" then .[1]|length else -1 end];
+  # Граф разрешает совместный обход только после сравнения обеих форм.
+  def paired:
+    if (.[0]|type)=="array" then ["массив",(map(.[1])|transpose|map(paired))]
+    else combine_positions end;
   vector_layers($a;$b) |
   .leaf as $left | .required as $right |
   fuma_vector_leaf([.depth, (.same or ($left|accepts_result($right))),
                             (.same or ($right|accepts_result($left))),
-                            all(($left,$right);scalar_kind or scalar_union)]) as $index |
+                            ($left|arities), ($right|arities)]) as $index |
   if $index>=0 then
     fuma_vector_bounds(.pairs) as $bounds |
-    ([$left,$right] | if $index==2 then combine_positions else .[$index] end) as $leaf |
+    ([$left,$right] | if $index==2 then paired else .[$index] end) as $leaf |
     reduce ($bounds|reverse[]) as $n ($leaf;{minimum:$n,positions:{},element:.})
   else {minimum:fuma_vector_bounds([.pairs[0]])[0],positions:{}} end;
 

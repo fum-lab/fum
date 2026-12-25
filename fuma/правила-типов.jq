@@ -288,7 +288,9 @@ def fuma_vector_leaf($arg):
   ($arg | checked_item(1)) as $v1 |
   ($arg | checked_item(2)) as $v2 |
   ($arg | checked_item(3)) as $v3 |
-  (if ($v0 | checked_condition) then (if ($v1 | checked_condition) then 0 else (if ($v2 | checked_condition) then 1 else (if ($v3 | checked_condition) then 2 else -1 end) end) end) else -1 end);
+  ($arg | checked_item(4)) as $v4 |
+  ($v3 == $v4) as $v5 |
+  (if ($v0 | checked_condition) then (if ($v1 | checked_condition) then 0 else (if ($v2 | checked_condition) then 1 else (if ($v5 | checked_condition) then 2 else -1 end) end) end) else -1 end);
 def fuma_vector_bounds($arg):
   $arg as $v0 |
   ($v0 | checked_array | map(. as $item2 | (if (([($item2 | checked_item(0)),($item2 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($item2 | checked_item(0)) else ($item2 | checked_item(1)) end)));
