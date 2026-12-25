@@ -150,7 +150,7 @@ const statuses = fixtures('статус');
 assert.equal(statuses.length, 10);
 for (const [i, row] of statuses.entries()) {
   const status = row.вход, code = row.ожидание;
-  const error = row.отказ ? {'значение': 1, 'диапазон-JSON': 7}[row.отказ] : 0;
+  const error = row.отказ ? {'значение': 1, 'путь-JSON': 12, 'диапазон-JSON': 7}[row.отказ] : 0;
   assert.notEqual(error, undefined);
   example('status-' + i, Buffer.from(status + '\r\n\r\n'), error,
     [status, []], [1,1,1,1,1,0], [code, [({200:1,302:2,404:3})[code], []]]);
