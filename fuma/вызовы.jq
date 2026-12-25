@@ -676,7 +676,13 @@ def uniform_kind($kind):
                         else [.element,.positions[]?] end)]);
 
 def row_requirement:
-  type=="object" and keys==["minimum","positions"] and all(.positions[];scalar_kind or .=="с-длиной" or scalar_vector(true));
+  type=="object" and (.minimum as $bound |
+  keys==["minimum","positions"] and
+  ($bound|exact_safe_integer and .>=0) and (.positions|type=="object") and
+  all(.positions|to_entries[];
+    (.key|test("^(0|[1-9][0-9]{0,15})\\z")) and
+    ((.key|tonumber) as $i | ($i|exact_safe_integer) and fuma_index([$i,$i,$bound])) and
+    (.value|scalar_kind or .=="с-длиной" or scalar_vector(true))));
 # На входе два проверенных вектора. Отсутствующий уровень обозначается
 # числом −1, чтобы отличить его от допустимой нулевой границы.
 def vector_layers($a;$b):
@@ -747,7 +753,8 @@ def check_input($rules;$declared):
       catch error("Контракт нарушает требование "+($r|tostring))
     else $declared as $actual |
     # Промежуточный элемент может быть открытым. Требование контракта проверяем до выборки.
-    if (if $r.kind=="массив" and $r.element!=null and ($r.element|closed_kind or row_requirement|not) then false
+    if (if $r.kind=="массив" and ($r.minimum|exact_safe_integer and .>=0|not) then false
+        elif $r.kind=="массив" and $r.element!=null and ($r.element|closed_kind or row_requirement|not) then false
         elif $r.kind=="массив" and ($actual|type)=="object" then
           ($actual|has("minimum")) and $actual.minimum>=$r.minimum and
           ($actual|accepts_elements($r.element)) and

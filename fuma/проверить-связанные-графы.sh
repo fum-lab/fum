@@ -122,6 +122,21 @@ fi
     source fuma/выпуск-типизации.sh.inc
     emit_rules | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
+# Проверяем длину и индексы строки до чтения первого элемента.
+jq -ne -L fuma 'include "вызовы";
+  def accepts($rule;$arg): try (check_input([$rule];$arg)|true) catch false;
+  def array($n): {path:[],kind:"массив",minimum:$n};
+  def row($n;$p): {minimum:$n,positions:$p};
+  def rejects: . as $r | (row_requirement|not) and
+    (accepts(array(0)+{element:$r};["массив",[]])|not);
+  all((null,-1,1.5,"1",9007199254740992); . as $n |
+    (accepts(array($n);["массив",["целое","целое"]])|not) and (row($n;{})|rejects)) and
+  all((null,[],{"0":"ошибка"}); row(1;.)|rejects) and
+  all(("","-1","1","01","0.0","0e0","x","9007199254740992"); row(1;{(.):"целое"})|rejects) and
+  (row(0;{})|row_requirement) and (row(0;{"0":"целое"})|rejects) and
+  (row(2;{"1":"строка"}) as $r | ($r|row_requirement) and
+    accepts(array(0)+{element:$r};["массив",[]]) and
+    accepts(array(0)+{element:$r};["массив",[["массив",["целое","строка"]]]]))' >/dev/null
 # Даже пустая выборка требует известного типа элемента.
 jq -ne -L fuma 'include "вызовы";
   def fits($rule;$arg): try (check_input([$rule];$arg)|true) catch false;
