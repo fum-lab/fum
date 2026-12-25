@@ -400,4 +400,7 @@ def fuma_code_refinement($arg):
   (if ($v5 | checked_condition) then (if (($v6 == $v0) | checked_condition) then false else true end) else false end) as $v9 |
   (if ((if ($v0 | checked_condition) then false else true end) | checked_condition) then (if (($v1 == 0) | checked_condition) then $v7 else false end) else false end) as $v10 |
   (if ($v8 | checked_condition) then "диапазон" else (if ($v9 | checked_condition) then "метка" else (if ($v10 | checked_condition) then "непустой" else "оставить" end) end) end);
+def fuma_result_origin($arg):
+  ([$arg,0] | if (.[0]|type)=="array" then reduce .[0][] as $item1 (.[1]; . as $state1 | (if (([$state1,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then -1 else (if (($item1 | checked_item(1)) | checked_condition) then (if (($item1 | checked_item(2)) | checked_condition) then 1 else (if (($item1 | checked_item(3)) | checked_condition) then 1 else (if (($item1 | checked_item(0)) | checked_condition) then $state1 else -1 end) end) end) else (if (($item1 | checked_item(3)) | checked_condition) then (if (($item1 | checked_item(4)) | checked_condition) then 1 else (if (($item1 | checked_item(0)) | checked_condition) then $state1 else -1 end) end) else (if (($item1 | checked_item(0)) | checked_condition) then $state1 else -1 end) end) end) end)) else error("Свёртка требует массив") end) as $v0 |
+  ($v0 == 1);
 def fuma_fixed_stream: true;

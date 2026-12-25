@@ -297,5 +297,9 @@
   {
     "graph": "уточнение-по-коду",
     "name": "fuma_code_refinement"
+  },
+  {
+    "graph": "происхождение-результата",
+    "name": "fuma_result_origin"
   }
 ]

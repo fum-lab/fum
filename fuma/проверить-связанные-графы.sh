@@ -207,6 +207,12 @@ jq -ne -L fuma 'include "вызовы";
     refused($rows;0) and refused($rows;$i) and
     (read($rows;"путь-или-null";0)=={"одинИз":["пусто","целое"]})) and
   (read([["целое","целое"],["целое","целое","строка"]];"путь";$i)=="целое")' >/dev/null
+# Имя поля не доказывает происхождение значения.
+jq -ne -L fuma 'include "вызовы";
+  def doc($result): {"определения":[],"шаги":[{"аргументы":{"граф":{"переменные":[{"имя":"а","значение":["путь",["переменная","вход"],0]}],"результат":$result}}}]};
+  all(({"originPaths":1},{"minimum":1,"fromInput":2});
+    doc(.) | try (dependent_signature|false) catch .=="Не установлено происхождение формы результата") and
+  (doc({"originPaths":["переменная","а"]})|dependent_signature.result[1].originPaths.originPaths==[[0]])' >/dev/null
 # Проверенная длина даёт границу и без сведений о типе столбцов.
 jq -ne -L fuma 'include "вызовы";
   def env: {"а":{minimum:0,positions:{}}};

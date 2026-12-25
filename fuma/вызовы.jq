@@ -2234,16 +2234,19 @@ def dependent_signature:
       {requirements:[{path:[],kind:"объект",fields:[]}],
        result:{emptyObject:$empty,nonemptyObject:$other}} end
   elif input_requirements==[] then parameter_signature else
-  def resolved:
-    if type=="array" and .[0]=="объект" then all(.[1][];resolved)
-    elif type=="array" then all(array_shapes[];resolved)
-    elif type=="object" then (has("minimum") and has("fromInput")) or (has("originPaths") and (has("minimum") or .parameter==true))
-    else closed_kind end;
+  # Передаём признаки листьев. Имена полей объекта не являются свидетельствами.
+  def leaves:
+    if type=="array" and .[0]=="объект" then .[1][]|leaves
+    elif type=="array" then array_shapes[]|leaves
+    elif type=="object" then
+      [closed_kind,has("minimum"),(.fromInput|type=="array"),
+       (.originPaths|type=="array" and length>0),.parameter==true]
+    else [closed_kind,false,false,false,false] end;
   input_requirements as $rules | environment_for($rules) as $env |
   if ($env."вход"|type)!="object" or ($env."вход"|has("minimum")|not)
   then error("Нужен массив на входе") else . end |
   compound_kind($env|."вход".fromInput=[]|."вход".originPaths=[[]]) as $result |
-  if ($result|any(..|objects;has("originPaths") or (has("fromInput") and has("minimum")))) and ($result|resolved)
+  if fuma_result_origin([$result|leaves])
   then {requirements:$rules,result:$result}
   else error("Не установлено происхождение формы результата") end end;
 
