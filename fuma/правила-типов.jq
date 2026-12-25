@@ -387,4 +387,17 @@ def fuma_strict_index_bound($arg):
   ($arg | checked_item(4)) as $v4 |
   (if (($v0 == $v2) | checked_condition) then $v1 else $v0 end) as $v5 |
   (if ((if (($v0 == $v2) | checked_condition) then true else ($v1 == $v2) end) | checked_condition) then (if (($v5 == $v3) | checked_condition) then true else ($v5 == $v4) end) else false end);
+def fuma_code_refinement($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
+  ($arg | checked_item(5)) as $v5 |
+  ($arg | checked_item(6)) as $v6 |
+  ($arg | checked_item(7)) as $v7 |
+  (if ((if ($v0 | checked_condition) then false else true end) | checked_condition) then (if (($v1 == -1) | checked_condition) then (if ($v2 | checked_condition) then (if (($v3 == -1) | checked_condition) then (if (([$v4,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end) else false end) else false end) else false end) else false end) as $v8 |
+  (if ($v5 | checked_condition) then (if (($v6 == $v0) | checked_condition) then false else true end) else false end) as $v9 |
+  (if ((if ($v0 | checked_condition) then false else true end) | checked_condition) then (if (($v1 == 0) | checked_condition) then $v7 else false end) else false end) as $v10 |
+  (if ($v8 | checked_condition) then "диапазон" else (if ($v9 | checked_condition) then "метка" else (if ($v10 | checked_condition) then "непустой" else "оставить" end) end) end);
 def fuma_fixed_stream: true;

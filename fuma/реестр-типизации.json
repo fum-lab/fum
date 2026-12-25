@@ -293,5 +293,9 @@
   {
     "graph": "строгая-граница-индекса",
     "name": "fuma_strict_index_bound"
+  },
+  {
+    "graph": "уточнение-по-коду",
+    "name": "fuma_code_refinement"
   }
 ]

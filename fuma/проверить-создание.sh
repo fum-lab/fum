@@ -302,6 +302,16 @@ for literal in 0.5 9007199254740990.5 1.0000000000000001 1e-400 9007199254740992
     if emit_rules допуск-сдвига-границ "$tmp/bad-bound.fuma" >/dev/null 2>"$tmp/bad-bound.err"; then exit 1; fi
     grep -q 'Неподдерживаемый литерал' "$tmp/bad-bound.err"
 done
+# Постоянный индекс допускает длинный вход, но остаётся точным и неотрицательным.
+for index in -1 0.5 9007199254740992 '"7"'; do
+    jq --argjson i "$index" '."шаги"[0]."аргументы"."граф"."переменные"[7]."значение"[2]=$i' \
+        fuma/packages/типизация/уточнение-по-коду.fuma > "$tmp/bad-index.fuma"
+    if emit_rules уточнение-по-коду "$tmp/bad-index.fuma" >/dev/null 2>"$tmp/bad-index.err"; then exit 1; fi
+    grep -Eq 'Неподдерживаемая операция|Неподдерживаемый литерал' "$tmp/bad-index.err"
+done
+jq -ne -L fuma 'include "правила-типов";
+  try (fuma_code_refinement([false,0,false,0,0,false,false])|false)
+  catch .=="Индекс вне массива правила типов"' >/dev/null
 jq '.+[.[0]]' "$type_registry" > "$tmp/duplicate.json"
 if type_registry="$tmp/duplicate.json" type_rules >/dev/null 2>&1; then exit 1; fi
 # Проверенная длина относится к тому же массиву.

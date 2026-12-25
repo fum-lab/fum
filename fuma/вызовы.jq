@@ -577,13 +577,17 @@ def branch_environment($env;$yes):
     (if (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|type)=="array" and
         .[1][1][0]=="переменная" then .[1][1][1] else null end) as $name |
     (if (.[1]|type)=="array" and .[1][0]=="переменная" then $env[.[1][1]] else null end) as $code |
-    if ($yes|not) and $n== -1 and ($code|bounded_integer) and $code.lower== -1 and $code.upper>=0 then
+    (if ($code|type)=="object" then $code else {} end) as $facts |
+    fuma_code_refinement([$yes,$n,($facts|bounded_integer),($facts.lower // 0),($facts.upper // 0),
+      ($facts.tagOf!=null),($facts.tag==$n),
+      ($name!=null and ($env[$name]|type)=="object" and
+       $env[$name].minimum==0 and $env[$name].element!=null)]) as $mode |
+    if $mode=="диапазон" then
       $env | .[$test[1][1]].lower=($code.nonnegative // 0) | . + ($code.selected // {})
-    elif ($code|type)=="object" and $code.tagOf!=null and (($code.tag==$n)!=$yes) then
+    elif $mode=="метка" then
       $env | .[$code.tagOf]=$code.other |
       if $code.bounds!=null then .[$test[1][1]].checked=true else . end
-    elif ($yes|not) and $n==0 and $name!=null and ($env[$name]|type)=="object" and
-         $env[$name].minimum==0 and $env[$name].element!=null then
+    elif $mode=="непустой" then
       $env | .[$name].minimum=1
     elif $name!=null and ($env[$name]|type)=="object" and
          ($env[$name].minimum|exact_safe_integer and fabs<9007199254740991) and
