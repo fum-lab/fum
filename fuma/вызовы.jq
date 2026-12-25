@@ -1042,7 +1042,12 @@ def joined_kind: reduce .[] as $kind (["массив",[]];append_array_kind($kin
 # Один обход аргумента. Сохраняем только наличие признаков для графа FUMA.
 def refinement_flags:
   (type=="array" and .[0]=="массив") as $tuple |
-  reduce (.. | if type=="object" then
+  # Словарь полей сохраняет признак открытости, но его ключи принадлежат программе.
+  def nodes:
+    if type=="array" and length==2 and .[0]=="объект" and (.[1]|type=="object")
+    then {}, (.[1][]|nodes)
+    else ., (.[]? | nodes) end;
+  reduce (nodes | if type=="object" then
       if has("fromInput") or has("originPaths") then "origin"
       elif keys==["minimum","positions"] and ($tuple or (.positions|length)>0) then "positions"
       else "open" end

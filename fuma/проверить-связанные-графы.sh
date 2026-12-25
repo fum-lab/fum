@@ -621,6 +621,12 @@ jq -ne -L fuma 'include "покрытие-типов";
     (try migration("def fuma_a($arg):";"# BEGIN TYPE CORE\ndef x: "+$fake+"\n# END TYPE CORE") catch null)==null) and
   (migration("def fuma_a($arg):\ndef fuma_b($arg):";"# BEGIN TYPE CORE\ndef x: fuma_a(.);\n# END TYPE CORE";"rules::fuma_b(.)")==metric(1;2)) and
   ((try migration("def fuma_a($arg):";"def menu: 1;") catch null)==null)' >/dev/null
+# Имена полей не меняют уточнение вызова, но типы значений участвуют в нём.
+jq -ne -L fuma 'include "вызовы";
+  all(({"originPaths":"целое"},{"fromInput":"целое"},{"minimum":"целое","positions":"целое"});
+    (["объект",.]|refinement_flags)==[false,false,false]) and
+  ((["объект",{originPaths:{originPaths:[[0]]}}]|refinement_flags)==[true,false,false]) and
+  ((["объект",{positions:{minimum:1,positions:{"0":"целое"}}}]|refinement_flags)==[false,true,false])' >/dev/null
 # Сверяем каждый признак независимо от решения графа «уточнять-вызов».
 jq -ne -L fuma 'include "вызовы";
   def samples: ("целое","любое","с-длиной",{}, {minimum:0,positions:{}},
