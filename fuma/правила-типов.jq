@@ -295,4 +295,10 @@ def fuma_object_modes($arg):
   ($arg)[3] as $v3 |
   [$v2, $v3] as $v4 |
   (if $v0 then (if ($v1 == "равно") then (if ($v4 == ["вход", "пустой объект"]) then true else ($v4 == ["пустой объект", "вход"]) end) else false end) else false end);
+def fuma_translation_status($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  ($arg)[2] as $v2 |
+  ($arg)[3] as $v3 |
+  (if ($v0 == $v1) then (if ($v2 == "checked") then (if ($v3 == "none") then "checked" else (if ($v3 == "proved") then "checked" else "dynamic" end) end) else "dynamic" end) else "dynamic" end);
 def fuma_fixed_stream: true;

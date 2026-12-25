@@ -241,5 +241,9 @@
   {
     "graph": "режимы-пустого-объекта",
     "name": "fuma_object_modes"
+  },
+  {
+    "graph": "статус-проверки-трансляции",
+    "name": "fuma_translation_status"
   }
 ]

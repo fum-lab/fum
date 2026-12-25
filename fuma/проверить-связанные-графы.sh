@@ -691,6 +691,11 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
       try (binding_edit($edit;true)|false) catch true)) and
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
     try (binding_edit($edit;true)|false) catch true)' >/dev/null
+jq -ne -L fuma 'include "правила-типов";
+  all(([0,1,2][] as $n | [0,1,2][] as $k | ["checked","conditional","dynamic"][] as $r |
+    ["none","proved","unproved","unknown"][] as $m | [$n,$k,$r,$m]);
+    (fuma_translation_status(.)=="checked") ==
+    (.[0]==.[1] and .[2]=="checked" and (.[3]|IN("none","proved"))))' >/dev/null
 # Две сигнатуры выводятся без примеров и сохраняются при правке одной ветви.
 journal_graph "$journal/испытать-пример-журнала.fuma" | jq -e -L fuma 'include "вызовы";
   dependent_signature as $sig |

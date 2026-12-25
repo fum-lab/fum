@@ -2112,7 +2112,7 @@ def translation_check:
        if ($audit|has("dependent")) then .objectModes="proved"
        else .objectModes="unproved" | .dependentFailure=$audit.dependentFailure end
      else . end) |
-    . + {status:(if $checked==$count and .root=="checked" then "checked" else "dynamic" end),count:$checked,closed:([$known[]|select(.result|closed_kind)]|length)})
+    . + {status:fuma_translation_status([$count,$checked,.root,(.objectModes // "none")]),count:$checked,closed:([$known[]|select(.result|closed_kind)]|length)})
   catch if type=="object" and .conflict==true then {status:"conflict",reason:.reason}
         else {status:"dynamic",reason:.} end;
 
