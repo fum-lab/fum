@@ -187,6 +187,17 @@ jq -ne -L fuma 'include "вызовы";
   all(($n,$len); . as $b |
     strict($i;$b;false) and strict($b;$i;false) and
     (strict($b;$i;true)|not) and (strict($b;ref("j");false)|not))' >/dev/null
+# Доступность постоянного и вычисленного индекса не зависит от порядка форм.
+jq -ne -L fuma 'include "вызовы";
+  def read($rows;$op;$i):
+    [$op,["переменная","a"],$i] | infer_kind({a:["варианты-массива",$rows],i:{lower:0,upper:1}};true);
+  def refused($rows;$i):
+    try (read($rows;"путь";$i)|false) catch .=="Индекс доступен не во всех ветвях";
+  ["переменная","i"] as $i |
+  all(([["целое"],[]],[[],["целое"]]); . as $rows |
+    refused($rows;0) and refused($rows;$i) and
+    (read($rows;"путь-или-null";0)=={"одинИз":["пусто","целое"]})) and
+  (read([["целое","целое"],["целое","целое","строка"]];"путь";$i)=="целое")' >/dev/null
 # Проверенная длина даёт границу и без сведений о типе столбцов.
 jq -ne -L fuma 'include "вызовы";
   def env: {"а":{minimum:0,positions:{}}};

@@ -943,6 +943,9 @@ def body_kind($initial; evaluate):
   ."результат"|checked_expression($env;null);
 
 # Проверяем включённый диапазон без материализации промежутков разреженного массива.
+def variant_items($lo;$hi;$optional):
+  [array_shapes | if fuma_index([$lo,$hi,length]) then .[$lo:($hi+1)][]
+    elif $optional then "пропуск-пути" else error("Индекс доступен не во всех ветвях") end];
 def index_type($index):
   if any([$index.lower,$index.upper][]; exact_safe_integer|not)
   then error("Не доказан диапазон индекса") else . end |
@@ -953,6 +956,8 @@ def index_type($index):
     else ($known+[.element // "любое"])|combine_positions end
   elif type=="array" and .[0]=="массив" and fuma_index([$index.lower,$index.upper,(.[1]|length)])
   then .[1][$index.lower:($index.upper+1)]|combine_positions
+  elif type=="array" and .[0]=="варианты-массива" then
+    variant_items($index.lower;$index.upper;false) | combine_positions
   else error("Диапазон индекса выходит за таблицу") end;
 
 
@@ -1183,10 +1188,9 @@ def infer_with($env;$strict;$functions;$lengths):
         elif (fuma_index([$i,$i,.minimum])|not) then error("Индекс вне гарантированной части входа")
         else at_position($i) end
       elif type=="array" and .[0]=="варианты-массива" then
-        if $optional and ($i<0 or any(array_shapes; length<=$i)) then
-          array_shapes | if $i<0 or length<=$i then "пропуск-пути" else .[$i] end
-        elif (fuma_index([$i,$i,(.[1][0]|length)])|not) then error("Индекс доступен не во всех ветвях")
-        else [array_shapes | .[$i]] | unique | if length==1 then .[0] else merge_origins // join_arrays end end
+        variant_items($i;$i;$optional) |
+        if index("пропуск-пути")!=null then .[]
+        else unique | if length==1 then .[0] else merge_origins // join_arrays end end
       elif .=="любое" then
         error({reason:"Индекс требует массива",operation:$expr[0],kind:.,index:$i,
           source:(if ($expr[1]|type)=="array" and $expr[1][0]=="переменная" then $expr[1][1] else null end)})
