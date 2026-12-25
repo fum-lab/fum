@@ -332,9 +332,23 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 шаги[0]["аргументы"] = аргументы
                 снимокГрафа["шаги"] = шаги
                 try JSONSerialization.data(withJSONObject: снимокГрафа).write(to: запрос)
-                if let вывод = try? выполнить("jq", ["-L", "fuma", "--slurpfile", "plan", копия.path,
-                    #"include "вызовы"; compound_kind({"вход":$plan[0].contract."вход"})"#, запрос.path]) {
-                    сведения["наблюдаемаяФорма"] = try JSONSerialization.jsonObject(with: вывод, options: .fragmentsAllowed)
+                func вывод(_ интерфейс: String) throws -> Any? {
+                    let ответ = try выполнить("jq", ["-L", "fuma", "--slurpfile", "plan", копия.path,
+                        интерфейс, запрос.path])
+                    let значение = try JSONSerialization.jsonObject(with: ответ, options: .fragmentsAllowed)
+                    return значение is NSNull ? nil : значение
+                }
+                let точная = try вывод(#"include "вызовы"; try exact_result($plan[0].contract."вход") catch null"#)
+                let частичная = точная == nil
+                    ? try вывод(#"include "вызовы"; try compound_kind({"вход":$plan[0].contract."вход"}) catch null"#)
+                    : nil
+                let ответ: [String] = try запросГрафа("статус-наблюдения", [точная != nil, частичная != nil])
+                guard ответ.count == 2, ["форма", "наблюдаемаяФорма", ""].contains(ответ[1]) else {
+                    throw Отказ("Неверный формат статуса наблюдения")
+                }
+                сведения["статус"] = ответ[0]
+                if let значение = точная ?? частичная, !ответ[1].isEmpty {
+                    сведения[ответ[1]] = значение
                 }
             }
         }
