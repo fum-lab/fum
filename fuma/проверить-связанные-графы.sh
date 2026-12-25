@@ -692,6 +692,9 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
     try (binding_edit($edit;true)|false) catch true)' >/dev/null
 jq -ne -L fuma 'include "правила-типов";
+  [[false,false],[false,true],[true,false],[true,true]] | map(fuma_root_status(.)) ==
+    ["dynamic","dynamic","conditional","checked"]' >/dev/null
+jq -ne -L fuma 'include "правила-типов";
   all(([0,1,2][] as $n | [0,1,2][] as $k | ["checked","conditional","dynamic"][] as $r |
     ["none","proved","unproved","unknown"][] as $m | [$n,$k,$r,$m]);
     (fuma_translation_status(.)=="checked") ==

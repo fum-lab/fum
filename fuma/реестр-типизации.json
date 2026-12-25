@@ -245,5 +245,9 @@
   {
     "graph": "статус-проверки-трансляции",
     "name": "fuma_translation_status"
+  },
+  {
+    "graph": "статус-корневой-сигнатуры",
+    "name": "fuma_root_status"
   }
 ]

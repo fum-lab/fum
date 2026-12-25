@@ -2022,8 +2022,9 @@ def closed_result($initial):
 
 
 def shape_signature: local_signatures as $known | shape_signature($known);
+def root_status: fuma_root_status([(.result|closed_kind),.requirements==[]]);
 def inferred_signature:
-  shape_signature | if (.result|closed_kind) then . else error("Не определена полная форма результата") end;
+  shape_signature | if root_status!="dynamic" then . else error("Не определена полная форма результата") end;
 
 # Прямая выборка позиций входа. Каждое выходное поле должно иметь
 # статический индекс, иначе оставляем только безусловные гарантии.
@@ -2104,8 +2105,7 @@ def translation_check:
   (."определения"|length) as $count |
   try (local_signatures(true) as $known | ($known|length) as $checked |
     (try (shape_signature($known) |
-      if (.result|closed_kind|not) then {root:"dynamic",reason:{partialResult:.result}}
-      else {root:(if .requirements==[] then "checked" else "conditional" end)} end)
+      root_status as $root | {root:$root} + (if $root=="dynamic" then {reason:{partialResult:.result}} else {} end))
      catch {root:"dynamic",reason:.}) |
     (if ($doc|object_modes) then
        ($doc|dependent_audit) as $audit |
@@ -2124,7 +2124,7 @@ def linked_audit:
     ($calls-$keys|unique) as $missing |
     if $missing!=[] then error({missing:$missing}) else
       {definitions:$keys,calls:($calls|length)} +
-      ((try (shape_signature | if (.result|closed_kind) then {stage:"проверено",signature:.}
+      ((try (shape_signature | if root_status!="dynamic" then {stage:"проверено",signature:.}
          else {stage:"типизация",partial:.,reason:("Не определена полная форма результата"|located_failure($doc))} end)
         catch {stage:"типизация",reason:located_failure($doc)}) |
        # Условная сигнатура может исключить пустой объект даже при одинаковых типах ветвей.
@@ -2227,7 +2227,7 @@ def binding_edit($edit;$strict):
     # При совпадении типов ветвей общая форма может скрыть чтение поля из {}.
     (if object_modes then try dependent_signature catch if $strict then error(.) else null end else null end) as $modes |
     (if $modes!=null then null else try shape_signature catch if $strict then error(.) else null end end) as $before |
-    ($before!=null and ($before.result|closed_kind)) as $closed |
+    ($before!=null and ($before|root_status!="dynamic")) as $closed |
     (if $modes!=null then $modes elif $closed then null else try dependent_signature catch null end) as $dependent |
     if $strict and ($closed|not) and $dependent.parameter!=true and $modes==null
     then error("Не определена полная форма результата") else . end |
