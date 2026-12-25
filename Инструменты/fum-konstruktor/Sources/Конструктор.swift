@@ -252,10 +252,30 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
            try подходит(JSONSerialization.data(withJSONObject: входы), планПути) {
             let индексы: [Int] = try запросГрафа("путь-цепочки-чтений", входы)
             if !индексы.isEmpty, let таблица = таблицаФорм(форма) {
-                let тип: String = try запросГрафа("лист-таблицы-форм", [таблица, индексы])
+                struct ДиагнозПути: Decodable {
+                    let тип, статус, причина: String
+                    let пройдено: Int
+                    init(from decoder: Decoder) throws {
+                        var поля = try decoder.unkeyedContainer()
+                        тип = try поля.decode(String.self)
+                        статус = try поля.decode(String.self)
+                        пройдено = try поля.decode(Int.self)
+                        причина = try поля.decode(String.self)
+                        guard поля.isAtEnd else { throw Отказ("Лишние поля диагноза пути") }
+                    }
+                }
+                let диагноз: ДиагнозПути = try запросГрафа("лист-таблицы-форм", [таблица, индексы])
+                guard входы.count == индексы.count, (0...индексы.count).contains(диагноз.пройдено) else {
+                    throw Отказ("Длина подтверждённого пути вне границ")
+                }
                 сведения["путь"] = индексы
-                сведения["тип"] = тип
-                if тип != "не-доказано" { сведения["статус"] = "тип доказан" }
+                сведения["тип"] = диагноз.тип
+                сведения["статус"] = диагноз.статус
+                сведения["пройдено"] = диагноз.пройдено
+                сведения["причина"] = диагноз.причина
+                if диагноз.пройдено < индексы.count {
+                    сведения["остановка"] = входы[диагноз.пройдено].first
+                }
             }
         }
         контекст = try JSONSerialization.data(withJSONObject: сведения, options: [.sortedKeys]) + Data([10])
