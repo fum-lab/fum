@@ -332,6 +332,22 @@ jq '."шаги"[0]."аргументы"."граф"."результат"={"поз
 emit_rules подсказка-литерала "$tmp/missing.fuma" > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "правила-типов";
   try (fuma_literal_failure([false,true]) | false) catch .=="Индекс вне массива правила типов"' >/dev/null
+# Отображение и префиксные суммы принимают только массивы.
+for op in отобразить префиксные-суммы; do
+  jq --arg op "$op" '."шаги"[0]."аргументы"."граф" |=
+    (."переменные"=[] | ."результат"=([$op,["переменная","вход"]] +
+      (if $op=="отобразить" then ["х",["переменная","х"]] else [] end)))' \
+    fuma/packages/типизация/подсказка-литерала.fuma > "$tmp/array.fuma"
+  emit_rules подсказка-литерала "$tmp/array.fuma" > "$tmp/правила-типов.jq"
+  jq -ne -L "$tmp" -L fuma --arg op "$op" 'include "правила-типов";
+    def run: fuma_literal_failure(.);
+    all(({},{"а":1},null,false,1,""); try (run|false) catch .=="Нужен массив") and
+    (if $op=="отобразить" then ([false,null,2]|run)==[false,null,2]
+     else ([]|run)==[0] and ([3,-5,null,2]|run)==[0,3,-2,null,null] and
+       all(([null,false],[9007199254740991,1],[null,9007199254740991,1],[1.5]);
+         try (run|false) catch .=="Неточная префиксная сумма")
+     end)' >/dev/null
+done
 # Входной и выходной режимы проверяются одним графом.
 jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' "$vector_rule.fuma" > "$tmp/no-vector.fuma"
 emit_rules скалярный-вектор "$tmp/no-vector.fuma" > "$tmp/правила-типов.jq"

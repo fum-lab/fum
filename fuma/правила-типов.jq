@@ -1,5 +1,12 @@
 # Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.
 include "запись";
+def checked_array: if type=="array" then . else error("Нужен массив") end;
+def checked_prefixes:
+  reduce .[] as $x ({sum:0,unknown:false,items:[0]};
+    (if $x==null then .unknown=true
+     elif ($x|exact_safe_integer) and ((.sum+$x)|fabs)<=9007199254740991 then .sum+=$x
+     else error("Неточная префиксная сумма") end) |
+    .items+=[if .unknown then null else .sum end]) | .items;
 def checked_item($i): if type=="array" and $i>=0 and $i<length then .[$i] else error("Индекс вне массива правила типов") end;
 def checked_condition: if type=="boolean" then . else error("Условие графа должно быть логическим") end;
 def fuma_branch($arg):
@@ -23,10 +30,10 @@ def fuma_add_type($arg):
   [(if (($v1 == "логическое") | checked_condition) then true else ($v0 | checked_item(0)) end), (if (($v1 == "пусто") | checked_condition) then true else ($v0 | checked_item(1)) end), (if (($v1 == "строка") | checked_condition) then true else ($v0 | checked_item(2)) end), (if (($v1 == "целое") | checked_condition) then true else ($v0 | checked_item(3)) end)];
 def fuma_scalar_names: ["логическое","пусто","строка","целое"];
 def fuma_sum_scan($arg):
-  (reduce (($arg | map(. as $item1 | (if (($item1 | checked_item(0)) | checked_condition) then 1 else (if (($item1 | checked_item(2)) | checked_condition) then 1 else (if (($item1 | checked_item(1)) | checked_condition) then 0 else (if (($item1 | checked_item(3)) | checked_condition) then 0 else 1 end) end) end) end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v0 |
-  (reduce (($arg | map(. as $item2 | (if (($item2 | checked_item(1)) | checked_condition) then 1 else 0 end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v1 |
-  (reduce (($arg | map(. as $item3 | (if (($item3 | checked_item(3)) | checked_condition) then 0 else 1 end))))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error("Нужен признак 0 или 1") end)) as $v2 |
-  [($v0 | map(. as $item4 | ($item4 == 0))), ($v1 | map(. as $item4 | ([0,$item4] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end))), ($v2 | map(. as $item4 | ($item4 == 0)))];
+  (($arg | checked_array | map(. as $item1 | (if (($item1 | checked_item(0)) | checked_condition) then 1 else (if (($item1 | checked_item(2)) | checked_condition) then 1 else (if (($item1 | checked_item(1)) | checked_condition) then 0 else (if (($item1 | checked_item(3)) | checked_condition) then 0 else 1 end) end) end) end))) | checked_array | checked_prefixes) as $v0 |
+  (($arg | checked_array | map(. as $item2 | (if (($item2 | checked_item(1)) | checked_condition) then 1 else 0 end))) | checked_array | checked_prefixes) as $v1 |
+  (($arg | checked_array | map(. as $item3 | (if (($item3 | checked_item(3)) | checked_condition) then 0 else 1 end))) | checked_array | checked_prefixes) as $v2 |
+  [($v0 | checked_array | map(. as $item4 | ($item4 == 0))), ($v1 | checked_array | map(. as $item4 | ([0,$item4] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end))), ($v2 | checked_array | map(. as $item4 | ($item4 == 0)))];
 def fuma_guard($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
@@ -49,12 +56,12 @@ def fuma_prefix($arg):
 def fuma_paths($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
-  ($v0 | map(. as $item3 | ([$item3, [$v1]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)));
+  ($v0 | checked_array | map(. as $item3 | ([$item3, [$v1]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)));
 def fuma_union($arg):
   ([($arg | checked_item(0)), ($arg | checked_item(1))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) as $v0 |
   [$v0, ($v0 | if type=="array" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error("Нужен массив") end)];
 def fuma_first($arg):
-  ($arg | map(. as $item1 | (if ((($item1 | checked_item(0)) == ($item1 | checked_item(1))) | checked_condition) then [($item1 | checked_item(2))] else [] end)));
+  ($arg | checked_array | map(. as $item1 | (if ((($item1 | checked_item(0)) == ($item1 | checked_item(1))) | checked_condition) then [($item1 | checked_item(2))] else [] end)));
 def fuma_demand($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
@@ -251,14 +258,14 @@ def fuma_partial_lengths($arg):
   $arg as $v0 |
   true as $v1 |
   false as $v2 |
-  ($v0 | map(. as $item4 | (($item4 | checked_item(0)) == ($item4 | checked_item(1))))) as $v3 |
-  ($v0 | map(. as $item5 | (if (([($item5 | checked_item(0)),0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if ((($item5 | checked_item(0)) == ($item5 | checked_item(1))) | checked_condition) then false else true end) end))) as $v4 |
+  ($v0 | checked_array | map(. as $item4 | (($item4 | checked_item(0)) == ($item4 | checked_item(1))))) as $v3 |
+  ($v0 | checked_array | map(. as $item5 | (if (([($item5 | checked_item(0)),0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if ((($item5 | checked_item(0)) == ($item5 | checked_item(1))) | checked_condition) then false else true end) end))) as $v4 |
   (if (($v4 | if type=="array" then all(.[]; .==$v2) else error("Нужен массив") end) | checked_condition) then (if (($v3 | if type=="array" then all(.[]; .==$v1) else error("Нужен массив") end) | checked_condition) then "да" else "?" end) else "нет" end);
 def fuma_length_witness($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   ($arg | checked_item(2)) as $v2 |
-  ($v2 | map(. as $item4 | ($item4 == $v1))) as $v3 |
+  ($v2 | checked_array | map(. as $item4 | ($item4 == $v1))) as $v3 |
   true as $v4 |
   false as $v5 |
   (if (([$v1,$v0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v0 else (if (($v2 == []) | checked_condition) then -1 else (if (($v3 | if type=="array" then all(.[]; .==$v4) else error("Нужен массив") end) | checked_condition) then $v1 else (if (($v3 | if type=="array" then all(.[]; .==$v5) else error("Нужен массив") end) | checked_condition) then $v0 else -1 end) end) end) end);
@@ -269,28 +276,28 @@ def fuma_shape_step($arg):
 def fuma_shape_extensions($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
-  ($v0 | map(. as $item3 | ($v1 | map(. as $item4 | ([$item3, [$item4]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)))));
+  ($v0 | checked_array | map(. as $item3 | ($v1 | checked_array | map(. as $item4 | ([$item3, [$item4]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)))));
 def fuma_vector_bounds($arg):
   $arg as $v0 |
-  ($v0 | map(. as $item2 | (if (([($item2 | checked_item(0)),($item2 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($item2 | checked_item(0)) else ($item2 | checked_item(1)) end)));
+  ($v0 | checked_array | map(. as $item2 | (if (([($item2 | checked_item(0)),($item2 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then ($item2 | checked_item(0)) else ($item2 | checked_item(1)) end)));
 def fuma_vector_fits($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   true as $v2 |
-  ($v1 | map(. as $item4 | (if (([($item4 | checked_item(1)),0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([($item4 | checked_item(0)),($item4 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end) end))) as $v3 |
+  ($v1 | checked_array | map(. as $item4 | (if (([($item4 | checked_item(1)),0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([($item4 | checked_item(0)),($item4 | checked_item(1))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else true end) end))) as $v3 |
   (if ($v0 | checked_condition) then (if (($v1 == []) | checked_condition) then false else ($v3 | if type=="array" then all(.[]; .==$v2) else error("Нужен массив") end) end) else false end);
 def fuma_choose_arm($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
-  ($v1 | map(. as $item3 | (if (($item3 == []) | checked_condition) then true else ($item3 == $v0) end))) as $v2 |
+  ($v1 | checked_array | map(. as $item3 | (if (($item3 == []) | checked_condition) then true else ($item3 == $v0) end))) as $v2 |
   (([$v2, [true]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) | if type=="array" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error("Нужен массив") end);
 def fuma_possible_arms($arg):
-  ($arg | map(. as $item1 | (if ((($item1 | checked_item(1)) == "нет") | checked_condition) then -1 else ($item1 | checked_item(0)) end)));
+  ($arg | checked_array | map(. as $item1 | (if ((($item1 | checked_item(1)) == "нет") | checked_condition) then -1 else ($item1 | checked_item(0)) end)));
 def fuma_length_mask($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   ($arg | checked_item(2)) as $v2 |
-  ($v2 | map(. as $item4 | (($item4 == $v0) == $v1)));
+  ($v2 | checked_array | map(. as $item4 | (($item4 == $v0) == $v1)));
 def fuma_object_modes($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |

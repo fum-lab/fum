@@ -44,7 +44,7 @@ def lower($env):
     else
       ("$item"+($env|length|tostring)) as $var |
       .[2] as $name | (.[3]|lower($env+{($name):$var})) as $body |
-      "(\(.[1]|lower($env)) | map(. as \($var) | \($body)))"
+      "(\(.[1]|lower($env)) | checked_array | map(. as \($var) | \($body)))"
     end
   elif type=="array" and .[0]=="свернуть-массив" and length==6 and .[3]!=.[4] and
        all(.[3:5][]; type=="string" and (. as $key | $env|has($key)|not)) then
@@ -53,7 +53,7 @@ def lower($env):
     (.[5]|lower($env+{($x):$item,($s):$state})) as $body |
     "([\(.[1]|lower($env)),\(.[2]|lower($env))] | if (.[0]|type)==\"array\" then reduce .[0][] as \($item) (.[1]; . as \($state) | \($body)) else error(\"Свёртка требует массив\") end)"
   elif type=="array" and .[0]=="префиксные-суммы" and length==2 then
-    "(reduce (\(.[1]|lower($env)))[] as $bit ([0]; if ($bit|exact_safe_integer) and ($bit==0 or $bit==1) then .+[.[-1]+$bit] else error(\"Нужен признак 0 или 1\") end))"
+    "(\(.[1]|lower($env)) | checked_array | checked_prefixes)"
   elif type!="array" then error("Неподдерживаемый литерал")
   elif .==["истина"] then "true"
   elif .==["ложь"] then "false"
@@ -117,6 +117,13 @@ $registry[0] as $rules |
 if length!=($rules|length) or ($registry|length)!=1 then error("Состав графов расходится с реестром") else
   "# Выведено из графов FUMA. Команда выпуска в проверить-создание.sh.",
   "include \"запись\";",
+  "def checked_array: if type==\"array\" then . else error(\"Нужен массив\") end;",
+  "def checked_prefixes:",
+  "  reduce .[] as $x ({sum:0,unknown:false,items:[0]};",
+  "    (if $x==null then .unknown=true",
+  "     elif ($x|exact_safe_integer) and ((.sum+$x)|fabs)<=9007199254740991 then .sum+=$x",
+  "     else error(\"Неточная префиксная сумма\") end) |",
+  "    .items+=[if .unknown then null else .sum end]) | .items;",
   "def checked_item($i): if type==\"array\" and $i>=0 and $i<length then .[$i] else error(\"Индекс вне массива правила типов\") end;",
   "def checked_condition: if type==\"boolean\" then . else error(\"Условие графа должно быть логическим\") end;",
   (range(length) as $i | $rules[$i] as $rule | .[$i] |
