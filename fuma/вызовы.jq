@@ -2118,7 +2118,8 @@ def linked_audit:
       ((try (shape_signature | if (.result|closed_kind) then {stage:"проверено",signature:.}
          else {stage:"типизация",partial:.,reason:("Не определена полная форма результата"|located_failure($doc))} end)
         catch {stage:"типизация",reason:located_failure($doc)}) |
-       if .stage=="типизация" then
+       # Условная сигнатура может исключить пустой объект даже при одинаковых типах ветвей.
+       if .stage=="типизация" or ($doc|object_modes) then
          . + (try ($doc|{dependent:dependent_signature}) catch {dependentFailure:located_failure($doc)})
        else . end)
     end)

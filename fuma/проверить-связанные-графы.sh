@@ -681,7 +681,11 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
   ((try (binding_edit(["входы",["массив"]];true)|false) catch .)=="Сменился источник формы результата") and
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["равно",1,1] |
     (binding_edit($edit;true)|dependent_signature.result.emptyObject.result=="логическое") and
+    (linked_audit | .stage=="проверено" and .dependent.result.emptyObject.requirements==[{path:[],kind:"объект",fields:[]}] and
+      .dependent.result.nonemptyObject.requirements[0].fields==["исходное"]) and
     (."шаги"[0]."аргументы"."граф"."результат"[2][1]=["путь",["переменная","вход"],"нет"] |
+      (linked_audit | .signature.result=="логическое" and (has("dependent")|not) and
+        (.dependentFailure.reason|contains("нет"))) and
       try (binding_edit($edit;true)|false) catch true)) and
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
     try (binding_edit($edit;true)|false) catch true)' >/dev/null
