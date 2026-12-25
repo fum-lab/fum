@@ -37,6 +37,15 @@ build_interpreter() {
     bin=$(swift build --package-path "$package" --show-bin-path)
     interpreter="$bin/FUMStructuringOperatorMemoryProbe"
 }
+# Передаём результаты конструктора готовой сверке FUMA одним пакетом.
+check_constructor_cases() {
+    local module=$1 cases=$2
+    jq -sce -L "$module" -L fuma 'include "вызовы";
+        select(length>0) | {"ожидание":map(."ожидание"),"наблюдение":map(."план" |
+          try (create_source("граница") | ."версия") catch .)}' "$cases" |
+        "$interpreter" исполнить --определение fuma/packages/сверка-результата-теста/определение.json --вход текст |
+        jq -e '."результат"."значение" == "1"' >/dev/null
+}
 check_interpreter() {
     local base=$1 arg i=0
     jq -c '.cases[]."вход"' "$base.json" |
@@ -78,6 +87,7 @@ if [[ ${1-} == --правило ]]; then
     done
     emit_rules > "$tmp/правила-типов.jq"
     build_interpreter
+    check_constructor_cases "$tmp" fuma/packages/готовность/границы-снятия.jsonl
     index=0
     for requested in "$@"; do
         check_interpreter "fuma/packages/типизация/$requested"
@@ -284,6 +294,7 @@ jq -ne -L "$tmp" -L fuma 'include "вызовы";
 # Для нового правила достаточно занести граф и функцию в реестр.
 rows=$(type_rules)
 build_interpreter
+check_constructor_cases fuma fuma/packages/готовность/границы-снятия.jsonl
 while IFS=$'\t' read -r graph name mode; do
     check_interpreter "fuma/packages/типизация/$graph"
     [[ $mode == standard ]] || continue
