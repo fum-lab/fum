@@ -1544,13 +1544,15 @@ def graph_requirements($infer_sums;$known):
      elif .[0]=="вызвать" then
        $known[.[2:4]|tojson].rules as $rules |
        {read:.[4],rules:$rules},
-       (.[4] | select(type=="array" and .[0]=="массив") | to_entries[] |
-        select(.key>0 and .value==$v) | (.key-1) as $slot |
-        # Требование вызова относится только к позиции переданного массива.
-        $rules[]? | select((.path|length)==2 and .path[0]==$slot) |
-        {read:["путь",$v,.path[1]]} +
-        (if .kind=="массив" then {rules:[.path=[]]}
-         elif .kind=="целое" and keys==["kind","path"] then {} else empty end))
+       (.[4] as $arg | $rules[]? as $rule |
+        (reduce $rule.path[] as $i ($arg;
+          if .==$v then ["путь",$v,$i]
+          elif type=="array" and .[0]=="массив" and ($i|type)=="number" and
+               ($i|exact_safe_integer) and $i>=0 and $i<length-1 then .[$i+1]
+          else null end)) as $read |
+        {read:$read} +
+        (if $rule.kind=="массив" then {rules:[$rule|.path=[]]}
+         elif $rule.kind=="целое" and ($rule|keys)==["kind","path"] then {} else empty end))
      else empty end) |
     select((.read|type)=="array" and .read==["путь",$v,.read[2]]) |
     .read[2] as $i | select(($i|type)=="number" and ($i|exact_safe_integer) and fuma_index([$i,$i,$n])) |
@@ -1723,6 +1725,8 @@ def graph_requirements($infer_sums;$known):
     if ($x|(guarded_read=="массив")) and .members[$x[2][1][1]]!=null then
       .members[$x[2][1][1]] as $m |
       .members[$v."имя"]={path:$m.path,outer:$x[1][2],index:$x[2][2],parent:$m}
+    elif ($x|(guarded_read=="массив")) and $x[1][2]==1 and $x[2][2]==0 and ($x[2][1]|origin($env))!=null then
+      .members[$v."имя"]={path:($x[2][1]|origin($env)),outer:1,index:0}
     elif ($x|(guarded_read=="целое")) then
       if .members[$x[2][1][1]]!=null then
         .members[$x[2][1][1]] as $m |

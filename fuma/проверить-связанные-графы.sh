@@ -1150,7 +1150,13 @@ jq -ne -L fuma 'include "вызовы";
 attention_graph "$attention" восстановить | jq -e -L fuma 'include "вызовы";
   [input_requirements[]|select(.path==[2])|.path=[]] as $cell |
   def accepts($items): try (check_input($cell;["массив",$items])|true) catch false;
-  ($cell==[{path:[],kind:"массив",minimum:0,shapes:[["массив"]]}]) and
+  (translation_check.root=="conditional") and
+  (($cell|map(del(.nested)))==[{path:[],kind:"массив",minimum:0,shapes:[["массив"]]}]) and
+  def record($a;$b): accepts([["массив",["целое","целое",$a,$b,"целое"]]]);
+  record(["массив",[]];"целое") and
+  (record("целое";"целое")|not) and
+  (record(["массив",[]];["массив",[]])|not) and
+  (record(["массив",["целое",["массив",[]],"целое","целое"]];"целое")|not) and
   accepts([]) and accepts([["массив",[]]]) and accepts(["целое","целое"]) and
   (accepts(["целое"])|not) and
   ((."шаги"[0]."аргументы"."граф"."переменные"[6]."значение"[1][2]=2) |

@@ -180,7 +180,7 @@ def fuma_result_walk($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
   ($arg)[2] as $v2 |
-  (if (($v0 == "если") | checked_condition) then (if ($v1 | checked_condition) then [1, -1] else [2, 2] end) else (if (($v0 == "массив") | checked_condition) then (if ($v2 | checked_condition) then [1, -1] else [0, 0] end) else [0, 0] end) end);
+  (if (($v0 == "если") | checked_condition) then (if ($v1 | checked_condition) then [1, -1] else [2, 2] end) else (if (($v0 == "массив") | checked_condition) then (if ($v2 | checked_condition) then [1, -1] else [0, 0] end) else (if (($v0 == "равно") | checked_condition) then (if ($v1 | checked_condition) then [1, 2] else [0, 0] end) else [0, 0] end) end) end);
 def fuma_and_bound($arg):
   ($arg)[0] as $v0 |
   ($arg)[1] as $v1 |
