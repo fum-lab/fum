@@ -1856,9 +1856,8 @@ def graph_requirements($infer_sums;$known):
       if (."значение"|read) and (any($uses|..|arrays;.==["переменная",$v."имя"])|not)
       then ."значение"=null else . end)) |
     [..|arrays|select(read)|.[2]] as $keep |
-    if (walk(if read then null else . end)|any(..|arrays;.==$row)) then $shape
-    else [$shape|to_entries[] | .key as $i |
-      if any($keep[];.==$i) then .value else "любое" end] end;
+    (walk(if read then null else . end)|any(..|arrays;.==$row)) as $whole |
+    [$shape|to_entries[] | fuma_position_demand([$whole,.key,.value,$keep])];
   . as $body |
   (reduce ."переменные"[] as $v ({env:{"вход":[]},items:[],guards:{},members:{},tuples:{}};
     .env as $env |

@@ -317,5 +317,9 @@
   {
     "graph": "номер-позиции",
     "name": "fuma_position_number"
+  },
+  {
+    "graph": "требование-позиции",
+    "name": "fuma_position_demand"
   }
 ]
