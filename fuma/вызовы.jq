@@ -378,9 +378,9 @@ def vector_kind($input_rule; allowed):
     (if (.minimum|exact_safe_integer and fabs<9007199254740991) then .minimum else -1 end),
     .positions=={}, (.element|allowed), $input_rule]);
 def scalar_vector($input_rule): vector_kind($input_rule;scalar_kind);
-# Вложенные векторы результата проверяются до фиксированного типа листа.
+# Один обход фиксированных позиций для вектора на любой глубине.
 def result_vector:
-  if type=="object" and has("element") then vector_kind(false;(fixed_kind(scalar_kind or scalar_union) or result_vector))
+  if type=="object" and has("element") then vector_kind(false;fixed_kind(scalar_kind or scalar_union or result_vector))
   else false end;
 
 # Гарантия длины покрывает требование, когда содержит весь отрезок от нуля.
@@ -2943,7 +2943,7 @@ def matches_input($arg):
     if .==$declared then true
     elif type!="array" or .[0]!="массив" then false
     elif ($declared|type)=="object" then
-      ($declared|vector_kind(true;(fixed_kind or result_vector))) and
+      ($declared|vector_kind(true;fixed_kind(scalar_kind or result_vector))) and
       all(.[1][]; . as $item | $declared.element|accepts_result($item))
     elif ($declared|type)=="array" and ($declared|length)==2 and
          $declared[0]=="массив" and ($declared[1]|type)=="array" then
