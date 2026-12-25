@@ -107,29 +107,14 @@ def emit($name;$id;$inputType):
   if $g."схема"!="fuma.граф-JSON.2" then error("Неизвестная схема") else . end |
   # Проверяем и числа, которые оптимизация заменяет константами без вызова lower.
   if any($g|..|numbers; exact_safe_integer|not) then error("Неподдерживаемый литерал") else . end |
-  # Имя получает длину только из уже известной области видимости.
-  def fixed_size($sizes):
-    if type!="array" then null
-    elif .[0]=="массив" then length-1
-    elif .[0]=="переменная" and length==2 and (.[1]|type)=="string" then $sizes[.[1]]
-    else null end;
-  def check_indices($sizes):
-    if any(..|arrays|select(length==3 and .[0]=="путь" and (.[2]|type)=="number");
-      (.[1]|fixed_size($sizes)) as $bound | $bound!=null and .[2]>=$bound)
-    then error("Индекс вне массива правила типов: "+$id) else . end;
-  # checked_item остаётся в выпуске для проверки фактических данных.
-  (if ($inputType|type)=="array" and $inputType[0]=="массив" then
-     if ($inputType[1]|type)=="array" then ($inputType[1]|length) else error("Нет формы входа правила") end
-   else null end) as $size |
-  reduce $g."переменные"[] as $v ({env:{"вход":"$arg"},sizes:{"вход":$size},lines:[]};
+  if ($inputType|type)=="array" and $inputType[0]=="массив" and ($inputType[1]|type)!="array"
+  then error("Нет формы входа правила") else . end |
+  reduce $g."переменные"[] as $v ({env:{"вход":"$arg"},lines:[]};
     ("$v"+(.lines|length|tostring)) as $var |
     if (.env|has($v."имя")) then error("Повтор переменной") else . end |
-    .env as $env | .sizes as $sizes |
-    ($v."значение"|check_indices($sizes)|lower($env)) as $expr |
-    .sizes[$v."имя"]=($v."значение"|fixed_size($sizes)) |
+    .env as $env | ($v."значение"|lower($env)) as $expr |
     .lines+=["  "+$expr+" as "+$var+" |"] | .env[$v."имя"]=$var) |
-  .sizes as $sizes |
-  .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|check_indices($sizes)|lower($env))+";"])|join("\n");
+  .env as $env | (["def "+$name+"($arg):"]+.lines+["  "+($g."результат"|lower($env))+";"])|join("\n");
 $registry[0] as $rules |
 if length!=2*($rules|length) then error("Нужны пары планов и графов") else . end |
 [range(0;length;2) as $i | .[$i].contract."вход" // error("Нет контракта входа правила")] as $types |

@@ -337,6 +337,11 @@ for literal in 9007199254740993 1.0000000000000001; do
   if emit_rules подсказка-литерала "$tmp/object-bound.fuma" >/dev/null 2>"$tmp/object-bound.err"; then exit 1; fi
   grep -q 'Неподдерживаемый литерал' "$tmp/object-bound.err"
 done
+jq '."шаги"[0]."аргументы"."граф"."результат"=["путь",["путь",["массив",["массив",1]],0],1]' \
+  fuma/packages/типизация/подсказка-литерала.fuma > "$tmp/nested.fuma"
+if emit_rules подсказка-литерала "$tmp/nested.fuma" >"$tmp/rejected.jq" 2>"$tmp/nested.err"; then exit 1; fi
+test ! -s "$tmp/rejected.jq"
+grep -q 'Индекс за границей массива' "$tmp/nested.err"
 # Цепочка имён сохраняет точную длину входа и литерала.
 for source in '["переменная","вход"]' '["массив",1,2]'; do
   for index in 1 2; do
@@ -348,7 +353,7 @@ for source in '["переменная","вход"]' '["массив",1,2]'; do
       emit_rules подсказка-литерала "$tmp/alias.fuma" >/dev/null
     else
       if emit_rules подсказка-литерала "$tmp/alias.fuma" >/dev/null 2>"$tmp/alias.err"; then exit 1; fi
-      grep -q 'Индекс вне массива правила типов' "$tmp/alias.err"
+      grep -q 'Индекс за границей массива' "$tmp/alias.err"
     fi
   done
 done
@@ -357,21 +362,21 @@ for expr in '["путь",["массив",1],1]' '["путь",["переменн�
   jq --argjson expr "$expr" '."шаги"[0]."аргументы"."граф"."результат"={"позиция":$expr}' \
     fuma/packages/типизация/подсказка-литерала.fuma > "$tmp/missing.fuma"
   if emit_rules подсказка-литерала "$tmp/missing.fuma" >/dev/null 2>"$tmp/missing.err"; then exit 1; fi
-  grep -q 'Индекс вне массива правила типов' "$tmp/missing.err"
+  grep -q 'Индекс за границей массива' "$tmp/missing.err"
 done
 jq '."шаги"[0]."аргументы"."граф"."переменные"[7]."значение"[2]=8' \
   fuma/packages/типизация/уточнение-по-коду.fuma > "$tmp/missing.fuma"
 if emit_rules уточнение-по-коду "$tmp/missing.fuma" >/dev/null 2>"$tmp/missing.err"; then exit 1; fi
-grep -q 'Индекс вне массива правила типов' "$tmp/missing.err"
+grep -q 'Индекс за границей массива' "$tmp/missing.err"
 # Отображение и префиксные суммы принимают только массивы.
 for op in отобразить префиксные-суммы; do
   jq --arg op "$op" '."шаги"[0]."аргументы"."граф" |=
     (."переменные"=[] | ."результат"=([$op,["переменная","вход"]] +
       (if $op=="отобразить" then ["х",["переменная","х"]] else [] end)))' \
-    fuma/packages/типизация/подсказка-литерала.fuma > "$tmp/array.fuma"
-  emit_rules подсказка-литерала "$tmp/array.fuma" > "$tmp/правила-типов.jq"
+    fuma/packages/типизация/условие-длины.fuma > "$tmp/array.fuma"
+  emit_rules условие-длины "$tmp/array.fuma" > "$tmp/правила-типов.jq"
   jq -ne -L "$tmp" -L fuma --arg op "$op" 'include "правила-типов";
-    def run: fuma_literal_failure(.);
+    def run: fuma_length_condition(.);
     all(({},{"а":1},null,false,1,""); try (run|false) catch .=="Нужен массив") and
     (if $op=="отобразить" then ([false,null,2]|run)==[false,null,2]
      else ([]|run)==[0] and ([3,-5,null,2]|run)==[0,3,-2,null,null] and
@@ -457,10 +462,18 @@ jq '."шаги"[0]."аргументы"."граф" |= (."переменные"=[
   ."результат"=["свернуть-массив",["переменная","вход"],["массив",9],"х","итог",
     ["соединить-массивы",["переменная","итог"],["массив",["переменная","х"]]]])' \
   fuma/packages/типизация/пересечение-целых-диапазонов.fuma > "$tmp/fold.fuma"
-emit_rules пересечение-целых-диапазонов "$tmp/fold.fuma" > "$tmp/правила-типов.jq"
+if emit_rules пересечение-целых-диапазонов "$tmp/fold.fuma" >"$tmp/rejected.jq" 2>"$tmp/fold.err"; then exit 1; fi
+grep -q 'Шаг свёртки меняет тип накопителя' "$tmp/fold.err"
+# Разность элемента и накопителя позволяет проверить порядок и повтор элементов.
+jq '."шаги"[0]."аргументы"."граф" |= (."переменные"=[] |
+  ."результат"=["свернуть-массив",["переменная","вход"],9,"х","итог",
+    ["вычесть",["переменная","х"],["переменная","итог"]]])' \
+  fuma/packages/типизация/условие-длины.fuma > "$tmp/fold.fuma"
+emit_rules условие-длины "$tmp/fold.fuma" > "$tmp/правила-типов.jq"
 jq -ne -L "$tmp" -L fuma 'include "правила-типов";
-  fuma_intersect_bounds([])==[9] and fuma_intersect_bounds([3,1,3])==[9,3,1,3] and
-  (try (fuma_intersect_bounds({})|false) catch .=="Свёртка требует массив")' >/dev/null
+  fuma_length_condition([])==9 and fuma_length_condition([3,1,3])== -4 and
+  fuma_length_condition([3,1])==7 and fuma_length_condition([1,3])==11 and
+  (try (fuma_length_condition({})|false) catch .=="Свёртка требует массив")' >/dev/null
 jq -ne -L fuma 'include "свёртка";
   ["путь",["переменная","вход"],0] as $x |
   ["переменная","а"] as $ref |

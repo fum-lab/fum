@@ -27,5 +27,21 @@ emit_rules() {
         fi
     done <<< "$rows"
     [[ $# == 0 || $found == 1 ]] || return 64
-    jq -L fuma -rs --slurpfile registry "$type_registry" -f fuma/выпустить-правила-типов.jq "${files[@]}"
+    # Проверяем правила их собственным выпуском до выдачи первого байта.
+    (
+        local candidate
+        candidate=$(mktemp -d "${TMPDIR:-/tmp}/fuma-rules.XXXXXXXX") || exit 1
+        trap 'rm -f -- "$candidate/правила-типов.jq"; rmdir "$candidate"' EXIT
+        jq -L fuma -rs --slurpfile registry "$type_registry" -f fuma/выпустить-правила-типов.jq "${files[@]}" > "$candidate/правила-типов.jq" || exit 1
+        # Контрольная подмена намеренно ломает вывод. Её проверяет неизменённый анализатор.
+        local analyzer="$candidate"
+        if [[ $# == 2 ]]; then analyzer=fuma; fi
+        jq -L "$analyzer" -L fuma -es 'include "вызовы";
+          all(range(0;length;2) as $i |
+            .[$i].contract."вход" as $inputType | .[$i+1] |
+            ."идентификатор" as $id |
+            try ([graph_kind({"вход":$inputType};{})]|length==1)
+            catch error($id+": "+tostring); .)' "${files[@]}" >/dev/null || exit 1
+        cat "$candidate/правила-типов.jq"
+    )
 }
