@@ -116,6 +116,7 @@ struct Repozitorij {
         }
         let снятие = try правило("снятие-кода")
         let свидетельство = try правило("свидетельство-изменения")
+        let сверка = try правило("сверка-выпуска")
         let допуск = try правило("допуск-изменения")
         var ответы: [Data: String] = [:]
         for ключ in факты.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
@@ -124,10 +125,21 @@ struct Repozitorij {
                   let режим = поля[2] as? String else { throw Oshibka.git }
             let ответ = try JSONDecoder().decode(String.self, from: Data(исполнить(снятие, вход).utf8))
             let суффикс = (путь as NSString).pathExtension.lowercased()
-            var граф = false, текст = false, записи = false
+            var граф = false, текст = false, записи = false, совпадает = false
             if режим == "100644" {
                 let байты = try git("cat-file", "blob", "\(дерево):\(путь)")
                 текст = !байты.contains(0) && String(data: байты, encoding: .utf8) != nil
+                if суффикс == "swift" {
+                    let источник = (путь as NSString).deletingPathExtension + ".fuma"
+                    let запись = try git("ls-tree", "-z", дерево, "--", ":(literal)" + источник)
+                    if запись.starts(with: "100644 blob ".utf8) {
+                        let исходник = try git("cat-file", "blob", "\(дерево):\(источник)")
+                        let определение = try ОпределениеОператора.разобрать(исходник)
+                        // Точный вывод штатного драйвера с завершающим LF от print.
+                        let выпуск = try ПереводГрафаВSwift.исходник(определение) + "\n"
+                        совпадает = байты == Data(выпуск.utf8)
+                    }
+                }
                 if суффикс == "fuma" {
                     граф = (try? ОпределениеОператора.разобрать(байты)) != nil
                 }
@@ -139,7 +151,10 @@ struct Repozitorij {
                 }
             }
             let данные = try JSONSerialization.data(withJSONObject: [ответ, режим, суффикс, граф, текст, записи] as [Any])
-            let вывод = try исполнить(свидетельство, данные)
+            let ответГрафа = try исполнить(свидетельство, данные)
+            let тройка = try JSONDecoder().decode([String].self, from: Data(ответГрафа.utf8))
+            let входСверки = try JSONSerialization.data(withJSONObject: [тройка, суффикс, режим, совпадает] as [Any])
+            let вывод = try исполнить(сверка, входСверки)
             let решение = try исполнить(допуск, Data(вывод.utf8))
             guard решение == "true" else {
                 FileHandle.standardError.write(Data("FUMA: нет подтверждения для \(путь.debugDescription) — \(вывод)\n".utf8))
