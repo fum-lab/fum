@@ -391,6 +391,15 @@ def covers_length($required):
 def closed_kind:
   valid_shape(scalar_kind or scalar_union or result_vector);
 
+# Первый вектор фактический, второй требуемый. Отсутствующий уровень
+# обозначен числом −1, чтобы отличить его от нулевой границы.
+def vector_layers($a;$b):
+  def layers: [recurse(objects | select(has("element")) | .element)];
+  ($a|layers) as $x | ($b|layers) as $y |
+  {leaf:$x[-1],required:$y[-1],same:($x[-1]==$y[-1]),depth:(($x|length)==($y|length)),
+   pairs:[range(0;([$x,$y]|map(length)|max)-1) as $i |
+     [($x[$i]|objects|.minimum) // -1, ($y[$i]|objects|.minimum) // -1]]};
+
 def accepts_result($actual):
   # Проверяем оба дерева один раз до сравнения их частей.
   def matches($actual):
@@ -398,6 +407,9 @@ def accepts_result($actual):
       ($actual | type=="string" or scalar_union) and
       fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
     elif .==$actual then true
+    elif result_vector and ($actual|result_vector) then
+      vector_layers($actual;.) | .leaf as $item |
+      fuma_vector_fits([(.required|matches($item)),.pairs])
     elif result_vector and ($actual|type)=="array" and $actual[0]=="массив" then
       .element as $kind | .minimum as $n | ($actual[1]|length|covers_length($n)) and
       all($actual[1][]; . as $item | $kind|matches($item))
@@ -716,15 +728,6 @@ def row_requirement:
   all(.positions|to_entries[];
     ((.key|try position_number catch -1) as $i | fuma_index([$i,$i,$bound])) and
     (.value|scalar_kind or .=="с-длиной" or scalar_vector(true))));
-# На входе два проверенных вектора. Отсутствующий уровень обозначается
-# числом −1, чтобы отличить его от допустимой нулевой границы.
-def vector_layers($a;$b):
-  def layers: [recurse(objects | select(has("element")) | .element)];
-  ($a|layers) as $x | ($b|layers) as $y |
-  {leaf:$x[-1],same:($x[-1]==$y[-1]),depth:(($x|length)==($y|length)),
-   pairs:[range(0;([$x,$y]|map(length)|max)-1) as $i |
-     [($x[$i]|objects|.minimum) // -1, ($y[$i]|objects|.minimum) // -1]]};
-
 def common_vector($a;$b):
   vector_layers($a;$b) |
   if .depth and .same then
@@ -733,9 +736,7 @@ def common_vector($a;$b):
   else {minimum:fuma_vector_bounds([.pairs[0]])[0],positions:{}} end;
 
 def matches_vector($v):
-  if result_vector then vector_layers(.;$v) | fuma_vector_fits([.same,.pairs])
-  elif type=="array" and .[0]=="массив" then . as $item | $v|accepts_result($item)
-  else false end;
+  . as $item | $v | result_vector and accepts_result($item);
 
 def accepts_elements($element):
   if $element==null then true
