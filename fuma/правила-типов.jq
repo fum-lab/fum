@@ -290,7 +290,8 @@ def fuma_vector_leaf($arg):
   ($arg | checked_item(3)) as $v3 |
   ($arg | checked_item(4)) as $v4 |
   ($v3 == $v4) as $v5 |
-  (if ($v0 | checked_condition) then (if ($v1 | checked_condition) then 0 else (if ($v2 | checked_condition) then 1 else (if ($v5 | checked_condition) then 2 else -1 end) end) end) else -1 end);
+  ([$v3,true] | if (.[0]|type)=="array" then reduce .[0][] as $item7 (.[1]; . as $state7 | (if (($item7 == -2) | checked_condition) then false else $state7 end)) else error("Свёртка требует массив") end) as $v6 |
+  (if ($v0 | checked_condition) then (if ($v1 | checked_condition) then 0 else (if ($v2 | checked_condition) then 1 else (if ($v5 | checked_condition) then (if ($v6 | checked_condition) then 2 else -1 end) else -1 end) end) end) else -1 end);
 def fuma_join_leaf_at($arg):
   $arg as $v0 |
   [($v0 | checked_item(0)), ([($v0 | checked_item(1)), ($v0 | checked_item(2))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)];

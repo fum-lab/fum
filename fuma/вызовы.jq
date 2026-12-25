@@ -730,8 +730,9 @@ def row_requirement:
     (.value|scalar_kind or .=="с-длиной" or scalar_vector(true))));
 def common_vector($a;$b):
   # Сериализация проверенной фиксированной формы: арности в прямом обходе,
-  # −1 для скаляра и его альтернатив. Нулевая арность означает пустой массив.
-  def arities: [recurse(arrays | .[1][]) | if type=="array" then .[1]|length else -1 end];
+  # −1 для скаляра и его альтернатив, −2 для вложенного вектора, 0 для пустого массива.
+  def arities: [recurse(arrays | .[1][]) |
+    if type=="array" then .[1]|length elif type=="object" and has("element") then -2 else -1 end];
   # После проверки формы адреса JSON совпадают. Пустые узлы остаются в каркасе.
   def paired:
     .[0] as $a | .[1] as $b |
