@@ -227,8 +227,8 @@
     "name": "fuma_vector_leaf"
   },
   {
-    "graph": "свести-листья-по-адресу",
-    "name": "fuma_join_leaf_at"
+    "graph": "свести-листья-по-адресам",
+    "name": "fuma_join_leaves"
   },
   {
     "graph": "общие-границы-векторов",

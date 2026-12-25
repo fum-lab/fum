@@ -736,9 +736,9 @@ def common_vector($a;$b):
   # После проверки формы адреса JSON совпадают. Пустые узлы остаются в каркасе.
   def paired:
     .[0] as $a | .[1] as $b |
-    reduce ($a | path(recurse(arrays | .[1][]) | select(type!="array"))) as $p
-      ($a; fuma_join_leaf_at([$p,[$a|getpath($p)|alternatives],[$b|getpath($p)|alternatives]]) as $edit |
-           setpath($edit[0]; ($edit[1]|scalar_mask|mask_kind)));
+    fuma_join_leaves([($a | path(recurse(arrays | .[1][]) | select(type!="array"))) as $p |
+      [$p,[$a|getpath($p)|alternatives],[$b|getpath($p)|alternatives]]]) as $edits |
+    reduce $edits[] as $edit ($a; setpath($edit[0]; ($edit[1]|scalar_mask|mask_kind)));
   vector_layers($a;$b) |
   .leaf as $left | .required as $right |
   fuma_vector_leaf([.depth, (.same or ($left|accepts_result($right))),
