@@ -1157,6 +1157,19 @@ attention_graph "$attention" восстановить | jq -e -L fuma 'include "
   (record("целое";"целое")|not) and
   (record(["массив",[]];["массив",[]])|not) and
   (record(["массив",["целое",["массив",[]],"целое","целое"]];"целое")|not) and
+  # Сдвиг чтения переносит требование вместе с ним. Совмещение с целым
+  # и выход за длину записи не дают статической гарантии.
+  ([paths(arrays) as $p | select(getpath($p)==["путь",["переменная","запись"],2]) | $p] as $reads |
+   ($reads|length)==1 and (. as $original | all(range(6); . as $i |
+    $original | setpath($reads[0]+[2];$i) |
+    if $i==3 or $i==5 then translation_check.root=="dynamic"
+    else translation_check.root=="conditional" and
+      any(input_requirements[] | select(.path==[2]) | .nested[]?;
+        .outer==1 and .index==0 and any(.rule.nested[]?;
+          .outer==5 and .index==$i and .rule.kind=="массив"))
+    end))) and
+  (accepts([["массив",["целое","целое","целое","целое"]]])) and
+  (accepts([["массив",["целое","целое","целое","целое","целое","целое"]]])) and
   accepts([]) and accepts([["массив",[]]]) and accepts(["целое","целое"]) and
   (accepts(["целое"])|not) and
   ((."шаги"[0]."аргументы"."граф"."переменные"[6]."значение"[1][2]=2) |
