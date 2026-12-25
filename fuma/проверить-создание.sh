@@ -210,6 +210,10 @@ jq -ne -L "$tmp" -L fuma 'include "вызовы";
 # Для нового правила достаточно занести граф и функцию в реестр.
 rows=$(type_rules)
 while IFS=$'\t' read -r graph name mode; do
+    # Закрытый разбор интерпретатора считает корень первым узлом глубины ноль.
+    jq -e 'reduce paths as $p (1; if ($p|length)>16 or .>=8192
+      then error("Превышен предел структуры интерпретатора в "+input_filename) else .+1 end)' \
+      "fuma/packages/типизация/$graph.fuma" >/dev/null
     [[ $mode == standard ]] || continue
     check_type_rule "$graph" "$name" fuma
 done <<< "$rows"

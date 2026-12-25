@@ -907,10 +907,7 @@ def body_kind($initial; evaluate):
 
 def exact_int64_literal:
   ("9007199254740993"|fromjson|tostring)=="9007199254740993" and
-  (tostring | test("^-?[0-9]+$") and
-    (startswith("-") as $negative | ltrimstr("-") |
-     # Без округления разбираем не более десяти старших и девяти младших цифр.
-     length<=19 and fuma_int64_parts([$negative, (("0"+.[:-9])|tonumber), (.[-9:]|tonumber)])));
+  (tostring | explode | fuma_int64_literal(.));
 
 # Проверяем включённый диапазон без материализации промежутков разреженного массива.
 def index_type($index):

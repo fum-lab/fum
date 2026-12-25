@@ -276,6 +276,6 @@
   },
   {
     "graph": "допуск-литерала-64",
-    "name": "fuma_int64_parts"
+    "name": "fuma_int64_literal"
   }
 ]
