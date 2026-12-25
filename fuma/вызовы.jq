@@ -3052,9 +3052,11 @@ def compound_session($p):
    else null end) as $general |
   checked_kind as $kind |
   if ($p|has("contract")) and $kind!=$p.contract."выход" then error("Результат не соответствует контракту") else . end |
+  # До первой замены все примеры относятся к одному исходному графу.
+  ($before // input_requirements) as $case_rules |
   reduce $p.cases[] as $case (.;
     (if ($p|has("contract")) or $initial."вход"=="любое" then . else check_input($case."вход"|data_kind(true)) end) |
-    check_bounds($case."вход") |
+    check_bounds($case_rules;$case."вход") |
     (if $dependent.parameter==true and ($p|has("contract")|not) then
        ($case."вход"|data_kind("выход")) as $actual |
        $kind | walk(if .==input_parameter then $actual else . end)
