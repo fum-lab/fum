@@ -369,6 +369,12 @@ emit_rules допуск-формы-накопителя "$tmp/shape/no-fold.fuma
 jq -e -L "$tmp/shape" -L fuma --slurpfile plan "$bounds.json" '
   include "резерв";
   try (fixture_cells($plan[0].cases)|false) catch .=="Растущая форма накопителя"' "$bounds.fuma" >/dev/null
+mkdir "$tmp/literal"
+jq '."шаги"[0]."аргументы"."граф"."результат"=["ложь"]' \
+  fuma/packages/типизация/допуск-литерала-64.fuma > "$tmp/literal/no-int64.fuma"
+emit_rules допуск-литерала-64 "$tmp/literal/no-int64.fuma" > "$tmp/literal/правила-типов.jq"
+printf '%s\n' '9223372036854775807' | jq -e -L "$tmp/literal" -L fuma 'include "вызовы";
+  try (infer_kind({};true)|false) catch .=="Неточное число"' >/dev/null
 reject_mask() {
     jq '."шаги"[0]."аргументы"."граф"."результат" |= ('"$1"')' "$u.fuma" > "$tmp/bad-mask"
     if emit_rules добавить-тип "$tmp/bad-mask" > /dev/null 2>"$tmp/error"; then exit 1; fi

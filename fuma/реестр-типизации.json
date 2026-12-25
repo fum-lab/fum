@@ -273,5 +273,9 @@
   {
     "graph": "сравнение-целых-диапазонов",
     "name": "fuma_compare_bounds"
+  },
+  {
+    "graph": "допуск-литерала-64",
+    "name": "fuma_int64_parts"
   }
 ]
