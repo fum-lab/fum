@@ -171,8 +171,27 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
           let номер = описание["версия"] as? Int, let цель = описание["идентификатор"] as? String,
           цель == адрес.deletingPathExtension().lastPathComponent,
           let данные = try JSONSerialization.jsonObject(with: план) as? [String: Any],
-          let связи = данные["create"], let контракт = данные["contract"] as? [String: Any],
+          let строки = данные["create"] as? [[Any]], let контракт = данные["contract"] as? [String: Any],
           let форма = контракт["вход"] else { throw Отказ("Нет согласованной пары плана и графа") }
+    let имена = try строки.map { строка in
+        guard let имя = строка.first as? String else { throw Отказ("Нет имени привязки") }
+        return имя
+    }
+    let бинарная = try правило("тип-бинарной-операции")
+    let допуск = try правило("допуск-операндов")
+    let ветви = try правило("тип-ветвей")
+    func загрузить(_ данные: Data) throws -> ОпределениеОператора {
+        let граф = try ОпределениеОператора.разобрать(данные)
+        try граф.проверитьОперанды(бинарная: бинарная, допуск: допуск, ветви: ветви)
+        return граф
+    }
+    let выбор = try загрузить(файл("fuma/packages/конструктор/маска-имени-привязки.fuma").1)
+    let ключи = try JSONSerialization.data(withJSONObject: [имя, имена] as [Any])
+    let ответ = try AutomationExecutor.выполнить(выбор, вход: .текст(String(decoding: ключи, as: UTF8.self)))
+    guard case let .текст(биты) = ответ.результат,
+          let маска = try? JSONDecoder().decode([Bool].self, from: Data(биты.utf8)),
+          маска.count == строки.count else { throw Отказ("Не подтверждена маска привязок") }
+    let связи = zip(строки, маска).compactMap { $1 ? $0 : nil }
     let снимок: [Any] = [цель, номер, планOID, графOID, связи, форма]
     let вход = try JSONSerialization.data(withJSONObject: ["диагноз-чтения", имя, снимок, снимок] as [Any], options: [.sortedKeys])
     let (_, схема) = try файл("fuma/packages/конструктор/диагноз-чтения.json")
@@ -182,13 +201,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     try вход.write(to: запрос)
     guard try выполнить("jq", ["-L", "fuma", "--slurpfile", "plan", контрактЗапроса.path,
         #"include "вызовы"; matches_input($plan[0].contract."вход")"#, запрос.path]) == Data("true\n".utf8)
-    else { throw Отказ("Диагноз чтения требует плана прямых чтений с закрытой формой входа") }
-    let определение = try ОпределениеОператора.разобрать(оператор)
+    else { throw Отказ("Для выбранного узла требуется прямое чтение с закрытой формой входа") }
+    let определение = try загрузить(оператор)
     func правило(_ имя: String) throws -> Data {
         try файл("Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/" + имя + ".fuma").1
     }
-    try определение.проверитьОперанды(бинарная: правило("тип-бинарной-операции"),
-        допуск: правило("допуск-операндов"), ветви: правило("тип-ветвей"))
     guard try объект("HEAD^{commit}") == версия else { throw Отказ("Снимок Git изменился") }
     return try исполнить(журнал, [Data(корень.path.utf8), Data(путь.utf8), Data(версия.utf8), Data(операторOID.utf8), вход],
         чтение: true, повтор: false) {
