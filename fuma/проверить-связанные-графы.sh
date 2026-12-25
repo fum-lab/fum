@@ -1137,6 +1137,14 @@ attention_graph "$attention" следующий-снимок-прогноза | 
   (."шаги"[0]."аргументы"."граф"=$body | shape_signature |
     .requirements==$sig.rules and .result==$sig.result)' >/dev/null
 # Позиции, доступные только после проверки длины, не обязательны на входе.
+attention_graph "$attention" восстановить | jq -e -L fuma 'include "вызовы";
+  [input_requirements[]|select(.path==[2])|.path=[]] as $cell |
+  def accepts($items): try (check_input($cell;["массив",$items])|true) catch false;
+  ($cell==[{path:[],kind:"массив",minimum:0,shapes:[["массив"]]}]) and
+  accepts([]) and accepts([["массив",[]]]) and accepts(["целое","целое"]) and
+  (accepts(["целое"])|not) and
+  ((."шаги"[0]."аргументы"."граф"."переменные"[6]."значение"[1][2]=2) |
+    any(input_requirements[]; .path==[2] and .minimum>=1))' >/dev/null
 for name in восстановить использовать-резерв направить-внимание согласовать-прогноз; do
     attention_graph "$attention" "$name" | jq -e -L fuma --arg name "$name" '
       include "вызовы";

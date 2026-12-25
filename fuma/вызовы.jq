@@ -1623,6 +1623,9 @@ def graph_requirements($infer_sums;$known):
         (.[2]|origin($env)) as $key | select($key!=null) |
         if (.[1]|length)<2 then error("Пустая таблица")
         else {path:$key,kind:"целое",lower:0,upper:((.[1]|length)-2)} end)
+     elif guarded_read=="массив" and .[1][2]==1 and .[2][2]==0 and (.[2][1]|origin($env))!=null then
+       .[2][1]|origin($env)|
+       {path:.,kind:"массив",minimum:0,shapes:[["массив"]]}
      elif (guarded_read=="целое") then
        .[1][2] as $n | .[2][2] as $i |
        .[2][1]|origin($env)|select(.!=null)|
