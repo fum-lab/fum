@@ -1689,7 +1689,13 @@ def grouped_reads:
         then .[2][1] |= bind_length([$source]) else . end
       elif $removal and type=="array" and .[0]=="если" and length==4 and (.[1]|length_test(false)) then
         ([.[2:] | .. | arrays | select(.[0]=="без-элемента") | .[1] | tojson]) as $sources |
-        .[1][1:] |= map(bind_length($sources))
+        .[1][1:] |= map(bind_length($sources)) |
+        (.[1]|length_test(false)|.[1][1]) as $field |
+        if ($field|static_path) and fuma_source_member([($field|tojson),$sources]) then
+          .[2:] |= walk(if static_path and .[1]!=$field and
+            fuma_source_member([ (.[1]|address($known)|tojson), [($field|tojson)] ])
+          then .[1]=$field else . end)
+        else . end
       else . end) end;
   (if $constants=={} then . else
     (reduce ."переменные"[] as $v ({known:{},vars:[]};
@@ -1763,12 +1769,14 @@ def graph_requirements($infer_sums;$known;$contract):
   # Адаптер передаёт условие тому же уточнителю, что и вывод результата.
   def argument_contract($env;$slot):
     if $contract==null or .[0]!="если" then null else
-      (.[1]|length_test(true)) as $test |
-      ($test[1][1][1] // "") as $name |
-      fuma_requirement_scope([.[0],$slot,($contract|result_vector),
-        ($env[$name]==[]),($env."вход"==[])]) as $scope |
-      if $scope=="вход" or $test==null then null
-      else ($test|branch_environment({($name):$contract};$scope=="да"))[$name] end
+      (.[1]|length_test(false)) as $test |
+      (if ($test[1]|type)=="array" and $test[1][0]=="длина"
+       then $test[1][1]|origin($env) else null end) as $path |
+      fuma_requirement_scope([.[0],$slot,(($contract|result_vector) or ($path!=null and $path!=[])),
+        ($path!=null),($env."вход"==[])]) as $scope |
+      if $scope=="вход" then null
+      else ($test | .[1][1]=(["переменная","вход"] | if $path==[] then . else ["путь",.]+$path end) |
+        branch_environment({"вход":$contract};$scope=="да"))."вход" end
     end;
   def member($guards):
     if type=="array" and length==3 and .[0]=="путь" and (.[1]|type)=="array" and
