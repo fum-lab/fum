@@ -56,6 +56,7 @@ final class ПоверхностьТекста: NSObject, NSApplicationDelegate,
 
     private func настроитьОкно() {
         окно.title = "FUMA"
+        if сеанс.обычноеОкно { окно.subtitle = ЗапускОкнаТекста.предупреждение }
         окно.level = .floating
         окно.collectionBehavior.insert(.fullScreenPrimary)
         окно.hidesOnDeactivate = false

@@ -247,6 +247,7 @@ proc checkSwipe {pixels preview} {
             set ::intervals {}
             set ::strips 0
             set ::totals {0 0 0 0}
+            set ::readback 0
             probeEvent <ButtonPress-1> -x 200 -y 120
             set ::started [clock clicks -microseconds]
             probeEvent <B1-Motion> -x 192 -y 120
@@ -254,10 +255,12 @@ proc checkSwipe {pixels preview} {
         series {
             # Следующий запрос только после загрузки кадра в Tk. Сверяем пиксели после замера.
             set now $::receivedAt
+            set readAt [clock clicks -microseconds]
             if {!$preview} {fail "Потерян промежуточный кадр серии"}
             if {[llength $::frames]} {
                 if {![info exists ::strip] || $::strip!=-8} {fail "Нет полосы шириной 8 пикселей"}
                 incr ::strips
+                incr ::readback [expr {$readAt-$now}]
                 lappend ::intervals [expr {$now-$::previous}]
                 set start $::previous
                 set ::totals [lmap total $::totals end [list $::firstChunk $::beforeTk $::afterTk $now] {
@@ -298,6 +301,7 @@ proc checkSwipe {pixels preview} {
                 $median [expr {[lindex $times 18]/1000.0}] [expr {[lindex $times end]/1000.0}]]
             puts $report [format "mean first=%.3fms stream=%.3fms tk=%.3fms rest=%.3fms" \
                 {*}[lmap total $::totals {expr {$total/20000.0}}]]
+            puts $report [format "probe readback=%.3fms" [expr {$::readback/20000.0}]]
             puts $report [format "%s initial=%.3fms" [expr {$::visible?"visible":"hidden"}] [expr {$::initial/1000.0}]]
             close $report
             set stage reverseStrip

@@ -12,7 +12,50 @@ func подключитьКлавиши(к полотно: NSView, сеанс: �
     слой.resize(withOldSuperviewSize: .zero)
 }
 
+private struct ЖестЛистов {
+    private var x = 0.0, y = 0.0
+    private var завершён = true
+    private(set) var горизонтальный = false
+
+    mutating func шаг(_ dx: Double, _ dy: Double, _ фаза: NSEvent.Phase, _ инерция: NSEvent.Phase) -> Int {
+        guard инерция.isEmpty else { return 0 }
+        if фаза.contains(.began) {
+            self = Self()
+            завершён = false
+        }
+        if фаза.contains(.cancelled) || фаза.contains(.ended) { завершён = true }
+        guard !завершён, dx.isFinite, dy.isFinite else { return 0 }
+        x += dx
+        y += dy
+        if !горизонтальный {
+            guard max(abs(x), abs(y)) >= 8 else { return 0 }
+            guard abs(x) > abs(y) * 1.4 else { завершён = true; return 0 }
+            горизонтальный = true
+        }
+        guard abs(x) >= 60 else { return 0 }
+        завершён = true
+        return x < 0 ? 1 : -1
+    }
+}
+
 private final class СлойКлавиш: NSHostingView<ЭкраннаяКлавиатура> {
+    private var монитор: Any?
+    private var жест = ЖестЛистов()
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let монитор { NSEvent.removeMonitor(монитор); self.монитор = nil }
+        guard window != nil else { return }
+        rootView.режим.сверить(rootView.сеанс.текстДляДоступности)
+        монитор = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] событие in
+            guard let self, let окно = self.window, событие.window === окно, событие.hasPreciseScrollingDeltas,
+                  let сеанс = self.сеанс, сеанс.разделение != .нет else { return событие }
+            let шаг = self.жест.шаг(событие.scrollingDeltaX, событие.scrollingDeltaY, событие.phase, событие.momentumPhase)
+            if шаг != 0 { self.rootView.режим.листать(шаг, в: сеанс) }
+            return self.жест.горизонтальный ? nil : событие
+        }
+    }
+
     weak var сеанс: СеансОкнаТекста?
     override func resize(withOldSuperviewSize oldSize: NSSize) {
         guard let вид = superview else { return }
@@ -35,6 +78,31 @@ private final class СлойКлавиш: NSHostingView<ЭкраннаяКлав
 }
 
 @MainActor private final class РежимПоказа: ObservableObject {
+    static let листы = [
+        ("Холст", "Вода качнула облака,\nи на мгновение река\nстала глубокой вышиной.\nИ птица пролетела подо мной."),
+        ("Маяк", "Маяк погас. Рассвет настал.\nИ чайка над водой\nнесёт на кончике крыла\nпоследний луч домой."),
+        ("Лиса", "Лиса у тёмного крыльца\nснежинку ловит носом.\nА след её через поля\nбежит за ней вопросом.")
+    ]
+    private var тексты = листы.map { $0.1 }
+    private static let рисунки = листы.map { лист in
+        NSImage(contentsOf: URL.applicationSupportDirectory.appending(path: "FUMA/\(лист.0).png"))
+    }
+    private static let внешний = ProcessInfo.processInfo.environment["FUMA_CANVAS_PNG"].flatMap {
+        $0.hasPrefix("/") ? NSImage(contentsOfFile: $0) : nil
+    }
+    @Published private var номер = 0
+    var фон: NSImage? { номер == 0 ? Self.внешний ?? Self.рисунки[0] : Self.рисунки[номер] }
+    func сверить(_ текст: String) {
+        if let индекс = тексты.firstIndex(of: текст), индекс != номер { номер = индекс }
+    }
+    func листать(_ шаг: Int, в сеанс: СеансОкнаТекста) {
+        let текст = сеанс.текстДляДоступности
+        сверить(текст)
+        let следующий = (номер + шаг + тексты.count) % тексты.count
+        guard Self.рисунки[следующий] != nil, сеанс.заменитьЛист(тексты[следующий]) else { return }
+        тексты[номер] = текст
+        номер = следующий
+    }
     @Published var видна = true
 }
 
@@ -45,14 +113,12 @@ private struct ЭкраннаяКлавиатура: View {
     @State private var подписи = [Int: String]()
     @Environment(\.accessibilityReduceMotion) private var безАнимации
     private let ряды = позицииДворака
-    private static let фон = ProcessInfo.processInfo.environment["FUMA_CANVAS_PNG"].flatMap { путь in
-        путь.hasPrefix("/") ? NSImage(contentsOfFile: путь) : nil
-    } ?? NSImage(contentsOf: URL.applicationSupportDirectory.appending(path: "FUMA/Холст.png"))
+
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
             if сеанс.разделение != .нет {
-                if let фон = Self.фон {
+                if let фон = режим.фон {
                     GeometryReader { область in
                         Image(nsImage: фон).resizable().scaledToFill()
                             .frame(width: область.size.width, height: область.size.height)
@@ -94,6 +160,7 @@ private struct ЭкраннаяКлавиатура: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .onChange(of: сеанс.текстДляДоступности) { _, текст in режим.сверить(текст) }
         .animation(безАнимации ? nil : .easeInOut(duration: 0.18), value: режим.видна)
     }
 
@@ -108,7 +175,7 @@ private struct ЭкраннаяКлавиатура: View {
                 .lineLimit(1).minimumScaleFactor(0.65)
                 .foregroundStyle(выбрана ? Color.white : Color.black)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(выбрана ? Color.indigo : Color.white.opacity(Self.фон == nil ? 0.76 : 0.85), in: RoundedRectangle(cornerRadius: 7))
+                .background(выбрана ? Color.indigo : Color.white.opacity(режим.фон == nil ? 0.76 : 0.85), in: RoundedRectangle(cornerRadius: 7))
                 .overlay(RoundedRectangle(cornerRadius: 7).stroke(.black.opacity(0.13)))
                 .contentShape(Rectangle())
         }.buttonStyle(.plain)
@@ -156,6 +223,23 @@ func проверитьСлойКлавиш(_ сеанс: СеансОкнаТе
     else { throw NSError(domain: "Замена листа", code: #line) }
     сеанс.перейти(.отменить)
     guard сеанс.текстДляДоступности == до else { throw NSError(domain: "Отмена замены", code: #line) }
+    var жест = ЖестЛистов()
+    guard жест.шаг(-20, 1, .began, []) == 0,
+          жест.шаг(-50, 2, .changed, []) == 1,
+          жест.шаг(-100, 1, .changed, []) == 0,
+          жест.шаг(-100, 0, [], .changed) == 0,
+          жест.шаг(0, 25, .began, []) == 0, жест.шаг(90, 1, .changed, []) == 0,
+          жест.шаг(75, 0, .began, []) == -1 else { throw NSError(domain: "Жест листов", code: #line) }
+    if РежимПоказа.листы.allSatisfy({ FileManager.default.fileExists(atPath: URL.applicationSupportDirectory.appending(path: "FUMA/\($0.0).png").path) }) {
+        let показ = слой.rootView.режим
+        показ.листать(1, в: сеанс)
+        guard сеанс.текстДляДоступности.hasPrefix("Маяк") else { throw NSError(domain: "Маяк", code: #line) }
+        показ.листать(1, в: сеанс)
+        guard сеанс.текстДляДоступности.hasPrefix("Лиса") else { throw NSError(domain: "Лиса", code: #line) }
+        показ.листать(-1, в: сеанс)
+        показ.листать(-1, в: сеанс)
+        guard сеанс.текстДляДоступности == до else { throw NSError(domain: "Возврат", code: #line) }
+    }
     return ["размеры": 3, "слои": 3]
 }
 

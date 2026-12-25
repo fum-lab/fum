@@ -5,6 +5,7 @@ size=400x801
 mode=hidden
 case ${1:-} in
     --visible) mode=visible; size=800x570; shift ;;
+    --hidden-desktop) size=800x570; shift ;;
     --wide) size=1728x1084; shift ;;
 esac
 [[ ${1:-} != --* ]] || exit 2
@@ -45,6 +46,10 @@ if ! grep -Eq '^mean first=[0-9]+\.[0-9]{3}ms stream=[0-9]+\.[0-9]{3}ms tk=[0-9]
     exit 1
 fi
 if [[ $# == 2 ]]; then guest=Linux; fi
+grep -Eq '^probe readback=[0-9]+\.[0-9]{3}ms$' "$work/result.motion" || {
+    echo "Нет замера контрольного чтения кадра Tk" >&2
+    exit 1
+}
 echo "$guest motion $(cat "$work/result.motion")"
 if [[ $mode == visible ]]; then
     grep -Fxq 'arrows=8' "$work/result.motion" || { echo "Не подтверждена очередь стрелок Tk" >&2; exit 1; }

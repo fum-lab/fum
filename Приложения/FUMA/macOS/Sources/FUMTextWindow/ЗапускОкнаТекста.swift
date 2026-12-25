@@ -9,6 +9,9 @@ import ПутиИсполнения
 
 @main
 enum ЗапускОкнаТекста {
+    static let предупреждение = "⚠ Хост macOS / Unix. Приоритет — FUMOS"
+
+
     private struct СостояниеИстории: Encodable {
         let версия, начало, конец, графем: Int
         let естьОтмена, естьПовтор, неполныйХвост, естьСледКлавиши: Bool
@@ -17,6 +20,8 @@ enum ЗапускОкнаТекста {
 
     @MainActor static func main() async {
         let аргументы = Array(CommandLine.arguments.dropFirst())
+        FileHandle.standardError.write(Data(("FUMA:PLATFORM:HOST " + предупреждение
+            + ". Этот запуск не подтверждает исполнение в госте.\n").utf8))
         if let режим = аргументы.first, ["--пример-журнала", "--экспорт-журнала", "--продолжить-журнал"].contains(режим) {
             do {
                 let вход = Array(аргументы.dropFirst())
