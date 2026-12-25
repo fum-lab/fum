@@ -1631,14 +1631,22 @@ linked_inputs | jq -se -L fuma 'include "вызовы"; map(select(.source|endsw
     try (infer|false) catch .=="Диапазон индекса выходит за таблицу")' >/dev/null
 linked_inputs --контракты | jq -L fuma -ce 'include "вызовы";
   def swap_equalities:
+    def operand: type=="number" or
+      (type=="array" and length==2 and (.[0]|IN("переменная","длина")));
     walk(if type=="array" and length==3 and .[0]=="равно" and
-            (.[1]|type)=="array" and
-            (((.[1][0]|IN("переменная","длина")) and (.[2]|type)=="number") or
-             (.[1][0]=="длина" and (.[2]|type)=="array" and .[2][0]=="длина"))
+            (.[1]|operand) and (.[2]|operand) and
+            ((.[1]|type)=="array" or (.[2]|type)=="array")
          then ["равно",.[2],.[1]] else . end);
   def evidence:
     {translation:translation_check,requirements:[try {result:input_requirements} catch {failure:.}]};
+  # Тождественное преобразование тоже обратимо. Проверяем сам факт перестановки.
+  if (["равно",0,["переменная","i"]]|swap_equalities)!=["равно",["переменная","i"],0]
+  then "Не переставлено равенство с числом слева\n" | halt_error(1)
+  else . end |
   .graph as $original | ($original|swap_equalities) as $copy |
+  if ($copy|swap_equalities)!=$original
+  then ("Повторная перестановка не восстановила граф " + .source + "\n") | halt_error(1)
+  else . end |
   if $original!=$copy and ($original|evidence)!=($copy|evidence)
   then ("Перестановка равенств изменила вывод типов или требования входа в " + .source + "\n") | halt_error(1)
   else . end |
