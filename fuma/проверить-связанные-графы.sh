@@ -1312,6 +1312,23 @@ jq -ne -L fuma 'include "вызовы";
     (translation_check|.status=="dynamic" and .count==1 and .root=="dynamic") and
     (."шаги"[0]."аргументы"."граф"."результат"=["вызвать","место","пример",1,1] |
       translation_check|.status=="checked" and .count==1 and .root=="checked"))' >/dev/null
+# Проверка диапазона не должна скрывать несовместимость типа индекса.
+index_graph() {
+  attention_graph "$attention" восстановить | jq '
+  ."определения"=[."определения"[0] |
+    ."граф"+={"переменные":[],"результат":["путь",["массив",1,2],["переменная","вход"]]} |
+    ."вход"="массив" | ."выход"="целое"] |
+  ."шаги"[0]."аргументы"."граф"+={"переменные":[],"результат":["вызвать","выбор",."определения"[0]."идентификатор",1,["переменная","вход"]]}'
+}
+index_graph | jq -e -L fuma 'include "вызовы";
+  (translation_check | .status=="conflict" and (.reason|startswith("Тело противоречит типу входа"))) and
+  (. as $doc | all("целое","JSON"; . as $arg | $doc |
+    ."определения"[0]."вход"=$arg | translation_check.status=="dynamic"))' >/dev/null
+if reason=$(index_graph | node "$translator" /dev/stdin <(echo '[{"вход":[],"ожидание":1}]') --тесты-fuma 2>&1); then
+  echo 'Транслятор принял массив в качестве индекса' >&2
+  exit 1
+fi
+[[ "$reason" == *"Тело противоречит типу входа определения"* ]]
 emit_identity() {
   attention_graph "$attention" опубликовать | jq --arg name "$1" --arg out "$2" --arg prefix "${3-}" '
     ."определения"=[."определения"[0] |
