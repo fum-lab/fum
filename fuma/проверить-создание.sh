@@ -337,6 +337,21 @@ for literal in 9007199254740993 1.0000000000000001; do
   if emit_rules подсказка-литерала "$tmp/object-bound.fuma" >/dev/null 2>"$tmp/object-bound.err"; then exit 1; fi
   grep -q 'Неподдерживаемый литерал' "$tmp/object-bound.err"
 done
+# Цепочка имён сохраняет точную длину входа и литерала.
+for source in '["переменная","вход"]' '["массив",1,2]'; do
+  for index in 1 2; do
+    jq --argjson src "$source" --argjson i "$index" '."шаги"[0]."аргументы"."граф" |=
+      (."переменные"=[{"имя":"а","значение":$src},{"имя":"б","значение":["переменная","а"]}] |
+       ."результат"=["путь",["переменная","б"],$i])' \
+      fuma/packages/типизация/подсказка-литерала.fuma > "$tmp/alias.fuma"
+    if [[ $index == 1 ]]; then
+      emit_rules подсказка-литерала "$tmp/alias.fuma" >/dev/null
+    else
+      if emit_rules подсказка-литерала "$tmp/alias.fuma" >/dev/null 2>"$tmp/alias.err"; then exit 1; fi
+      grep -q 'Индекс вне массива правила типов' "$tmp/alias.err"
+    fi
+  done
+done
 # Постоянный промах виден при выпуске и для литерала, и для фиксированного входа.
 for expr in '["путь",["массив",1],1]' '["путь",["переменная","вход"],2]'; do
   jq --argjson expr "$expr" '."шаги"[0]."аргументы"."граф"."результат"={"позиция":$expr}' \
