@@ -729,12 +729,22 @@ jq -ne -L fuma 'include "правила-типов";
       . as $i | try (fuma_intersect_bounds([0,1,0,1]|.[$i]=$bad|[.[:2],[.[2:]]])|false)
         catch .=="Для сравнения нужны два точных целых числа")) and
   (fuma_intersect_bounds([[-9007199254740991,9007199254740991],[[0,1]]])==[0,1,false])' >/dev/null
-jq -ne -L fuma 'include "вызовы";
+printf '%s\n' '[-9223372036854775809,-9223372036854775808,-9223372036854775807,9223372036854775806,9223372036854775807,9223372036854775808]' |
+jq -e -L fuma 'include "вызовы";
   def bounded($a;$b): ["потребовать-диапазон",["переменная","вход"],$a,$b];
   def branch($l;$r): ["если",["меньше",$l,$r],-1,7];
   def mixed: integer_range({})=={lower:-1,upper:7,nonnegative:7};
+  . as $limits |
+  (map(tostring)==["-9223372036854775809","-9223372036854775808","-9223372036854775807",
+                   "9223372036854775806","9223372036854775807","9223372036854775808"]) and
+  (map(try infer_kind({};true) catch .)==["Неточное число","целое","целое","целое","целое","Неточное число"]) and
+  all((1,3); . as $i |
+    $limits[$i] as $a | $limits[$i+1] as $b |
+    (bounded($b;$a)|try (integer_range({})|false) catch .=="Пустой диапазон") and
+    (["вычесть",["если",["меньше",["переменная","вход"],$a],4,8],["если",["меньше",["переменная","вход"],$b],1,5]] |
+      integer_range({})==null)) and
   all((bounded(0;9007199254740992), bounded(-9007199254740992;0),
-       bounded(0;9223372036854775807),bounded(-9223372036854775808;0));
+       bounded(0;$limits[4]),bounded($limits[1];0));
     . as $x |
     (branch($x;3)|mixed) and (branch(3;$x)|mixed)) and
   (branch(bounded(0;9007199254740991);-1)|integer_range({})=={lower:7,upper:7}) and
