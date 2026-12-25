@@ -691,6 +691,12 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
       try (binding_edit($edit;true)|false) catch true)) and
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
     try (binding_edit($edit;true)|false) catch true)' >/dev/null
+jq -ne -L fuma 'include "правила-типов";
+  all(("a",null,false,[],{},1.5,9007199254740992);
+    . as $bad | all(range(4);
+      . as $i | try (fuma_intersect_bounds([0,1,0,1]|.[$i]=$bad)|false)
+        catch .=="Для сравнения нужны два точных целых числа")) and
+  (fuma_intersect_bounds([-9007199254740991,9007199254740991,0,1])==[0,1,false])' >/dev/null
 jq -ne -L fuma 'include "вызовы";
   def r($a;$b): {path:[],kind:"целое",lower:$a,upper:$b};
   ([r(0;4),r(2;6)] | merge_integer_rules==r(2;4)) and

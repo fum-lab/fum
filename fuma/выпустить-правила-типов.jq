@@ -57,7 +57,7 @@ def lower($env):
   elif .[0]=="сложить" and length==3 and .[2]==1 then
     "(\(.[1]|lower($env)) | if exact_safe_integer and fabs<9007199254740991 then .+1 else error(\"Нужен точный целый аргумент приращения\") end)"
   elif .[0]=="меньше" and length==3 then
-    "(\(.[1]|lower($env)) < \(.[2]|lower($env)))"
+    "([\(.[1]|lower($env)),\(.[2]|lower($env))] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error(\"Для сравнения нужны два точных целых числа\") end)"
   elif .[0]=="переменная" and length==2 then $env[.[1]] // error("Неизвестная переменная")
   elif .[0]=="путь" and length==3 and (.[2]|IN(0,1,2,3,4)) then
     "(\(.[1]|lower($env)))[\(.[2])]"

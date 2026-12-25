@@ -703,7 +703,7 @@ jq -ne -L fuma 'include "правила-типов";
   step([0,0,false,$max];0)==[1,0,false,$max] and
   step([0,0,false,$max];$max)==[1,1,false,0] and
   step([0,0,false,2];$max)==[1,0,true,2] and
-  (try (step([0,0,false,($max+1)];0)|false) catch startswith("Нужна точная целая разность")) and
+  (try (step([0,0,false,($max+1)];0)|false) catch .=="Для сравнения нужны два точных целых числа") and
   (try (fuma_paired_differences([$max,-1,0,0])|false) catch startswith("Нужна точная целая разность")) and
   (try (fuma_paired_differences([(-$max),1,0,0])|false) catch startswith("Нужна точная целая разность")) and
   (try (step([$max,4,false,0];0)|false) catch startswith("Нужен точный целый аргумент"))' >/dev/null
