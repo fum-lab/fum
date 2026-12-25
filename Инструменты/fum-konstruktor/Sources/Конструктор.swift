@@ -293,12 +293,6 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         throw Отказ("Ссылка на вектор не согласована с таблицей")
                     }
                     сведения["форма"] = вектор
-                    if let индексВектора, let минимум = вектор["minimum"] as? Int {
-                        let пакет: [Any] = [имя, минимум, индексВектора]
-                        let чтение = try ответГрафа("чтение-вектора", пакет)
-                        сведения["чтениеВектора"] = try JSONSerialization.jsonObject(with: чтение)
-                        запросИндекса = try JSONSerialization.data(withJSONObject: пакет)
-                    }
                 } else if диагноз.номерФормы != -1 || диагноз.длина != -1 {
                     guard таблица.узлы.indices.contains(диагноз.номерФормы),
                           let формаУзла = таблица.узлы[диагноз.номерФормы] as? [Any],
@@ -325,6 +319,31 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     сведения["остановка"] = входы[диагноз.пройдено].first
                 }
             }
+        }
+        // Диагностическая проекция не меняет выпуск и не подтверждает контракт результата.
+        if сведения["тип"] == nil, входы.last?.first as? String == имя {
+            let ссылка: [String] = try запросГрафа("наблюдение-привязки", [имя, имена])
+            if ссылка == ["переменная", имя], var шаги = описание["шаги"] as? [[String: Any]],
+               шаги.count == 1, var аргументы = шаги[0]["аргументы"] as? [String: Any],
+               var тело = аргументы["граф"] as? [String: Any] {
+                var снимокГрафа = описание
+                тело["результат"] = ссылка
+                аргументы["граф"] = тело
+                шаги[0]["аргументы"] = аргументы
+                снимокГрафа["шаги"] = шаги
+                try JSONSerialization.data(withJSONObject: снимокГрафа).write(to: запрос)
+                if let вывод = try? выполнить("jq", ["-L", "fuma", "--slurpfile", "plan", копия.path,
+                    #"include "вызовы"; compound_kind({"вход":$plan[0].contract."вход"})"#, запрос.path]) {
+                    сведения["наблюдаемаяФорма"] = try JSONSerialization.jsonObject(with: вывод, options: .fragmentsAllowed)
+                }
+            }
+        }
+        if let индексВектора, let вектор = (сведения["форма"] ?? сведения["наблюдаемаяФорма"]) as? [String: Any],
+           let минимум = вектор["minimum"] as? Int {
+            let пакет: [Any] = [имя, минимум, индексВектора]
+            let чтение = try ответГрафа("чтение-вектора", пакет)
+            сведения["чтениеВектора"] = try JSONSerialization.jsonObject(with: чтение)
+            запросИндекса = try JSONSerialization.data(withJSONObject: пакет)
         }
         контекст = try JSONSerialization.data(withJSONObject: сведения, options: [.sortedKeys]) + Data([10])
     }
