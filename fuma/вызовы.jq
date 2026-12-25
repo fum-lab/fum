@@ -1274,7 +1274,10 @@ def infer_with($env;$strict;$functions;$lengths):
         def specialize:
           body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
           if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end;
-        if ($possible|length)==1 then $possible[0].body | specialize
+        if $fn.deferred==true then
+          if ($actual|closed_kind) then $fn.body | specialize
+          else error({operation:"вызвать",target:$key,reason:"Нужна замкнутая форма аргумента"}) end
+        elif ($possible|length)==1 then $possible[0].body | specialize
         elif $fn.arms!=null and ($actual|refinement_flags|fuma_refine(.)) and
            (try (check_input($fn.original;$actual)|false) catch true) then
           # Внутри выбранной ветви восстанавливаем только доказанные требования пути.
@@ -2360,13 +2363,23 @@ def dependent_audit:
 
 # Отказ в доказательстве не всегда означает противоречие с объявлением.
 def translation_check:
+  def key: definition_key;
   . as $doc |
   (."определения"|length) as $count |
   try ((try validate_literals catch
        if type=="object" and has("suggestion") then error({conflict:true,reason:.reason})
        else error(.) end) |
     local_signatures(true) as $known | ($known|length) as $checked |
-    (try (shape_signature($known) |
+    # Отложенные тела доступны только при доказательстве корня. Они не попадают
+    # в счётчик общих сигнатур и не получают тип результата по объявлению.
+    (reduce (."определения"[]? | select(. as $d | $known|has($d|key)|not)) as $d ($known;
+      if any($d."граф"|..|arrays; .[0]=="вызвать") then .
+      else . as $prior | try (
+        ({"шаги":[{"аргументы":{"граф":$d."граф"}}]}|graph_requirements(true;$known)) as $rules |
+        .[($d|key)]={deferred:true,arg:($d."вход"|interface_kind),out:($d."выход"|interface_kind),
+          rules:$rules,body:($d."граф"|grouped_reads)}
+      ) catch $prior end)) as $context |
+    (try (shape_signature($context) |
       root_status as $root | {root:$root} + (if $root=="dynamic" then {reason:{partialResult:.result}} else {} end))
      catch {root:"dynamic",reason:.}) |
     (if ($doc|object_modes) then

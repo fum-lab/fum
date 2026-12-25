@@ -136,6 +136,18 @@ attention_graph "$attention" сверить-историю-возврата | jq
   (inferred_signature.result|closed_kind) and
   ([0,4,[0,4,0],[0,4,1],[0,[0,4,0]]] |
     accepts and (.[1]=[]|accepts|not) and (.[4]=0|accepts|not))' >/dev/null
+# Доказательство конкретного вызова не является общей сигнатурой определения.
+jq -ne -L fuma 'include "вызовы";
+  def graph($body): {"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":$body};
+  def call($n;$src): ["вызвать",$n,"пример",1,$src];
+  def doc($body): {"определения":[{"идентификатор":"пример","версия":1,"вход":"массив","выход":"целое",
+    "граф":graph(["свернуть-массивы-дерева",["переменная","вход"],0,"узел","итог",["путь",["переменная","узел"],0]])}],
+    "шаги":[{"аргументы":{"граф":graph($body)}}]};
+  ["массив",7] as $a | ["массив",7,["массив"]] as $b |
+  (doc(call("а";$a))|translation_check|.root=="checked" and .status=="dynamic" and .count==0 and .closed==0) and
+  (doc(call("б";$b))|translation_check.root=="dynamic") and
+  (doc(["массив",call("а";$a),call("б";$b)])|translation_check.root=="dynamic") and
+  (doc(call("а";$a))|."определения"[0]."выход"="строка"|translation_check.root=="dynamic")' >/dev/null
 # Все формы посещения должны сохранять тип, включая массивы внутри полей и поздние варианты.
 jq -ne -L fuma 'include "вызовы";
   def read($source):
