@@ -365,4 +365,8 @@ def fuma_definition_input($arg):
   ($arg)[3] as $v3 |
   (if ($v3 | checked_condition) then "диапазон" else "допуск" end) as $v4 |
   (if (($v0 == "JSON") | checked_condition) then $v4 else (if (($v1 == "") | checked_condition) then $v4 else (if (($v0 == $v1) | checked_condition) then $v4 else (if (($v1 == "с-длиной") | checked_condition) then (if ($v2 | checked_condition) then $v4 else "конфликт" end) else "конфликт" end) end) end) end);
+def fuma_literal_failure($arg):
+  ($arg)[0] as $v0 |
+  ($arg)[1] as $v1 |
+  {"reason": ("В выражении нужен явный оператор литерала"), "form": ((if ($v0 | checked_condition) then "null" else "boolean" end)), "operation": (null), "suggestion": ([(if ($v0 | checked_condition) then "null" else (if ($v1 | checked_condition) then "истина" else "ложь" end) end)])};
 def fuma_fixed_stream: true;

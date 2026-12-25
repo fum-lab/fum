@@ -1042,17 +1042,13 @@ def closed_kind:
   elif type=="object" and has("minimum") then result_vector
   else scalar_union or (type=="string" and .!="любое" and .!="с-длиной") end;
 
-def literal_failure:
-  {reason:"В выражении нужен явный оператор литерала",form:type,operation:null,
-   suggestion:[if .==null then "null" elif . then "истина" else "ложь" end]};
-
 # Форма исходника обязательна и для ветвей, исключённых по длине входа.
 def validate_literals:
   def failure($location):
     ((."переменные"[]? | {binding:."имя",expr:."значение"}),
      {binding:null,expr:."результат"}) |
     .binding as $name | .expr | .. | select(type=="boolean" or .==null) |
-    literal_failure + {binding:$name} + $location;
+    fuma_literal_failure([.==null,.==true]) + {binding:$name} + $location;
   (first((."шаги"[]?."аргументы"."граф" | failure({})),
          (."определения"[]? | [."идентификатор",."версия"] as $key |
           ."граф" | failure({definition:$key}))) // null) as $failure |
@@ -1071,7 +1067,7 @@ def infer_with($env;$strict;$functions;$lengths):
     then "целое" else error("Неточное число") end
   elif type=="string" then "строка"
   elif $strict and (type=="boolean" or .==null) then
-    error(literal_failure)
+    error(fuma_literal_failure([.==null,.==true]))
   elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
   elif type!="array" then null
   elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer or (type=="object" and (has("tailOf") or has("tagOf") or has("indexTargets"))) then "целое" else . end

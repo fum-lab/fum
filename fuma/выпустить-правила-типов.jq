@@ -29,6 +29,9 @@ def frequency_map($env):
   ) catch false;
 def lower($env):
   if type=="string" then tojson
+  elif type=="object" then
+    "{"+(to_entries | map((.key|tojson)+": ("+(.value|lower($env))+")") | join(", "))+"}"
+  elif .==["null"] then "null"
   elif type=="number" then floor|tojson
   elif type=="array" and .[0]=="индекс-равных" and length==2 then
     "(\(.[1]|lower($env)) | if type==\"array\" then to_entries | group_by(.value) | map((map(.key)|min) as $first | .[] | .value=$first) | sort_by(.key) | map(.value) else error(\"Нужен массив\") end)"

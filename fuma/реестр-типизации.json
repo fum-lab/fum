@@ -285,5 +285,9 @@
   {
     "graph": "допуск-входа-определения",
     "name": "fuma_definition_input"
+  },
+  {
+    "graph": "подсказка-литерала",
+    "name": "fuma_literal_failure"
   }
 ]
