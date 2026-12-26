@@ -585,8 +585,19 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let корень = URL(fileURLWithPath: фс.currentDirectoryPath).resolvingSymlinksInPath()
             let начальный = try цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")
             let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: начальный))
-            let источник = try цель(корень, "fuma/packages/сверка-результата-теста/связать-проверки.fuma")
-            let выпуск = try ОпределениеОператора.развернутьПравило("связать-проверки", Data(contentsOf: источник), сборка)
+            func оператор(_ имя: String) throws -> ([Int]) throws -> String {
+                let источник = try цель(корень, "fuma/packages/сверка-результата-теста/\(имя).fuma")
+                let выпуск = try ОпределениеОператора.развернутьПравило(имя, Data(contentsOf: источник), сборка)
+                let правило = try ОпределениеОператора.разобрать(выпуск)
+                return { числа in
+                    let вход = String(decoding: try JSONEncoder().encode(числа), as: UTF8.self)
+                    let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(вход))
+                    guard case .текст(let текст) = ответ.результат else { throw Отказ("Нет ответа \(имя)") }
+                    return try JSONDecoder().decode(String.self, from: Data(текст.utf8))
+                }
+            }
+            let разбить = try оператор("разбиение-проверок")
+            let связать = try оператор("связать-проверки")
             let каталог = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try фс.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
             defer { try? фс.removeItem(at: каталог) }
@@ -605,17 +616,30 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 размеры.append(try JSONDecoder().decode(План.self, from: данные).cases.count)
                 пути.append(копия.path)
             }
-            let вход = String(decoding: try JSONEncoder().encode(размеры), as: UTF8.self)
-            let ответ = try AutomationExecutor.выполнить(ОпределениеОператора.разобрать(выпуск), вход: .текст(вход))
-            guard case .текст(let текст) = ответ.результат else { throw Отказ("Нет выпуска связки") }
-            let связка = try JSONDecoder().decode(String.self, from: Data(текст.utf8))
-            guard !связка.isEmpty else { throw Отказ("Нужны непустые планы, всего до 254 примеров") }
-            var начало = 1
-            for (путь, число) in zip(параметры.dropFirst(), размеры) {
-                print("\(начало)…\(начало + число - 1) \(путь)")
-                начало += число
+            let границы = try JSONDecoder().decode([Int].self, from: Data(разбить(размеры).utf8))
+            guard границы.last == пути.count else { throw Отказ("Нужно от 1 до 254 примеров в каждом плане") }
+            var от = 0
+            let пакеты = try границы.map { до -> (Range<Int>, String) in
+                guard от < до, до <= пути.count else { throw Отказ("Неверная граница пакета") }
+                let диапазон = от..<до
+                let связка = try связать(Array(размеры[диапазон]))
+                guard !связка.isEmpty else { throw Отказ("Нет выпуска связки") }
+                от = до
+                return (диапазон, связка)
             }
-            _ = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh", "--пакет-графов"] + пути, Data(связка.utf8))
+            var начало = 1
+            for (номер, пакет) in пакеты.enumerated() {
+                let (диапазон, связка) = пакет
+                print("Пакет \(номер + 1)/\(пакеты.count)")
+                var код = 1
+                for индекс in диапазон {
+                    let число = размеры[индекс]
+                    print("\(начало)…\(начало + число - 1) \(параметры[индекс + 1]) (код \(код)…\(код + число - 1))")
+                    начало += число
+                    код += число
+                }
+                _ = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh", "--пакет-графов"] + пути[диапазон], Data(связка.utf8))
+            }
             return
         }
         if параметры.first == "проверить-пару" {
