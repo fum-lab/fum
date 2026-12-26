@@ -99,8 +99,9 @@ while IFS= read -r src; do
          (if any($plan[]; type=="object" and has("contract")) then
             if ($plan|length)!=1 then error("Неоднозначный план "+$src)
             else {plan:$plan[0]} end
-          else {} end) end'
-done
+          else {} end) end' || return 1
+done || return 1
+.build/debug/fum-konstruktor связанные-планы "$@"
 )
 
 audit_inputs() {
@@ -131,8 +132,7 @@ if [[ $# -gt 0 ]]; then
         git -C "$root" show "$base:fuma/$file" > "$tmp/base/$file"
         if [[ $file != правила-типов.jq ]]; then cp "fuma/$file" "$tmp/current/"; fi
     done
-    source fuma/выпуск-типизации.sh.inc
-    emit_rules > "$tmp/current/правила-типов.jq"
+    .build/debug/fum-konstruktor выпустить-типизацию > "$tmp/current/правила-типов.jq"
     linked_inputs > "$tmp/input"
     jq -es 'length>0 and (map(.source)|unique|length)==length' "$tmp/input" >/dev/null
     count=$(wc -l < "$tmp/input")
@@ -147,8 +147,7 @@ fi
 
 # Устаревший выпуск не подтверждает перенос правил.
 (
-    source fuma/выпуск-типизации.sh.inc
-    emit_rules | cmp - fuma/правила-типов.jq >&2
+    .build/debug/fum-konstruktor выпустить-типизацию | cmp - fuma/правила-типов.jq >&2
 ) || { echo "Выпуск типизации расходится с исходниками FUMA" >&2; exit 1; }
 # Длина определяет число позиций. Равенство допускает разные значения JSON.
 jq -e -L fuma 'include "вызовы";

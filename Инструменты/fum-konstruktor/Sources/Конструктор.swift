@@ -586,7 +586,49 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && emit_rules"], каталог: каталог)
     }
 
+    private static func связанныеПланы(контракты: Bool) throws -> Data {
+        let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+        func снимок(_ путь: String) throws -> Data { try Data(contentsOf: цель(корень, путь)) }
+        let сборка = try ОпределениеОператора.разобрать(снимок("fuma/packages/типизация/развернуть-правило.fuma"))
+        let отбор = try ОпределениеОператора.разобрать(ОпределениеОператора.развернутьПравило(
+            "содержит-вызов", снимок("fuma/packages/обход-дерева/содержит-вызов.fuma"), сборка))
+        let список = try выполнить("git", ["-C", корень.path, "ls-files", "-z", "--", "fuma/packages/*.fuma"])
+        var поток = Data()
+        struct Заголовок: Decodable {
+            struct Поле: Decodable {}
+            let contract: Поле?
+        }
+        for запись in список.split(separator: 0) {
+            guard let путь = String(data: запись, encoding: .utf8) else { throw Отказ("Неверный путь Git") }
+            let план = try снимок(путь)
+            guard try JSONDecoder().decode(Заголовок.self, from: план).contract != nil else { continue }
+            let имя = URL(fileURLWithPath: путь).deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+            let выпуск: Data
+            do {
+                выпуск = try ОпределениеОператора.развернутьПравило(имя, план, сборка)
+            } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
+                выпуск = try выпускСнимка(имя, план).0
+            }
+            let граф = try ОпределениеОператора.компактныйВыпуск(выпуск)
+            let ответ = try AutomationExecutor.выполнить(отбор, вход: .текст(String(decoding: граф, as: UTF8.self)))
+            guard case .текст(let текст) = ответ.результат else { throw Отказ("Нет ответа отбора " + путь) }
+            guard try JSONDecoder().decode(Bool.self, from: Data(текст.utf8)) else { continue }
+            поток += Data("{\"source\":".utf8)
+            поток += try JSONEncoder().encode(путь)
+            поток += Data(",\"graph\":".utf8) + граф
+            if контракты {
+                поток += Data(",\"plan\":".utf8) + план.filter { $0 != 10 && $0 != 13 }
+            }
+            поток += Data("}\n".utf8)
+        }
+        return поток
+    }
+
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
+        if параметры == ["связанные-планы"] || параметры == ["связанные-планы", "--контракты"] {
+            try FileHandle.standardOutput.write(contentsOf: связанныеПланы(контракты: параметры.count == 2))
+            return
+        }
         if параметры.first == "проверить-пакет" || параметры.first == "проверить-снимки" {
             let снимки = параметры.first == "проверить-снимки"
             let список = Array(параметры.dropFirst(снимки ? 2 : 1))
