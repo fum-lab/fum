@@ -735,11 +735,13 @@ JSON
             else error("Ожидались две колонки JSON") end)|
             if length==$count then "["+join(",")+"]" else error("Изменилось число примеров") end' "$1"
     }
+    tree_sources=()
     for tree_plan in 15-переход-обхода-дерева 2-порядок-преобразования-дерева 1-подстановка-снизу-вверх 7-согласование-литералов-и-формы 2-сохранность-дерева 1-явные-логические-листья 1-вывод-вложенной-замены 2-вывод-ветвей-листа 2-вывод-вариантов-дерева 8-порядок-свёртки-дерева 5-цели-вызовов; do
         tree_op="$p/обход-дерева/${tree_plan#*-}"
-        jq -e --argjson count "${tree_plan%%-*}" '.cases | select(length == $count)' "$tree_op.json" > tree.json
-        check_graph "$tree_op.fuma" tree.json "${tree_plan#*-}"
+        jq -e --argjson count "${tree_plan%%-*}" '.cases | select(length == $count)' "$tree_op.fuma" > /dev/null
+        tree_sources+=("fuma/packages/обход-дерева/${tree_plan#*-}.fuma")
     done
+    (cd "$root" && .build/debug/fum-konstruktor проверить-пакет "${tree_sources[@]}")
     graph_cases_tsv "$p/обратная-связь/операция-страницы.tsv" 6 > page-operation.json
     check_graph "$p/обратная-связь/операция-страницы.fuma" page-operation.json page-operation
     jq -n '[range(2) as $changed | range(2) as $failed | range(2) as $main | range(2) as $enabled | range(2) as $installed |
@@ -1070,8 +1072,8 @@ JSON
             done
             printf '%s\n' "$graph" >> attention-ran
         done
-        jq -e '.cases | select(length == 4)' "$attention/пороги-двух-чтений.json" > attention.json
-        check_graph "$attention/пороги-двух-чтений.fuma" attention.json пороги-двух-чтений
+        jq -e '.cases | select(length == 4)' "$attention/пороги-двух-чтений.fuma" > /dev/null
+        (cd "$root" && .build/debug/fum-konstruktor проверить-пакет fuma/packages/внимание/пороги-двух-чтений.fuma)
         printf '%s\n' пороги-двух-чтений >> attention-ran
         # macOS может вернуть имя с разложенной «й». Сравниваем в одной форме.
         (cd "$attention" && printf '%s\n' *.fuma) | sed 's/\.fuma$//' | iconv -f UTF-8-MAC -t UTF-8 | LC_ALL=C sort > attention-all
