@@ -643,4 +643,9 @@ def fuma_is_scalar($arg):
   fuma_add_type([[false, false, false, false], $arg]) as $v0 |
   fuma_mask_class($v0) as $v1 |
   (if (($v1 == "нет") | checked_condition) then false else true end);
+def fuma_restore_mask($arg):
+  fuma_select_types([($arg | checked_item(0)), ($arg | checked_item(1))]) as $v0 |
+  fuma_pack_mask_names([($arg | checked_item(2)), $v0]) as $v1 |
+  fuma_mask_class(($v1 | checked_item(0))) as $v2 |
+  fuma_mask_result([$v2, ($v1 | checked_item(1))]);
 def fuma_fixed_stream: true;

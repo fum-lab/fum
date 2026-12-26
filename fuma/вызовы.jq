@@ -309,8 +309,7 @@ def alternatives: if scalar_union then ."одинИз"[] else . end;
 def scalar_mask:
   fuma_scalar_membership([fuma_scalar_names,[.[]|alternatives]]);
 def mask_kind:
-  fuma_pack_mask_names([[],fuma_select_types([.,fuma_scalar_names])]) |
-  fuma_mask_result([fuma_mask_class(.[0]),.[1]])[-1];
+  fuma_restore_mask([.,fuma_scalar_names,[]])[-1];
 
 # Граф получает только длины. Исходные типы с происхождением остаются без преобразований.
 def forms_by_length($n;$yes):
