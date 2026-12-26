@@ -1838,7 +1838,8 @@ linked_inputs --контракты | jq -L fuma -nce 'include "вызовы";
   else . end |
   if has("plan") then .plan as $plan | del(.plan) |
     .declaredContract=(.graph|verify_creation_plan($plan)) else . end' |
-audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile reserve fuma/резерв.jq --rawfile release fuma/выпуск-типизации.sh.inc --rawfile manual fuma/вызовы.jq '
+# Учитываются также вызовы в телах выпущенных правил. Строки объявлений не являются вызовами.
+audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile reserve fuma/резерв.jq --rawfile release fuma/выпуск-типизации.sh.inc --rawfile manual <(cat fuma/вызовы.jq; grep '^  ' fuma/правила-типов.jq) '
   include "покрытие-типов";
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
   elif any(.[]; .translation.root=="dynamic" and .translation.reason==null) then error("Не указана причина динамического результата")

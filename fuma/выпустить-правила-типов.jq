@@ -29,6 +29,12 @@ def frequency_map($env):
   ) catch false;
 def lower($env):
   if type=="string" then tojson
+  elif type=="array" and .[0]=="вызвать" and length==5 then
+    # В текст попадает только проверенное имя реестра. Адрес и тело сверяет FUMA при выпуске.
+    .[2] as $id | ($registry[0] | map(.graph) | index($id)) as $i |
+    if $i==null then error("Вызов вне реестра типизации")
+    else ($registry[0][$i].name | select(test("^fuma_[a-z0-9_]+\\z")) // error("Недопустимое имя правила"))
+      + "(" + (.[4]|lower($env)) + ")" end
   elif type=="object" then
     "{"+(to_entries | map((.key|tojson)+": ("+(.value|lower($env))+")") | join(", "))+"}"
   elif .==["null"] then "null"
@@ -110,7 +116,7 @@ def scalar_catalog:
     else "def fuma_scalar_names: "+tojson+";" end
   end;
 def emit($name;$id;$inputType):
-  if ."идентификатор"!=$id or ."версия"!=1 or ."определения"!=[] or ."правила"!=[] or
+  if ."идентификатор"!=$id or ."версия"!=1 or (."определения"|type)!="array" or ."правила"!=[] or
      (."шаги"|length)!=1 or ."шаги"[0]."оператор"!="вычислить-JSON"
   then error("Нужен один граф правила") else . end |
   ."шаги"[0]."аргументы"."граф" as $g |

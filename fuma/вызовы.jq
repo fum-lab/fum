@@ -301,7 +301,7 @@ def has_length_kind:
   ]);
 
 def scalar_kind:
-  type=="string" and fuma_mask_class(fuma_add_type([(fuma_scalar_names|map(false)),.]))!="нет";
+  type=="string" and fuma_is_scalar(.);
 def scalar_union:
   type=="object" and keys==["одинИз"] and
   (."одинИз"|type=="array" and all(.[];type=="string") and fuma_scalar_alternatives([fuma_scalar_names,.]));

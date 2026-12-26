@@ -633,4 +633,14 @@ def fuma_pack_mask_names($arg):
   ($v0 | checked_array | map(. as $item2 | (if (($item2 == "") | checked_condition) then false else true end))) as $v1 |
   ([$v0,($arg | checked_item(0))] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | (if (($item3 == "") | checked_condition) then $state3 else ([$state3, [$item3]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) end)) else error("Свёртка требует массив") end) as $v2 |
   [$v1, $v2];
+def fuma_check_rule_address($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ([$v1,[0, -1]] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | [(($state3 | checked_item(0)) | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), (if (($v0 == $item3) | checked_condition) then (if ((($state3 | checked_item(1)) == -1) | checked_condition) then ($state3 | checked_item(0)) else -2 end) else ($state3 | checked_item(1)) end)]) else error("Свёртка требует массив") end) as $v2 |
+  ($v2 | checked_item(1)) as $v3 |
+  (if (([$v3,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else ([$v3, ($arg | checked_item(3))] == [($arg | checked_item(2)), ($arg | checked_item(4))]) end);
+def fuma_is_scalar($arg):
+  fuma_add_type([[false, false, false, false], $arg]) as $v0 |
+  fuma_mask_class($v0) as $v1 |
+  (if (($v1 == "нет") | checked_condition) then false else true end);
 def fuma_fixed_stream: true;

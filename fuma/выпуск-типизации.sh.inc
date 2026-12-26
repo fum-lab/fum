@@ -37,18 +37,28 @@ emit_rules() {
         trap 'rm -f -- "$candidate/правила-типов.jq"; rmdir "$candidate"' EXIT
         jq -L fuma -rs --slurpfile registry "$type_registry" -f fuma/выпустить-правила-типов.jq "${files[@]}" > "$candidate/правила-типов.jq" || exit 1
         # Контрольная подмена намеренно ломает вывод. Её проверяет неизменённый анализатор.
-        local analyzer="$candidate"
-        if [[ $# == 2 ]]; then analyzer=fuma; fi
-        jq -L "$analyzer" -L fuma -es --arg replacement "${1-}" 'include "вызовы"; include "правила-типов";
+        local analyzer="$candidate" original=/dev/null
+        if [[ $# == 2 ]]; then analyzer=fuma; original="fuma/packages/типизация/$1.fuma"; fi
+        jq -L "$analyzer" -L fuma -es --arg replacement "${1-}" --slurpfile original "$original" 'include "вызовы"; include "правила-типов";
           '"$dispatch"' else error("Нет правила для примеров") end;
           def examples($id):
             all(.cases | to_entries[];
               if ([.value."вход" | evaluate($id)] == [.value."ожидание"]) then true
               else error("Расхождение результата, пример "+((.key+1)|tostring)) end);
+          [range(1;length;2) as $j | .[$j] |
+            if ."идентификатор"==$replacement then $original[0] else . end] as $graphs |
+          [$graphs[] | [."идентификатор",."версия"]] as $keys |
           all(range(0;length;2) as $i |
             .[$i] as $plan | .[$i+1] |
             ."идентификатор" as $id |
-            try (([graph_kind({"вход":$plan.contract."вход"};{})]|length==1) and
+            try ((all(."определения"[];
+                    [."идентификатор",."версия"] as $key |
+                    ($keys|index([$key])) as $slot |
+                    ($slot!=null and fuma_check_rule_address([$key,$keys[:($i/2)],$slot,
+                      ."граф",$graphs[$slot]."шаги"[0]."аргументы"."граф"]))) or
+                  error("Не подтверждён адрес или граф правила")) and
+                 ([local_signatures(true) as $known | definition_context($known) as $context |
+                   graph_kind({"вход":$plan.contract."вход"};$context)]|length==1) and
                  ($id==$replacement or
                   (([verify_creation_plan($plan).verified]==[true]) and ($plan|examples($id)))))
             catch error($id+": "+tostring); .)' "${files[@]}" >/dev/null || exit 1

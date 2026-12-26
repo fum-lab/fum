@@ -445,5 +445,13 @@
   {
     "graph": "собрать-имена-маски",
     "name": "fuma_pack_mask_names"
+  },
+  {
+    "graph": "адрес-выпущенного-правила",
+    "name": "fuma_check_rule_address"
+  },
+  {
+    "graph": "распознать-скаляр",
+    "name": "fuma_is_scalar"
   }
 ]
