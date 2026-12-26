@@ -3,8 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 c=.build/debug/fum-konstruktor
 source fuma/выпуск-типизации.sh.inc
-p=fuma/packages/типизация/тип-ветвей.json
-t=${p%.json}.fuma
+p=fuma/packages/типизация/тип-ветвей.fuma
 b=fuma/packages/типизация/тип-бинарной-операции
 r=fuma/packages/типизация/диапазон-индекса
 u=fuma/packages/типизация/добавить-тип
@@ -65,10 +64,6 @@ check_interpreter() {
           else error("Расхождение интерпретатора "+$base+", пример "+(($i+1)|tostring)) end)
       end' >/dev/null
 }
-check_type_rule() {
-    "$c" проверить-пакет "fuma/packages/типизация/$1.fuma"
-    check_released_rule "$@"
-}
 check_released_rule() {
     local graph=$1 name=$2 module=$3
     local base=fuma/packages/типизация/$graph
@@ -106,11 +101,14 @@ if [[ ${1-} == --правило ]]; then
     exit 0
 fi
 # Повторная сборка с именем в NFC обязана дать точные байты исходника.
+t="$tmp/тип-ветвей.fuma"
+"$c" развернуть-исходник "$p" | jq . > "$t"
+cp "$p" "$tmp/до-отказа"
 jq -L fuma 'include "вызовы"; create_source("тип-ветвей")' "$p" > "$tmp/expected"
 cmp "$tmp/expected" "$t"
-if "$c" создать "$t" "$p" 2>"$tmp/error"; then exit 1; fi
+if "$c" создать-исходник "$p" "$p" 2>"$tmp/error"; then exit 1; fi
 grep -q 'Для создания нужен новый путь' "$tmp/error"
-cmp "$tmp/expected" "$t"
+cmp "$tmp/до-отказа" "$p"
 # Проверяем отказ до записи и при несогласии результата с примером в VM.
 target="fuma/packages/типизация/$(basename "$tmp").fuma"
 reject() {
@@ -304,11 +302,13 @@ rows=$(type_rules)
 build_interpreter
 check_constructor_cases fuma fuma/packages/готовность/границы-снятия.jsonl
 check_constructor_cases fuma fuma/packages/готовность/границы-пути.jsonl
+sources=()
 while IFS=$'\t' read -r graph name mode; do
     check_interpreter "fuma/packages/типизация/$graph"
-    [[ $mode == standard ]] || continue
-    check_type_rule "$graph" "$name" fuma
+    sources+=("fuma/packages/типизация/$graph.fuma")
+    check_released_rule "$graph" "$name" fuma
 done <<< "$rows"
+"$c" проверить-пакет "${sources[@]}"
 if emit_rules неизвестный "$t" >/dev/null 2>&1; then exit 1; fi
 # Проверяем входы уже выпущенных правил отдельно от проверки исходного графа.
 jq -ne -L fuma 'include "правила-типов";
@@ -1237,7 +1237,6 @@ jq -n '{forms:[(true,false) as $a | (true,false) as $b |
   {"вход":[false,"объект",[$a,$b]],"ожидание":false}]}' > "$tmp/cases.json"
 check_matrix "$fix" forms 8
 jq -e -L fuma 'include "правила-типов"; all(.forms[]; fuma_fixed(."вход")==."ожидание")' "$tmp/cases.json" >/dev/null
-check_type_rule фиксированная-форма fuma_fixed fuma
 # Поток узлов обязан остановиться на первом отказе.
 jq -ne -L fuma 'include "вызовы"; include "правила-типов";
   def bottom_up:
