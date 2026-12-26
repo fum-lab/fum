@@ -2,6 +2,13 @@ import Foundation
 import Testing
 @testable import FUMConstructor
 
+@Test func байтыАргументовФиксации() throws {
+    let сравнение = URL(fileURLWithPath: "/bin/test")
+    #expect(try запускБезНормализации(сравнение, ["й ё", "!=", "и\u{306} е\u{308}"]))
+    #expect(try !запускБезНормализации(сравнение, ["й ё", "!=", "й ё"]))
+    #expect(throws: Отказ.self) { try запускБезНормализации(сравнение, ["а\0б"]) }
+}
+
 @Test func контрактСнимка() throws {
     let источник = try Data(contentsOf: URL(fileURLWithPath: "fuma/packages/внимание/допуск-связи.fuma"))
     let план = try планЗапроса(источник, .контракт)

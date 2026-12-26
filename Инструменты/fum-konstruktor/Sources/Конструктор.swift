@@ -2,6 +2,38 @@ import Foundation
 import CryptoKit
 import FUMStructuringOperatorMemory
 
+// Process на macOS меняет UTF-8 аргументов. Для Git значимы точные байты пути.
+func запускБезНормализации(_ программа: URL, _ аргументы: [String]) throws -> Bool {
+    var argv: [UnsafeMutablePointer<CChar>?] = []
+    defer { for указатель in argv { free(указатель) } }
+    for строка in [программа.path] + аргументы {
+        guard !строка.utf8.contains(0), let копия = strdup(строка) else {
+            throw Отказ("Невозможно передать аргумент процесса")
+        }
+        argv.append(копия)
+    }
+    argv.append(nil)
+    var свойства: posix_spawnattr_t?
+    var файлы: posix_spawn_file_actions_t?
+    guard posix_spawnattr_init(&свойства) == 0 else { throw Отказ("Нет свойств запуска") }
+    defer { posix_spawnattr_destroy(&свойства) }
+    guard posix_spawn_file_actions_init(&файлы) == 0 else { throw Отказ("Нет действий запуска") }
+    defer { posix_spawn_file_actions_destroy(&файлы) }
+    guard posix_spawnattr_setflags(&свойства, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT)) == 0,
+          posix_spawn_file_actions_addinherit_np(&файлы, STDIN_FILENO) == 0,
+          posix_spawn_file_actions_addinherit_np(&файлы, STDOUT_FILENO) == 0,
+          posix_spawn_file_actions_addinherit_np(&файлы, STDERR_FILENO) == 0
+    else { throw Отказ("Невозможно ограничить наследование файлов") }
+    var pid: pid_t = 0
+    let ошибка = posix_spawn(&pid, программа.path, &файлы, &свойства, &argv, environ)
+    guard ошибка == 0 else { throw Отказ("Ошибка запуска процесса (\(ошибка))") }
+    var статус: Int32 = 0
+    while waitpid(pid, &статус, 0) == -1 {
+        if errno != EINTR { throw Отказ("Неизвестен исход процесса (\(errno))") }
+    }
+    return статус == 0
+}
+
 // Один приватный файл на действие. Неполная запись требует сверки.
 func однократно(_ журнал: URL, _ вход: [Data], повтор: Bool = false, _ действие: () throws -> Void) throws {
     _ = try исполнить(журнал, вход, чтение: false, повтор: повтор) { try действие(); return Data() }
@@ -520,13 +552,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         guard case let .текст(json) = ответ.результат,
               try JSONDecoder().decode(String.self, from: Data(json.utf8)) == "фиксировать"
         else { throw Отказ("Граф требует сверки записи") }
-        let процесс = Process()
-        процесс.executableURL = утилита
-        процесс.arguments = ["kommit-s-modelju",корень.path,ветка,база,дерево,args[5],args[2],args[3],args[4],
+        let параметры = ["kommit-s-modelju",корень.path,ветка,база,дерево,args[5],args[2],args[3],args[4],
                              "--требовать-модель","--без-установки"] + пути
-        try процесс.run()
-        процесс.waitUntilExit()
-        guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else {
+        guard try запускБезНормализации(утилита, параметры) else {
             throw Отказ("Исходник записан. Сверьте индекс, HEAD и доставку, не повторяйте запись")
         }
     }
