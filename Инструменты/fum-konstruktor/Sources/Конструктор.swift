@@ -992,6 +992,16 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: выпускТипизации())
             return
         }
+        func исполнитьВвод(_ имя: String, _ снимок: Data) throws -> Data {
+            let (_, граф) = try выпускСнимка(имя, снимок)
+            guard let ввод = try FileHandle.standardInput.readToEnd(),
+                  let текст = String(data: ввод, encoding: .utf8), !текст.isEmpty
+            else { throw Отказ("Нужен вход UTF-8") }
+            try проверитьАргумент(снимок, текст)
+            let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(текст))
+            guard case let .текст(итог) = ответ.результат else { throw Отказ("Нет текстового результата плана") }
+            return Data(итог.utf8)
+        }
         if параметры.first == "выпустить-план" || параметры.first == "исполнить-план" {
             guard параметры.count == 2 else { throw Отказ("fum-konstruktor выпустить-план|исполнить-план путь") }
             let план = URL(fileURLWithPath: параметры[1])
@@ -1002,19 +1012,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 return
             }
             let снимок = try Data(contentsOf: план)
-            let (_, граф) = try выпускСнимка(имя, снимок)
-            guard let ввод = try FileHandle.standardInput.readToEnd(),
-                  let текст = String(data: ввод, encoding: .utf8), !текст.isEmpty
-            else { throw Отказ("Нужен вход UTF-8") }
-            try проверитьАргумент(снимок, текст)
-            let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(текст))
-            guard case let .текст(итог) = ответ.результат else { throw Отказ("Нет текстового результата плана") }
-            try FileHandle.standardOutput.write(contentsOf: Data(итог.utf8))
+            try FileHandle.standardOutput.write(contentsOf: исполнитьВвод(имя, снимок))
             return
         }
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
         let повтор = параметры.first == "воспроизвести"
-        guard (параметры.count >= 2 && ["перенести", "проверить-перенос"].contains(параметры[0])) || (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
+        let просмотрЗамены = параметры.first == "показать-замену"
+        if просмотрЗамены && параметры.count != 2 { throw Отказ("fum-konstruktor показать-замену путь.fuma < запрос") }
+        guard просмотрЗамены || (параметры.count >= 2 && ["перенести", "проверить-перенос"].contains(параметры[0])) || (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
               (параметры.count == 3 && (запрос != nil || ["создать", "создать-исходник", "прочитать"].contains(параметры[0]))) ||
               (параметры.count == 4 && ["показать", "показать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
               (параметры.count == 5 && ["записать", "записать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
@@ -1259,6 +1264,27 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: вход, as: UTF8.self)))
             guard case .текст("true") = ответ.результат, кандидат == проверено
             else { throw Отказ("Нет допуска составной правки") }
+        }
+        if просмотрЗамены {
+            let файл = try исходник(путь)
+            let git = ["-C", корень.path, "--no-replace-objects", "--literal-pathspecs"]
+            let база = try выполнить("git", git + ["rev-parse", "--verify", "HEAD^{commit}"])
+            let версия = String(decoding: база.dropLast(), as: UTF8.self)
+            let адрес = try выполнить("git", git + ["ls-tree", "--format=%(objectname)", версия, "--", путь])
+            let имя = "обновить-по-разметке"
+            let правило = try выполнить("git", git + ["cat-file", "blob", версия + ":fuma/packages/конструктор/" + имя + ".fuma"])
+            let ответ = try JSONDecoder().decode([String].self, from: исполнитьВвод(имя, правило))
+            guard ответ.count == 4, ответ[0] == "замена", !ответ[2].isEmpty,
+                  адрес == Data((ответ[2] + "\n").utf8) else { throw Отказ("Нет замены для объекта Git") }
+            let снимок = try выполнить("git", git + ["cat-file", "blob", ответ[2]])
+            let кандидат = Data(ответ[1].utf8)
+            guard снимок == Data(ответ[3].utf8), снимок != кандидат,
+                  try Data(contentsOf: файл) == снимок else { throw Отказ("Текст не совпадает с объектом Git") }
+            try проверитьИсходник(путь, файл, снимок, кандидат, кандидат)
+            guard try выполнить("git", git + ["rev-parse", "--verify", "HEAD^{commit}"]) == база,
+                  try Data(contentsOf: исходник(путь)) == снимок else { throw Отказ("Снимок изменён во время проверки") }
+            try FileHandle.standardOutput.write(contentsOf: кандидат)
+            return
         }
         if параметры[0] == "перенести" || параметры[0] == "проверить-перенос" {
             let git = ["-C", корень.path, "--literal-pathspecs"]
