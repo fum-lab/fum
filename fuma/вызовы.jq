@@ -1115,31 +1115,35 @@ def append_array_kind($kind):
   else error("Нужна точная форма соединяемого массива") end;
 
 # Слагаемые длины сохраняют кратность. null означает неизвестную зависимость.
-def size_terms:
+def size_terms($functions):
   if type!="array" then [null]
   elif .[0]=="переменная" and length==2 and (.[1]|type)=="string" then [.[1]]
   elif .[0]=="массив" then [length-1]
-  elif .[0]=="соединить-массивы" then [.[1:][] | size_terms[]]
-  else [null] end;
-def index_terms:
+  elif .[0]=="соединить-массивы" then [.[1:][] | size_terms($functions)[]]
+  elif .[0]=="вызвать" and length==5 then
+    ($functions[.[2:4]|tojson].lengthDelta // -1) as $delta |
+    if $delta<0 then [null] else (.[4]|size_terms($functions))+[$delta] end
+  else fuma_exact_delta([.[0],length-1]) as $delta |
+    if $delta<0 then [null] else (.[1]|size_terms($functions))+[$delta] end end;
+def index_terms($functions):
   if exact_safe_integer and .>=0 then [.]
   elif type!="array" then [null]
-  elif .[0]=="сложить" and length==3 then [.[1:][] | index_terms[]]
-  elif .[0]=="длина" and length==2 then .[1]|size_terms
+  elif .[0]=="сложить" and length==3 then [.[1:][] | index_terms($functions)[]]
+  elif .[0]=="длина" and length==2 then .[1]|size_terms($functions)
   else [null] end;
 def length_formula:
   if any(.[]; .==null) then null
   else ([.[]|numbers]|add // 0) as $offset |
     if $offset>9007199254740991 then null
     else {offset:$offset,terms:[.[]|strings]} end end;
-def prefix_boundary($index):
-  ($index|index_terms|length_formula) as $target |
+def prefix_boundary($index;$functions):
+  ($index|index_terms($functions)|length_formula) as $target |
   if $target==null or $target.terms==[] then null else
     ($target.terms|length) as $needed |
     # Нулевая граница означает, что ещё нет совпадения.
     reduce .[1:][] as $part ({terms:[],state:[0,0,false,$target.offset],matched:false};
       if .state[2] then . else
-        ($part|size_terms|length_formula) as $delta |
+        ($part|size_terms($functions)|length_formula) as $delta |
         # Постоянные части меняют только остаток. Равенство с учётом
         # кратности проверяем при достижении нужного числа слагаемых.
         if ($delta.terms|length)>0 then
@@ -1151,6 +1155,7 @@ def prefix_boundary($index):
       end) | .state[1] | if .==0 then null else . end
   end;
 
+def prefix_boundary($index): prefix_boundary($index;{});
 def joined_kind: reduce .[] as $kind (["массив",[]];append_array_kind($kind));
 
 # Один обход аргумента. Сохраняем только наличие признаков для графа FUMA.
@@ -1248,7 +1253,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
        .[1]|parts|{kind,items:[leaves]}
      else null end) as $join |
     (if $join!=null then .[2] as $i |
-       ["соединить-массивы",$join.items[].expr]|prefix_boundary($i)
+       ["соединить-массивы",$join.items[].expr]|prefix_boundary($i;$functions)
      else null end) as $boundary |
     (if $boundary!=null then
        (.[2]|infer_kind($env;true)) as $checked_index |
@@ -2400,7 +2405,11 @@ def local_signatures($dynamic):
       if ($result|fits_interface($out)|not) then
         error({conflict:(($result|closed_kind) and (any($result|alternatives; .==$out)|not)),reason:("Неверный тип выхода определения "+($d|key))})
       else ($d."граф"|finite_rows) as $rows |
+        ($d."граф"."результат"|size_terms($known)|length_formula|
+          fuma_call_delta([(.terms // []),(.offset // -1)])) as $delta |
         .[($d|key)]=({arg:$arg,result:$result,rules:$rules} +
+        (if $delta>=0 and fuma_free_name(["вход",[$d."граф"."переменные"[]?."имя"]])
+         then {lengthDelta:$delta} else {} end) +
         (if $rows==null then {} else {rows:$rows} end) +
         (if ($result|closed_kind|not) then
            {body:($d."граф"|grouped_reads),out:$out} +

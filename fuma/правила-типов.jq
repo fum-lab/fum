@@ -667,4 +667,14 @@ def fuma_scan_target($arg):
   fuma_prefix_indices([$v3, ($v1 | checked_item(2)), $v4, ($v1 | checked_item(3))]) as $v6 |
   fuma_prefix_indices([$v3, ($v1 | checked_item(4)), $v4, ($v1 | checked_item(5))]) as $v7 |
   (if ($v5 | checked_condition) then (if (($v1 | checked_item(1)) | checked_condition) then (if ($v6 | checked_condition) then true else $v7 end) else false end) else false end);
+def fuma_exact_delta($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($v1 == 1) as $v2 |
+  (if (($v0 == "отобразить") | checked_condition) then ($v1 == 3) else (if (($v0 == "индекс-равных") | checked_condition) then $v2 else false end) end) as $v3 |
+  (if ($v3 | checked_condition) then 0 else (if (($v0 == "префиксные-суммы") | checked_condition) then (if ($v2 | checked_condition) then 1 else -1 end) else -1 end) end);
+def fuma_call_delta($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  (if (($v0 == ["вход"]) | checked_condition) then (if (([$v1,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then -1 else $v1 end) else -1 end);
 def fuma_fixed_stream: true;

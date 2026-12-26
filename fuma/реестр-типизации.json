@@ -469,5 +469,13 @@
   {
     "graph": "цель-индексов",
     "name": "fuma_scan_target"
+  },
+  {
+    "graph": "точное-приращение-длины",
+    "name": "fuma_exact_delta"
+  },
+  {
+    "graph": "приращение-длины-вызова",
+    "name": "fuma_call_delta"
   }
 ]
