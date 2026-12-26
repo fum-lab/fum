@@ -547,10 +547,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         let повтор = параметры.first == "воспроизвести"
         guard (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
               (параметры.count == 3 && (запрос != nil || ["создать", "прочитать"].contains(параметры[0]))) ||
-              (параметры.count == 4 && ["показать", "диагноз-чтения"].contains(параметры[0])) ||
-              (параметры.count == 5 && ["записать", "диагноз-чтения"].contains(параметры[0])) ||
+              (параметры.count == 4 && ["показать", "показать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
+              (параметры.count == 5 && ["записать", "записать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
               (параметры.count == 6 && параметры[0] == "однократно")
-        else { throw Отказ("fum-konstruktor диагноз-чтения путь.fuma имя [индекс-вектора] UUID.jsonl или fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
+        else { throw Отказ("fum-konstruktor показать-исходник путь.fuma снимок кандидат или записать-исходник путь.fuma снимок кандидат проверенная-копия или fum-konstruktor диагноз-чтения путь.fuma имя [индекс-вектора] UUID.jsonl или fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
         if параметры[0] == "создать" {
@@ -739,6 +739,52 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         let файл = try исходник(путь)
         guard String(data: снимок, encoding: .utf8) != nil, try Data(contentsOf: файл) == снимок
         else { throw Отказ("Исходник отличается от снимка UTF-8") }
+        // Привязка неизменяемого снимка к файлам, проверке FUMOS и правилу из Git.
+        if параметры[0] == "показать-исходник" || параметры[0] == "записать-исходник" {
+            let кандидат = try Data(contentsOf: URL(fileURLWithPath: параметры[3]))
+            let проверено = параметры.count == 5
+                ? try Data(contentsOf: URL(fileURLWithPath: параметры[4])) : кандидат
+            let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
+                attributes: [.posixPermissions: 0o700])
+            defer { try? FileManager.default.removeItem(at: каталог) }
+            let копия = каталог.appendingPathComponent(файл.lastPathComponent)
+            let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+            let git = ["-C", корень.path, "--literal-pathspecs", "cat-file", "blob"]
+            let правило = try ОпределениеОператора.разобрать(выполнить("git", git + [
+                "HEAD:fuma/packages/конструктор/сверка-составной-правки.fuma"]))
+            try проверено.write(to: копия, options: .withoutOverwriting)
+            let (граф, _) = try выпуск(имя, копия)
+            guard try Data(contentsOf: копия) == проверено,
+                  let поля = try JSONSerialization.jsonObject(with: проверено) as? [String: Any],
+                  let примеры = поля["cases"] as? [Any] else { throw Отказ("Не подтверждён снимок примеров") }
+            if (try? ОпределениеОператора.разобрать(снимок)) != nil {
+                // Первый перенос сохраняет все байты плана, включая порядок и повторы тестов.
+                let старый = String(путь.dropLast(5)) + ".json"
+                let план = try выполнить("git", git + ["HEAD:" + старый])
+                guard план == кандидат, граф == снимок,
+                      try Data(contentsOf: корень.appendingPathComponent(старый)) == план
+                else { throw Отказ("Для переноса нужны неизменные план, примеры и выпуск") }
+            } else {
+                try снимок.write(to: копия, options: .atomic)
+                _ = try выпуск(имя, копия)
+            }
+            func адресБайтов(_ данные: Data) -> String { Data(SHA256.hash(data: данные)).base64EncodedString() }
+            let вход = try JSONSerialization.data(withJSONObject: [имя, адресБайтов(снимок),
+                адресБайтов(Data(contentsOf: цель(корень, путь))), адресБайтов(кандидат),
+                имя, адресБайтов(проверено), true, примеры.count, примеры.count] as [Any])
+            let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: вход, as: UTF8.self)))
+            guard case .текст("true") = ответ.результат, кандидат == проверено
+            else { throw Отказ("Нет допуска составной правки") }
+            if параметры[0] == "показать-исходник" {
+                try FileHandle.standardOutput.write(contentsOf: кандидат)
+                return
+            }
+            try записать(корень, путь, снимок, кандидат)
+            результатЗаписи(кандидат)
+            принять(путь)
+            return
+        }
         let итог = try результат(файл, параметры[2], параметры[3])
         if параметры[0] == "показать" {
             FileHandle.standardOutput.write(итог)
