@@ -141,7 +141,8 @@ struct Repozitorij {
     }
 
     // Адаптер Git передаёт конструктору байты из дерева, не из рабочей копии.
-    private func проверитьПеренос(_ путь: String, _ байты: Data, _ база: String, _ дерево: String) throws -> Bool {
+    private func проверитьПеренос(_ путь: String, _ байты: Data, _ база: String, _ дерево: String,
+                                  проверки: inout [(String, Data)]) throws -> Bool {
         guard путь.hasPrefix("fuma/packages/"), путь.hasSuffix(".fuma") else { return false }
         let план = String(путь.dropLast(5)) + ".json"
         let стараяЗапись = try git("ls-tree", "-z", база, "--", ":(literal)" + план)
@@ -152,7 +153,7 @@ struct Repozitorij {
                 guard стараяЗапись.starts(with: "100644 blob ".utf8),
                       try git("cat-file", "blob", база + ":" + план) == байты else { return false }
             }
-            _ = try выпуститьИзGit(путь, байты)
+            проверки.append((путь, байты))
             return true
         }
         guard исходник.starts(with: "100644 blob ".utf8) else { return false }
@@ -166,10 +167,57 @@ struct Repozitorij {
             guard ожидаемый == байты else { return false }
             _ = try ОпределениеОператора.разобрать(прежнее)
         } else if (try? ОпределениеОператора.разобрать(прежнее)) != nil { return false }
-        if !перенос { _ = try выпуститьИзGit(путь, прежнее) }
-        let результат = try перенос ? проверенныйВыпуск(база, путь, байты) : выпуститьИзGit(путь, байты)
-        if !перенос { return true }
+        if !перенос {
+            проверки.append((путь, прежнее))
+            проверки.append((путь, байты))
+            return true
+        }
+        let результат = try проверенныйВыпуск(база, путь, байты)
         return try ОпределениеОператора.компактныйВыпуск(результат) == ОпределениеОператора.компактныйВыпуск(прежнее)
+    }
+
+    private func проверитьСнимки(_ база: String, _ проверки: [(String, Data)]) throws {
+        guard !проверки.isEmpty else { return }
+        let правила = ["fuma/packages/типизация/развернуть-правило.fuma",
+                       "fuma/packages/сверка-результата-теста/разбиение-проверок.fuma",
+                       "fuma/packages/сверка-результата-теста/связать-проверки.fuma"]
+        if try проверки.count == 1 || git("ls-tree", "-z", база, "--", правила[1]).isEmpty {
+            for (путь, данные) in проверки { _ = try выпуститьИзGit(путь, данные) }
+            return
+        }
+        let фс = FileManager.default
+        let каталог = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try фс.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? фс.removeItem(at: каталог) }
+        func сохранить(_ путь: String, _ данные: Data) throws {
+            let файл = каталог.appendingPathComponent(путь)
+            try фс.createDirectory(at: файл.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try данные.write(to: файл, options: .withoutOverwriting)
+        }
+        for путь in правила {
+            guard try git("ls-tree", "-z", база, "--", путь).starts(with: "100644 blob ".utf8)
+            else { throw Oshibka.sostoyaniye }
+            try сохранить(путь, git("cat-file", "blob", база + ":" + путь))
+        }
+        let пути = try проверки.enumerated().map { номер, запись in
+            let путь = "fuma/packages/\(номер)/" + (запись.0 as NSString).lastPathComponent
+            try сохранить(путь, запись.1)
+            return путь
+        }
+        guard let конструктор = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("fum-konstruktor")
+        else { throw Oshibka.sostoyaniye }
+        let процесс = Process()
+        процесс.executableURL = конструктор
+        процесс.currentDirectoryURL = URL(fileURLWithPath: korenj)
+        процесс.arguments = ["проверить-снимки", каталог.path] + пути
+        процесс.standardInput = FileHandle.nullDevice
+        процесс.standardOutput = FileHandle.standardError
+        try процесс.run()
+        процесс.waitUntilExit()
+        guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else { throw Oshibka.sostoyaniye }
+        for (путь, запись) in zip(пути, проверки) {
+            guard try Data(contentsOf: каталог.appendingPathComponent(путь)) == запись.1 else { throw Oshibka.sostoyaniye }
+        }
     }
 
     private func выпуститьИзGit(_ путь: String, _ данные: Data) throws -> Data {
@@ -215,6 +263,7 @@ struct Repozitorij {
         let сверка = try правило("сверка-выпуска")
         let допуск = try правило("допуск-изменения")
         var ответы: [Data: String] = [:]
+        var проверки: [(String, Data)] = []
         for ключ in факты.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
             guard let путь = String(data: ключ, encoding: .utf8), let вход = факты[ключ],
                   let поля = try JSONSerialization.jsonObject(with: вход) as? [Any],
@@ -237,7 +286,7 @@ struct Repozitorij {
                 }
                 if суффикс == "fuma" {
                     граф = (try? ОпределениеОператора.разобрать(байты)) != nil
-                    if !граф, режим == "100644" { граф = try проверитьПеренос(путь, байты, база, дерево) }
+                    if !граф, режим == "100644" { граф = try проверитьПеренос(путь, байты, база, дерево, проверки: &проверки) }
                 }
                 if суффикс == "json" || суффикс == "jsonl" {
                     let части = суффикс == "json" ? [байты] : байты.split(separator: 10).map { Data($0) }
@@ -259,6 +308,7 @@ struct Repozitorij {
             }
             ответы[ключ] = вывод
         }
+        try проверитьСнимки(база, проверки)
         return ответы
     }
 

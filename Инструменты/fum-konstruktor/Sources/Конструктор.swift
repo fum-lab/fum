@@ -528,6 +528,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         guard !имя.isEmpty, !имя.contains(where: { $0.isNewline }) else { throw Отказ("Нужно имя графа") }
         let данные = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
             "--создание", план.path], Data((имя + "\n").utf8))
+        return try разобратьВыпуск(данные)
+    }
+
+    private static func разобратьВыпуск(_ данные: Data) throws -> (Data, ОпределениеОператора) {
         guard !данные.isEmpty else { throw Отказ("Пустой выпуск") }
         if let граф = try? ОпределениеОператора.разобрать(данные) { return (данные, граф) }
         let компактный = try ОпределениеОператора.компактныйВыпуск(данные)
@@ -579,10 +583,12 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
-        if параметры.first == "проверить-пакет" {
-            guard параметры.count > 1 else { throw Отказ("Нужны пути .fuma") }
+        if параметры.first == "проверить-пакет" || параметры.first == "проверить-снимки" {
+            let снимки = параметры.first == "проверить-снимки"
+            let список = Array(параметры.dropFirst(снимки ? 2 : 1))
+            guard !список.isEmpty else { throw Отказ("Нужны пути .fuma") }
             let фс = FileManager.default
-            let корень = URL(fileURLWithPath: фс.currentDirectoryPath).resolvingSymlinksInPath()
+            let корень = URL(fileURLWithPath: снимки ? параметры[1] : фс.currentDirectoryPath).resolvingSymlinksInPath()
             let начальный = try цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")
             let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: начальный))
             func оператор(_ имя: String) throws -> ([Int]) throws -> String {
@@ -606,12 +612,12 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 let cases: [Пример]
             }
             var размеры: [Int] = [], пути: [String] = []
-            for (номер, путь) in параметры.dropFirst().enumerated() {
+            for (номер, путь) in список.enumerated() {
                 let файл = try цель(корень, путь)
                 let данные = try Data(contentsOf: файл)
                 let снимок = каталог.appendingPathComponent(String(номер), isDirectory: true)
                 try фс.createDirectory(at: снимок, withIntermediateDirectories: false)
-                let копия = снимок.appendingPathComponent(файл.lastPathComponent)
+                let копия = снимок.appendingPathComponent(файл.lastPathComponent.precomposedStringWithCanonicalMapping)
                 try данные.write(to: копия, options: .withoutOverwriting)
                 размеры.append(try JSONDecoder().decode(План.self, from: данные).cases.count)
                 пути.append(копия.path)
@@ -634,11 +640,15 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 var код = 1
                 for индекс in диапазон {
                     let число = размеры[индекс]
-                    print("\(начало)…\(начало + число - 1) \(параметры[индекс + 1]) (код \(код)…\(код + число - 1))")
+                    print("\(начало)…\(начало + число - 1) \(список[индекс]) (код \(код)…\(код + число - 1))")
                     начало += число
                     код += число
                 }
-                _ = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh", "--пакет-графов"] + пути[диапазон], Data(связка.utf8))
+                let поток = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh", "--пакет-графов"] + пути[диапазон], Data(связка.utf8))
+                let записи = поток.split(separator: 0, omittingEmptySubsequences: false)
+                guard записи.count == диапазон.count + 1, записи.last?.isEmpty == true
+                else { throw Отказ("Неполный поток выпусков") }
+                for запись in записи.dropLast() { _ = try разобратьВыпуск(Data(запись)) }
             }
             return
         }

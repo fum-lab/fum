@@ -58,6 +58,8 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
         for plan in "$@"; do
             name=${plan##*/}
             prepare_graph "${name%.fuma}" "$plan"
+            cat created.fuma
+            printf '\0'
             emit_check_graph created.fuma cases.json created
             symbol="suite_${#suite_objects[@]}"
             profile=("-Dfuma_check_graph=$symbol")
