@@ -619,6 +619,52 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
     }
 
+    // Порции и запрошенные ключи читаются только из переданного снимка Git.
+    private static func диапазоныМассива(_ данные: Data, _ ключ: String,
+        _ правило: (String) throws -> ОпределениеОператора) throws -> [[Int]] {
+        let отказ = Отказ("Нет полной разметки массива в снимке Git")
+        func вызов(_ имя: String, _ вход: [Any]) throws -> [Any] {
+            let пакет = try JSONSerialization.data(withJSONObject: вход)
+            let результат = try AutomationExecutor.выполнить(правило(имя), вход: .текст(String(decoding: пакет, as: UTF8.self)))
+            guard case .текст(let текст) = результат.результат,
+                  let ответ = try JSONSerialization.jsonObject(with: Data(текст.utf8)) as? [Any]
+            else { throw отказ }
+            return ответ
+        }
+        func границы(_ пара: [Int]) throws -> Range<Int> {
+            guard пара.count == 2, пара[0] >= 0, пара[0] < пара[1], пара[1] <= данные.count else { throw отказ }
+            return пара[0]..<пара[1]
+        }
+        func сканировать(_ область: Range<Int>, _ вид: String) throws -> [[Int]] {
+            let с = область.lowerBound
+            var состояние: [Any] = [[с,"пусто",0,0,false] as [Any],[false,false,0,с,[]] as [Any],0]
+            var ответ: [Any] = []
+            let порция = 3000
+            for начало in stride(from: с, to: область.upperBound, by: порция) {
+                let конец = min(начало + порция, область.upperBound)
+                ответ = try вызов("разметка-контейнера-порциями", [состояние, Array(данные[начало..<конец])])
+                guard ответ.count == 3, let новое = ответ[0] as? [Any], новое.count == 3 else { throw отказ }
+                состояние = новое
+            }
+            guard ответ.count == 3, ответ[1] as? Bool == true, let ряд = ответ[2] as? [[Int]],
+                  let края = состояние[0] as? [Any], края.count == 5,
+                  края[0] as? Int == область.upperBound, края[1] as? String == вид else { throw отказ }
+            return ряд
+        }
+        let поля = try сканировать(данные.indices, "объект")
+        let имя = "поле-по-байтам-ключей"
+        let запрос = try вызов(имя, ["объект",true,поля,ключ,[]])
+        guard запрос.count == 2, запрос[0] as? String == "чтение", let адреса = запрос[1] as? [[Int]] else { throw отказ }
+        let чтения = try адреса.map { адрес -> [Any] in
+            let срез = try границы(адрес)
+            return [срез.lowerBound, Array(данные[срез])]
+        }
+        let ответ = try вызов(имя, ["объект",true,поля,ключ,чтения])
+        guard ответ.count == 2, ответ[0] as? String == "найдено",
+              let значения = ответ[1] as? [[Int]], значения.count == 1 else { throw отказ }
+        return try сканировать(границы(значения[0]), "массив")
+    }
+
     // Упаковываем проверенные фрагменты без преобразования чисел и логических значений через NSNumber.
     fileprivate static func сверкаАргумента(_ план: Data, _ текст: String,
                                            _ правило: (String) throws -> ОпределениеОператора) throws -> Bool? {
@@ -992,9 +1038,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: выпускТипизации())
             return
         }
-        func исполнитьВвод(_ имя: String, _ снимок: Data) throws -> Data {
+        func исполнитьВвод(_ имя: String, _ снимок: Data, _ ввод: Data?) throws -> Data {
             let (_, граф) = try выпускСнимка(имя, снимок)
-            guard let ввод = try FileHandle.standardInput.readToEnd(),
+            guard let ввод,
                   let текст = String(data: ввод, encoding: .utf8), !текст.isEmpty
             else { throw Отказ("Нужен вход UTF-8") }
             try проверитьАргумент(снимок, текст)
@@ -1012,7 +1058,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 return
             }
             let снимок = try Data(contentsOf: план)
-            try FileHandle.standardOutput.write(contentsOf: исполнитьВвод(имя, снимок))
+            try FileHandle.standardOutput.write(contentsOf: исполнитьВвод(имя, снимок, FileHandle.standardInput.readToEnd()))
             return
         }
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
@@ -1273,13 +1319,21 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let адрес = try выполнить("git", git + ["ls-tree", "--format=%(objectname)", версия, "--", путь])
             let имя = "обновить-по-разметке"
             let правило = try выполнить("git", git + ["cat-file", "blob", версия + ":fuma/packages/конструктор/" + имя + ".fuma"])
-            let ответ = try JSONDecoder().decode([String].self, from: исполнитьВвод(имя, правило))
+            guard let ввод = try FileHandle.standardInput.readToEnd() else { throw Отказ("Нет разметки") }
+            let ответ = try JSONDecoder().decode([String].self, from: исполнитьВвод(имя, правило, ввод))
             guard ответ.count == 4, ответ[0] == "замена", !ответ[2].isEmpty,
                   адрес == Data((ответ[2] + "\n").utf8) else { throw Отказ("Нет замены для объекта Git") }
             let снимок = try выполнить("git", git + ["cat-file", "blob", ответ[2]])
             let кандидат = Data(ответ[1].utf8)
             guard снимок == Data(ответ[3].utf8), снимок != кандидат,
                   try Data(contentsOf: файл) == снимок else { throw Отказ("Текст не совпадает с объектом Git") }
+            let чтение = try правилаСверки { название in
+                try выполнить("git", git + ["cat-file", "blob", версия + ":fuma/packages/типизация/" + название + ".fuma"])
+            }
+            let диапазоны = try диапазоныМассива(снимок, "definitions", чтение)
+            guard let ряд = try ОпределениеОператора.фрагментыJSON(ввод)["1"],
+                  try JSONDecoder().decode([[Int]].self, from: Data(ряд.utf8)) == диапазоны
+            else { throw Отказ("Разметка определений расходится с объектом Git") }
             try проверитьИсходник(путь, файл, снимок, кандидат, кандидат)
             guard try выполнить("git", git + ["rev-parse", "--verify", "HEAD^{commit}"]) == база,
                   try Data(contentsOf: исходник(путь)) == снимок else { throw Отказ("Снимок изменён во время проверки") }
