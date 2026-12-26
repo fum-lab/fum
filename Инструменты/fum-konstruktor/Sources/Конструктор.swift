@@ -180,6 +180,16 @@ private func сверитьПлан(_ копия: URL, _ выпуск: URL) thro
         #"include "вызовы"; verify_creation_plan($plan[0])"#, выпуск.path])
 }
 
+private func подходит(_ данные: Data, _ контракт: Data, в каталог: URL) throws -> Bool {
+    let контрактЗапроса = каталог.appendingPathComponent("contract.json")
+    let запрос = каталог.appendingPathComponent("request.json")
+    try контракт.write(to: контрактЗапроса)
+    try данные.write(to: запрос)
+    let проверка = try выполнить("jq", ["-L", "fuma", "--slurpfile", "plan", контрактЗапроса.path,
+        #"include "вызовы"; matches_input($plan[0].contract."вход")"#, запрос.path])
+    return try JSONDecoder().decode(Bool.self, from: проверка)
+}
+
 private func диагнозЧтения(_ корень: URL, _ путь: String, _ имя: String, _ журнал: URL, индексВектора: Int?) throws -> Data {
     let git = ["-C", корень.path, "--no-replace-objects", "--literal-pathspecs"]
     func объект(_ ссылка: String) throws -> String {
@@ -263,23 +273,15 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     let связи = try отбор("маска-имени-привязки", [имя, имена])
     let снимок: [Any] = [цель, номер, планOID, графOID, связи, форма]
     let вход = try JSONSerialization.data(withJSONObject: ["диагноз-чтения", имя, снимок, снимок] as [Any], options: [.sortedKeys])
-    let контрактЗапроса = каталог.appendingPathComponent("contract.json")
     let запрос = каталог.appendingPathComponent("request.json")
-    func подходит(_ данные: Data, _ контракт: Data) throws -> Bool {
-        try контракт.write(to: контрактЗапроса)
-        try данные.write(to: запрос)
-        let проверка = try выполнить("jq", ["-L", "fuma", "--slurpfile", "plan", контрактЗапроса.path,
-            #"include "вызовы"; matches_input($plan[0].contract."вход")"#, запрос.path])
-        return try JSONDecoder().decode(Bool.self, from: проверка)
-    }
-    let прямое = try подходит(вход, схема)
+    let прямое = try подходит(вход, схема, в: каталог)
     let определение = try загрузить(оператор)
     var контекст: Data?
     var запросИндекса: Data?
     if !прямое {
         struct СтрокаКаталога: Decodable { let имя: String; let ссылки: [String] }
-        let каталог = try выполнить("jq", ["-L", "fuma", #"include "вызовы"; binding_catalog"#, выпуск.path])
-        let записи = try JSONDecoder().decode([СтрокаКаталога].self, from: каталог)
+        let данныеКаталога = try выполнить("jq", ["-L", "fuma", #"include "вызовы"; binding_catalog"#, выпуск.path])
+        let записи = try JSONDecoder().decode([СтрокаКаталога].self, from: данныеКаталога)
         guard записи.map(\.имя) == имена else { throw Отказ("Порядок каталога отличается от плана") }
         let ряды = записи.reversed().map { [$0.имя] + $0.ссылки }
         let входы = try отбор("зависимости-привязки", [[имя], ряды], обратно: true)
@@ -289,7 +291,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         ]
         let (_, _, _, планПути) = try программа("fuma/packages/конструктор/путь-цепочки-чтений.fuma")
         if входы.last?.first as? String == имя,
-           try подходит(JSONSerialization.data(withJSONObject: входы), планПути) {
+           try подходит(JSONSerialization.data(withJSONObject: входы), планПути, в: каталог) {
             let индексы: [Int] = try запросГрафа("путь-цепочки-чтений", входы)
             if !индексы.isEmpty, let таблица = таблицаФорм(форма) {
                 struct ДиагнозПути: Decodable {
@@ -568,6 +570,47 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         let результат = try выпуск(имя.precomposedStringWithCanonicalMapping, файл)
         guard try Data(contentsOf: файл) == данные else { throw Отказ("Изменён снимок правила") }
         return результат
+    }
+
+    // Упаковываем проверенные фрагменты без преобразования чисел и логических значений через NSNumber.
+    private static func проверитьАргумент(_ план: Data, _ текст: String) throws {
+        let поля = try ОпределениеОператора.фрагментыJSON(план)
+        guard let контракт = поля["contract"],
+              let тип = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
+        else { throw Отказ("Нет контракта входа плана") }
+        _ = try ОпределениеОператора.фрагментыJSON(текст.utf8)
+        let описание = try ОпределениеОператора.фрагментыJSON(тип.utf8)
+        let имя: String
+        let запрос: String
+        if let элемент = описание["element"], (try? JSONDecoder().decode(String.self, from: Data(элемент.utf8))) != nil {
+            имя = "сверка-дерева-входа"
+            запрос = #"[{"вектор":\#(текст)},{"x":[\#(элемент)]}]"#
+        } else if (try? JSONDecoder().decode(String.self, from: Data(тип.utf8))) != nil {
+            имя = "сверка-открытого-объекта"
+            запрос = #"[{"x":[\#(текст)]},{"x":\#(тип)}]"#
+        } else {
+            // Составные описания пока читает тот же проверяющий путь, что и при выпуске примеров.
+            let фс = FileManager.default
+            let каталог = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try фс.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+            defer { try? фс.removeItem(at: каталог) }
+            guard try подходит(Data(текст.utf8), план, в: каталог) else {
+                throw Отказ("Вход не соответствует контракту плана")
+            }
+            return
+        }
+        let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+        func источник(_ название: String) throws -> Data {
+            try Data(contentsOf: цель(корень, "fuma/packages/типизация/\(название).fuma"))
+        }
+        let сборка = try ОпределениеОператора.разобрать(источник("развернуть-правило"))
+        let выпуск = try ОпределениеОператора.развернутьПравило(имя, источник(имя), сборка)
+        let правило = try ОпределениеОператора.разобрать(выпуск)
+        let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(запрос))
+        guard case .текст(let итог) = ответ.результат,
+              let допуск = try? JSONDecoder().decode(Bool.self, from: Data(итог.utf8))
+        else { throw Отказ("Нет доказательства соответствия входа") }
+        guard допуск else { throw Отказ("Вход не соответствует контракту плана") }
     }
 
     private static func выпуск(_ имя: String, _ план: URL) throws -> (Data, ОпределениеОператора) {
@@ -850,14 +893,17 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             guard параметры.count == 2 else { throw Отказ("fum-konstruktor выпустить-план|исполнить-план путь") }
             let план = URL(fileURLWithPath: параметры[1])
             let имя = план.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
-            let (данные, граф) = try выпуск(имя, план)
             if параметры[0] == "выпустить-план" {
+                let (данные, _) = try выпуск(имя, план)
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
+            let снимок = try Data(contentsOf: план)
+            let (_, граф) = try выпускСнимка(имя, снимок)
             guard let ввод = try FileHandle.standardInput.readToEnd(),
                   let текст = String(data: ввод, encoding: .utf8), !текст.isEmpty
             else { throw Отказ("Нужен вход UTF-8") }
+            try проверитьАргумент(снимок, текст)
             let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(текст))
             guard case let .текст(итог) = ответ.результат else { throw Отказ("Нет текстового результата плана") }
             try FileHandle.standardOutput.write(contentsOf: Data(итог.utf8))
