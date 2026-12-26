@@ -95,8 +95,15 @@ struct Repozitorij {
     }
 
     func графСнятия(_ база: String) throws -> ОпределениеОператора {
-        let данные = try git("cat-file", "blob", "\(база):fuma/packages/fiksaciya-git/снятие-кода.fuma")
-        return try ОпределениеОператора.разобрать(данные)
+        try определениеИзGit(база, "fuma/packages/fiksaciya-git/снятие-кода.fuma")
+    }
+
+    private func определениеИзGit(_ версия: String, _ путь: String) throws -> ОпределениеОператора {
+        let данные = try git("cat-file", "blob", версия + ":" + путь)
+        if let готовое = try? ОпределениеОператора.разобрать(данные) { return готовое }
+        guard try git("ls-tree", "-z", версия, "--", ":(literal)" + String(путь.dropLast(5)) + ".json").isEmpty
+        else { throw Oshibka.sostoyaniye }
+        return try ОпределениеОператора.разобрать(выпуститьИзGit(путь, данные))
     }
 
     func исполнить(_ граф: ОпределениеОператора, _ вход: Data) throws -> String {
@@ -120,6 +127,12 @@ struct Repozitorij {
                   try git("cat-file", "blob", база + ":" + план) == байты else { return false }
             _ = try ОпределениеОператора.разобрать(прежнее)
         } else if (try? ОпределениеОператора.разобрать(прежнее)) != nil { return false }
+        if !перенос { _ = try выпуститьИзGit(путь, прежнее) }
+        let результат = try выпуститьИзGit(путь, байты)
+        return !перенос || результат == прежнее
+    }
+
+    private func выпуститьИзGit(_ путь: String, _ данные: Data) throws -> Data {
         let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
             attributes: [.posixPermissions: 0o700])
@@ -143,9 +156,7 @@ struct Repozitorij {
             _ = try ОпределениеОператора.разобрать(ответ)
             return ответ
         }
-        if !перенос { _ = try выпуск(прежнее) }
-        let результат = try выпуск(байты)
-        return !перенос || результат == прежнее
+        return try выпуск(данные)
     }
 
     // Связывает два зафиксированных дерева с интерпретатором. Входы создаются
@@ -155,9 +166,9 @@ struct Repozitorij {
         func правило(_ имя: String) throws -> ОпределениеОператора {
             let путь = "\(пакет)/\(имя).fuma"
             if факты[Data(путь.utf8)] != nil {
-                _ = try ОпределениеОператора.разобрать(git("cat-file", "blob", "\(дерево):\(путь)"))
+                _ = try определениеИзGit(дерево, путь)
             }
-            return try ОпределениеОператора.разобрать(git("cat-file", "blob", "\(база):\(путь)"))
+            return try определениеИзGit(база, путь)
         }
         let снятие = try правило("снятие-кода")
         let свидетельство = try правило("свидетельство-изменения")
@@ -178,8 +189,7 @@ struct Repozitorij {
                     let источник = (путь as NSString).deletingPathExtension + ".fuma"
                     let запись = try git("ls-tree", "-z", дерево, "--", ":(literal)" + источник)
                     if запись.starts(with: "100644 blob ".utf8) {
-                        let исходник = try git("cat-file", "blob", "\(дерево):\(источник)")
-                        let определение = try ОпределениеОператора.разобрать(исходник)
+                        let определение = try определениеИзGit(дерево, источник)
                         // Точный вывод штатного драйвера с завершающим LF от print.
                         let выпуск = try ПереводГрафаВSwift.исходник(определение) + "\n"
                         совпадает = байты == Data(выпуск.utf8)

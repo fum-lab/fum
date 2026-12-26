@@ -462,7 +462,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 else { throw Отказ("Путь занят: " + имя) }
             }
         }
-        let правило = try ОпределениеОператора.разобрать(git("cat-file","blob",база + ":fuma/packages/fiksaciya-git/фиксация-конструктора.fuma"))
+        let правило = try правилоИзGit("фиксация-конструктора", git("cat-file","blob",база + ":fuma/packages/fiksaciya-git/фиксация-конструктора.fuma"))
         let родитель = try строка(git("rev-parse",база + "^{tree}"))
         let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         var команда = Array(args.dropFirst(6))
@@ -515,6 +515,19 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else {
             throw Отказ("Исходник записан. Сверьте индекс, HEAD и доставку, не повторяйте запись")
         }
+    }
+
+    private static func правилоИзGit(_ имя: String, _ данные: Data) throws -> ОпределениеОператора {
+        if let готовое = try? ОпределениеОператора.разобрать(данные) { return готовое }
+        let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+        defer { try? FileManager.default.removeItem(at: каталог) }
+        let файл = каталог.appendingPathComponent(имя + ".fuma")
+        try данные.write(to: файл, options: .withoutOverwriting)
+        let (_, правило) = try выпуск(имя, файл)
+        guard try Data(contentsOf: файл) == данные else { throw Отказ("Изменён снимок правила") }
+        return правило
     }
 
     private static func выпуск(_ имя: String, _ план: URL) throws -> (Data, ОпределениеОператора) {
@@ -740,7 +753,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let копия = каталог.appendingPathComponent(файл.lastPathComponent)
             let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
             let git = ["-C", корень.path, "--literal-pathspecs", "cat-file", "blob"]
-            let правило = try ОпределениеОператора.разобрать(выполнить("git", git + [
+            let правило = try правилоИзGit("сверка-составной-правки", выполнить("git", git + [
                 "HEAD:fuma/packages/конструктор/сверка-составной-правки.fuma"]))
             try проверено.write(to: копия, options: .withoutOverwriting)
             let (граф, _) = try выпуск(имя, копия)
