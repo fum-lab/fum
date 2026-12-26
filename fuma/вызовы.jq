@@ -129,7 +129,7 @@ def select_calls($indices):
 def call_refs($bound):
   if type=="object" then .[]|call_refs($bound)
   elif type!="array" then empty
-  elif .[0]=="переменная" then .[1] | select(. as $s|($bound|index($s))==null)
+  elif .[0]=="переменная" then .[1] | select(fuma_free_name([.,$bound]))
   elif (.[0]|IN("отобразить","преобразовать-дерево")) then
     .[2] as $x | (.[1]|call_refs($bound)),(.[3]|call_refs($bound+[$x]))
   elif (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then
@@ -1983,9 +1983,9 @@ def graph_requirements($infer_sums;$known;$contract):
     elif (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then
       .[3:5] as $locals | (if .[0]=="свернуть-массив" then "массив" else "любое" end) as $source |
       (.[1]|demanded($source)), (.[2]|demanded($expected)),
-      (.[5]|demanded("любое")|select(.name as $name|$locals|index($name)==null))
+      (.[5]|demanded("любое")|select(fuma_free_name([.name,$locals])))
     elif (.[0]|IN("отобразить","преобразовать-дерево")) then
-      .[2] as $local | (.[1]|demanded("любое")), (.[3]|demanded("любое")|select(.name!=$local))
+      .[2] as $local | (.[1]|demanded("любое")), (.[3]|demanded("любое")|select(fuma_free_name([.name,[$local]])))
     else arguments_with_demand($expected) | .kind as $k | .expr|demanded($k) end;
   (if (."переменные"|length)!=($defs|length) then {} else
     reduce ([{expr:."результат"}]+([."переменные"[]|{expr:."значение",name:."имя"}]|reverse))[] as $item ({};

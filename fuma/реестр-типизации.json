@@ -461,5 +461,9 @@
   {
     "graph": "маски-суммы",
     "name": "fuma_sum_masks"
+  },
+  {
+    "graph": "свободное-имя",
+    "name": "fuma_free_name"
   }
 ]

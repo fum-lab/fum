@@ -1,4 +1,5 @@
 include "запись";
+include "правила-типов";
 # Проекция выражений. Параметр обозначает подстановку дерева без вычисления.
 def boundary: type=="array" and (.[0]=="путь" or .[0]=="переменная");
 def ports: if boundary then . elif type=="array" then .[]|ports else empty end;
@@ -28,7 +29,7 @@ def reuse_bindings:
       (if length==4 then 2 else 3 end) as $first |
       .[$first:-1] as $locals |
       .[1:$first] |= map(rewrite($known)) |
-      .[-1] |= rewrite($known|with_entries(select(all(.value.names[]; . as $n | $locals|index($n)==null))))
+      .[-1] |= rewrite($known|with_entries(select(all(.value.names[]; fuma_free_name([.,$locals])))))
     elif (.[0] as $op|["массив","если","длина","равно","меньше","путь","побитовое-и",
           "вычесть","сложить","умножить","разделить-неотрицательные-вниз","сумма"]|index($op))!=null
     then [.[0]]+ (.[1:]|map(rewrite($known)))

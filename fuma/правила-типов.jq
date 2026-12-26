@@ -653,4 +653,8 @@ def fuma_sum_masks($arg):
   (($arg | checked_array | map(. as $item2 | 1)) | checked_array | checked_prefixes) as $v1 |
   ($v1 | checked_array | map(. as $item3 | [(((($v0 | checked_item(0)) | checked_array) as $array | ($item3) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) == true), (((($v0 | checked_item(1)) | checked_array) as $array | ($item3) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) == true), (((($v0 | checked_item(2)) | checked_array) as $array | ($item3) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) == true)])) as $v2 |
   fuma_prefix_masks($v2);
+def fuma_free_name($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ([$v1,true] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | (if (($item3 == $v0) | checked_condition) then false else $state3 end)) else error("Свёртка требует массив") end);
 def fuma_fixed_stream: true;
