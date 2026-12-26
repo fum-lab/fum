@@ -465,5 +465,9 @@
   {
     "graph": "свободное-имя",
     "name": "fuma_free_name"
+  },
+  {
+    "graph": "цель-индексов",
+    "name": "fuma_scan_target"
   }
 ]

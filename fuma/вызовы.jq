@@ -1421,12 +1421,9 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
       ($source|checked_element) as $item |
       [select($item=="целое" and .[1][0]=="переменная") |
        $lengths[.[1][1]] as $scan | select($scan.step!=null or $scan.checkedBase!=null) |
-       $lengths|to_entries[] | select(.key!=$name and .value.mapped and
-         (if $scan.checkedBase!=null then
-            (.value.base==$scan.checkedBase and fuma_index([0,0,.value.tail])) or
-            (.value.direct==$scan.checkedBase and fuma_index([0,0,.value.extra]))
-          else fuma_prefix_indices([$scan.base,.value.base,$scan.step,.value.tail]) or
-          (.value.direct!=null and fuma_prefix_indices([$scan.base,.value.direct,$scan.step,.value.extra])) end)) |
+       [$scan.base,($scan.step // 0),$name,($scan.checkedBase!=null),($scan.checkedBase // "")] as $request |
+       $lengths|to_entries[] | select(fuma_scan_target([$request,
+         [.key,(.value.mapped // false),.value.base,.value.tail,(.value.direct // ""),(.value.extra // 0)]])) |
        .key] as $targets |
       (if $targets==[] then $item else {indexTargets:$targets} end) as $binding |
       {minimum:minimum_for($source),positions:{},element:($body|infer_kind($env+{($name):$binding};true))}

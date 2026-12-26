@@ -657,4 +657,14 @@ def fuma_free_name($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   ([$v1,true] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | (if (($item3 == $v0) | checked_condition) then false else $state3 end)) else error("Свёртка требует массив") end);
+def fuma_scan_target($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($v0 | checked_item(3)) as $v2 |
+  (if ($v2 | checked_condition) then ($v0 | checked_item(4)) else ($v0 | checked_item(0)) end) as $v3 |
+  (if ($v2 | checked_condition) then 1 else ($v0 | checked_item(1)) end) as $v4 |
+  fuma_free_name([($v1 | checked_item(0)), [($v0 | checked_item(2))]]) as $v5 |
+  fuma_prefix_indices([$v3, ($v1 | checked_item(2)), $v4, ($v1 | checked_item(3))]) as $v6 |
+  fuma_prefix_indices([$v3, ($v1 | checked_item(4)), $v4, ($v1 | checked_item(5))]) as $v7 |
+  (if ($v5 | checked_condition) then (if (($v1 | checked_item(1)) | checked_condition) then (if ($v6 | checked_condition) then true else $v7 end) else false end) else false end);
 def fuma_fixed_stream: true;
