@@ -37,10 +37,13 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
             probe=${FUMA_MESH_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
             if [[ -x "$probe" ]] && diagnosis=$(
                 {
+                    # При отказе выпуска самого диагностического графа не вызываем диагностику рекурсивно.
+                    (cd "$root" && FUMA_MESH_PROBE=/dev/null .build/debug/fum-konstruktor развернуть-исходник fuma/packages/конструктор/проект-из-плана.fuma) > project.fuma &&
+                    (cd "$root" && .build/debug/fum-konstruktor развернуть-исходник fuma/packages/конструктор/адресный-отказ.fuma --без-вм) > diagnosis.fuma &&
                     jq -ces --arg name "$name" 'select(length==1) | {"имя":$name,"план":.[0]}' plan.json |
-                        "$probe" исполнить --определение "$root/fuma/packages/конструктор/проект-из-плана.fuma" --вход текст |
+                        "$probe" исполнить --определение project.fuma --вход текст |
                         jq -ce '."результат"."значение" | fromjson | .[0]' |
-                        "$probe" исполнить --определение "$root/fuma/packages/конструктор/адресный-отказ.fuma" --вход текст |
+                        "$probe" исполнить --определение diagnosis.fuma --вход текст |
                         jq -ce '."результат"."значение" | fromjson | .[]'
                 } 2>/dev/null
             ); then
