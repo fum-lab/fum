@@ -181,9 +181,20 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return (номер, данные)
     }
     let адрес = try цель(корень, путь)
-    let (графOID, граф) = try файл(путь)
-    let (планOID, план) = try файл(String(путь.dropLast(5)) + ".json")
-    let (операторOID, оператор) = try файл("fuma/packages/конструктор/диагноз-чтения.fuma")
+    func программа(_ путь: String) throws -> (String, Data, String, Data) {
+        let (номер, исходник) = try файл(путь)
+        let сосед = String(путь.dropLast(5)) + ".json"
+        let запись = try выполнить("git", git + ["ls-tree", "-z", версия, "--", сосед])
+        if !запись.isEmpty {
+            let (планOID, план) = try файл(сосед)
+            return (номер, исходник, планOID, план)
+        }
+        let имя = URL(fileURLWithPath: путь).deletingPathExtension().lastPathComponent
+        let (граф, _) = try Конструктор.выпускСнимка(имя, исходник)
+        return (номер, граф, номер, исходник)
+    }
+    let (графOID, граф, планOID, план) = try программа(путь)
+    let (операторOID, оператор, _, схема) = try программа("fuma/packages/конструктор/диагноз-чтения.fuma")
     let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
     defer { try? FileManager.default.removeItem(at: каталог) }
@@ -216,7 +227,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return граф
     }
     func ответГрафа(_ имяГрафа: String, _ пакет: [Any]) throws -> Data {
-        let выбор = try загрузить(файл("fuma/packages/конструктор/" + имяГрафа + ".fuma").1)
+        let данные = try файл("fuma/packages/конструктор/" + имяГрафа + ".fuma").1
+        let выбор = try загрузить(Конструктор.выпускСнимка(имяГрафа, данные).0)
         let ключи = try JSONSerialization.data(withJSONObject: пакет)
         let ответ = try AutomationExecutor.выполнить(выбор, вход: .текст(String(decoding: ключи, as: UTF8.self)))
         guard case let .текст(текст) = ответ.результат else { throw Отказ("Нет ответа графа " + имяГрафа) }
@@ -234,7 +246,6 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     let связи = try отбор("маска-имени-привязки", [имя, имена])
     let снимок: [Any] = [цель, номер, планOID, графOID, связи, форма]
     let вход = try JSONSerialization.data(withJSONObject: ["диагноз-чтения", имя, снимок, снимок] as [Any], options: [.sortedKeys])
-    let (_, схема) = try файл("fuma/packages/конструктор/диагноз-чтения.json")
     let контрактЗапроса = каталог.appendingPathComponent("contract.json")
     let запрос = каталог.appendingPathComponent("request.json")
     func подходит(_ данные: Data, _ контракт: Data) throws -> Bool {
@@ -259,7 +270,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             "статус": "тип не доказан", "узел": имя, "привязки": входы,
             "граф": графOID, "план": планOID
         ]
-        let (_, планПути) = try файл("fuma/packages/конструктор/путь-цепочки-чтений.json")
+        let (_, _, _, планПути) = try программа("fuma/packages/конструктор/путь-цепочки-чтений.fuma")
         if входы.last?.first as? String == имя,
            try подходит(JSONSerialization.data(withJSONObject: входы), планПути) {
             let индексы: [Int] = try запросГрафа("путь-цепочки-чтений", входы)
@@ -518,16 +529,20 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func правилоИзGit(_ имя: String, _ данные: Data) throws -> ОпределениеОператора {
-        if let готовое = try? ОпределениеОператора.разобрать(данные) { return готовое }
+        try выпускСнимка(имя, данные).1
+    }
+
+    fileprivate static func выпускСнимка(_ имя: String, _ данные: Data) throws -> (Data, ОпределениеОператора) {
+        if let готовое = try? ОпределениеОператора.разобрать(данные) { return (данные, готовое) }
         let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
             attributes: [.posixPermissions: 0o700])
         defer { try? FileManager.default.removeItem(at: каталог) }
         let файл = каталог.appendingPathComponent(имя + ".fuma")
         try данные.write(to: файл, options: .withoutOverwriting)
-        let (_, правило) = try выпуск(имя, файл)
+        let результат = try выпуск(имя.precomposedStringWithCanonicalMapping, файл)
         guard try Data(contentsOf: файл) == данные else { throw Отказ("Изменён снимок правила") }
-        return правило
+        return результат
     }
 
     private static func выпуск(_ имя: String, _ план: URL) throws -> (Data, ОпределениеОператора) {
@@ -618,7 +633,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
         if параметры[0] == "прочитать" || запрос != nil {
             let снимок = try прочитать(адрес(параметры[2]), путь)
-            try FileHandle.standardOutput.write(contentsOf: запрос.map { try планЗапроса(снимок, $0) } ?? снимок)
+            let ответ = try запрос.map { вид in
+                let имя = URL(fileURLWithPath: путь).deletingPathExtension().lastPathComponent
+                return try планЗапроса(выпускСнимка(имя, снимок).0, вид)
+            } ?? снимок
+            try FileHandle.standardOutput.write(contentsOf: ответ)
             return
         }
         func применить(_ путь: String, _ журнал: URL, _ имя: String, _ снимок: Data, _ план: String,
