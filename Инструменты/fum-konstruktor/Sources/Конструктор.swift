@@ -517,12 +517,12 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
     }
 
-    private static func выпуск(_ имя: String, _ план: URL) throws -> Data {
+    private static func выпуск(_ имя: String, _ план: URL) throws -> (Data, ОпределениеОператора) {
         guard !имя.isEmpty, !имя.contains(where: { $0.isNewline }) else { throw Отказ("Нужно имя графа") }
         let данные = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
             "--создание", план.path], Data((имя + "\n").utf8))
         guard !данные.isEmpty else { throw Отказ("Пустой выпуск") }
-        return данные
+        return (данные, try ОпределениеОператора.разобрать(данные))
     }
 
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
@@ -530,12 +530,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             guard параметры.count == 2 else { throw Отказ("fum-konstruktor выпустить-план|исполнить-план путь") }
             let план = URL(fileURLWithPath: параметры[1])
             let имя = план.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
-            let данные = try выпуск(имя, план)
+            let (данные, граф) = try выпуск(имя, план)
             if параметры[0] == "выпустить-план" {
                 try FileHandle.standardOutput.write(contentsOf: данные)
                 return
             }
-            let граф = try ОпределениеОператора.разобрать(данные)
             guard let ввод = try FileHandle.standardInput.readToEnd(),
                   let текст = String(data: ввод, encoding: .utf8), !текст.isEmpty
             else { throw Отказ("Нужен вход UTF-8") }
@@ -561,7 +560,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                   try выполнить("git", ["-C", корень.path, "--literal-pathspecs", "ls-files", "-z", "--", путь]).isEmpty
             else { throw Отказ("Для создания нужен новый путь") }
             let план = URL(fileURLWithPath: параметры[2])
-            let данные = try выпуск(имя, план)
+            let (данные, _) = try выпуск(имя, план)
             guard try цель(корень, путь, создание: true) == файл
             else { throw Отказ("Не подтверждено создание") }
             try данные.write(to: файл, options: .withoutOverwriting)
