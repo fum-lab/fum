@@ -49,9 +49,11 @@ struct Repozitorij {
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = vyvod
         process.standardError = FileHandle.nullDevice
+        let завершение = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in завершение.signal() }
         try process.run()
         let bajtyi = vyvod.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
+        завершение.wait()
         if нетСовпаденийДопустимо && process.terminationStatus == 1 { return Data() }
         guard process.terminationStatus == 0 else { throw Oshibka.git }
         return bajtyi
