@@ -100,33 +100,30 @@ enum Запрос: String {
 }
 
 func планЗапроса(_ снимок: Data, _ запрос: Запрос) throws -> Data {
-    // Снимок может превышать ёмкость канала. jq читает проверенные байты с начала файла.
-    guard let файл = tmpfile() else { throw Отказ("Не удалось открыть временный файл") }
-    defer { fclose(файл) }
-    let ввод = FileHandle(fileDescriptor: fileno(файл), closeOnDealloc: false)
-    try ввод.write(contentsOf: снимок)
-    try ввод.seek(toOffset: 0)
     return try выполнить("jq", ["-L", "fuma", "-cse", "--arg", "query", запрос.rawValue, #"""
         include "вызовы";
         if length!=1 then error("Нужен один граф") else .[0] end |
         constructor_start | .program.preserveInputs=true |
         constructor_step([$query]) | .answer as $answer |
         constructor_step(["проверить",$answer]) | .program
-        """#], файл: ввод)
+        """#], снимок)
 }
 
-private func выполнить(_ команда: String, _ параметры: [String], _ вход: Data? = nil, файл: FileHandle? = nil) throws -> Data {
+private func выполнить(_ команда: String, _ параметры: [String], _ вход: Data? = nil) throws -> Data {
     let процесс = Process()
     процесс.executableURL = URL(fileURLWithPath: команда == "bash" ? "/bin/bash" : "/usr/bin/" + команда)
     процесс.arguments = параметры
     let канал = Pipe()
     процесс.standardOutput = канал
-    let ввод = Pipe()
-    if let файл { процесс.standardInput = файл }
+    // Запись в канал до запуска читателя может навсегда остановить допуск.
+    let файл = вход == nil ? nil : tmpfile()
+    defer { if let файл { fclose(файл) } }
     if let вход {
+        guard let файл else { throw Отказ("Не удалось открыть временный файл") }
+        let ввод = FileHandle(fileDescriptor: fileno(файл), closeOnDealloc: false)
+        try ввод.write(contentsOf: вход)
+        try ввод.seek(toOffset: 0)
         процесс.standardInput = ввод
-        try ввод.fileHandleForWriting.write(contentsOf: вход)
-        try ввод.fileHandleForWriting.close()
     }
     try процесс.run()
     let вывод = канал.fileHandleForReading.readDataToEndOfFile()
@@ -227,7 +224,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return граф
     }
     func ответГрафа(_ имяГрафа: String, _ пакет: [Any]) throws -> Data {
-        let данные = try файл("fuma/packages/конструктор/" + имяГрафа + ".fuma").1
+        let (_, данные) = try файл("fuma/packages/конструктор/" + имяГрафа + ".fuma")
         let выбор = try загрузить(Конструктор.выпускСнимка(имяГрафа, данные).0)
         let ключи = try JSONSerialization.data(withJSONObject: пакет)
         let ответ = try AutomationExecutor.выполнить(выбор, вход: .текст(String(decoding: ключи, as: UTF8.self)))
@@ -428,13 +425,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
 
     // Привязка одной подтверждённой записи к Git. Решение принимает граф родителя.
     private static func фиксация(_ args: [String]) throws {
-        guard (args.count == 9 && ["создать","создать-с-планом"].contains(args[6])) || (args.count == 11 && args[6] == "записать"),
+        let правка = args.count == 11 && ["записать","записать-исходник"].contains(args[6])
+        guard (args.count == 9 && ["создать","создать-с-планом","создать-исходник"].contains(args[6])) || правка,
               args[0].hasPrefix("refs/heads/"), !args[5].isEmpty,
               UUID(uuidString: args[3]) != nil, UUID(uuidString: args[4]) != nil
-        else { throw Отказ("с-фиксацией ref HEAD JSONL UUID-задачи UUID-хода сообщение создать|создать-с-планом|записать путь ...") }
+        else { throw Отказ("с-фиксацией ref HEAD JSONL UUID-задачи UUID-хода сообщение создать-исходник|записать-исходник|создать|создать-с-планом|записать путь ...") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let ветка = args[0], база = args[1], путь = args[7]
-        let файл = try цель(корень, путь, создание: args[6] != "записать")
+        let файл = try цель(корень, путь, создание: !правка)
         let путьПлана = String(путь.dropLast(".fuma".count)) + ".json"
         let файлПлана = корень.appendingPathComponent(путьПлана)
         let комплект = args[6] == "создать-с-планом"
@@ -461,7 +459,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
               ProcessInfo.processInfo.environment.keys.allSatisfy({ !["GIT_DIR","GIT_WORK_TREE","GIT_INDEX_FILE","GIT_OBJECT_DIRECTORY"].contains($0) })
         else { throw Отказ("Проверьте среду Git, журнал и fum-kommit") }
         try проверить()
-        if args[6] == "записать" {
+        if правка {
             guard try git("cat-file","blob",база + ":" + путь) == Data(contentsOf: файл),
                   try Data(contentsOf: файл) == Data(contentsOf: URL(fileURLWithPath: args[8])),
                   try git("ls-tree",база,"--",путь).starts(with: "100644 blob ".utf8)
@@ -576,21 +574,38 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
         let повтор = параметры.first == "воспроизвести"
         guard (параметры.count >= 2 && ["перенести", "проверить-перенос"].contains(параметры[0])) || (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
-              (параметры.count == 3 && (запрос != nil || ["создать", "прочитать"].contains(параметры[0]))) ||
+              (параметры.count == 3 && (запрос != nil || ["создать", "создать-исходник", "прочитать"].contains(параметры[0]))) ||
               (параметры.count == 4 && ["показать", "показать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
               (параметры.count == 5 && ["записать", "записать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
               (параметры.count == 6 && параметры[0] == "однократно")
-        else { throw Отказ("fum-konstruktor проверить-перенос|перенести путь.json ... или показать-исходник путь.fuma снимок кандидат или записать-исходник путь.fuma снимок кандидат проверенная-копия или fum-konstruktor диагноз-чтения путь.fuma имя [индекс-вектора] UUID.jsonl или fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
+        else { throw Отказ("fum-konstruktor проверить-перенос|перенести путь.json ... или показать-исходник путь.fuma снимок кандидат или записать-исходник путь.fuma снимок кандидат проверенная-копия или fum-konstruktor диагноз-чтения путь.fuma имя [индекс-вектора] UUID.jsonl или fum-konstruktor создать-исходник путь.fuma план.fuma или fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
-        if параметры[0] == "создать" {
+        if параметры[0] == "создать" || параметры[0] == "создать-исходник" {
             let файл = try цель(корень, путь, создание: true)
             let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
             guard !имя.isEmpty, !FileManager.default.fileExists(atPath: файл.path),
                   try выполнить("git", ["-C", корень.path, "--literal-pathspecs", "ls-files", "-z", "--", путь]).isEmpty
             else { throw Отказ("Для создания нужен новый путь") }
             let план = URL(fileURLWithPath: параметры[2])
-            let (данные, _) = try выпуск(имя, план)
+            let данные: Data
+            if параметры[0] == "создать-исходник" {
+                let сосед = String(путь.dropLast(5)) + ".json"
+                func свободно() throws {
+                    let индекс = try выполнить("git", ["-C", корень.path, "--literal-pathspecs", "ls-files", "-z", "--", сосед])
+                    let дерево = try выполнить("git", ["-C", корень.path, "--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", сосед])
+                    guard индекс.isEmpty, дерево.isEmpty,
+                          (try? FileManager.default.attributesOfItem(atPath: корень.appendingPathComponent(сосед).path)) == nil
+                    else { throw Отказ("У исходника уже есть соседний план") }
+                }
+                try свободно()
+                данные = try Data(contentsOf: план)
+                guard (try? ОпределениеОператора.разобрать(данные)) == nil else { throw Отказ("Нужен план с примерами") }
+                _ = try выпускСнимка(имя, данные)
+                try свободно()
+            } else {
+                данные = try выпуск(имя, план).0
+            }
             guard try цель(корень, путь, создание: true) == файл
             else { throw Отказ("Не подтверждено создание") }
             try данные.write(to: файл, options: .withoutOverwriting)

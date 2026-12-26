@@ -117,9 +117,13 @@ struct Repozitorij {
         guard путь.hasPrefix("fuma/packages/"), путь.hasSuffix(".fuma") else { return false }
         let план = String(путь.dropLast(5)) + ".json"
         let стараяЗапись = try git("ls-tree", "-z", база, "--", ":(literal)" + план)
-        guard try git("ls-tree", "-z", дерево, "--", ":(literal)" + план).isEmpty,
-              try git("ls-tree", "-z", база, "--", ":(literal)" + путь).starts(with: "100644 blob ".utf8)
-        else { return false }
+        guard try git("ls-tree", "-z", дерево, "--", ":(literal)" + план).isEmpty else { return false }
+        let исходник = try git("ls-tree", "-z", база, "--", ":(literal)" + путь)
+        if исходник.isEmpty && стараяЗапись.isEmpty {
+            _ = try выпуститьИзGit(путь, байты)
+            return true
+        }
+        guard исходник.starts(with: "100644 blob ".utf8) else { return false }
         let прежнее = try git("cat-file", "blob", база + ":" + путь)
         let перенос = !стараяЗапись.isEmpty
         if перенос {
