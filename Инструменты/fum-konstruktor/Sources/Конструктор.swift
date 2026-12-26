@@ -417,13 +417,17 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
 
     // Привязка одной подтверждённой записи к Git. Решение принимает граф родителя.
     private static func фиксация(_ args: [String]) throws {
-        guard (args.count == 9 && args[6] == "создать") || (args.count == 11 && args[6] == "записать"),
+        guard (args.count == 9 && ["создать","создать-с-планом"].contains(args[6])) || (args.count == 11 && args[6] == "записать"),
               args[0].hasPrefix("refs/heads/"), !args[5].isEmpty,
               UUID(uuidString: args[3]) != nil, UUID(uuidString: args[4]) != nil
-        else { throw Отказ("с-фиксацией ref HEAD JSONL UUID-задачи UUID-хода сообщение создать|записать путь ...") }
+        else { throw Отказ("с-фиксацией ref HEAD JSONL UUID-задачи UUID-хода сообщение создать|создать-с-планом|записать путь ...") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let ветка = args[0], база = args[1], путь = args[7]
-        let файл = try цель(корень, путь, создание: args[6] == "создать")
+        let файл = try цель(корень, путь, создание: args[6] != "записать")
+        let путьПлана = String(путь.dropLast(".fuma".count)) + ".json"
+        let файлПлана = корень.appendingPathComponent(путьПлана)
+        let комплект = args[6] == "создать-с-планом"
+        let пути = комплект ? [путь, путьПлана] : [путь]
         let утилита = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
             .deletingLastPathComponent().appendingPathComponent("fum-kommit")
         func git(_ параметры: String...) throws -> Data {
@@ -452,26 +456,51 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                   try git("ls-tree",база,"--",путь).starts(with: "100644 blob ".utf8)
             else { throw Отказ("Есть посторонние изменения исходника или другой режим") }
         } else {
-            guard try git("ls-tree",база,"--",путь).isEmpty,
-                  try git("ls-files","--others","--ignored","--exclude-standard","--",путь).isEmpty
-            else { throw Отказ("Путь занят") }
+            for имя in пути {
+                guard try git("ls-tree",база,"--",имя).isEmpty,
+                      (try? FileManager.default.attributesOfItem(atPath: корень.appendingPathComponent(имя).path)) == nil
+                else { throw Отказ("Путь занят: " + имя) }
+            }
         }
         let правило = try ОпределениеОператора.разобрать(git("cat-file","blob",база + ":fuma/packages/fiksaciya-git/фиксация-конструктора.fuma"))
         let родитель = try строка(git("rev-parse",база + "^{tree}"))
+        let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        var команда = Array(args.dropFirst(6))
+        var байтыПлана: Data?
+        if комплект {
+            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        }
+        defer { if комплект { try? FileManager.default.removeItem(at: каталог) } }
+        if комплект {
+            let копия = каталог.appendingPathComponent("plan.json")
+            let данные = try Data(contentsOf: URL(fileURLWithPath: args[8]))
+            try данные.write(to: копия, options: .withoutOverwriting)
+            байтыПлана = данные
+            команда = ["создать", путь, копия.path]
+        }
         var принято: Data?
-        try запуск(Array(args.dropFirst(6)), принять: { _ in }, результатЗаписи: { принято = $0 })
+        try запуск(команда, принять: { _ in }, результатЗаписи: { принято = $0 })
         guard let принято else { throw Отказ("Нет принятой записи") }
         try проверить()
         guard try Data(contentsOf: цель(корень, путь)) == принято else { throw Отказ("Запись изменилась") }
-        _ = try git("add","--",путь)
+        if let байтыПлана {
+            try байтыПлана.write(to: файлПлана, options: .withoutOverwriting)
+            guard try Data(contentsOf: файлПлана) == байтыПлана else { throw Отказ("План изменился") }
+            _ = try git("add","--",путь,путьПлана)
+        } else {
+            _ = try git("add","--",путь)
+        }
         let дерево = try строка(git("write-tree"))
-        guard try git("cat-file","blob",дерево + ":" + путь) == принято,
-              try git("ls-tree",дерево,"--",путь).starts(with: "100644 blob ".utf8),
-              try git("diff-tree","--no-renames","-r","--name-only","-z",база,дерево) == Data((путь + "\0").utf8)
-        else { throw Отказ("Запись сохранена. Проверьте индекс и содержимое перед фиксацией") }
-        let план: [Any] = [ветка, база, дерево, [путь]]
+        for имя in пути {
+            guard try git("cat-file","blob",дерево + ":" + имя) == (имя == путь ? принято : байтыПлана),
+                  try git("ls-tree",дерево,"--",имя).starts(with: "100644 blob ".utf8)
+            else { throw Отказ("Запись сохранена. Проверьте индекс и содержимое перед фиксацией") }
+        }
+        let состав = try git("diff-tree","--no-renames","-r","--name-only","-z",база,дерево)
+        guard состав == Data((пути.joined(separator: "\0") + "\0").utf8) else { throw Отказ("Изменился состав индекса") }
+        let план: [Any] = [ветка, база, дерево, пути]
         let снимок: [Any] = [try строка(git("symbolic-ref","HEAD")), try строка(git("rev-parse","HEAD")),
-                             try строка(git("write-tree")), [путь]]
+                             try строка(git("write-tree")), состав.split(separator: 0).map { String(decoding: $0, as: UTF8.self) }]
         let вход = try JSONSerialization.data(withJSONObject: ["запись",true,родитель,план,снимок] as [Any])
         let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: вход, as: UTF8.self)))
         guard case let .текст(json) = ответ.результат,
@@ -480,7 +509,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         let процесс = Process()
         процесс.executableURL = утилита
         процесс.arguments = ["kommit-s-modelju",корень.path,ветка,база,дерево,args[5],args[2],args[3],args[4],
-                             "--требовать-модель","--без-установки",путь]
+                             "--требовать-модель","--без-установки"] + пути
         try процесс.run()
         процесс.waitUntilExit()
         guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else {
