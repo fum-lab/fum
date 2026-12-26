@@ -712,4 +712,11 @@ def fuma_open_array_read($arg):
   ($arg | checked_item(1)) as $v1 |
   ($arg | checked_item(2)) as $v2 |
   (if (($v0 == "массив") | checked_condition) then (if ($v1 | checked_condition) then (if ($v2 | checked_condition) then "любое" else "" end) else "" end) else "" end);
+def fuma_join_open_array($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
+  (if ($v0 | checked_condition) then (if (($v1 == "массив") | checked_condition) then $v4 else (if (($v3 == "массив") | checked_condition) then $v2 else false end) end) else false end);
 def fuma_fixed_stream: true;

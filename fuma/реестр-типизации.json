@@ -497,5 +497,9 @@
   {
     "graph": "чтение-открытого-массива",
     "name": "fuma_open_array_read"
+  },
+  {
+    "graph": "объединить-с-открытым-массивом",
+    "name": "fuma_join_open_array"
   }
 ]

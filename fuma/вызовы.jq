@@ -1583,6 +1583,8 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
       if .=="разные-типы" then unresolved_branches elif .=="ошибка-условия" then error("Неверный тип аргумента") else . end
     elif $a==$b then $a
     elif $strict and fuma_join_top([$condition=="логическое",$a=="любое",$b=="любое",$tree]) then "любое"
+    elif $strict and fuma_join_open_array([$condition=="логическое",($a|strings // ""),($a|fits_interface("массив")),
+      ($b|strings // ""),($b|fits_interface("массив"))]) then "массив"
     elif $strict and guarded_shape!=null then
       guarded_shape as $fallback | ($fallback|length) as $n |
       (if ($a|type)=="object" then
