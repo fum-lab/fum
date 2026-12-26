@@ -505,5 +505,9 @@
   {
     "graph": "источник-обхода",
     "name": "fuma_iteration_source"
+  },
+  {
+    "graph": "найти-контракт-определения",
+    "name": "fuma_definition_contract_index"
   }
 ]
