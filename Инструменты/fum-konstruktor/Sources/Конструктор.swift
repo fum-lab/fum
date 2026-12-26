@@ -627,7 +627,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
         if параметры.first == "развернуть-исходник" || параметры.first == "сверить-ресурс" {
             let сверка = параметры.first == "сверить-ресурс"
-            guard параметры.count == (сверка ? 3 : 2) else { throw Отказ("Нужен путь исходника и при сверке путь ресурса") }
+            let безВМ = !сверка && параметры.last == "--без-вм"
+            guard параметры.count == (сверка || безВМ ? 3 : 2) else { throw Отказ("Нужен путь исходника и при сверке путь ресурса") }
             let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
             let файл = try цель(корень, параметры[1])
             let данные = try Data(contentsOf: файл)
@@ -638,7 +639,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 let путь = try цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")
                 let оператор = try ОпределениеОператора.разобрать(Data(contentsOf: путь))
                 let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
-                выпуск = try развернутьПравило(имя, данные, оператор)
+                do {
+                    выпуск = try развернутьПравило(имя, данные, оператор)
+                } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" && !безВМ && !сверка {
+                    выпуск = try выпускСнимка(имя, данные).0
+                }
             }
             if сверка {
                 let ресурс = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))

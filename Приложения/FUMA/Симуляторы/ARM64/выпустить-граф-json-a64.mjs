@@ -351,7 +351,7 @@ class Emitter {
       const transition = fresh();
       const root = new URL("../../../../", import.meta.url);
       const plan = parse(execFileSync(fileURLToPath(new URL(".build/debug/fum-konstruktor", root)),
-        ["развернуть-исходник", "fuma/packages/обход-дерева/переход-обхода-дерева.fuma"], { cwd: root, encoding: "utf8" }));
+        ["развернуть-исходник", "fuma/packages/обход-дерева/переход-обхода-дерева.fuma", "--без-вм"], { cwd: root, encoding: "utf8" }));
       source.push('static Value ' + transition + '(Value input) {\n' +
         new Emitter().graph(plan.шаги[0].аргументы.граф) + '\n}');
       const result = this.value(input);
