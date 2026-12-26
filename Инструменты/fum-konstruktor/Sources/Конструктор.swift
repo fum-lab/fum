@@ -430,17 +430,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     // Привязка одной подтверждённой записи к Git. Решение принимает граф родителя.
     private static func фиксация(_ args: [String]) throws {
         let правка = args.count == 11 && ["записать","записать-исходник"].contains(args[6])
-        guard (args.count == 9 && ["создать","создать-с-планом","создать-исходник"].contains(args[6])) || правка,
+        guard (args.count == 9 && ["создать","создать-исходник"].contains(args[6])) || правка,
               args[0].hasPrefix("refs/heads/"), !args[5].isEmpty,
               UUID(uuidString: args[3]) != nil, UUID(uuidString: args[4]) != nil
-        else { throw Отказ("с-фиксацией ref HEAD JSONL UUID-задачи UUID-хода сообщение создать-исходник|записать-исходник|создать|создать-с-планом|записать путь ...") }
+        else { throw Отказ("с-фиксацией ref HEAD JSONL UUID-задачи UUID-хода сообщение создать-исходник|записать-исходник|создать|записать путь ...") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let ветка = args[0], база = args[1], путь = args[7]
         let файл = try цель(корень, путь, создание: !правка)
-        let путьПлана = String(путь.dropLast(".fuma".count)) + ".json"
-        let файлПлана = корень.appendingPathComponent(путьПлана)
-        let комплект = args[6] == "создать-с-планом"
-        let пути = комплект ? [путь, путьПлана] : [путь]
+        let пути = [путь]
         let утилита = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
             .deletingLastPathComponent().appendingPathComponent("fum-kommit")
         func git(_ параметры: String...) throws -> Data {
@@ -477,35 +474,15 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
         let правило = try правилоИзGit("фиксация-конструктора", git("cat-file","blob",база + ":fuma/packages/fiksaciya-git/фиксация-конструктора.fuma"))
         let родитель = try строка(git("rev-parse",база + "^{tree}"))
-        let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        var команда = Array(args.dropFirst(6))
-        var байтыПлана: Data?
-        if комплект {
-            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-        }
-        defer { if комплект { try? FileManager.default.removeItem(at: каталог) } }
-        if комплект {
-            let копия = каталог.appendingPathComponent("plan.json")
-            let данные = try Data(contentsOf: URL(fileURLWithPath: args[8]))
-            try данные.write(to: копия, options: .withoutOverwriting)
-            байтыПлана = данные
-            команда = ["создать", путь, копия.path]
-        }
         var принято: Data?
-        try запуск(команда, принять: { _ in }, результатЗаписи: { принято = $0 })
+        try запуск(Array(args.dropFirst(6)), принять: { _ in }, результатЗаписи: { принято = $0 })
         guard let принято else { throw Отказ("Нет принятой записи") }
         try проверить()
         guard try Data(contentsOf: цель(корень, путь)) == принято else { throw Отказ("Запись изменилась") }
-        if let байтыПлана {
-            try байтыПлана.write(to: файлПлана, options: .withoutOverwriting)
-            guard try Data(contentsOf: файлПлана) == байтыПлана else { throw Отказ("План изменился") }
-            _ = try git("add","--",путь,путьПлана)
-        } else {
-            _ = try git("add","--",путь)
-        }
+        _ = try git("add","--",путь)
         let дерево = try строка(git("write-tree"))
         for имя in пути {
-            guard try git("cat-file","blob",дерево + ":" + имя) == (имя == путь ? принято : байтыПлана),
+            guard try git("cat-file","blob",дерево + ":" + имя) == принято,
                   try git("ls-tree",дерево,"--",имя).starts(with: "100644 blob ".utf8)
             else { throw Отказ("Запись сохранена. Проверьте индекс и содержимое перед фиксацией") }
         }
