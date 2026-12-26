@@ -68,7 +68,7 @@ static Value reserve(Kind kind, uint32_t count) {
 
 static inline int truth(Value value) {
     if (value.kind != BOOL)
-        invalid();
+        graph_error(GRAPH_TYPE_ERROR);
     return value.kind == BOOL && value.data != 0;
 }
 
