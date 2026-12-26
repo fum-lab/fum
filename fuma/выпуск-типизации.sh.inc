@@ -1,5 +1,6 @@
 # Единый реестр задаёт порядок выпуска и стандартные проверки графов.
 type_registry=fuma/реестр-типизации.json
+type_directory=fuma/packages/типизация
 type_rules() {
     jq -er '
       if type=="array" and length>0 and
@@ -21,12 +22,12 @@ emit_rules() {
     while IFS=$'\t' read -r graph name mode; do
         # Имена для вызова ограничены алфавитом реестра. Данные примеров остаются входом.
         dispatch+=" elif \$id==\"$graph\" then $name(.)"
-        files+=("fuma/packages/типизация/$graph.json")
+        files+=("$type_directory/$graph.json")
         if [[ $graph == "${1-}" ]]; then
             files+=("$2")
             found=1
         else
-            files+=("fuma/packages/типизация/$graph.fuma")
+            files+=("$type_directory/$graph.fuma")
         fi
     done <<< "$rows"
     [[ $# == 0 || $found == 1 ]] || return 64
@@ -38,7 +39,7 @@ emit_rules() {
         jq -L fuma -rs --slurpfile registry "$type_registry" -f fuma/выпустить-правила-типов.jq "${files[@]}" > "$candidate/правила-типов.jq" || exit 1
         # Контрольная подмена намеренно ломает вывод. Её проверяет неизменённый анализатор.
         local analyzer="$candidate" original=/dev/null
-        if [[ $# == 2 ]]; then analyzer=fuma; original="fuma/packages/типизация/$1.fuma"; fi
+        if [[ $# == 2 ]]; then analyzer=fuma; original="$type_directory/$1.fuma"; fi
         jq -L "$analyzer" -L fuma -es --arg replacement "${1-}" --slurpfile original "$original" 'include "вызовы"; include "правила-типов";
           '"$dispatch"' else error("Нет правила для примеров") end;
           def examples($id):
@@ -68,7 +69,7 @@ emit_rules() {
             jq -e -L "$candidate" -L fuma 'include "правила-типов";
               [.cases[]."вход"] as $masks |
               fuma_verify_mask_class([fuma_scalar_names,$masks,[$masks[]|fuma_mask_class(.)]])
-            ' fuma/packages/типизация/класс-маски.json >/dev/null || {
+            ' "$type_directory/класс-маски.json" >/dev/null || {
                 echo "Не подтверждено свидетельство класса маски" >&2
                 exit 1
             }
