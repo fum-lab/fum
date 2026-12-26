@@ -163,6 +163,11 @@ private func таблицаФорм(_ форма: Any) -> (рёбра: [[Any]], 
     return (рёбра, очередь)
 }
 
+private func сверитьПлан(_ копия: URL, _ выпуск: URL) throws {
+    _ = try выполнить("jq", ["-e", "-L", "fuma", "--slurpfile", "plan", копия.path,
+        #"include "вызовы"; verify_creation_plan($plan[0])"#, выпуск.path])
+}
+
 private func диагнозЧтения(_ корень: URL, _ путь: String, _ имя: String, _ журнал: URL, индексВектора: Int?) throws -> Data {
     let git = ["-C", корень.path, "--no-replace-objects", "--literal-pathspecs"]
     func объект(_ ссылка: String) throws -> String {
@@ -203,8 +208,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     try план.write(to: копия)
     let выпуск = каталог.appendingPathComponent("graph.fuma")
     try граф.write(to: выпуск)
-    _ = try выполнить("jq", ["-e", "-L", "fuma", "--slurpfile", "plan", копия.path,
-        #"include "вызовы"; verify_creation_plan($plan[0])"#, выпуск.path])
+    try сверитьПлан(копия, выпуск)
     guard let описание = try JSONSerialization.jsonObject(with: граф) as? [String: Any],
           let номер = описание["версия"] as? Int, let цель = описание["идентификатор"] as? String,
           цель == адрес.deletingPathExtension().lastPathComponent,
@@ -611,7 +615,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 struct Пример: Decodable {}
                 let cases: [Пример]
             }
-            var размеры: [Int] = [], пути: [String] = []
+            var размеры: [Int] = [], пути: [String] = [], исходники: [Data] = []
             for (номер, путь) in список.enumerated() {
                 let файл = try цель(корень, путь)
                 let данные = try Data(contentsOf: файл)
@@ -621,6 +625,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 try данные.write(to: копия, options: .withoutOverwriting)
                 размеры.append(try JSONDecoder().decode(План.self, from: данные).cases.count)
                 пути.append(копия.path)
+                исходники.append(данные)
             }
             let границы = try JSONDecoder().decode([Int].self, from: Data(разбить(размеры).utf8))
             guard границы.last == пути.count else { throw Отказ("Нужно от 1 до 254 примеров в каждом плане") }
@@ -649,7 +654,25 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 let записи = поток.split(separator: 0, omittingEmptySubsequences: false)
                 guard записи.count == диапазон.count + 1, записи.last?.isEmpty == true
                 else { throw Отказ("Неполный поток выпусков") }
-                for запись in записи.dropLast() { _ = try разобратьВыпуск(Data(запись)) }
+                for (индекс, запись) in zip(диапазон, записи.dropLast()) {
+                    let копия = URL(fileURLWithPath: пути[индекс])
+                    let имя = копия.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+                    let (байты, граф) = try разобратьВыпуск(Data(запись))
+                    let отказ = Отказ("Выпуск \(индекс + 1) расходится со снимком \(список[индекс])")
+                    guard граф.идентификатор.precomposedStringWithCanonicalMapping.utf8.elementsEqual(имя.utf8),
+                          try Data(contentsOf: копия) == исходники[индекс] else { throw отказ }
+                    let ожидаемый: Data
+                    do {
+                        ожидаемый = try ОпределениеОператора.развернутьПравило(граф.идентификатор, исходники[индекс], сборка)
+                    } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
+                        let файл = копия.appendingPathExtension("выпуск")
+                        try байты.write(to: файл, options: .withoutOverwriting)
+                        try сверитьПлан(копия, файл)
+                        continue
+                    }
+                    guard try ОпределениеОператора.компактныйВыпуск(ожидаемый) ==
+                        ОпределениеОператора.компактныйВыпуск(байты) else { throw отказ }
+                }
             }
             return
         }
