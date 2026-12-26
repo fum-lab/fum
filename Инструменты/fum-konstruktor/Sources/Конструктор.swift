@@ -897,18 +897,26 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         if параметры[0] == "перенести" || параметры[0] == "проверить-перенос" {
             let git = ["-C", корень.path, "--literal-pathspecs"]
             let база = try выполнить("git", git + ["rev-parse", "HEAD"])
-            var пары: [(URL, URL, Data, Data, Data)] = []
+            var пары: [(URL, URL, Data, Data?, Data)] = []
             var пути = Set<String>()
             var ошибки = 0
-            func чистаяПара(_ путь: String, _ граф: String) throws -> (URL, URL, Data, Data) {
-                let выпуск = try исходник(граф)
+            func чистаяПара(_ путь: String, _ граф: String) throws -> (URL, URL, Data, Data?) {
+                let выпуск = try цель(корень, граф, создание: true)
                 let план = корень.appendingPathComponent(путь)
                 let свойства = try FileManager.default.attributesOfItem(atPath: план.path)
                 guard свойства[.type] as? FileAttributeType == .typeRegular,
                       свойства[.referenceCount] as? Int == 1 else { throw Отказ("Недопустимый план") }
                 _ = try выполнить("git", git + ["diff", "--cached", "--quiet", "HEAD", "--", путь, граф])
                 let байты = try Data(contentsOf: план)
-                let снимок = try Data(contentsOf: выпуск)
+                if try выполнить("git", git + ["ls-tree", "-z", "HEAD", "--", граф]).isEmpty {
+                    guard (try? FileManager.default.attributesOfItem(atPath: выпуск.path)) == nil,
+                          try выполнить("git", git + ["ls-files", "-z", "--", граф]).isEmpty,
+                          try выполнить("git", git + ["ls-tree", "HEAD", "--", путь]).starts(with: "100644 blob ".utf8),
+                          try выполнить("git", git + ["cat-file", "blob", "HEAD:" + путь]) == байты
+                    else { throw Отказ("Изменён план или занят путь " + граф) }
+                    return (план, выпуск, байты, nil)
+                }
+                let снимок = try Data(contentsOf: исходник(граф))
                 for (имя, данные) in [(путь, байты), (граф, снимок)] {
                     guard try выполнить("git", git + ["ls-tree", "HEAD", "--", имя]).starts(with: "100644 blob ".utf8),
                           try выполнить("git", git + ["cat-file", "blob", "HEAD:" + имя]) == данные
@@ -921,11 +929,18 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     guard путь.hasSuffix(".json"), пути.insert(путь).inserted else { throw Отказ("Нужен уникальный путь .json") }
                     let граф = String(путь.dropLast(5)) + ".fuma"
                     let пара = try чистаяПара(путь, граф)
-                    _ = try ОпределениеОператора.разобрать(пара.3)
-                    let кандидат = try ОпределениеОператора.планПереноса(пара.2, выпуск: пара.3) {
-                        try выполнить("git", git + ["cat-file", "blob", "HEAD:" + ОпределениеОператора.путьСоставаПереноса])
+                    let кандидат: Data
+                    if let снимок = пара.3 {
+                        _ = try ОпределениеОператора.разобрать(снимок)
+                        кандидат = try ОпределениеОператора.планПереноса(пара.2, выпуск: снимок) {
+                            try выполнить("git", git + ["cat-file", "blob", "HEAD:" + ОпределениеОператора.путьСоставаПереноса])
+                        }
+                        try проверитьИсходник(граф, пара.1, снимок, кандидат, кандидат)
+                    } else {
+                        кандидат = пара.2
+                        guard (try? ОпределениеОператора.разобрать(кандидат)) == nil else { throw Отказ("Нужен план с примерами") }
+                        _ = try выпускСнимка(пара.1.deletingPathExtension().lastPathComponent, кандидат)
                     }
-                    try проверитьИсходник(граф, пара.1, пара.3, кандидат, кандидат)
                     пары.append((пара.0, пара.1, пара.2, пара.3, кандидат))
                     print("PASS", путь)
                 } catch {
@@ -941,12 +956,12 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
             guard try выполнить("git", git + ["rev-parse", "HEAD"]) == база else { throw Отказ("Сменился HEAD") }
             for (план, выпуск, байты, снимок, кандидат) in пары {
-                guard try Data(contentsOf: план) == байты, try Data(contentsOf: выпуск) == снимок
-                else { throw Отказ("Снимок изменён") }
-                if кандидат == байты {
+                guard try Data(contentsOf: план) == байты else { throw Отказ("План изменён") }
+                if let снимок, try Data(contentsOf: выпуск) != снимок { throw Отказ("Снимок изменён") }
+                if снимок != nil && кандидат == байты {
                     guard rename(план.path, выпуск.path) == 0 else { throw Отказ("Отказ переноса") }
                 } else {
-                    try кандидат.write(to: выпуск, options: .atomic)
+                    try кандидат.write(to: выпуск, options: снимок == nil ? .withoutOverwriting : .atomic)
                     guard try Data(contentsOf: выпуск) == кандидат, try Data(contentsOf: план) == байты
                     else { throw Отказ("Проверьте связанный план") }
                     try FileManager.default.removeItem(at: план)

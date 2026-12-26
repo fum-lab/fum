@@ -119,7 +119,11 @@ struct Repozitorij {
         let стараяЗапись = try git("ls-tree", "-z", база, "--", ":(literal)" + план)
         guard try git("ls-tree", "-z", дерево, "--", ":(literal)" + план).isEmpty else { return false }
         let исходник = try git("ls-tree", "-z", база, "--", ":(literal)" + путь)
-        if исходник.isEmpty && стараяЗапись.isEmpty {
+        if исходник.isEmpty {
+            if !стараяЗапись.isEmpty {
+                guard стараяЗапись.starts(with: "100644 blob ".utf8),
+                      try git("cat-file", "blob", база + ":" + план) == байты else { return false }
+            }
             _ = try выпуститьИзGit(путь, байты)
             return true
         }
