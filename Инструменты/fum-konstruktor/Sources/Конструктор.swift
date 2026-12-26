@@ -579,6 +579,59 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
+        if параметры.first == "проверить-пару" {
+            guard параметры.count == 3 else { throw Отказ("Нужны два пути .fuma") }
+            let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+            let начальный = try цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")
+            let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: начальный))
+            func поля(_ текст: String) throws -> [String: String] {
+                try ОпределениеОператора.фрагментыJSON(текст.utf8)
+            }
+            func прочесть(_ путь: String) throws -> (String, String, [[String]]) {
+                let файл = try цель(корень, путь)
+                let данные = try Data(contentsOf: файл)
+                let план = try ОпределениеОператора.фрагментыJSON(данные)
+                guard Set(план.keys) == ["contract","create","result","cases"],
+                      let контракт = план["contract"], let список = план["cases"],
+                      список.trimmingCharacters(in: .whitespacesAndNewlines).first == "[" else { throw Отказ("Нужен план без вложенных определений " + путь) }
+                let примеры = try поля(список)
+                let пары = try (0..<примеры.count).map { номер -> [String] in
+                    let пример = try поля(примеры[String(номер)] ?? "")
+                    guard пример.count == 2, let вход = пример["вход"], let итог = пример["ожидание"]
+                    else { throw Отказ("Нужны вход и ожидание " + путь) }
+                    return [вход, итог]
+                }
+                let выпуск = try ОпределениеОператора.развернутьПравило(файл.deletingPathExtension().lastPathComponent, данные, сборка)
+                let документ = try ОпределениеОператора.фрагментыJSON(выпуск)
+                guard let шаги = документ["шаги"], let шаг = try поля(шаги)["0"],
+                      let аргументы = try поля(шаг)["аргументы"], let граф = try поля(аргументы)["граф"],
+                      !пары.isEmpty else { throw Отказ("Нет графа или примеров " + путь) }
+                return (контракт, граф, пары)
+            }
+            let а = try прочесть(параметры[1]), б = try прочесть(параметры[2])
+            let контракт = try поля(а.0)
+            let второй = try поля(б.0)
+            guard контракт.count == 2, второй.count == 2,
+                  контракт.allSatisfy({ второй[$0.key]?.trimmingCharacters(in: .whitespacesAndNewlines).utf8.elementsEqual($0.value.trimmingCharacters(in: .whitespacesAndNewlines).utf8) == true }),
+                  let вход = контракт["вход"], let выход = контракт["выход"],
+                  а.2.count + б.2.count <= 254 else { throw Отказ("Нужны одинаковые контракты и до 254 примеров") }
+            func вид(_ поле: String) throws -> String {
+                let описание = поле.trimmingCharacters(in: .whitespacesAndNewlines)
+                if описание.first == "[", let тип = try поля(описание)["0"] { return тип }
+                guard описание.first == "\"" else { throw Отказ("Нужен явный тип") }
+                return описание
+            }
+            let источник = try цель(корень, "fuma/packages/сверка-результата-теста/пакет-пары.fuma")
+            let пакет = try ОпределениеОператора.развернутьПравило("пакет-пары", Data(contentsOf: источник), сборка)
+            let ввод: [Any] = try [вход, выход, вид(вход), вид(выход), а.1, б.1, а.2, б.2]
+            let байты = try JSONSerialization.data(withJSONObject: ввод, options: [.withoutEscapingSlashes])
+            let ответ = try AutomationExecutor.выполнить(ОпределениеОператора.разобрать(пакет), вход: .текст(String(decoding: байты, as: UTF8.self)))
+            guard case .текст(let текст) = ответ.результат else { throw Отказ("Нет плана пары") }
+            let план = try JSONDecoder().decode(String.self, from: Data(текст.utf8))
+            print("1…\(а.2.count) \(параметры[1]), \(а.2.count + 1)…\(а.2.count + б.2.count) \(параметры[2])")
+            _ = try выпускСнимка("проверка-пары", Data(план.utf8))
+            return
+        }
         if параметры.first == "развернуть-исходник" || параметры.first == "сверить-ресурс" {
             let сверка = параметры.first == "сверить-ресурс"
             let безВМ = !сверка && параметры.last == "--без-вм"
