@@ -817,11 +817,12 @@ JSON
            "правила":[],"определения":[],"шаги":[{"идентификатор":"ответ","оператор":"вычислить-JSON",
            "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":$tree}}}]}}]' > builder.json
     run_horizon построить-наблюдение builder.json builder
-    for plan in "$p/горизонты/"*.json; do
-        horizon=${plan##*/}
-        jq -e '.cases' "$plan" > horizon-cases.json
-        run_horizon "${horizon%.json}" horizon-cases.json "horizon-${horizon%.json}"
+    horizon_sources=()
+    for horizon in восстановить-по-окну горизонт-забывания подключить-окно проверить-окно свидетельство-различия; do
+        horizon_sources+=("fuma/packages/горизонты/$horizon.fuma")
+        horizon_graphs+=("$horizon.fuma")
     done
+    (cd "$root" && .build/debug/fum-konstruktor проверить-пакет "${horizon_sources[@]}")
     (cd "$p/горизонты" && printf '%s\n' *.fuma) | LC_ALL=C sort > horizons-all
     printf '%s\n' "${horizon_graphs[@]}" | LC_ALL=C sort | diff -u horizons-all -
     echo 'PASS horizons'
