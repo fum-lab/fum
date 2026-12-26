@@ -274,7 +274,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     let снимок: [Any] = [цель, номер, планOID, графOID, связи, форма]
     let вход = try JSONSerialization.data(withJSONObject: ["диагноз-чтения", имя, снимок, снимок] as [Any], options: [.sortedKeys])
     let запрос = каталог.appendingPathComponent("request.json")
-    let прямое = try подходит(вход, схема, в: каталог)
+    func сверить(_ данные: Data, _ контракт: Data) throws -> Bool {
+        guard let решение = try Конструктор.сверкаАргумента(контракт, String(decoding: данные, as: UTF8.self), источник: {
+            try файл("fuma/packages/типизация/\($0).fuma").1
+        }) else { throw Отказ("Не доказана форма входа диагностики") }
+        return решение
+    }
+    let прямое = try сверить(вход, схема)
     let определение = try загрузить(оператор)
     var контекст: Data?
     var запросИндекса: Data?
@@ -291,7 +297,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         ]
         let (_, _, _, планПути) = try программа("fuma/packages/конструктор/путь-цепочки-чтений.fuma")
         if входы.last?.first as? String == имя,
-           try подходит(JSONSerialization.data(withJSONObject: входы), планПути, в: каталог) {
+           try сверить(JSONSerialization.data(withJSONObject: входы), планПути) {
             let индексы: [Int] = try запросГрафа("путь-цепочки-чтений", входы)
             if !индексы.isEmpty, let таблица = таблицаФорм(форма) {
                 struct ДиагнозПути: Decodable {
@@ -573,16 +579,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     // Упаковываем проверенные фрагменты без преобразования чисел и логических значений через NSNumber.
-    private static func проверитьАргумент(_ план: Data, _ текст: String) throws {
+    fileprivate static func сверкаАргумента(_ план: Data, _ текст: String,
+                                           источник: (String) throws -> Data) throws -> Bool? {
         let поля = try ОпределениеОператора.фрагментыJSON(план)
         guard let контракт = поля["contract"],
               let тип = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
         else { throw Отказ("Нет контракта входа плана") }
         _ = try ОпределениеОператора.фрагментыJSON(текст.utf8)
-        let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
-        func источник(_ название: String) throws -> Data {
-            try Data(contentsOf: цель(корень, "fuma/packages/типизация/\(название).fuma"))
-        }
         let сборка = try ОпределениеОператора.разобрать(источник("развернуть-правило"))
         func ответ(_ имя: String, _ запрос: String) throws -> Data {
             let выпуск = try ОпределениеОператора.развернутьПравило(имя, источник(имя), сборка)
@@ -614,23 +617,29 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let имена = try передать("сверка-вложенных-форм", #"[\#(формы),{"x":\#(текст)}]"#)
             let решение = try ответ("допуск-корневой-формы", "[\(порядок),\(имена)]")
             switch try JSONDecoder().decode(String.self, from: решение) {
-            case "допуск": return
-            case "отказ": throw Отказ("Вход не соответствует контракту плана")
-            case "не-доказано": break
+            case "допуск": return true
+            case "отказ": return false
+            case "не-доказано": return nil
             default: throw Отказ("Неизвестный ответ проверки корневой формы")
             }
+        default: throw Отказ("Неизвестный способ сверки входа")
+        }
+        return try JSONDecoder().decode(Bool.self, from: результат)
+    }
+
+    private static func проверитьАргумент(_ план: Data, _ текст: String) throws {
+        let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+        let решение = try сверкаАргумента(план, текст) { название in
+            try Data(contentsOf: цель(корень, "fuma/packages/типизация/\(название).fuma"))
+        }
+        let допуск = try решение ?? {
             // Только для описаний вне области выведенных правил.
             let фс = FileManager.default
             let каталог = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try фс.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
             defer { try? фс.removeItem(at: каталог) }
-            guard try подходит(Data(текст.utf8), план, в: каталог) else {
-                throw Отказ("Вход не соответствует контракту плана")
-            }
-            return
-        default: throw Отказ("Неизвестный способ сверки входа")
-        }
-        let допуск = try JSONDecoder().decode(Bool.self, from: результат)
+            return try подходит(Data(текст.utf8), план, в: каталог)
+        }()
         guard допуск else { throw Отказ("Вход не соответствует контракту плана") }
     }
 
