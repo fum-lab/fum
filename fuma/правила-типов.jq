@@ -691,4 +691,14 @@ def fuma_fold_demand($arg):
   ([$v0, $v4] == ["свернуть-массив", ["путь", ["переменная", $v2], $v5]]) as $v6 |
   (if (($v1 == "строка") | checked_condition) then true else (if (($v1 == "целое") | checked_condition) then true else (if (($v1 == "логическое") | checked_condition) then true else ($v1 == "пусто") end) end) end) as $v7 |
   (if ((if ($v6 | checked_condition) then (if (($v2 == $v3) | checked_condition) then false else (if (([$v5,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([$v5,9007199254740991] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v7 else false end) end) end) else false end) | checked_condition) then [$v5, $v1] else [] end);
+def fuma_kind_branches($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ["код-вида", ["переменная", $v0]] as $v4 |
+  [0, 1, 2, 3, 4, 5] as $v5 |
+  ($v5 | checked_array | map(. as $item7 | (if (($v1 == ["равно", $v4, $item7]) | checked_condition) then true else ($v1 == ["равно", $item7, $v4]) end))) as $v6 |
+  ([$v6,false] | if (.[0]|type)=="array" then reduce .[0][] as $item8 (.[1]; . as $state8 | (if ($item8 | checked_condition) then true else $state8 end)) else error("Свёртка требует массив") end) as $v7 |
+  (if ($v7 | checked_condition) then ($v5 | checked_array | map(. as $item9 | (if (((($v6 | checked_array) as $array | ($item9) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) == $v2) | checked_condition) then (($v3 | checked_array) as $array | ($item9) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) else false end))) else $v3 end);
 def fuma_fixed_stream: true;

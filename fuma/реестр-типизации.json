@@ -485,5 +485,9 @@
   {
     "graph": "требование-шага-свёртки",
     "name": "fuma_fold_demand"
+  },
+  {
+    "graph": "ветви-по-коду-вида",
+    "name": "fuma_kind_branches"
   }
 ]
