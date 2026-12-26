@@ -457,5 +457,9 @@
   {
     "graph": "восстановить-тип-маски",
     "name": "fuma_restore_mask"
+  },
+  {
+    "graph": "маски-суммы",
+    "name": "fuma_sum_masks"
   }
 ]

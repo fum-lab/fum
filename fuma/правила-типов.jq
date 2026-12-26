@@ -648,4 +648,9 @@ def fuma_restore_mask($arg):
   fuma_pack_mask_names([($arg | checked_item(2)), $v0]) as $v1 |
   fuma_mask_class(($v1 | checked_item(0))) as $v2 |
   fuma_mask_result([$v2, ($v1 | checked_item(1))]);
+def fuma_sum_masks($arg):
+  fuma_sum_scan($arg) as $v0 |
+  (($arg | checked_array | map(. as $item2 | 1)) | checked_array | checked_prefixes) as $v1 |
+  ($v1 | checked_array | map(. as $item3 | [(((($v0 | checked_item(0)) | checked_array) as $array | ($item3) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) == true), (((($v0 | checked_item(1)) | checked_array) as $array | ($item3) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) == true), (((($v0 | checked_item(2)) | checked_array) as $array | ($item3) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) == true)])) as $v2 |
+  fuma_prefix_masks($v2);
 def fuma_fixed_stream: true;

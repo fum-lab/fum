@@ -86,6 +86,8 @@ def lower($env):
     "(\(.[1]|lower($env)) | if (type|IN(\"array\",\"object\",\"string\")) then length else error(\"Нет длины у скаляра\") end)"
   elif .[0]=="путь" and length==3 and (.[2]|exact_safe_integer and .>=0) then
     "(\(.[1]|lower($env)) | checked_item(\(.[2])))"
+  elif .[0]=="путь-или-null" and length==3 and (.[2]|type)=="array" then
+    "((\(.[1]|lower($env)) | checked_array) as $array | (\(.[2]|lower($env))) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error(\"Нужен целый индекс\") end)"
   elif .[0]=="равно" and length==3 then
     # Сравнение массива с его постоянным отображением. Локальная переменная
     # не должна затенять внешнюю или участвовать в теле отображения.

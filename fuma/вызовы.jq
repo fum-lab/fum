@@ -425,12 +425,12 @@ def accepts_result($actual):
   closed_kind and ($actual|closed_kind) and matches($actual);
 
 def bounded_integer: type=="object" and has("lower") and has("upper");
-# Граф вычисляет три ряда признаков от нулевого префикса до полной суммы.
+# Граф собирает маски от нулевого префикса до полной суммы.
 def sum_prefix_types:
   map(if bounded_integer then "целое" else . end |
     if scalar_kind or scalar_union then [.]|scalar_mask
     else error("Неверный тип слагаемого") end) |
-  fuma_prefix_masks(fuma_sum_scan(.) | transpose) |
+  fuma_sum_masks(.) |
   if length==0 then error("Неверный тип слагаемого") else map(mask_kind) end;
 
 def int64_key:
