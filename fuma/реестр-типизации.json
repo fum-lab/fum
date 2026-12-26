@@ -489,5 +489,9 @@
   {
     "graph": "ветви-по-коду-вида",
     "name": "fuma_kind_branches"
+  },
+  {
+    "graph": "тип-единственного-вида",
+    "name": "fuma_single_kind"
   }
 ]

@@ -606,6 +606,8 @@ def branch_environment($env;$yes):
   else . end |
   (length_test(false) // .) |
   . as $test |
+  ($env | with_entries(.key as $name | .value |= ((strings | fuma_single_kind([.,
+    fuma_kind_branches([$name,$test,$yes,[true,true,true,true,true,true]])])) // .))) as $env |
   # Фиксированная позиция получает ту же гипотезу, что и именованный вектор.
   if type=="array" and length==3 and .[0]=="равно" and (.[2]|exact_safe_integer) and
      (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|static_path) and
