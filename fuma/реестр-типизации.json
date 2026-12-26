@@ -501,5 +501,9 @@
   {
     "graph": "объединить-с-открытым-массивом",
     "name": "fuma_join_open_array"
+  },
+  {
+    "graph": "источник-обхода",
+    "name": "fuma_iteration_source"
   }
 ]

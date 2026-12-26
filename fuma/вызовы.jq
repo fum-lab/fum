@@ -1082,6 +1082,7 @@ def index_type($index):
   else error("Диапазон индекса выходит за таблицу") end;
 
 
+def iteration_source: (strings | fuma_iteration_source(.)[0]) // .;
 def minimum_for($source):
   fuma_min_length([.[0],($source.minimum // 0)]) |
   if .<0 then error("Не подтверждена минимальная длина") else . end;
@@ -1399,7 +1400,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
       else $base end
     end
   elif $strict and (.[0]|IN("свернуть-массив","свернуть-массивы-дерева")) then
-    (arity(5)|.[1]|infer_kind($env;true)) as $source |
+    (arity(5)|.[1]|infer_kind($env;true)|iteration_source) as $source |
     (.[2]|infer_kind($env;true)) as $initial |
     .[3] as $item | .[4] as $state | .[5] as $step |
     if $item==$state or any(($item,$state); type!="string" or .=="" or (. as $key|$env|has($key)))
@@ -1423,7 +1424,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
         if $next==$initial then . else error("Шаг свёртки меняет тип накопителя") end)
     end
   elif $strict and .[0]=="отобразить" then
-    (arity(3)|.[1]|infer_kind($env;true)) as $source |
+    (arity(3)|.[1]|infer_kind($env;true)|iteration_source) as $source |
     .[2] as $name | .[3] as $body |
     ($env|with_entries(if (.value|type)=="object" and (.value.tailOf==$name or .value.checkedLengthOf==$name or .value.tagOf==$name or .value.bounds!=null or .value.indexTargets!=null) then .value="целое" elif (.value|type)=="object" then del(.value.selected) else . end)) as $env |
     if ($name|type)!="string" then error("Связка отображения должна быть именем")

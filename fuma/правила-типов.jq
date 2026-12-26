@@ -719,4 +719,6 @@ def fuma_join_open_array($arg):
   ($arg | checked_item(3)) as $v3 |
   ($arg | checked_item(4)) as $v4 |
   (if ($v0 | checked_condition) then (if (($v1 == "массив") | checked_condition) then $v4 else (if (($v3 == "массив") | checked_condition) then $v2 else false end) end) else false end);
+def fuma_iteration_source($arg):
+  (if (($arg == "массив") | checked_condition) then [{"minimum": (0), "positions": ({})}] else [] end);
 def fuma_fixed_stream: true;
