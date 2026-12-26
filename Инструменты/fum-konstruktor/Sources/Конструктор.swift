@@ -274,10 +274,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     let снимок: [Any] = [цель, номер, планOID, графOID, связи, форма]
     let вход = try JSONSerialization.data(withJSONObject: ["диагноз-чтения", имя, снимок, снимок] as [Any], options: [.sortedKeys])
     let запрос = каталог.appendingPathComponent("request.json")
+    let правила = try Конструктор.правилаСверки { try файл("fuma/packages/типизация/\($0).fuma").1 }
     func сверить(_ данные: Data, _ контракт: Data) throws -> Bool {
-        guard let решение = try Конструктор.сверкаАргумента(контракт, String(decoding: данные, as: UTF8.self), источник: {
-            try файл("fuma/packages/типизация/\($0).fuma").1
-        }) else { throw Отказ("Не доказана форма входа диагностики") }
+        guard let решение = try Конструктор.сверкаАргумента(контракт, String(decoding: данные, as: UTF8.self), правила)
+        else { throw Отказ("Не доказана форма входа диагностики") }
         return решение
     }
     let прямое = try сверить(вход, схема)
@@ -578,19 +578,29 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return результат
     }
 
+    // Загруженные правила живут только до конца одного вызова конструктора.
+    fileprivate static func правилаСверки(_ источник: @escaping (String) throws -> Data) throws -> (String) throws -> ОпределениеОператора {
+        let сборка = try ОпределениеОператора.разобрать(источник("развернуть-правило"))
+        var привязки: [String: ОпределениеОператора] = [:]
+        return { имя in
+            if let правило = привязки[имя] { return правило }
+            let выпуск = try ОпределениеОператора.развернутьПравило(имя, источник(имя), сборка)
+            let правило = try ОпределениеОператора.разобрать(выпуск)
+            привязки[имя] = правило
+            return правило
+        }
+    }
+
     // Упаковываем проверенные фрагменты без преобразования чисел и логических значений через NSNumber.
     fileprivate static func сверкаАргумента(_ план: Data, _ текст: String,
-                                           источник: (String) throws -> Data) throws -> Bool? {
+                                           _ правило: (String) throws -> ОпределениеОператора) throws -> Bool? {
         let поля = try ОпределениеОператора.фрагментыJSON(план)
         guard let контракт = поля["contract"],
               let тип = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
         else { throw Отказ("Нет контракта входа плана") }
         _ = try ОпределениеОператора.фрагментыJSON(текст.utf8)
-        let сборка = try ОпределениеОператора.разобрать(источник("развернуть-правило"))
         func ответ(_ имя: String, _ запрос: String) throws -> Data {
-            let выпуск = try ОпределениеОператора.развернутьПравило(имя, источник(имя), сборка)
-            let правило = try ОпределениеОператора.разобрать(выпуск)
-            let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(запрос))
+            let ответ = try AutomationExecutor.выполнить(правило(имя), вход: .текст(запрос))
             guard case .текст(let итог) = ответ.результат else { throw Отказ("Нет ответа правила \(имя)") }
             return Data(итог.utf8)
         }
@@ -629,9 +639,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
 
     private static func проверитьАргумент(_ план: Data, _ текст: String) throws {
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
-        let решение = try сверкаАргумента(план, текст) { название in
+        let правила = try правилаСверки { название in
             try Data(contentsOf: цель(корень, "fuma/packages/типизация/\(название).fuma"))
         }
+        let решение = try сверкаАргумента(план, текст, правила)
         let допуск = try решение ?? {
             // Только для описаний вне области выведенных правил.
             let фс = FileManager.default
@@ -742,6 +753,40 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
         if параметры == ["связанные-планы"] || параметры == ["связанные-планы", "--контракты"] {
             try FileHandle.standardOutput.write(contentsOf: связанныеПланы(контракты: параметры.count == 2))
+            return
+        }
+        if параметры.first == "сверить-входы" {
+            guard параметры.count > 1 else { throw Отказ("Нужны пути планов") }
+            let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+            func источник(_ имя: String) throws -> Data {
+                try Data(contentsOf: цель(корень, "fuma/packages/типизация/\(имя).fuma"))
+            }
+            let правила = try правилаСверки(источник)
+            var ошибка = false
+            for путь in параметры.dropFirst() {
+                var номер = 0
+                do {
+                    let план = try Data(contentsOf: цель(корень, путь))
+                    guard let список = try ОпределениеОператора.фрагментыJSON(план)["cases"],
+                          список.trimmingCharacters(in: .whitespacesAndNewlines).first == "[" else { throw Отказ("Нет массива примеров") }
+                    let примеры = try ОпределениеОператора.фрагментыJSON(список.utf8)
+                    guard !примеры.isEmpty else { throw Отказ("Нет примеров") }
+                    for индекс in 0..<примеры.count {
+                        номер = индекс + 1
+                        guard let пример = примеры[String(индекс)],
+                              let вход = try ОпределениеОператора.фрагментыJSON(пример.utf8)["вход"]
+                        else { throw Отказ("Нет входа примера") }
+                        guard let решение = try сверкаАргумента(план, вход, правила)
+                        else { throw Отказ("Не доказано") }
+                        guard решение else { throw Отказ("Несовпадение") }
+                    }
+                    print("PASS\t\(номер)\t\(путь)")
+                } catch let отказ {
+                    ошибка = true
+                    print("FAIL\t\(номер)\t\(путь)\t\(отказ)")
+                }
+            }
+            if ошибка { throw Отказ("Не все входы подтверждены") }
             return
         }
         if параметры.first == "проверить-пакет" || параметры.first == "проверить-снимки" {
