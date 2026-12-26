@@ -285,6 +285,13 @@ class Emitter {
     case 'байтов-JSON':
       arity(1);
       return this.value('graph_json_bytes(' + emit(args[0]) + ')');
+    case 'код-вида': {
+      this.line('_Static_assert(NIL == 0 && BOOL == 1 && INT == 2 && TEXT == 3 && ARRAY == 4 && OBJECT == 5, "FUMA JSON kind codes");');
+      arity(1);
+      const kind = emit(args[0]) + '.kind';
+      return this.value('(' + kind + ' == INVALID ? graph_error(GRAPH_TYPE_ERROR) : (Value){'
+        + kind + ' == LOOKUP ? OBJECT : ' + kind + ', 0, INT})');
+    }
     case 'это-целое':
       arity(1);
       return this.value('(Value){' + emit(args[0]) + '.kind == INT, 0, BOOL}');
