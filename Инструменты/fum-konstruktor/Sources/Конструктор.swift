@@ -579,10 +579,23 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
               let тип = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
         else { throw Отказ("Нет контракта входа плана") }
         _ = try ОпределениеОператора.фрагментыJSON(текст.utf8)
-        let описание = try ОпределениеОператора.фрагментыJSON(тип.utf8)
+        // Формат запроса «ряды» не передаёт ограничений длины и отдельных позиций.
+        func элементВектора(_ форма: String?) throws -> String? {
+            guard let форма else { return nil }
+            let поля = try ОпределениеОператора.фрагментыJSON(форма.utf8)
+            guard поля.count == 3, let минимум = поля["minimum"], let позиции = поля["positions"],
+                  (try? JSONDecoder().decode(Int.self, from: Data(минимум.utf8))) == 0,
+                  (try? JSONDecoder().decode([String:String].self, from: Data(позиции.utf8)))?.isEmpty == true
+            else { return nil }
+            return поля["element"]
+        }
+        let элемент = try элементВектора(тип)
         let имя: String
         let запрос: String
-        if let элемент = описание["element"], (try? JSONDecoder().decode(String.self, from: Data(элемент.utf8))) != nil {
+        if let лист = try элементВектора(элемент), (try? JSONDecoder().decode(String.self, from: Data(лист.utf8))) != nil {
+            имя = "сверка-дерева-входа"
+            запрос = #"[{"вектор":\#(текст)},{"ряды":[\#(лист)]}]"#
+        } else if let элемент, (try? JSONDecoder().decode(String.self, from: Data(элемент.utf8))) != nil {
             имя = "сверка-дерева-входа"
             запрос = #"[{"вектор":\#(текст)},{"x":[\#(элемент)]}]"#
         } else if (try? JSONDecoder().decode(String.self, from: Data(тип.utf8))) != nil {
