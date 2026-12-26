@@ -119,3 +119,17 @@ import Testing
         #expect(сборки == ожидание)
     }
 }
+
+@Test func блокировкаФайлаДоПереноса() throws {
+    let фс = FileManager.default
+    let папка = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try фс.createDirectory(at: папка, withIntermediateDirectories: false)
+    defer { try? фс.removeItem(at: папка) }
+    let файл = папка.appendingPathComponent("пример.fuma")
+    try Data([1]).write(to: файл)
+    try проверитьЗаменуФайла(файл)
+    try фс.setAttributes([.immutable: true], ofItemAtPath: файл.path)
+    defer { try? фс.setAttributes([.immutable: false], ofItemAtPath: файл.path) }
+    #expect(throws: Отказ.self) { try проверитьЗаменуФайла(файл) }
+    #expect(try Data(contentsOf: файл) == Data([1]))
+}

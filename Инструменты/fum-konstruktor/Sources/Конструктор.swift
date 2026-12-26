@@ -52,6 +52,18 @@ struct Отказ: Error, CustomStringConvertible {
     init(_ текст: String) { description = текст }
 }
 
+// Проверяем возможность удаления или замены имени до начала переноса пакета.
+func проверитьЗаменуФайла(_ файл: URL) throws {
+    let фс = FileManager.default
+    let каталог = файл.deletingLastPathComponent()
+    let свойства = try фс.attributesOfItem(atPath: файл.path)
+    let родитель = try фс.attributesOfItem(atPath: каталог.path)
+    guard фс.isDeletableFile(atPath: файл.path), фс.isWritableFile(atPath: каталог.path),
+          [свойства, родитель].allSatisfy({
+              $0[.immutable] as? Bool != true && $0[.appendOnly] as? Bool != true
+          }) else { throw Отказ("Недоступна замена файла: " + файл.lastPathComponent) }
+}
+
 func цель(_ корень: URL, _ путь: String, создание: Bool = false) throws -> URL {
     let части = путь.components(separatedBy: "/")
     guard части.count >= 4, части[0] == "fuma", части[1] == "packages",
@@ -1079,6 +1091,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 let выпуск = try цель(корень, граф, создание: true)
                 let план = корень.appendingPathComponent(путь)
                 let свойства = try FileManager.default.attributesOfItem(atPath: план.path)
+                if параметры[0] == "перенести" { try проверитьЗаменуФайла(план) }
                 guard свойства[.type] as? FileAttributeType == .typeRegular,
                       свойства[.referenceCount] as? Int == 1 else { throw Отказ("Недопустимый план") }
                 _ = try выполнить("git", git + ["diff", "--cached", "--quiet", "HEAD", "--", путь, граф])
@@ -1092,6 +1105,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     return (план, выпуск, байты, nil)
                 }
                 let снимок = try Data(contentsOf: исходник(граф))
+                if параметры[0] == "перенести" { try проверитьЗаменуФайла(выпуск) }
                 for (имя, данные) in [(путь, байты), (граф, снимок)] {
                     guard try выполнить("git", git + ["ls-tree", "HEAD", "--", имя]).starts(with: "100644 blob ".utf8),
                           try выполнить("git", git + ["cat-file", "blob", "HEAD:" + имя]) == данные
