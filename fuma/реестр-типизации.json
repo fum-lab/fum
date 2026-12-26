@@ -481,5 +481,9 @@
   {
     "graph": "приращение-длины-вызова",
     "name": "fuma_call_delta"
+  },
+  {
+    "graph": "требование-шага-свёртки",
+    "name": "fuma_fold_demand"
   }
 ]

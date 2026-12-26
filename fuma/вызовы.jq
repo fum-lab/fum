@@ -1932,6 +1932,14 @@ def graph_requirements($infer_sums;$known;$contract;$output):
        (.[5]|constraints($env|del(.[$locals[0]],.[$locals[1]]);null))
      elif .[0]=="свернуть-массив" and length==6 then
        .[4] as $state | (.[2]|constraints($env;$expected)),
+       # Адаптер к требованию шага на FUMA. Неизвестный тип оставляет общий обход.
+       (select((.[5]|type)=="array" and (.[5]|length)==3 and (.[5][2]|exact_safe_integer)) |
+        select(.[2]|type=="string" or type=="number" or .==["истина"] or .==["ложь"] or .==["null"]) |
+        (.[2]|infer_kind({};true)) as $initial |
+        select($initial|scalar_kind) |
+        fuma_fold_demand([.[0],$initial,.[3],.[4],.[5]]) as $field |
+        select($field!=[]) | .[1] | project($env;{path:[],kind:"массив",minimum:0,
+          element:{minimum:($field[0]+1),positions:{($field[0]|tostring):$field[1]}}})),
        (["отобразить",.[1],.[3],.[5]] | constraints($env|del(.[$state]);null))
      elif .[0]=="отобразить" and (.[2]|type)=="string" then
        .[2] as $name | (.[1]|constraints($env;"массив")),

@@ -681,4 +681,14 @@ def fuma_call_delta($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   (if (($v0 == ["вход"]) | checked_condition) then (if (([$v1,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then -1 else $v1 end) else -1 end);
+def fuma_fold_demand($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
+  ($v4 | checked_item(2)) as $v5 |
+  ([$v0, $v4] == ["свернуть-массив", ["путь", ["переменная", $v2], $v5]]) as $v6 |
+  (if (($v1 == "строка") | checked_condition) then true else (if (($v1 == "целое") | checked_condition) then true else (if (($v1 == "логическое") | checked_condition) then true else ($v1 == "пусто") end) end) end) as $v7 |
+  (if ((if ($v6 | checked_condition) then (if (($v2 == $v3) | checked_condition) then false else (if (([$v5,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else (if (([$v5,9007199254740991] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $v7 else false end) end) end) else false end) | checked_condition) then [$v5, $v1] else [] end);
 def fuma_fixed_stream: true;
