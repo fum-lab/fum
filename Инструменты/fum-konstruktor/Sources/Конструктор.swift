@@ -625,6 +625,21 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
+        if параметры.first == "развернуть-исходник" {
+            guard параметры.count == 2 else { throw Отказ("Нужен путь исходника") }
+            let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+            let файл = try цель(корень, параметры[1])
+            let данные = try Data(contentsOf: файл)
+            if (try? ОпределениеОператора.разобрать(данные)) != nil {
+                try FileHandle.standardOutput.write(contentsOf: данные)
+            } else {
+                let путь = try цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")
+                let оператор = try ОпределениеОператора.разобрать(Data(contentsOf: путь))
+                let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+                try FileHandle.standardOutput.write(contentsOf: развернутьПравило(имя, данные, оператор))
+            }
+            return
+        }
         if параметры == ["выпустить-типизацию"] {
             try FileHandle.standardOutput.write(contentsOf: выпускТипизации())
             return
