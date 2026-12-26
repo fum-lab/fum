@@ -98,12 +98,40 @@ struct Repozitorij {
         try определениеИзGit(база, "fuma/packages/fiksaciya-git/снятие-кода.fuma")
     }
 
-    private func определениеИзGit(_ версия: String, _ путь: String) throws -> ОпределениеОператора {
+    private func определениеИзGit(_ версия: String, _ путь: String, принято: Bool = false) throws -> ОпределениеОператора {
         let данные = try git("cat-file", "blob", версия + ":" + путь)
         if let готовое = try? ОпределениеОператора.разобрать(данные) { return готовое }
         guard try git("ls-tree", "-z", версия, "--", ":(literal)" + String(путь.dropLast(5)) + ".json").isEmpty
         else { throw Oshibka.sostoyaniye }
-        return try ОпределениеОператора.разобрать(выпуститьИзGit(путь, данные))
+        return try ОпределениеОператора.разобрать(принято ? проверенныйВыпуск(версия, путь, данные) : выпуститьИзGit(путь, данные))
+    }
+
+    private func проверенныйВыпуск(_ версия: String, _ путь: String, _ данные: Data) throws -> Data {
+        do {
+            // Оба оператора и входы читаются из одной неизменяемой версии Git.
+            func оператор(_ адрес: String) throws -> ОпределениеОператора {
+                try ОпределениеОператора.разобрать(git("cat-file", "blob", версия + ":" + адрес))
+            }
+            let сборка = try оператор("fuma/packages/типизация/развернуть-правило.fuma")
+            let сверка = try оператор("fuma/packages/сверка-результата-теста/определение.json")
+            let имя = ((путь as NSString).lastPathComponent as NSString).deletingPathExtension
+            let выпуск = try ОпределениеОператора.развернутьПравило(имя, данные, сборка)
+            let граф = try ОпределениеОператора.разобрать(выпуск)
+            guard let список = try ОпределениеОператора.фрагментыJSON(данные)["cases"] else { throw Oshibka.sostoyaniye }
+            let примеры = try ОпределениеОператора.фрагментыJSON(список.utf8)
+            guard !примеры.isEmpty else { throw Oshibka.sostoyaniye }
+            for номер in 0..<примеры.count {
+                guard let запись = примеры[String(номер)] else { throw Oshibka.sostoyaniye }
+                let поля = try ОпределениеОператора.фрагментыJSON(запись.utf8)
+                guard let вход = поля["вход"], let ожидание = поля["ожидание"] else { throw Oshibka.sostoyaniye }
+                let ответ = try исполнить(граф, Data(вход.utf8))
+                let пара = #"{"ожидание":\#(ожидание),"наблюдение":\#(ответ)}"#
+                guard try исполнить(сверка, Data(пара.utf8)) == "1" else { throw Oshibka.sostoyaniye }
+            }
+            return выпуск
+        } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
+            return try выпуститьИзGit(путь, данные)
+        }
     }
 
     func исполнить(_ граф: ОпределениеОператора, _ вход: Data) throws -> String {
@@ -139,7 +167,7 @@ struct Repozitorij {
             _ = try ОпределениеОператора.разобрать(прежнее)
         } else if (try? ОпределениеОператора.разобрать(прежнее)) != nil { return false }
         if !перенос { _ = try выпуститьИзGit(путь, прежнее) }
-        let результат = try выпуститьИзGit(путь, байты)
+        let результат = try перенос ? проверенныйВыпуск(база, путь, байты) : выпуститьИзGit(путь, байты)
         if !перенос { return true }
         return try ОпределениеОператора.компактныйВыпуск(результат) == ОпределениеОператора.компактныйВыпуск(прежнее)
     }
@@ -180,7 +208,7 @@ struct Repozitorij {
             if факты[Data(путь.utf8)] != nil {
                 _ = try определениеИзGit(дерево, путь)
             }
-            return try определениеИзGit(база, путь)
+            return try определениеИзGit(база, путь, принято: true)
         }
         let снятие = try правило("снятие-кода")
         let свидетельство = try правило("свидетельство-изменения")

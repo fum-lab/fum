@@ -182,6 +182,29 @@ public struct ПравилоБайтов: Equatable, Sendable {
 }
 
 public struct ОпределениеОператора: Equatable, Sendable {
+  // Упаковка фрагментов JSON для FUMA. Начальный выпуск не загружает прежний типизатор.
+  public static func развернутьПравило(_ имя: String, _ план: Data, _ оператор: ОпределениеОператора) throws -> Data {
+      func фрагмент(_ значение: Any) throws -> String {
+          let данные = try JSONSerialization.data(withJSONObject: значение, options: [.fragmentsAllowed, .sortedKeys, .withoutEscapingSlashes])
+          return String(decoding: данные, as: UTF8.self)
+      }
+      let поля = try ОпределениеОператора.фрагментыJSON(план)
+      guard let создание = поля["create"], let итог = поля["result"] else { throw ОшибкаИсполнения("схема", "Нет плана правила " + имя) }
+      let строки = try ОпределениеОператора.фрагментыJSON(создание.utf8)
+      let связки = try (0..<строки.count).map { номер in
+          guard let строка = строки[String(номер)] else { throw ОшибкаИсполнения("схема", "Нет привязки") }
+          let пара = try ОпределениеОператора.фрагментыJSON(строка.utf8)
+          guard пара.count == 2, let ключ = пара["0"], let значение = пара["1"] else { throw ОшибкаИсполнения("схема", "Нет имени привязки") }
+          return [ключ, значение]
+      }
+      let вход: [Any] = try [фрагмент(имя), поля["definitions"] ?? "[]", связки, итог]
+      let ответ = try AutomationExecutor.выполнить(оператор, вход: .текст(фрагмент(вход)))
+      guard case .текст(let текст) = ответ.результат else { throw ОшибкаИсполнения("схема", "Нет выпуска правила") }
+      let граф = Data(try JSONDecoder().decode(String.self, from: Data(текст.utf8)).utf8)
+      _ = try ОпределениеОператора.разобрать(граф)
+      return граф
+  }
+
   public static func фрагментыJSON(_ данные: some Collection<UInt8>) throws -> [String: String] {
     try РазборОпределения.фрагменты(данные)
   }

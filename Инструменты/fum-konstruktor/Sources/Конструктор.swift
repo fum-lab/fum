@@ -534,29 +534,6 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return (компактный, try ОпределениеОператора.разобрать(компактный))
     }
 
-    // Упаковка фрагментов JSON для FUMA. Начальный выпуск не загружает прежний типизатор.
-    private static func развернутьПравило(_ имя: String, _ план: Data, _ оператор: ОпределениеОператора) throws -> Data {
-        func фрагмент(_ значение: Any) throws -> String {
-            let данные = try JSONSerialization.data(withJSONObject: значение, options: [.fragmentsAllowed, .sortedKeys, .withoutEscapingSlashes])
-            return String(decoding: данные, as: UTF8.self)
-        }
-        let поля = try ОпределениеОператора.фрагментыJSON(план)
-        guard let создание = поля["create"], let итог = поля["result"] else { throw Отказ("Нет плана правила " + имя) }
-        let строки = try ОпределениеОператора.фрагментыJSON(создание.utf8)
-        let связки = try (0..<строки.count).map { номер in
-            guard let строка = строки[String(номер)] else { throw Отказ("Нет привязки") }
-            let пара = try ОпределениеОператора.фрагментыJSON(строка.utf8)
-            guard пара.count == 2, let ключ = пара["0"], let значение = пара["1"] else { throw Отказ("Нет имени привязки") }
-            return [ключ, значение]
-        }
-        let вход: [Any] = try [фрагмент(имя), поля["definitions"] ?? "[]", связки, итог]
-        let ответ = try AutomationExecutor.выполнить(оператор, вход: .текст(фрагмент(вход)))
-        guard case .текст(let текст) = ответ.результат else { throw Отказ("Нет выпуска правила") }
-        let граф = Data(try JSONDecoder().decode(String.self, from: Data(текст.utf8)).utf8)
-        _ = try ОпределениеОператора.разобрать(граф)
-        return граф
-    }
-
     // Файловая привязка прежнего выпуска. Пары существуют только на время вызова.
     private static func выпускТипизации() throws -> Data {
         let фс = FileManager.default
@@ -590,7 +567,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             } else {
                 план = исходник
             }
-            let граф = try развернутьПравило(имя, план, оператор)
+            let граф = try ОпределениеОператора.развернутьПравило(имя, план, оператор)
             if план != исходник {
                 guard try ОпределениеОператора.компактныйВыпуск(граф) == ОпределениеОператора.компактныйВыпуск(исходник)
                 else { throw Отказ("Изменён выпуск правила " + имя) }
@@ -617,7 +594,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 let оператор = try ОпределениеОператора.разобрать(Data(contentsOf: путь))
                 let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
                 do {
-                    выпуск = try развернутьПравило(имя, данные, оператор)
+                    выпуск = try ОпределениеОператора.развернутьПравило(имя, данные, оператор)
                 } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" && !безВМ && !сверка {
                     выпуск = try выпускСнимка(имя, данные).0
                 }
