@@ -182,6 +182,30 @@ public struct ПравилоБайтов: Equatable, Sendable {
 }
 
 public struct ОпределениеОператора: Equatable, Sendable {
+  public static let путьСоставаПереноса = "fuma/packages/типизация/состав-определений-переноса.fuma"
+
+  /// Привязка двух объектов Git к адресам одного снимка для оператора FUMA.
+  public static func планПереноса(_ план: Data, выпуск: Data, правило: () throws -> Data) throws -> Data {
+    var чтение = try РазборОпределения(выпуск)
+    guard case .объект(let граф) = try чтение.разобрать(),
+          case .массив(let внешние) = граф["определения"], !внешние.isEmpty else { return план }
+    var источник = try РазборОпределения(план, входJSON: true)
+    guard case .объект(var поля) = try источник.разобрать(),
+          case .массив(let местные) = поля["definitions"] ?? .массив([])
+    else { throw ОшибкаИсполнения("схема", "Нужен план с допустимым составом") }
+    let блоки = местные + внешние
+    let свои = Array(местные.indices)
+    let адреса = [свои, Array(местные.count..<блоки.count)]
+    let вход = String(decoding: try JSONEncoder().encode(адреса), as: UTF8.self)
+    let ответ = try AutomationExecutor.выполнить(разобрать(правило()), вход: .текст(вход))
+    guard case .текст(let текст) = ответ.результат else { throw ОшибкаИсполнения("схема", "Нет состава") }
+    let выбор = try JSONDecoder().decode([Int].self, from: Data(текст.utf8))
+    if выбор == свои { return план }
+    guard местные.isEmpty, выбор == адреса[1] else { throw ОшибкаИсполнения("схема", "Подмена состава") }
+    поля["definitions"] = .массив(выбор.map { блоки[$0] })
+    return Data(байтыЗакрытогоJSON(.объект(поля)))
+  }
+
   /// Граница обмена с выпуском. Профиль входа допускает отступы большого документа.
   /// Компактные байты обязаны пройти обычный строгий разбор определения.
   public static func компактныйВыпуск(_ данные: Data) throws -> Data {

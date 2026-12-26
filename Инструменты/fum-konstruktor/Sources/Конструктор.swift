@@ -763,10 +763,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                   let поля = try JSONSerialization.jsonObject(with: проверено) as? [String: Any],
                   let примеры = поля["cases"] as? [Any] else { throw Отказ("Не подтверждён снимок примеров") }
             if (try? ОпределениеОператора.разобрать(снимок)) != nil {
-                // Первый перенос сохраняет все байты плана, включая порядок и повторы тестов.
+                // Сверяем весь ожидаемый план, включая порядок и повторы тестов.
                 let старый = String(путь.dropLast(5)) + ".json"
                 let план = try выполнить("git", git + ["HEAD:" + старый])
-                guard план == кандидат,
+                let ожидаемый = try ОпределениеОператора.планПереноса(план, выпуск: снимок) {
+                    try выполнить("git", git + ["HEAD:" + ОпределениеОператора.путьСоставаПереноса])
+                }
+                guard ожидаемый == кандидат,
                       try ОпределениеОператора.компактныйВыпуск(граф) == ОпределениеОператора.компактныйВыпуск(снимок),
                       try Data(contentsOf: корень.appendingPathComponent(старый)) == план
                 else { throw Отказ("Для переноса нужны неизменные план, примеры и выпуск") }
@@ -785,7 +788,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         if параметры[0] == "перенести" || параметры[0] == "проверить-перенос" {
             let git = ["-C", корень.path, "--literal-pathspecs"]
             let база = try выполнить("git", git + ["rev-parse", "HEAD"])
-            var пары: [(URL, URL, Data, Data)] = []
+            var пары: [(URL, URL, Data, Data, Data)] = []
             var пути = Set<String>()
             var ошибки = 0
             func чистаяПара(_ путь: String, _ граф: String) throws -> (URL, URL, Data, Data) {
@@ -810,8 +813,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     let граф = String(путь.dropLast(5)) + ".fuma"
                     let пара = try чистаяПара(путь, граф)
                     _ = try ОпределениеОператора.разобрать(пара.3)
-                    try проверитьИсходник(граф, пара.1, пара.3, пара.2, пара.2)
-                    пары.append(пара)
+                    let кандидат = try ОпределениеОператора.планПереноса(пара.2, выпуск: пара.3) {
+                        try выполнить("git", git + ["cat-file", "blob", "HEAD:" + ОпределениеОператора.путьСоставаПереноса])
+                    }
+                    try проверитьИсходник(граф, пара.1, пара.3, кандидат, кандидат)
+                    пары.append((пара.0, пара.1, пара.2, пара.3, кандидат))
                     print("PASS", путь)
                 } catch {
                     ошибки += 1
@@ -825,9 +831,18 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 guard сейчас.2 == пара.2, сейчас.3 == пара.3 else { throw Отказ("Снимок изменён") }
             }
             guard try выполнить("git", git + ["rev-parse", "HEAD"]) == база else { throw Отказ("Сменился HEAD") }
-            for (план, выпуск, байты, снимок) in пары {
-                guard try Data(contentsOf: план) == байты, try Data(contentsOf: выпуск) == снимок,
-                      rename(план.path, выпуск.path) == 0, try Data(contentsOf: выпуск) == байты
+            for (план, выпуск, байты, снимок, кандидат) in пары {
+                guard try Data(contentsOf: план) == байты, try Data(contentsOf: выпуск) == снимок
+                else { throw Отказ("Снимок изменён") }
+                if кандидат == байты {
+                    guard rename(план.path, выпуск.path) == 0 else { throw Отказ("Отказ переноса") }
+                } else {
+                    try кандидат.write(to: выпуск, options: .atomic)
+                    guard try Data(contentsOf: выпуск) == кандидат, try Data(contentsOf: план) == байты
+                    else { throw Отказ("Проверьте связанный план") }
+                    try FileManager.default.removeItem(at: план)
+                }
+                guard try Data(contentsOf: выпуск) == кандидат
                 else { throw Отказ("Проверьте состояние переноса у " + план.path) }
                 print("Перенесено", выпуск.path)
             }

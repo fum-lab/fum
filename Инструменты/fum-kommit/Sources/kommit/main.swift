@@ -123,8 +123,11 @@ struct Repozitorij {
         let прежнее = try git("cat-file", "blob", база + ":" + путь)
         let перенос = !стараяЗапись.isEmpty
         if перенос {
-            guard стараяЗапись.starts(with: "100644 blob ".utf8),
-                  try git("cat-file", "blob", база + ":" + план) == байты else { return false }
+            guard стараяЗапись.starts(with: "100644 blob ".utf8) else { return false }
+            let ожидаемый = try ОпределениеОператора.планПереноса(git("cat-file", "blob", база + ":" + план), выпуск: прежнее) {
+                try git("cat-file", "blob", база + ":" + ОпределениеОператора.путьСоставаПереноса)
+            }
+            guard ожидаемый == байты else { return false }
             _ = try ОпределениеОператора.разобрать(прежнее)
         } else if (try? ОпределениеОператора.разобрать(прежнее)) != nil { return false }
         if !перенос { _ = try выпуститьИзGit(путь, прежнее) }
