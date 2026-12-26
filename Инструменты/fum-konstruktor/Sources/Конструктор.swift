@@ -377,6 +377,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
 @main struct Конструктор {
     static func main() {
         do {
+            if CommandLine.arguments.dropFirst().first == "с-фиксацией" {
+                try фиксация(Array(CommandLine.arguments.dropFirst(2)))
+                return
+            }
             try послеПриёмки({ принять in
                 try запуск(Array(CommandLine.arguments.dropFirst()), принять: принять)
             }, собрать: собратьПлатформы)
@@ -411,7 +415,80 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
     }
 
-    private static func запуск(_ параметры: [String], принять: (String) -> Void) throws {
+    // Привязка одной подтверждённой записи к Git. Решение принимает граф родителя.
+    private static func фиксация(_ args: [String]) throws {
+        guard (args.count == 9 && args[6] == "создать") || (args.count == 11 && args[6] == "записать"),
+              args[0].hasPrefix("refs/heads/"), !args[5].isEmpty,
+              UUID(uuidString: args[3]) != nil, UUID(uuidString: args[4]) != nil
+        else { throw Отказ("с-фиксацией ref HEAD JSONL UUID-задачи UUID-хода сообщение создать|записать путь ...") }
+        let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+        let ветка = args[0], база = args[1], путь = args[7]
+        let файл = try цель(корень, путь, создание: args[6] == "создать")
+        let утилита = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+            .deletingLastPathComponent().appendingPathComponent("fum-kommit")
+        func git(_ параметры: String...) throws -> Data {
+            try выполнить("git", ["-C", корень.path, "-c", "core.hooksPath=/dev/null", "--literal-pathspecs"] + параметры)
+        }
+        func строка(_ данные: Data) throws -> String {
+            guard данные.last == 10, let значение = String(data: данные.dropLast(), encoding: .utf8),
+                  !значение.isEmpty, !значение.contains("\n") else { throw Отказ("Нет точного ответа Git") }
+            return значение
+        }
+        func проверить() throws {
+            guard try git("rev-parse","--show-toplevel") == Data((корень.path + "\n").utf8),
+                  try git("symbolic-ref","HEAD") == Data((ветка + "\n").utf8),
+                  try git("rev-parse","HEAD") == Data((база + "\n").utf8),
+                  try git("diff-index","--cached","--raw",база,"--").isEmpty
+            else { throw Отказ("Сменились корень, ветка, родитель или занят индекс") }
+        }
+        guard FileManager.default.isExecutableFile(atPath: утилита.path),
+              FileManager.default.fileExists(atPath: args[2]),
+              ProcessInfo.processInfo.environment.keys.allSatisfy({ !["GIT_DIR","GIT_WORK_TREE","GIT_INDEX_FILE","GIT_OBJECT_DIRECTORY"].contains($0) })
+        else { throw Отказ("Проверьте среду Git, журнал и fum-kommit") }
+        try проверить()
+        if args[6] == "записать" {
+            guard try git("cat-file","blob",база + ":" + путь) == Data(contentsOf: файл),
+                  try Data(contentsOf: файл) == Data(contentsOf: URL(fileURLWithPath: args[8])),
+                  try git("ls-tree",база,"--",путь).starts(with: "100644 blob ".utf8)
+            else { throw Отказ("Есть посторонние изменения исходника или другой режим") }
+        } else {
+            guard try git("ls-tree",база,"--",путь).isEmpty,
+                  try git("ls-files","--others","--ignored","--exclude-standard","--",путь).isEmpty
+            else { throw Отказ("Путь занят") }
+        }
+        let правило = try ОпределениеОператора.разобрать(git("cat-file","blob",база + ":fuma/packages/fiksaciya-git/фиксация-конструктора.fuma"))
+        let родитель = try строка(git("rev-parse",база + "^{tree}"))
+        var принято: Data?
+        try запуск(Array(args.dropFirst(6)), принять: { _ in }, результатЗаписи: { принято = $0 })
+        guard let принято else { throw Отказ("Нет принятой записи") }
+        try проверить()
+        guard try Data(contentsOf: цель(корень, путь)) == принято else { throw Отказ("Запись изменилась") }
+        _ = try git("add","--",путь)
+        let дерево = try строка(git("write-tree"))
+        guard try git("cat-file","blob",дерево + ":" + путь) == принято,
+              try git("ls-tree",дерево,"--",путь).starts(with: "100644 blob ".utf8),
+              try git("diff-tree","--no-renames","-r","--name-only","-z",база,дерево) == Data((путь + "\0").utf8)
+        else { throw Отказ("Запись сохранена. Проверьте индекс и содержимое перед фиксацией") }
+        let план: [Any] = [ветка, база, дерево, [путь]]
+        let снимок: [Any] = [try строка(git("symbolic-ref","HEAD")), try строка(git("rev-parse","HEAD")),
+                             try строка(git("write-tree")), [путь]]
+        let вход = try JSONSerialization.data(withJSONObject: ["запись",true,родитель,план,снимок] as [Any])
+        let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: вход, as: UTF8.self)))
+        guard case let .текст(json) = ответ.результат,
+              try JSONDecoder().decode(String.self, from: Data(json.utf8)) == "фиксировать"
+        else { throw Отказ("Граф требует сверки записи") }
+        let процесс = Process()
+        процесс.executableURL = утилита
+        процесс.arguments = ["kommit-s-modelju",корень.path,ветка,база,дерево,args[5],args[2],args[3],args[4],
+                             "--требовать-модель","--без-установки",путь]
+        try процесс.run()
+        процесс.waitUntilExit()
+        guard процесс.terminationReason == .exit, процесс.terminationStatus == 0 else {
+            throw Отказ("Исходник записан. Сверьте индекс, HEAD и доставку, не повторяйте запись")
+        }
+    }
+
+    private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
         let повтор = параметры.first == "воспроизвести"
         guard (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
@@ -435,6 +512,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             else { throw Отказ("Не подтверждено создание") }
             try данные.write(to: файл, options: .withoutOverwriting)
             guard try Data(contentsOf: файл) == данные else { throw Отказ("Не подтверждена запись") }
+            результатЗаписи(данные)
             принять(путь)
             return
         }
@@ -616,6 +694,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         guard try Data(contentsOf: URL(fileURLWithPath: параметры[4])) == итог
         else { throw Отказ("Результат отличается от проверенной копии") }
         try записать(корень, путь, снимок, итог)
+        результатЗаписи(итог)
         принять(путь)
     }
 }
