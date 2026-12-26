@@ -182,6 +182,10 @@ public struct ПравилоБайтов: Equatable, Sendable {
 }
 
 public struct ОпределениеОператора: Equatable, Sendable {
+  public static func фрагментыJSON(_ данные: some Collection<UInt8>) throws -> [String: String] {
+    try РазборОпределения.фрагменты(данные)
+  }
+
   public static let путьСоставаПереноса = "fuma/packages/типизация/состав-определений-переноса.fuma"
 
   /// Привязка двух объектов Git к адресам одного снимка для оператора FUMA.

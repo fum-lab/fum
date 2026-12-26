@@ -109,8 +109,12 @@ func планЗапроса(_ снимок: Data, _ запрос: Запрос) 
         """#], снимок)
 }
 
-private func выполнить(_ команда: String, _ параметры: [String], _ вход: Data? = nil) throws -> Data {
+private func выполнить(_ команда: String, _ параметры: [String], _ вход: Data? = nil, каталог: URL? = nil) throws -> Data {
     let процесс = Process()
+    if let каталог {
+        процесс.currentDirectoryURL = каталог
+        процесс.environment = ProcessInfo.processInfo.environment.merging(["TMPDIR": каталог.path]) { _, новый in новый }
+    }
     процесс.executableURL = URL(fileURLWithPath: команда == "bash" ? "/bin/bash" : "/usr/bin/" + команда)
     процесс.arguments = параметры
     let канал = Pipe()
@@ -553,7 +557,78 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return (компактный, try ОпределениеОператора.разобрать(компактный))
     }
 
+    // Упаковка фрагментов JSON для FUMA. Начальный выпуск не загружает прежний типизатор.
+    private static func развернутьПравило(_ имя: String, _ план: Data, _ оператор: ОпределениеОператора) throws -> Data {
+        func фрагмент(_ значение: Any) throws -> String {
+            let данные = try JSONSerialization.data(withJSONObject: значение, options: [.fragmentsAllowed, .sortedKeys, .withoutEscapingSlashes])
+            return String(decoding: данные, as: UTF8.self)
+        }
+        let поля = try ОпределениеОператора.фрагментыJSON(план)
+        guard let создание = поля["create"], let итог = поля["result"] else { throw Отказ("Нет плана правила " + имя) }
+        let строки = try ОпределениеОператора.фрагментыJSON(создание.utf8)
+        let связки = try (0..<строки.count).map { номер in
+            guard let строка = строки[String(номер)] else { throw Отказ("Нет привязки") }
+            let пара = try ОпределениеОператора.фрагментыJSON(строка.utf8)
+            guard пара.count == 2, let ключ = пара["0"], let значение = пара["1"] else { throw Отказ("Нет имени привязки") }
+            return [ключ, значение]
+        }
+        let вход: [Any] = try [фрагмент(имя), поля["definitions"] ?? "[]", связки, итог]
+        let ответ = try AutomationExecutor.выполнить(оператор, вход: .текст(фрагмент(вход)))
+        guard case .текст(let текст) = ответ.результат else { throw Отказ("Нет выпуска правила") }
+        let граф = Data(try JSONDecoder().decode(String.self, from: Data(текст.utf8)).utf8)
+        _ = try ОпределениеОператора.разобрать(граф)
+        return граф
+    }
+
+    // Файловая привязка прежнего выпуска. Пары существуют только на время вызова.
+    private static func выпускТипизации() throws -> Data {
+        let фс = FileManager.default
+        let корень = URL(fileURLWithPath: фс.currentDirectoryPath).resolvingSymlinksInPath()
+        let каталог = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try фс.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? фс.removeItem(at: каталог) }
+        let пакет = "fuma/packages/типизация/"
+        let оператор = try ОпределениеОператора.разобрать(Data(contentsOf: цель(корень, пакет + "развернуть-правило.fuma")))
+        try фс.createDirectory(at: каталог.appendingPathComponent(пакет), withIntermediateDirectories: true)
+        for имя in ["выпуск-типизации.sh.inc", "реестр-типизации.json", "выпустить-правила-типов.jq",
+                    "вызовы.jq", "запись.jq", "типы-интерфейса.json"] {
+            let путь = "fuma/" + имя
+            try Data(contentsOf: корень.appendingPathComponent(путь)).write(to: каталог.appendingPathComponent(путь), options: .withoutOverwriting)
+        }
+        let строки = try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && type_rules"], каталог: каталог)
+        for строка in String(decoding: строки, as: UTF8.self).split(separator: "\n") {
+            guard let поле = строка.split(separator: "\t").first else { throw Отказ("Нужно имя правила") }
+            let имя = String(поле)
+            let путь = пакет + имя + ".fuma"
+            let файл = try цель(корень, путь)
+            let исходник = try Data(contentsOf: файл)
+            let сосед = пакет + имя + ".json"
+            let адрес = корень.appendingPathComponent(сосед)
+            let план: Data
+            if let свойства = try? фс.attributesOfItem(atPath: адрес.path) {
+                guard свойства[.type] as? FileAttributeType == .typeRegular,
+                      (try? ОпределениеОператора.разобрать(исходник)) != nil
+                else { throw Отказ("Недопустимая пара правила " + имя) }
+                план = try Data(contentsOf: адрес)
+            } else {
+                план = исходник
+            }
+            let граф = try развернутьПравило(имя, план, оператор)
+            if план != исходник {
+                guard try ОпределениеОператора.компактныйВыпуск(граф) == ОпределениеОператора.компактныйВыпуск(исходник)
+                else { throw Отказ("Изменён выпуск правила " + имя) }
+            }
+            try план.write(to: каталог.appendingPathComponent(сосед), options: .withoutOverwriting)
+            try граф.write(to: каталог.appendingPathComponent(путь), options: .withoutOverwriting)
+        }
+        return try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && emit_rules"], каталог: каталог)
+    }
+
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
+        if параметры == ["выпустить-типизацию"] {
+            try FileHandle.standardOutput.write(contentsOf: выпускТипизации())
+            return
+        }
         if параметры.first == "выпустить-план" || параметры.first == "исполнить-план" {
             guard параметры.count == 2 else { throw Отказ("fum-konstruktor выпустить-план|исполнить-план путь") }
             let план = URL(fileURLWithPath: параметры[1])

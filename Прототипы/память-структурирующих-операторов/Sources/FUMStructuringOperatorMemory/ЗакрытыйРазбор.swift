@@ -43,6 +43,17 @@ struct РазборОпределения {
   private var позиция = 0
   private var узлов = 0
   private let входJSON: Bool
+#if !hasFeature(Embedded)
+  private var диапазоны: [String: Range<Int>]?
+
+  /// Границы непосредственных полей объекта или элементов массива в исходном UTF-8.
+  static func фрагменты(_ данные: some Collection<UInt8>) throws(ОшибкаИсполнения) -> [String: String] {
+    var чтение = try РазборОпределения(данные, входJSON: true)
+    чтение.диапазоны = [:]
+    _ = try чтение.разобрать()
+    return чтение.диапазоны!.mapValues { String(decoding: чтение.байты[$0], as: UTF8.self) }
+  }
+#endif
 
   init(_ данные: some Collection<UInt8>, входJSON: Bool = false) throws(ОшибкаИсполнения) {
     let предел = входJSON ? 262_144 : 65_536
@@ -87,7 +98,13 @@ struct РазборОпределения {
         }
         пропуститьПробелы()
         guard принять(58) else { throw отказ() }
+#if !hasFeature(Embedded)
+        let начало = позиция
+#endif
         поля[ключ] = try значение(глубина: глубина + 1)
+#if !hasFeature(Embedded)
+        if глубина == 0 { диапазоны?[ключ] = начало..<позиция }
+#endif
         пропуститьПробелы()
         if принять(125) { return .объект(поля) }
         guard принять(44) else { throw отказ() }
@@ -98,7 +115,13 @@ struct РазборОпределения {
       пропуститьПробелы()
       if принять(93) { return .массив(элементы) }
       while true {
+#if !hasFeature(Embedded)
+        let начало = позиция
+#endif
         элементы.append(try значение(глубина: глубина + 1))
+#if !hasFeature(Embedded)
+        if глубина == 0 { диапазоны?[String(элементы.count - 1)] = начало..<позиция }
+#endif
         пропуститьПробелы()
         if принять(93) { return .массив(элементы) }
         guard принять(44) else { throw отказ() }
