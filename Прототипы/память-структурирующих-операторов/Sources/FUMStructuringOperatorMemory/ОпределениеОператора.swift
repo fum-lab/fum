@@ -189,20 +189,24 @@ public struct ОпределениеОператора: Equatable, Sendable {
     var чтение = try РазборОпределения(выпуск)
     guard case .объект(let граф) = try чтение.разобрать(),
           case .массив(let внешние) = граф["определения"], !внешние.isEmpty else { return план }
-    var источник = try РазборОпределения(план, входJSON: true)
-    guard case .объект(var поля) = try источник.разобрать(),
-          case .массив(let местные) = поля["definitions"] ?? .массив([])
-    else { throw ОшибкаИсполнения("схема", "Нужен план с допустимым составом") }
-    let блоки = местные + внешние
-    let свои = Array(местные.indices)
-    let адреса = [свои, Array(местные.count..<блоки.count)]
+    // Вложенные примеры плана не являются узлами исполняемого графа.
+    // Для адресации нужны только позиции, содержимое читается при присоединении.
+    struct Заголовок: Decodable {
+      struct Позиция: Decodable {}
+      let definitions: [Позиция]?
+    }
+    let свои = Array((try JSONDecoder().decode(Заголовок.self, from: план).definitions ?? []).indices)
+    let адреса = [свои, Array(свои.count..<(свои.count + внешние.count))]
     let вход = String(decoding: try JSONEncoder().encode(адреса), as: UTF8.self)
     let ответ = try AutomationExecutor.выполнить(разобрать(правило()), вход: .текст(вход))
     guard case .текст(let текст) = ответ.результат else { throw ОшибкаИсполнения("схема", "Нет состава") }
     let выбор = try JSONDecoder().decode([Int].self, from: Data(текст.utf8))
     if выбор == свои { return план }
-    guard местные.isEmpty, выбор == адреса[1] else { throw ОшибкаИсполнения("схема", "Подмена состава") }
-    поля["definitions"] = .массив(выбор.map { блоки[$0] })
+    var источник = try РазборОпределения(план, входJSON: true)
+    guard свои.isEmpty, выбор == адреса[1], case .объект(var поля) = try источник.разобрать(),
+          (поля["definitions"] ?? .массив([])) == .массив([])
+    else { throw ОшибкаИсполнения("схема", "Подмена состава") }
+    поля["definitions"] = .массив(выбор.map { внешние[$0] })
     return Data(байтыЗакрытогоJSON(.объект(поля)))
   }
 
