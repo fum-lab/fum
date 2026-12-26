@@ -122,14 +122,16 @@
     "номер": 13,
     "основание": "разбор-обращений.md#имена-в-структурном-генераторе",
     "обновлено": "2026-09-30T18:19:32Z",
-    "sha256": "3a92e01e0ca0923b8705414eeb4406a1b2c643a35cd0bd374900c1cc49b9bcc1"
+    "sha256": "3a92e01e0ca0923b8705414eeb4406a1b2c643a35cd0bd374900c1cc49b9bcc1",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0236-исправить-полное-совпадение-имён-FUMA.md\",\"6060f882943878bf20613094256fa7002019786c\"],[\"корень/диспетчер/proveryatj-polnoye-imya-modeli.json\",\"b21fa0b4571a04a0b8aab4bc4c0bc78fed671790\"]]"
   },
   {
     "номер": 13,
     "основание": "разбор-обращений.md#имена-в-структурном-генераторе",
     "комментарий": 5915221293,
     "обновлено": "2026-09-30T18:19:32Z",
-    "sha256": "6601edbc3d24cfe784df86c307b3175dbe427a83c6c71fbaa2704148bd1e35d7"
+    "sha256": "6601edbc3d24cfe784df86c307b3175dbe427a83c6c71fbaa2704148bd1e35d7",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0236-исправить-полное-совпадение-имён-FUMA.md\",\"6060f882943878bf20613094256fa7002019786c\"],[\"корень/диспетчер/proveryatj-polnoye-imya-modeli.json\",\"b21fa0b4571a04a0b8aab4bc4c0bc78fed671790\"]]"
   },
   {
     "номер": 14,
@@ -158,14 +160,16 @@
     "номер": 15,
     "основание": "разбор-обращений.md#квитанции-и-интерактивный-бюджет",
     "обновлено": "2026-10-06T09:10:35Z",
-    "sha256": "eb2e477b9707f46dc827023b154033efd6286035782b179e87dd85281cf86f7e"
+    "sha256": "eb2e477b9707f46dc827023b154033efd6286035782b179e87dd85281cf86f7e",
+    "версияТребований": "[[\"корень/диспетчер/pereizdavatj-kvitancii-ispolneniya-fuma.json\",\"e585ee507ad1158f11db7cde7f4ba97f92cd1c23\"],[\"корень/диспетчер/sveritj-pokryitiye-kvitancij-ispolneniya.json\",\"338f98d6100690cd3f5f24f42017d503516848e8\"]]"
   },
   {
     "номер": 15,
     "основание": "разбор-обращений.md#квитанции-и-интерактивный-бюджет",
     "комментарий": 6013078479,
     "обновлено": "2026-10-06T09:10:35Z",
-    "sha256": "125b8ac2874aff626262574f308a192604f007d9da7e39a5edd9b8644419a1d0"
+    "sha256": "125b8ac2874aff626262574f308a192604f007d9da7e39a5edd9b8644419a1d0",
+    "версияТребований": "[[\"корень/диспетчер/pereizdavatj-kvitancii-ispolneniya-fuma.json\",\"e585ee507ad1158f11db7cde7f4ba97f92cd1c23\"],[\"корень/диспетчер/sveritj-pokryitiye-kvitancij-ispolneniya.json\",\"338f98d6100690cd3f5f24f42017d503516848e8\"]]"
   },
   {
     "номер": 16,
@@ -210,13 +214,15 @@
     "номер": 23,
     "основание": "разбор-обращений.md#имена-в-структурном-генераторе",
     "обновлено": "2026-10-03T11:22:50Z",
-    "sha256": "1cd56b773cfa47da0c0656dde66e07df058ef7899d436b91ef48e0cf406109db"
+    "sha256": "1cd56b773cfa47da0c0656dde66e07df058ef7899d436b91ef48e0cf406109db",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0236-исправить-полное-совпадение-имён-FUMA.md\",\"6060f882943878bf20613094256fa7002019786c\"],[\"корень/диспетчер/isklyuchitj-zakhvat-imyon-modelej.json\",\"4012ca97b754f785d7de6ad57682b1746ba97b00\"]]"
   },
   {
     "номер": 24,
     "основание": "разбор-обращений.md#приёмка-аудита-и-экономика-первого-сценария",
     "обновлено": "2026-10-03T12:43:04Z",
-    "sha256": "2ee116fb48e98964e85a5cd2837dfa3e49a333b6651fdea829b88b7970b3f99d"
+    "sha256": "2ee116fb48e98964e85a5cd2837dfa3e49a333b6651fdea829b88b7970b3f99d",
+    "версияТребований": "[[\"корень/диспетчер/proveryatj-fuma-v-chistoj-srede-github-actions.json\",\"130df2aa3f8199986a25d14e73e5017fceebd8cb\"],[\"корень/диспетчер/proveryatj-poleznyij-cikl-fuma-posle-obnovleniya.json\",\"da83e60a64469b5aeb262e38fcae1905ba0ed510\"],[\"корень/диспетчер/sveritj-rezuljtatyi-audita-ispolneniya.json\",\"4977d68d477900cf03008149ec53879b05ead837\"]]"
   },
   {
     "номер": 25,
@@ -1248,7 +1254,8 @@
     "номер": 106,
     "основание": "разбор-обращений.md#редакции-и-морфологические-операторы",
     "обновлено": "2026-12-06T12:27:38Z",
-    "sha256": "a6fcaa377a055583b1b394657f9df73adb76f9e47ed6550f54675105c37e9016"
+    "sha256": "a6fcaa377a055583b1b394657f9df73adb76f9e47ed6550f54675105c37e9016",
+    "версияТребований": "[[\"корень/диспетчер/poisk-povtorov-na-fuma.json\",\"4dcefac2806a56a68e683fbc44ab00aef5d93c10\"]]"
   },
   {
     "номер": 106,
@@ -2086,27 +2093,31 @@
     "номер": 218,
     "основание": "разбор-обращений.md#долговременное-исполнение-и-типовые-доказательства",
     "обновлено": "2026-11-03T12:57:17Z",
-    "sha256": "40a6e331765e502578404902af8176e017f1641df931c1e6a75d1d4e95cd3825"
+    "sha256": "40a6e331765e502578404902af8176e017f1641df931c1e6a75d1d4e95cd3825",
+    "версияТребований": "[[\"корень/диспетчер/izmeritj-granicyi-dolgovremennoj-sessii.json\",\"6181b289740a3a2c22084d4690450ca9a8096752\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 218,
     "основание": "разбор-обращений.md#долговременное-исполнение-и-типовые-доказательства",
     "комментарий": 6056511247,
     "обновлено": "2026-10-08T09:05:31Z",
-    "sha256": "58dd5f51738e9bcd9b314f1b582c2198dbd5f17cf3ae4c8b43cf9b9b14adcd64"
+    "sha256": "58dd5f51738e9bcd9b314f1b582c2198dbd5f17cf3ae4c8b43cf9b9b14adcd64",
+    "версияТребований": "[[\"корень/диспетчер/izmeritj-granicyi-dolgovremennoj-sessii.json\",\"6181b289740a3a2c22084d4690450ca9a8096752\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 218,
     "основание": "разбор-обращений.md#долговременное-исполнение-и-типовые-доказательства",
     "комментарий": 6604390281,
     "обновлено": "2026-11-03T12:57:17Z",
-    "sha256": "4f218e008cd1426dfe7ee2d1c60458fa123bfe6348392207c6939e70c0754dc0"
+    "sha256": "4f218e008cd1426dfe7ee2d1c60458fa123bfe6348392207c6939e70c0754dc0",
+    "версияТребований": "[[\"корень/диспетчер/izmeritj-granicyi-dolgovremennoj-sessii.json\",\"6181b289740a3a2c22084d4690450ca9a8096752\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 219,
     "основание": "разбор-обращений.md#долговременное-исполнение-и-типовые-доказательства",
     "обновлено": "2026-10-06T17:41:13Z",
-    "sha256": "f8e9f1612c0470d669badb391fafd8c004871e4437a960b8e83421227aa295e1"
+    "sha256": "f8e9f1612c0470d669badb391fafd8c004871e4437a960b8e83421227aa295e1",
+    "версияТребований": "[[\"корень/диспетчер/formalizovatj-zavisimyiye-tipyi.json\",\"9153e4de341865fb745af6f5374cbf7418321223\"]]"
   },
   {
     "номер": 231,
@@ -2162,49 +2173,56 @@
     "номер": 360,
     "обновлено": "2026-12-10T11:42:24Z",
     "sha256": "8dbb500a24f8879d06781cc26b03c3606db6a772b86185c13255a54595d89661",
-    "основание": "разбор-обращений.md#повторная-сверка-памяти-и-трансляции"
+    "основание": "разбор-обращений.md#повторная-сверка-памяти-и-трансляции",
+    "версияТребований": "[[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveritj-istoricheskoye-ispolneniye-fuma.json\",\"0a5e3d3a94f8432892128950d9ce950255b16886\"],[\"корень/диспетчер/sveryatj-vosstanovleniye-stranic-na-unix-i-arm64.json\",\"2ce82851466c224b1ce811c5bd8a7fdcf3f870e5\"],[\"корень/диспетчер/versionirovatj-sostavnuyu-pamyatj-fuma.json\",\"d8a30e5b84a075a433bc296a1b9fb6ad3c6fb0d8\"],[\"корень/диспетчер/vosstanavlivatj-istoriyu-fumos-po-segmentam.json\",\"7e2d13b9d5df6b406ad9f0dd098f9eed01735de9\"]]"
   },
   {
     "номер": 360,
     "комментарий": 6385183356,
     "обновлено": "2026-10-24T14:07:28Z",
     "основание": "разбор-обращений.md#уточнения-к-памяти-и-swift-aot",
-    "sha256": "37aad1a595668a2ff1640a4967b809fc7eb49ecb7dbdd2a5139504bc7958464d"
+    "sha256": "37aad1a595668a2ff1640a4967b809fc7eb49ecb7dbdd2a5139504bc7958464d",
+    "версияТребований": "[[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveritj-istoricheskoye-ispolneniye-fuma.json\",\"0a5e3d3a94f8432892128950d9ce950255b16886\"],[\"корень/диспетчер/sveryatj-vosstanovleniye-stranic-na-unix-i-arm64.json\",\"2ce82851466c224b1ce811c5bd8a7fdcf3f870e5\"],[\"корень/диспетчер/versionirovatj-sostavnuyu-pamyatj-fuma.json\",\"d8a30e5b84a075a433bc296a1b9fb6ad3c6fb0d8\"],[\"корень/диспетчер/vosstanavlivatj-istoriyu-fumos-po-segmentam.json\",\"7e2d13b9d5df6b406ad9f0dd098f9eed01735de9\"]]"
   },
   {
     "номер": 360,
     "комментарий": 6399555968,
     "обновлено": "2026-10-25T15:31:31Z",
     "основание": "разбор-обращений.md#уточнения-к-памяти-и-swift-aot",
-    "sha256": "0e66c0661bb01b665acccfbef8c9c39f378676171fe635db6241d80d69ac1f99"
+    "sha256": "0e66c0661bb01b665acccfbef8c9c39f378676171fe635db6241d80d69ac1f99",
+    "версияТребований": "[[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveritj-istoricheskoye-ispolneniye-fuma.json\",\"0a5e3d3a94f8432892128950d9ce950255b16886\"],[\"корень/диспетчер/sveryatj-vosstanovleniye-stranic-na-unix-i-arm64.json\",\"2ce82851466c224b1ce811c5bd8a7fdcf3f870e5\"],[\"корень/диспетчер/versionirovatj-sostavnuyu-pamyatj-fuma.json\",\"d8a30e5b84a075a433bc296a1b9fb6ad3c6fb0d8\"],[\"корень/диспетчер/vosstanavlivatj-istoriyu-fumos-po-segmentam.json\",\"7e2d13b9d5df6b406ad9f0dd098f9eed01735de9\"]]"
   },
   {
     "номер": 360,
     "комментарий": 6606623938,
     "обновлено": "2026-11-03T14:36:17Z",
     "основание": "разбор-обращений.md#уточнения-к-памяти-и-swift-aot",
-    "sha256": "a41489bd8ef377c18c57e69bc8e8a4c6508cf50c239be60c00766c402b5cf214"
+    "sha256": "a41489bd8ef377c18c57e69bc8e8a4c6508cf50c239be60c00766c402b5cf214",
+    "версияТребований": "[[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveritj-istoricheskoye-ispolneniye-fuma.json\",\"0a5e3d3a94f8432892128950d9ce950255b16886\"],[\"корень/диспетчер/sveryatj-vosstanovleniye-stranic-na-unix-i-arm64.json\",\"2ce82851466c224b1ce811c5bd8a7fdcf3f870e5\"],[\"корень/диспетчер/versionirovatj-sostavnuyu-pamyatj-fuma.json\",\"d8a30e5b84a075a433bc296a1b9fb6ad3c6fb0d8\"],[\"корень/диспетчер/vosstanavlivatj-istoriyu-fumos-po-segmentam.json\",\"7e2d13b9d5df6b406ad9f0dd098f9eed01735de9\"]]"
   },
   {
     "номер": 360,
     "комментарий": 6606769829,
     "обновлено": "2026-11-03T14:42:22Z",
     "основание": "разбор-обращений.md#уточнения-к-памяти-и-swift-aot",
-    "sha256": "a45d97b418c2fb09cfca4319e7b7f30916ff408d5d7b860f1284c9a29022dba7"
+    "sha256": "a45d97b418c2fb09cfca4319e7b7f30916ff408d5d7b860f1284c9a29022dba7",
+    "версияТребований": "[[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveritj-istoricheskoye-ispolneniye-fuma.json\",\"0a5e3d3a94f8432892128950d9ce950255b16886\"],[\"корень/диспетчер/sveryatj-vosstanovleniye-stranic-na-unix-i-arm64.json\",\"2ce82851466c224b1ce811c5bd8a7fdcf3f870e5\"],[\"корень/диспетчер/versionirovatj-sostavnuyu-pamyatj-fuma.json\",\"d8a30e5b84a075a433bc296a1b9fb6ad3c6fb0d8\"],[\"корень/диспетчер/vosstanavlivatj-istoriyu-fumos-po-segmentam.json\",\"7e2d13b9d5df6b406ad9f0dd098f9eed01735de9\"]]"
   },
   {
     "номер": 360,
     "комментарий": 7513343401,
     "обновлено": "2026-12-08T10:01:10Z",
     "sha256": "c2cc7788558b8c95144e69f479630896e1df2cea93f360029c18661253be1591",
-    "основание": "разбор-обращений.md#повторная-сверка-памяти-и-трансляции"
+    "основание": "разбор-обращений.md#повторная-сверка-памяти-и-трансляции",
+    "версияТребований": "[[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveritj-istoricheskoye-ispolneniye-fuma.json\",\"0a5e3d3a94f8432892128950d9ce950255b16886\"],[\"корень/диспетчер/sveryatj-vosstanovleniye-stranic-na-unix-i-arm64.json\",\"2ce82851466c224b1ce811c5bd8a7fdcf3f870e5\"],[\"корень/диспетчер/versionirovatj-sostavnuyu-pamyatj-fuma.json\",\"d8a30e5b84a075a433bc296a1b9fb6ad3c6fb0d8\"],[\"корень/диспетчер/vosstanavlivatj-istoriyu-fumos-po-segmentam.json\",\"7e2d13b9d5df6b406ad9f0dd098f9eed01735de9\"]]"
   },
   {
     "номер": 360,
     "комментарий": 7584800432,
     "обновлено": "2026-12-10T11:42:24Z",
     "sha256": "784446f939a81d53c5ece67937b29663a0713cbb7a6cb221aacfe2dd44eff98c",
-    "основание": "разбор-обращений.md#повторная-сверка-памяти-и-трансляции"
+    "основание": "разбор-обращений.md#повторная-сверка-памяти-и-трансляции",
+    "версияТребований": "[[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveritj-istoricheskoye-ispolneniye-fuma.json\",\"0a5e3d3a94f8432892128950d9ce950255b16886\"],[\"корень/диспетчер/sveryatj-vosstanovleniye-stranic-na-unix-i-arm64.json\",\"2ce82851466c224b1ce811c5bd8a7fdcf3f870e5\"],[\"корень/диспетчер/versionirovatj-sostavnuyu-pamyatj-fuma.json\",\"d8a30e5b84a075a433bc296a1b9fb6ad3c6fb0d8\"],[\"корень/диспетчер/vosstanavlivatj-istoriyu-fumos-po-segmentam.json\",\"7e2d13b9d5df6b406ad9f0dd098f9eed01735de9\"]]"
   },
   {
     "номер": 381,
@@ -5570,7 +5588,8 @@
     "номер": 343,
     "обновлено": "2026-10-18T21:55:08Z",
     "основание": "разбор-обращений.md#контракты-входов-и-выходов",
-    "sha256": "b241822a3d435210a2270cfd30f1d0d166f2510f2e2c5c92bddab235ca3a4498"
+    "sha256": "b241822a3d435210a2270cfd30f1d0d166f2510f2e2c5c92bddab235ca3a4498",
+    "версияТребований": "[[\"корень/диспетчер/sokhranyatj-tochnyiye-celyiye-na-granicakh-skhem.json\",\"13d4a72bdba564ae2c44165a2a26ce6151a87533\"],[\"корень/диспетчер/sokhranyatj-vremya-sobyitij-v-istorii-fuma.json\",\"13bb445fcd7106f8c2fd25625728b8ec8989f1fc\"]]"
   },
   {
     "номер": 295,
