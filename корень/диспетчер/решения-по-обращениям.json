@@ -1571,7 +1571,8 @@
     "комментарий": 7415207205,
     "обновлено": "2026-12-04T15:01:03Z",
     "основание": "разбор-обращений.md#результаты-последнего-среза-151",
-    "sha256": "f89f2ba9182610bbc1221f8aebf8fd7453dec454a433cdc1b308b9a295c62279"
+    "sha256": "f89f2ba9182610bbc1221f8aebf8fd7453dec454a433cdc1b308b9a295c62279",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/versionirovatj-sostavnuyu-pamyatj-fuma.json\",\"d8a30e5b84a075a433bc296a1b9fb6ad3c6fb0d8\"]]"
   },
   {
     "номер": 152,
@@ -2497,860 +2498,983 @@
     "комментарий": 7408128144,
     "основание": "разбор-обращений.md#результаты-последнего-среза-151",
     "обновлено": "2026-12-04T10:01:06Z",
-    "sha256": "f822a0df295b8d1e10e9e202161ac86569692fa27cb9e3775a2f7d9409df0abf"
+    "sha256": "f822a0df295b8d1e10e9e202161ac86569692fa27cb9e3775a2f7d9409df0abf",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/versionirovatj-sostavnuyu-pamyatj-fuma.json\",\"d8a30e5b84a075a433bc296a1b9fb6ad3c6fb0d8\"]]"
   },
   {
     "номер": 151,
     "комментарий": 7347633344,
     "обновлено": "2026-12-02T13:54:08Z",
     "основание": "разбор-обращений.md#срез-151-от-2-декабря",
-    "sha256": "ed5af3262709b5b459b6837bebe2aecb245ae3cea43b334180d28cfa0445bf19"
+    "sha256": "ed5af3262709b5b459b6837bebe2aecb245ae3cea43b334180d28cfa0445bf19",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 7307795013,
     "обновлено": "2026-12-01T10:10:55Z",
     "основание": "разбор-обращений.md#отчёты-151-от-1-декабря-и-утра-2-декабря",
-    "sha256": "24792814b3eb42a792826398de203b7e53a70a464d8182464b765731a3e366c2"
+    "sha256": "24792814b3eb42a792826398de203b7e53a70a464d8182464b765731a3e366c2",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 7332064926,
     "обновлено": "2026-12-02T01:45:21Z",
     "основание": "разбор-обращений.md#отчёты-151-от-1-декабря-и-утра-2-декабря",
-    "sha256": "b0f0bfff56536421c58f338534ca4ae7eae04df73068b42d07028bdce436d6cb"
+    "sha256": "b0f0bfff56536421c58f338534ca4ae7eae04df73068b42d07028bdce436d6cb",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6899179128,
     "обновлено": "2026-11-15T18:27:51Z",
     "основание": "разбор-обращений.md#отчёты-151-от-15-и-25-ноября",
-    "sha256": "05a5eb70298ef5fd9c27acc3e9543f36a79414aae976a96fac6cd966b990c8e0"
+    "sha256": "05a5eb70298ef5fd9c27acc3e9543f36a79414aae976a96fac6cd966b990c8e0",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 7171206112,
     "обновлено": "2026-11-25T18:39:09Z",
     "основание": "разбор-обращений.md#отчёты-151-от-15-и-25-ноября",
-    "sha256": "7ba48bc18d19f80d23b535433cd3863155d5f836bb952e7c1181a96766999587"
+    "sha256": "7ba48bc18d19f80d23b535433cd3863155d5f836bb952e7c1181a96766999587",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6678710283,
     "обновлено": "2026-11-06T06:28:16Z",
     "основание": "разбор-обращений.md#отчёты-151-от-6-ноября",
-    "sha256": "636dc29271a9d2f142445c1f4eb21b293dd01ad88b0e94746ed57ab8faaafc6f"
+    "sha256": "636dc29271a9d2f142445c1f4eb21b293dd01ad88b0e94746ed57ab8faaafc6f",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6683849683,
     "обновлено": "2026-11-06T11:33:05Z",
     "основание": "разбор-обращений.md#отчёты-151-от-6-ноября",
-    "sha256": "87930af84cf7bc0c8059b610b5d3cdb6e26ff604895c668c55fe86da29901859"
+    "sha256": "87930af84cf7bc0c8059b610b5d3cdb6e26ff604895c668c55fe86da29901859",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6637829587,
     "обновлено": "2026-11-04T17:49:29Z",
     "основание": "разбор-обращений.md#три-предметных-отчёта-151-от-4-ноября",
-    "sha256": "908fd62ef4a3df58929890ebfc8ba35cd2a69243e5bd9130af34ba2ee4f69afd"
+    "sha256": "908fd62ef4a3df58929890ebfc8ba35cd2a69243e5bd9130af34ba2ee4f69afd",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6634754796,
     "обновлено": "2026-11-04T15:32:31Z",
     "основание": "разбор-обращений.md#три-предметных-отчёта-151-от-4-ноября",
-    "sha256": "d4bb42d3bf5f46bc049788691bf20550c94797742b52fe8a6f88c92a06015271"
+    "sha256": "d4bb42d3bf5f46bc049788691bf20550c94797742b52fe8a6f88c92a06015271",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6630477995,
     "обновлено": "2026-11-04T12:22:25Z",
     "основание": "разбор-обращений.md#три-предметных-отчёта-151-от-4-ноября",
-    "sha256": "1ebeb2587aa45865bd0d8536718d9530f5eff2daabc745e50de182ba6fb46772"
+    "sha256": "1ebeb2587aa45865bd0d8536718d9530f5eff2daabc745e50de182ba6fb46772",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6635880895,
     "обновлено": "2026-11-04T16:22:36Z",
     "основание": "разбор-обращений.md#самопоставка-снимок-codex-и-оценка-пользы-151",
-    "sha256": "3d4c80efd5dd36afcd627afc58ee0392c0d12a930cba64266712474526f806ed"
+    "sha256": "3d4c80efd5dd36afcd627afc58ee0392c0d12a930cba64266712474526f806ed",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6632792814,
     "обновлено": "2026-11-04T14:09:37Z",
     "основание": "разбор-обращений.md#самопоставка-снимок-codex-и-оценка-пользы-151",
-    "sha256": "47af49900a29503acc3ad2d17cc3c7611195d271fa6499a3d289610b500b1a00"
+    "sha256": "47af49900a29503acc3ad2d17cc3c7611195d271fa6499a3d289610b500b1a00",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6627281942,
     "обновлено": "2026-11-04T09:21:26Z",
     "основание": "разбор-обращений.md#самопоставка-снимок-codex-и-оценка-пользы-151",
-    "sha256": "e88f0c458259a27fa8e192f70f34cb866c5127993560c0469ac0bed95f1e2d76"
+    "sha256": "e88f0c458259a27fa8e192f70f34cb866c5127993560c0469ac0bed95f1e2d76",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6625987422,
     "обновлено": "2026-11-04T08:13:07Z",
     "основание": "разбор-обращений.md#оконные-проверки-и-постановки-интерфейса-151",
-    "sha256": "4b3c49b2664d796034583347bcd57b4a83697b8f952494a583b8768325f12d83"
+    "sha256": "4b3c49b2664d796034583347bcd57b4a83697b8f952494a583b8768325f12d83",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6625770294,
     "обновлено": "2026-11-04T08:01:08Z",
     "основание": "разбор-обращений.md#оконные-проверки-и-постановки-интерфейса-151",
-    "sha256": "98e438d1bb890fe3efe145fb731e4b6f77783884df428ab121bc336b7271d179"
+    "sha256": "98e438d1bb890fe3efe145fb731e4b6f77783884df428ab121bc336b7271d179",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6624103982,
     "обновлено": "2026-11-04T06:18:45Z",
     "основание": "разбор-обращений.md#оконные-проверки-и-постановки-интерфейса-151",
-    "sha256": "08e524aa35c585c5f66ccb4915ce4bebab76f5df282de978c39dcbfa51205ec0"
+    "sha256": "08e524aa35c585c5f66ccb4915ce4bebab76f5df282de978c39dcbfa51205ec0",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6623516950,
     "обновлено": "2026-11-04T05:38:04Z",
     "основание": "разбор-обращений.md#оконные-проверки-и-постановки-интерфейса-151",
-    "sha256": "b082f077d89ce8b87534d9e134721c3f339faa03f960607760aae5246ea3b9f4"
+    "sha256": "b082f077d89ce8b87534d9e134721c3f339faa03f960607760aae5246ea3b9f4",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6623141340,
     "обновлено": "2026-11-04T05:11:00Z",
     "основание": "разбор-обращений.md#отдельные-оконные-опыты-и-нормализатор-151",
-    "sha256": "db7fb5c98c78a195f760a8e7010966b99d7457a65a53ef8c35a2c3b24cd841be"
+    "sha256": "db7fb5c98c78a195f760a8e7010966b99d7457a65a53ef8c35a2c3b24cd841be",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6621294066,
     "обновлено": "2026-11-04T02:56:52Z",
     "основание": "разбор-обращений.md#отдельные-оконные-опыты-и-нормализатор-151",
-    "sha256": "aa8e3c738d1783a0ab6fd608b470f251afafb3868474289580dbe563a2cce84c"
+    "sha256": "aa8e3c738d1783a0ab6fd608b470f251afafb3868474289580dbe563a2cce84c",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6620006069,
     "обновлено": "2026-11-04T01:26:56Z",
     "основание": "разбор-обращений.md#отдельные-оконные-опыты-и-нормализатор-151",
-    "sha256": "ad13b1486374dd6f1cce542ff59a9cf4a4b45a077fcf236aee1416e0f8584507"
+    "sha256": "ad13b1486374dd6f1cce542ff59a9cf4a4b45a077fcf236aee1416e0f8584507",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6619371820,
     "обновлено": "2026-11-04T00:45:15Z",
     "основание": "разбор-обращений.md#отдельные-оконные-опыты-и-нормализатор-151",
-    "sha256": "9e19b5a0742f03593c10c7d5eb02ea0d993128d8ac6d0771f9f861a42d026b3a"
+    "sha256": "9e19b5a0742f03593c10c7d5eb02ea0d993128d8ac6d0771f9f861a42d026b3a",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6618810431,
     "обновлено": "2026-11-04T00:10:26Z",
     "основание": "разбор-обращений.md#архив-веток-и-первые-прикладные-сценарии-151",
-    "sha256": "9b1f76353bfb012ce8edea124000c8478741311f82b9545cc9962d80f75f7919"
+    "sha256": "9b1f76353bfb012ce8edea124000c8478741311f82b9545cc9962d80f75f7919",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6611608924,
     "обновлено": "2026-11-03T18:01:30Z",
     "основание": "разбор-обращений.md#архив-веток-и-первые-прикладные-сценарии-151",
-    "sha256": "8639deaf209f4c568de089ef8d859060d68d4ed785b0961a3dab7ce9845be5eb"
+    "sha256": "8639deaf209f4c568de089ef8d859060d68d4ed785b0961a3dab7ce9845be5eb",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6605801083,
     "обновлено": "2026-11-03T14:00:56Z",
     "основание": "разбор-обращений.md#архив-веток-и-первые-прикладные-сценарии-151",
-    "sha256": "d03d6a0a2d3feb3591086313b2a3e4c8a17acea56cced63014eb3024b7f288b9"
+    "sha256": "d03d6a0a2d3feb3591086313b2a3e4c8a17acea56cced63014eb3024b7f288b9",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6605414154,
     "обновлено": "2026-11-03T13:43:38Z",
     "основание": "разбор-обращений.md#архив-веток-и-первые-прикладные-сценарии-151",
-    "sha256": "27db6b7b2b5951dac02d5642b37df8e9f23178217192423b03d23a65118d4a86"
+    "sha256": "27db6b7b2b5951dac02d5642b37df8e9f23178217192423b03d23a65118d4a86",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6604381499,
     "обновлено": "2026-11-03T12:56:56Z",
     "основание": "разбор-обращений.md#архив-веток-и-первые-прикладные-сценарии-151",
-    "sha256": "50a15ba06b8617dab77d6edd8c1c43fb02de71cb20ef789a9cd977e849430089"
+    "sha256": "50a15ba06b8617dab77d6edd8c1c43fb02de71cb20ef789a9cd977e849430089",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"],[\"корень/диспетчер/vyipuskatj-videointervjyu-na-fuma.json\",\"efb85d8de17e3d0e9832bf16da66542c4e134d82\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6604173933,
     "обновлено": "2026-11-03T12:47:55Z",
     "основание": "разбор-обращений.md#прикладной-подход-запуск-и-границы-старых-поставок-151",
-    "sha256": "8f3d99af5166223a9b3d012805aa8793fb64e96f559bd137c0223c7df2f82089"
+    "sha256": "8f3d99af5166223a9b3d012805aa8793fb64e96f559bd137c0223c7df2f82089",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6573665170,
     "обновлено": "2026-11-02T09:28:54Z",
     "основание": "разбор-обращений.md#прикладной-подход-запуск-и-границы-старых-поставок-151",
-    "sha256": "85aefb372ca64e6da36b6237cf4a37623388d489219fcc4d1f619d245647d834"
+    "sha256": "85aefb372ca64e6da36b6237cf4a37623388d489219fcc4d1f619d245647d834",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6559480820,
     "обновлено": "2026-11-01T14:45:21Z",
     "основание": "разбор-обращений.md#прикладной-подход-запуск-и-границы-старых-поставок-151",
-    "sha256": "78071a8dc402e2f95c030d82016e9197fb466a4464e542c6f6bb6c98fe5bbc2b"
+    "sha256": "78071a8dc402e2f95c030d82016e9197fb466a4464e542c6f6bb6c98fe5bbc2b",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6559079313,
     "обновлено": "2026-11-01T14:10:45Z",
     "основание": "разбор-обращений.md#прикладной-подход-запуск-и-границы-старых-поставок-151",
-    "sha256": "0f7b1541feab70d714d244705a4d8ab063aa97f25f0e3642c1aad7ab323997a8"
+    "sha256": "0f7b1541feab70d714d244705a4d8ab063aa97f25f0e3642c1aad7ab323997a8",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6546936480,
     "обновлено": "2026-10-31T17:44:49Z",
     "основание": "разбор-обращений.md#прикладной-подход-запуск-и-границы-старых-поставок-151",
-    "sha256": "e800eb4eabc2fe68ca37cc4113bbdbef844962067671cc7c4826fe82b69cbd5b"
+    "sha256": "e800eb4eabc2fe68ca37cc4113bbdbef844962067671cc7c4826fe82b69cbd5b",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6544923097,
     "обновлено": "2026-10-31T14:48:14Z",
     "основание": "разбор-обращений.md#прикладной-подход-запуск-и-границы-старых-поставок-151",
-    "sha256": "352d0f1006673f5f45c3504fc0d1a52df096cab89e019b069502529a48b75cc4"
+    "sha256": "352d0f1006673f5f45c3504fc0d1a52df096cab89e019b069502529a48b75cc4",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6543048577,
     "обновлено": "2026-10-31T11:56:30Z",
     "основание": "разбор-обращений.md#интеграции-и-смена-приоритета-151-от-31-октября",
-    "sha256": "7327db12a6685098b01080078d3e2d8a7a0f43e44dd84ea8e363a79fb20d6e79"
+    "sha256": "7327db12a6685098b01080078d3e2d8a7a0f43e44dd84ea8e363a79fb20d6e79",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6542689284,
     "обновлено": "2026-10-31T11:17:50Z",
     "основание": "разбор-обращений.md#интеграции-и-смена-приоритета-151-от-31-октября",
-    "sha256": "72aa58d51710e00b5583f42bb5f54379cfd00400cc0c32ca373e8a567640b82f"
+    "sha256": "72aa58d51710e00b5583f42bb5f54379cfd00400cc0c32ca373e8a567640b82f",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6542302962,
     "обновлено": "2026-10-31T10:36:15Z",
     "основание": "разбор-обращений.md#интеграции-и-смена-приоритета-151-от-31-октября",
-    "sha256": "65748eeb94dea94c27ebb63aa48b0df31d00775babbeb7bd94b369816c0f746e"
+    "sha256": "65748eeb94dea94c27ebb63aa48b0df31d00775babbeb7bd94b369816c0f746e",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6542159356,
     "обновлено": "2026-10-31T10:20:22Z",
     "основание": "разбор-обращений.md#интеграции-и-смена-приоритета-151-от-31-октября",
-    "sha256": "e3f41e13bc9462db40bffc65a5c1760a5317274b9d1398f97ddb5286e8658960"
+    "sha256": "e3f41e13bc9462db40bffc65a5c1760a5317274b9d1398f97ddb5286e8658960",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6542046726,
     "обновлено": "2026-10-31T10:07:54Z",
     "основание": "разбор-обращений.md#интеграции-и-смена-приоритета-151-от-31-октября",
-    "sha256": "433cada134535679a65f33ae85ccc79ce13487c01de8face2cc151502fb28a78"
+    "sha256": "433cada134535679a65f33ae85ccc79ce13487c01de8face2cc151502fb28a78",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6541624472,
     "обновлено": "2026-10-31T09:36:25Z",
     "основание": "разбор-обращений.md#допуск-stop-план-переноса-и-сравнение-профилей-151",
-    "sha256": "f2f930e8183023ff62c50bff130a6dcf3ac972ccce66fc04866f13a141306b85"
+    "sha256": "f2f930e8183023ff62c50bff130a6dcf3ac972ccce66fc04866f13a141306b85",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6541446934,
     "обновлено": "2026-10-31T09:01:25Z",
     "основание": "разбор-обращений.md#допуск-stop-план-переноса-и-сравнение-профилей-151",
-    "sha256": "051831d375275ac0678dca9943e774d8683417bdcf37311b038e7cec20e1afe4"
+    "sha256": "051831d375275ac0678dca9943e774d8683417bdcf37311b038e7cec20e1afe4",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6541337423,
     "обновлено": "2026-10-31T08:48:49Z",
     "основание": "разбор-обращений.md#допуск-stop-план-переноса-и-сравнение-профилей-151",
-    "sha256": "38d9c08fda9f0263eb422d9717f364a9cd8d15bc508481b648c761450312db76"
+    "sha256": "38d9c08fda9f0263eb422d9717f364a9cd8d15bc508481b648c761450312db76",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6525955426,
     "обновлено": "2026-10-30T15:03:42Z",
     "основание": "разбор-обращений.md#допуск-stop-план-переноса-и-сравнение-профилей-151",
-    "sha256": "14e69d869df59aa5d2d908c3efc7e02b9043cce4b7386c3412778e5b709585dd"
+    "sha256": "14e69d869df59aa5d2d908c3efc7e02b9043cce4b7386c3412778e5b709585dd",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6525570567,
     "обновлено": "2026-10-30T14:45:58Z",
     "основание": "разбор-обращений.md#общая-память-измерения-и-прежнее-назначение-151",
-    "sha256": "5a87249a57841bfe91c5d74481b2831d1e0ddf314c5652db803c2ec8e9b8bc69"
+    "sha256": "5a87249a57841bfe91c5d74481b2831d1e0ddf314c5652db803c2ec8e9b8bc69",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6525251346,
     "обновлено": "2026-10-30T14:31:03Z",
     "основание": "разбор-обращений.md#общая-память-измерения-и-прежнее-назначение-151",
-    "sha256": "72abe085f57824fdf294f0b7c036f96b5752821f7b7bc2fa888c66194b5ee792"
+    "sha256": "72abe085f57824fdf294f0b7c036f96b5752821f7b7bc2fa888c66194b5ee792",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6525132057,
     "обновлено": "2026-10-30T14:24:46Z",
     "основание": "разбор-обращений.md#общая-память-измерения-и-прежнее-назначение-151",
-    "sha256": "d10171625996411d957b76d619658143221a768310db99bfecd4f0092645cf86"
+    "sha256": "d10171625996411d957b76d619658143221a768310db99bfecd4f0092645cf86",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6524683773,
     "обновлено": "2026-10-30T14:02:39Z",
     "основание": "разбор-обращений.md#общая-память-измерения-и-прежнее-назначение-151",
-    "sha256": "d9008a3073b381948fb3b81c2cfd8b40e521d5b13ecca1a2cb97e1688bcfc414"
+    "sha256": "d9008a3073b381948fb3b81c2cfd8b40e521d5b13ecca1a2cb97e1688bcfc414",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6524526211,
     "обновлено": "2026-10-30T13:55:18Z",
     "основание": "разбор-обращений.md#общая-память-измерения-и-прежнее-назначение-151",
-    "sha256": "da9e70728f7242219bb2881f498fcc60ec1ca3cd16e693c75fb53f04207c0790"
+    "sha256": "da9e70728f7242219bb2881f498fcc60ec1ca3cd16e693c75fb53f04207c0790",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6524114805,
     "обновлено": "2026-10-30T13:35:14Z",
     "основание": "разбор-обращений.md#установщик-продолжение-и-историческая-приоритизация-151",
-    "sha256": "31e848f60dd9c60287c1ac4643db55263f8b012ad03e60d3dcaeb93963aec4c1"
+    "sha256": "31e848f60dd9c60287c1ac4643db55263f8b012ad03e60d3dcaeb93963aec4c1",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-aktivnuyu-kartochku-pered-rabotoj.json\",\"feb5bb1f04ae3a51eea97be552a1132d070ea3ae\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6523961225,
     "обновлено": "2026-10-30T13:27:35Z",
     "основание": "разбор-обращений.md#установщик-продолжение-и-историческая-приоритизация-151",
-    "sha256": "364b7f0c1bf0162988147cd9924d20d775b3a76bd48be83f86447815a074b93b"
+    "sha256": "364b7f0c1bf0162988147cd9924d20d775b3a76bd48be83f86447815a074b93b",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-aktivnuyu-kartochku-pered-rabotoj.json\",\"feb5bb1f04ae3a51eea97be552a1132d070ea3ae\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6523670687,
     "обновлено": "2026-10-30T13:12:41Z",
     "основание": "разбор-обращений.md#установщик-продолжение-и-историческая-приоритизация-151",
-    "sha256": "26360d1f0da956482b74e9f9c7d2a37b765de7ed22082a47a11752fae803d9e9"
+    "sha256": "26360d1f0da956482b74e9f9c7d2a37b765de7ed22082a47a11752fae803d9e9",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-aktivnuyu-kartochku-pered-rabotoj.json\",\"feb5bb1f04ae3a51eea97be552a1132d070ea3ae\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6523148671,
     "обновлено": "2026-10-30T12:44:37Z",
     "основание": "разбор-обращений.md#установщик-продолжение-и-историческая-приоритизация-151",
-    "sha256": "43e3fcc114da68528ed20bddc07f348a73bbed6f2f636c9506d2a8f192c9f1ac"
+    "sha256": "43e3fcc114da68528ed20bddc07f348a73bbed6f2f636c9506d2a8f192c9f1ac",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-aktivnuyu-kartochku-pered-rabotoj.json\",\"feb5bb1f04ae3a51eea97be552a1132d070ea3ae\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6522733069,
     "обновлено": "2026-10-30T12:21:58Z",
     "основание": "разбор-обращений.md#регрессия-segment-и-проверка-у-потребителя-151",
-    "sha256": "e92d8e6604bdffd78a17f4376eaebfd60855c720c177ad5909042e74363003a7"
+    "sha256": "e92d8e6604bdffd78a17f4376eaebfd60855c720c177ad5909042e74363003a7",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6522582408,
     "обновлено": "2026-10-30T12:14:54Z",
     "основание": "разбор-обращений.md#регрессия-segment-и-проверка-у-потребителя-151",
-    "sha256": "1d064a5bf7db776313e68b373234dc06d3cd76cda0943541b082ce71ef789895"
+    "sha256": "1d064a5bf7db776313e68b373234dc06d3cd76cda0943541b082ce71ef789895",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6520424245,
     "обновлено": "2026-10-30T10:23:23Z",
     "основание": "разбор-обращений.md#регрессия-segment-и-проверка-у-потребителя-151",
-    "sha256": "5a5425886c454ac271651ecb9b1e5b92bba7e5d6bd1e9cc9a71a602664fb8017"
+    "sha256": "5a5425886c454ac271651ecb9b1e5b92bba7e5d6bd1e9cc9a71a602664fb8017",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6519581203,
     "обновлено": "2026-10-30T09:34:14Z",
     "основание": "разбор-обращений.md#регрессия-segment-и-проверка-у-потребителя-151",
-    "sha256": "3d86d08a871af2499f57fa95a10529f2fa37c0d0a13a3948cc4ec2eead29d987"
+    "sha256": "3d86d08a871af2499f57fa95a10529f2fa37c0d0a13a3948cc4ec2eead29d987",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6518675062,
     "обновлено": "2026-10-30T08:40:00Z",
     "основание": "разбор-обращений.md#файловый-ввод-jsonl-и-исходный-кандидат-segment-151",
-    "sha256": "5a0d0b7c0f4a8da7d2bf7782b0a797348e39b0809b3313b5d848c0191a8a3ab6"
+    "sha256": "5a0d0b7c0f4a8da7d2bf7782b0a797348e39b0809b3313b5d848c0191a8a3ab6",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6517467914,
     "обновлено": "2026-10-30T07:34:50Z",
     "основание": "разбор-обращений.md#файловый-ввод-jsonl-и-исходный-кандидат-segment-151",
-    "sha256": "f48b300c11e1915f6f254e746eb3411f9f2fcaef49079143943d391c18dc6832"
+    "sha256": "f48b300c11e1915f6f254e746eb3411f9f2fcaef49079143943d391c18dc6832",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6507667343,
     "обновлено": "2026-10-29T20:32:53Z",
     "основание": "разбор-обращений.md#файловый-ввод-jsonl-и-исходный-кандидат-segment-151",
-    "sha256": "9edd6fbbde1b26c804d7bb70ab6efcbfa2249b732165eee80cbeb33a0145f392"
+    "sha256": "9edd6fbbde1b26c804d7bb70ab6efcbfa2249b732165eee80cbeb33a0145f392",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6505861711,
     "обновлено": "2026-10-29T19:05:31Z",
     "основание": "разбор-обращений.md#файловый-ввод-jsonl-и-исходный-кандидат-segment-151",
-    "sha256": "408c918b00c93695248fedd3eb4aba22f996b7ad60e70586d99691abe477fb06"
+    "sha256": "408c918b00c93695248fedd3eb4aba22f996b7ad60e70586d99691abe477fb06",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6504299433,
     "обновлено": "2026-10-29T17:53:58Z",
     "основание": "разбор-обращений.md#операторный-потребитель-и-сохранение-обязательств-151",
-    "sha256": "92fa2886c794706104bbe47b5b1b945ee8d5237ec967f126fb0507544b389546"
+    "sha256": "92fa2886c794706104bbe47b5b1b945ee8d5237ec967f126fb0507544b389546",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-poleznyij-cikl-fuma-posle-obnovleniya.json\",\"da83e60a64469b5aeb262e38fcae1905ba0ed510\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6501130675,
     "обновлено": "2026-10-29T15:36:19Z",
     "основание": "разбор-обращений.md#операторный-потребитель-и-сохранение-обязательств-151",
-    "sha256": "04ff73e9747002f366644c3c4da50afe6a50d7490c417b8cc568b3a0cf8dc188"
+    "sha256": "04ff73e9747002f366644c3c4da50afe6a50d7490c417b8cc568b3a0cf8dc188",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-poleznyij-cikl-fuma-posle-obnovleniya.json\",\"da83e60a64469b5aeb262e38fcae1905ba0ed510\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6495639199,
     "обновлено": "2026-10-29T11:38:52Z",
     "основание": "разбор-обращений.md#операторный-потребитель-и-сохранение-обязательств-151",
-    "sha256": "6f4d39dee797beb6cd894326e069d19c408cc8ee5f44fe54e89339260affd635"
+    "sha256": "6f4d39dee797beb6cd894326e069d19c408cc8ee5f44fe54e89339260affd635",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-poleznyij-cikl-fuma-posle-obnovleniya.json\",\"da83e60a64469b5aeb262e38fcae1905ba0ed510\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6494441019,
     "обновлено": "2026-10-29T10:39:15Z",
     "основание": "разбор-обращений.md#операторный-потребитель-и-сохранение-обязательств-151",
-    "sha256": "511e91b0ae97aa617a2a28335cc4223492c9f99befe90d14faabeca36797d20e"
+    "sha256": "511e91b0ae97aa617a2a28335cc4223492c9f99befe90d14faabeca36797d20e",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-poleznyij-cikl-fuma-posle-obnovleniya.json\",\"da83e60a64469b5aeb262e38fcae1905ba0ed510\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6493944178,
     "обновлено": "2026-10-29T10:14:46Z",
     "основание": "разбор-обращений.md#малый-цикл-памяти-и-повторное-применение-процедур-151",
-    "sha256": "254db30366f9e4eb873e21c25174ed4df1ea1340569b841eb0ee7b14be228418"
+    "sha256": "254db30366f9e4eb873e21c25174ed4df1ea1340569b841eb0ee7b14be228418",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6492367081,
     "обновлено": "2026-10-29T08:58:23Z",
     "основание": "разбор-обращений.md#малый-цикл-памяти-и-повторное-применение-процедур-151",
-    "sha256": "e867e154056ad9cc6f8a238720f1e95856b2d12ee24a78bddd1b6818243852c3"
+    "sha256": "e867e154056ad9cc6f8a238720f1e95856b2d12ee24a78bddd1b6818243852c3",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6474817829,
     "обновлено": "2026-10-28T16:37:06Z",
     "основание": "разбор-обращений.md#малый-цикл-памяти-и-повторное-применение-процедур-151",
-    "sha256": "5c9609e0d194e10b62d48e0581476b073321cb3a3c7f304e92b3f4c6bb9728a9"
+    "sha256": "5c9609e0d194e10b62d48e0581476b073321cb3a3c7f304e92b3f4c6bb9728a9",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6473248862,
     "обновлено": "2026-10-28T15:31:48Z",
     "основание": "разбор-обращений.md#малый-цикл-памяти-и-повторное-применение-процедур-151",
-    "sha256": "5323ec15c84b8793fcb4638fb3f13a29d4fa832d95758bd9891efd81c55e0d5f"
+    "sha256": "5323ec15c84b8793fcb4638fb3f13a29d4fa832d95758bd9891efd81c55e0d5f",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6472792243,
     "обновлено": "2026-10-28T15:12:57Z",
     "основание": "разбор-обращений.md#архитектурный-кандидат-aot-и-авторство-151",
-    "sha256": "952fe976b8257820c73b850081d0b49fe4f7cc769a60aacfeefb1feac76e21b7"
+    "sha256": "952fe976b8257820c73b850081d0b49fe4f7cc769a60aacfeefb1feac76e21b7",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6470047833,
     "обновлено": "2026-10-28T13:19:00Z",
     "основание": "разбор-обращений.md#архитектурный-кандидат-aot-и-авторство-151",
-    "sha256": "b60305686fd793d61ccdf0c45d884b9a069a30c403f45055f69039a2e9ec9c19"
+    "sha256": "b60305686fd793d61ccdf0c45d884b9a069a30c403f45055f69039a2e9ec9c19",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6459367808,
     "обновлено": "2026-10-28T02:53:08Z",
     "основание": "разбор-обращений.md#архитектурный-кандидат-aot-и-авторство-151",
-    "sha256": "9613f66284c718cd1db8fe3af30b1f781594118ea58e5abd6c6a0e7058bddaa8"
+    "sha256": "9613f66284c718cd1db8fe3af30b1f781594118ea58e5abd6c6a0e7058bddaa8",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6458417729,
     "обновлено": "2026-10-28T01:44:23Z",
     "основание": "разбор-обращений.md#возобновление-и-внешний-вклад-swift-литералов-151",
-    "sha256": "4538062473cf6ae518fdcdc04e0d9e355199f81a34979b34328c6d91333625e9"
+    "sha256": "4538062473cf6ae518fdcdc04e0d9e355199f81a34979b34328c6d91333625e9",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6451275226,
     "обновлено": "2026-10-27T19:15:14Z",
     "основание": "разбор-обращений.md#возобновление-и-внешний-вклад-swift-литералов-151",
-    "sha256": "2891e5caa8894671891bb489ff0fecf42a55b687bc553dd156fb5df55bb8c6a4"
+    "sha256": "2891e5caa8894671891bb489ff0fecf42a55b687bc553dd156fb5df55bb8c6a4",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6449505096,
     "обновлено": "2026-10-27T17:50:46Z",
     "основание": "разбор-обращений.md#возобновление-и-внешний-вклад-swift-литералов-151",
-    "sha256": "4323b58ade6545dafc7f196de157e19b19f8cdc2a510c6175867c2212f532f42"
+    "sha256": "4323b58ade6545dafc7f196de157e19b19f8cdc2a510c6175867c2212f532f42",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6448636524,
     "обновлено": "2026-10-27T17:19:40Z",
     "основание": "разбор-обращений.md#приёмка-jsonl-проверка-join-и-отчётность-151",
-    "sha256": "371f7bf508e0ede453b6d014f9ebaf6305f0d4e7be32915da4442092226e767c"
+    "sha256": "371f7bf508e0ede453b6d014f9ebaf6305f0d4e7be32915da4442092226e767c",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6448333851,
     "обновлено": "2026-10-27T17:05:31Z",
     "основание": "разбор-обращений.md#приёмка-jsonl-проверка-join-и-отчётность-151",
-    "sha256": "d3965e0fe818fe86af8008eaba5a2e8a6fd53d973ba8a8d2f6767eff63e5930a"
+    "sha256": "d3965e0fe818fe86af8008eaba5a2e8a6fd53d973ba8a8d2f6767eff63e5930a",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6437476323,
     "обновлено": "2026-10-27T08:45:54Z",
     "основание": "разбор-обращений.md#приёмка-jsonl-проверка-join-и-отчётность-151",
-    "sha256": "9ac1d395e8121cf241f259ef9e092d8db769a692a370a5ee22edb59435493a68"
+    "sha256": "9ac1d395e8121cf241f259ef9e092d8db769a692a370a5ee22edb59435493a68",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6436914282,
     "обновлено": "2026-10-27T08:13:11Z",
     "основание": "разбор-обращений.md#кандидат-jsonl-и-сбой-ожидания-151",
-    "sha256": "97ee59789409ef97810046f887624cb00514283d3c1cd7b6092b5d44eefd8dec"
+    "sha256": "97ee59789409ef97810046f887624cb00514283d3c1cd7b6092b5d44eefd8dec",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6434932754,
     "обновлено": "2026-10-27T05:57:50Z",
     "основание": "разбор-обращений.md#кандидат-jsonl-и-сбой-ожидания-151",
-    "sha256": "b3744e38b718206d6ae8434fe247d1b901aec9cb26b2bbed160c98853b906ad2"
+    "sha256": "b3744e38b718206d6ae8434fe247d1b901aec9cb26b2bbed160c98853b906ad2",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6423237657,
     "обновлено": "2026-10-26T17:45:43Z",
     "основание": "разбор-обращений.md#кандидат-jsonl-и-сбой-ожидания-151",
-    "sha256": "2842beec04232da970261217cd3c7db5ef2030d94dfc262ccd49f494922f59b9"
+    "sha256": "2842beec04232da970261217cd3c7db5ef2030d94dfc262ccd49f494922f59b9",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6421185705,
     "обновлено": "2026-10-26T16:21:41Z",
     "основание": "разбор-обращений.md#инвентарь-источников-восстановление-и-квитанции-151",
-    "sha256": "3c4b2692937d020c199b77f3b60bfdfd52b0ff906eca7beaf3665732c1baf4c9"
+    "sha256": "3c4b2692937d020c199b77f3b60bfdfd52b0ff906eca7beaf3665732c1baf4c9",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6416789061,
     "обновлено": "2026-10-26T13:09:17Z",
     "основание": "разбор-обращений.md#инвентарь-источников-восстановление-и-квитанции-151",
-    "sha256": "d0cdcd766271cbceb1a8224326a7c1b909442d5eca7c4434adeb60ef52018dca"
+    "sha256": "d0cdcd766271cbceb1a8224326a7c1b909442d5eca7c4434adeb60ef52018dca",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6415996357,
     "обновлено": "2026-10-26T12:28:08Z",
     "основание": "разбор-обращений.md#инвентарь-источников-восстановление-и-квитанции-151",
-    "sha256": "00a664a047506c16f0eefebc4bde64bf5a3158bdea8b9115f6f49a62fc2fe67f"
+    "sha256": "00a664a047506c16f0eefebc4bde64bf5a3158bdea8b9115f6f49a62fc2fe67f",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6415513620,
     "обновлено": "2026-10-26T12:02:34Z",
     "основание": "разбор-обращений.md#журнал-принимающий-cli-и-граница-архива-151",
-    "sha256": "30f0706d65fedb12dcaf459eae0ce73e918a6d36fcf3c371f4103b953669306b"
+    "sha256": "30f0706d65fedb12dcaf459eae0ce73e918a6d36fcf3c371f4103b953669306b",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6412439723,
     "обновлено": "2026-10-26T09:16:57Z",
     "основание": "разбор-обращений.md#журнал-принимающий-cli-и-граница-архива-151",
-    "sha256": "0745b348a9daa2278588b02c8eb91535b6fc6da09ec129f44eced8016375e74c"
+    "sha256": "0745b348a9daa2278588b02c8eb91535b6fc6da09ec129f44eced8016375e74c",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6405598060,
     "обновлено": "2026-10-26T00:34:34Z",
     "основание": "разбор-обращений.md#журнал-принимающий-cli-и-граница-архива-151",
-    "sha256": "a9b33758ce94f75002a4df2e7c9eb2f8f9a9c7e8489e518d278fe26a782e4597"
+    "sha256": "a9b33758ce94f75002a4df2e7c9eb2f8f9a9c7e8489e518d278fe26a782e4597",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6401594553,
     "обновлено": "2026-10-25T18:39:29Z",
     "основание": "разбор-обращений.md#три-стадии-частичного-корневого-запуска-151",
-    "sha256": "7fe13f7d797f7548a0f3c07502bd7ec0bdda636d3c4af958ab3f8529fd0273cd"
+    "sha256": "7fe13f7d797f7548a0f3c07502bd7ec0bdda636d3c4af958ab3f8529fd0273cd",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6401047346,
     "обновлено": "2026-10-25T17:49:32Z",
     "основание": "разбор-обращений.md#три-стадии-частичного-корневого-запуска-151",
-    "sha256": "1d511cf5af4996548bfd45f52f2eecbda5a366e66daefdcb13503bb3614da747"
+    "sha256": "1d511cf5af4996548bfd45f52f2eecbda5a366e66daefdcb13503bb3614da747",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6400573536,
     "обновлено": "2026-10-25T17:05:58Z",
     "основание": "разбор-обращений.md#три-стадии-частичного-корневого-запуска-151",
-    "sha256": "fd409d0128ff831f8b2f680efd57fcc024bc99b2d6e8d1d21aa965ba8e324951"
+    "sha256": "fd409d0128ff831f8b2f680efd57fcc024bc99b2d6e8d1d21aa965ba8e324951",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6400251119,
     "обновлено": "2026-10-25T16:35:44Z",
     "основание": "разбор-обращений.md#планирование-и-адресные-исключения-проверок-151",
-    "sha256": "0b427dc3cca10a26499a3be89aa191a13e812ddea36cd0eb27f991e1c65fc7dc"
+    "sha256": "0b427dc3cca10a26499a3be89aa191a13e812ddea36cd0eb27f991e1c65fc7dc",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6399868462,
     "обновлено": "2026-10-25T16:00:41Z",
     "основание": "разбор-обращений.md#планирование-и-адресные-исключения-проверок-151",
-    "sha256": "df4da9d7805fdd48c7f22c2ab72d76d586bdb4d32dd739afd956725e183c3d2b"
+    "sha256": "df4da9d7805fdd48c7f22c2ab72d76d586bdb4d32dd739afd956725e183c3d2b",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6399714197,
     "обновлено": "2026-10-25T15:46:17Z",
     "основание": "разбор-обращений.md#планирование-и-адресные-исключения-проверок-151",
-    "sha256": "3dbf1c0ebc7cc7806ab4aa64c146afc828f61e4973e7db4e6ff6b2e991cbb0be"
+    "sha256": "3dbf1c0ebc7cc7806ab4aa64c146afc828f61e4973e7db4e6ff6b2e991cbb0be",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6398196253,
     "обновлено": "2026-10-25T13:23:49Z",
     "основание": "разбор-обращений.md#отдельные-поставки-runtime-и-миграция-направлений-151",
-    "sha256": "c07e4bb37e816d1b76d5a448fe1bd55e7ffc07e3345bcb1e9519d2c2b7ab139e"
+    "sha256": "c07e4bb37e816d1b76d5a448fe1bd55e7ffc07e3345bcb1e9519d2c2b7ab139e",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6395779961,
     "обновлено": "2026-10-25T09:10:19Z",
     "основание": "разбор-обращений.md#отдельные-поставки-runtime-и-миграция-направлений-151",
-    "sha256": "f81eff7f2e459ea8b18935e962a1a67f045b7eadf4557aaef921472731d5f430"
+    "sha256": "f81eff7f2e459ea8b18935e962a1a67f045b7eadf4557aaef921472731d5f430",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6386789665,
     "обновлено": "2026-10-24T16:38:58Z",
     "основание": "разбор-обращений.md#отдельные-поставки-runtime-и-миграция-направлений-151",
-    "sha256": "b23d1219cb0e31b275223483183b3cd561cc1699e6a2c6707fed9dda26fba71f"
+    "sha256": "b23d1219cb0e31b275223483183b3cd561cc1699e6a2c6707fed9dda26fba71f",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/khranitj-istoriyu-v-fuma.json\",\"063051aa82464c4ec2ee8fd07b09c20375f04dfd\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6382385537,
     "обновлено": "2026-10-24T09:11:40Z",
     "основание": "разбор-обращений.md#стоимость-проверок-прежнего-конвейера-151",
-    "sha256": "d773b0e8cc54611b551fc0e492b7704f557580b1162a78c8d455128623b3bab0"
+    "sha256": "d773b0e8cc54611b551fc0e492b7704f557580b1162a78c8d455128623b3bab0",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6287177232,
     "обновлено": "2026-10-20T08:49:47Z",
     "основание": "разбор-обращений.md#стоимость-проверок-прежнего-конвейера-151",
-    "sha256": "935f501c4d8cf6fcbbf518bb051646a0ece717b8e755eed8b6b3366a9a990e68"
+    "sha256": "935f501c4d8cf6fcbbf518bb051646a0ece717b8e755eed8b6b3366a9a990e68",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6254550519,
     "обновлено": "2026-10-18T20:07:29Z",
     "основание": "разбор-обращений.md#стоимость-проверок-прежнего-конвейера-151",
-    "sha256": "1873841b7d7a39fe4064f43778206fc87daadf35ea051fbd6cf10ca8930aa559"
+    "sha256": "1873841b7d7a39fe4064f43778206fc87daadf35ea051fbd6cf10ca8930aa559",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6244003905,
     "обновлено": "2026-10-18T01:01:44Z",
     "основание": "разбор-обращений.md#ограниченные-свидетельства-восстановления-узла-151",
-    "sha256": "3c05d40342d5e9f3fe3bc7c68dfae22c96f4473e22c0d69c3aca6505c85a45d9"
+    "sha256": "3c05d40342d5e9f3fe3bc7c68dfae22c96f4473e22c0d69c3aca6505c85a45d9",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6232800189,
     "обновлено": "2026-10-17T10:26:28Z",
     "основание": "разбор-обращений.md#ограниченные-свидетельства-восстановления-узла-151",
-    "sha256": "6184ba8a54b642b2f56c8d82f55cc65eb973a1c96b71f4027fe4f1a25ce9f85d"
+    "sha256": "6184ba8a54b642b2f56c8d82f55cc65eb973a1c96b71f4027fe4f1a25ce9f85d",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6217489440,
     "обновлено": "2026-10-16T14:18:28Z",
     "основание": "разбор-обращений.md#ограниченные-свидетельства-восстановления-узла-151",
-    "sha256": "63518af0bd99a3c6e63945899ea7964771ec6aaab52190144da24c1bb62a0068"
+    "sha256": "63518af0bd99a3c6e63945899ea7964771ec6aaab52190144da24c1bb62a0068",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6213659341,
     "обновлено": "2026-10-16T10:38:38Z",
     "основание": "разбор-обращений.md#достаточность-среды-и-границы-прежнего-восстановления-151",
-    "sha256": "06205b03332b00e7645e4ff878d3f92b9fa61f898be30e767d2709ab8dafccfc"
+    "sha256": "06205b03332b00e7645e4ff878d3f92b9fa61f898be30e767d2709ab8dafccfc",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/razobratj-obrasjheniya-github.json\",\"f4786aefed80198613d103ff1e3df8c700110f7a\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6212989394,
     "обновлено": "2026-10-16T09:59:08Z",
     "основание": "разбор-обращений.md#достаточность-среды-и-границы-прежнего-восстановления-151",
-    "sha256": "e2cecebd7e9fcd26a8798d09df49bbef75b388d8a3ba05047a76a01857dda735"
+    "sha256": "e2cecebd7e9fcd26a8798d09df49bbef75b388d8a3ba05047a76a01857dda735",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/razobratj-obrasjheniya-github.json\",\"f4786aefed80198613d103ff1e3df8c700110f7a\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6209871802,
     "обновлено": "2026-10-16T06:52:35Z",
     "основание": "разбор-обращений.md#достаточность-среды-и-границы-прежнего-восстановления-151",
-    "sha256": "a7775ba1fee8cc080de09ede4141f9b1ca2940e9638e0ec03b44b0c86187aacf"
+    "sha256": "a7775ba1fee8cc080de09ede4141f9b1ca2940e9638e0ec03b44b0c86187aacf",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/razobratj-obrasjheniya-github.json\",\"f4786aefed80198613d103ff1e3df8c700110f7a\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6209416335,
     "обновлено": "2026-10-16T06:19:41Z",
     "основание": "разбор-обращений.md#достаточность-среды-и-границы-прежнего-восстановления-151",
-    "sha256": "16f8a2b672b4aa978625b0203d3f980b745c7075e603dbcf9739e38c32b681c9"
+    "sha256": "16f8a2b672b4aa978625b0203d3f980b745c7075e603dbcf9739e38c32b681c9",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/razobratj-obrasjheniya-github.json\",\"f4786aefed80198613d103ff1e3df8c700110f7a\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6204856949,
     "обновлено": "2026-10-16T00:02:56Z",
     "основание": "разбор-обращений.md#интеграции-прежнего-конвейера-и-восстановление-журнала-151",
-    "sha256": "5adc540e6f8005c5695af7543c5dc0a7f5bd7d499834ed444a424591740ad0b9"
+    "sha256": "5adc540e6f8005c5695af7543c5dc0a7f5bd7d499834ed444a424591740ad0b9",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6196996905,
     "обновлено": "2026-10-15T16:27:27Z",
     "основание": "разбор-обращений.md#интеграции-прежнего-конвейера-и-восстановление-журнала-151",
-    "sha256": "de8abc1a3ce725ac83facaa9aed7abd5b50b4f037970fe461f3c065da7cc837a"
+    "sha256": "de8abc1a3ce725ac83facaa9aed7abd5b50b4f037970fe461f3c065da7cc837a",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6184781172,
     "обновлено": "2026-10-15T04:59:34Z",
     "основание": "разбор-обращений.md#интеграции-прежнего-конвейера-и-восстановление-журнала-151",
-    "sha256": "c53da7b54657f86fd9c58233c8b6aa5d9db576f75679d600be54bece3ea25cfb"
+    "sha256": "c53da7b54657f86fd9c58233c8b6aa5d9db576f75679d600be54bece3ea25cfb",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6183027072,
     "обновлено": "2026-10-15T02:28:58Z",
     "основание": "разбор-обращений.md#ограничение-чтения-и-доказательства-эффективности-151",
-    "sha256": "b4f47c7a62b99cfe509e2a20b891dd1c1d6c3b28059d0fa6737c8306999b19d9"
+    "sha256": "b4f47c7a62b99cfe509e2a20b891dd1c1d6c3b28059d0fa6737c8306999b19d9",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6181643144,
     "обновлено": "2026-10-15T00:37:19Z",
     "основание": "разбор-обращений.md#ограничение-чтения-и-доказательства-эффективности-151",
-    "sha256": "13cc83346cd33b9d252085b513c280302f9a9bcdb661eac6377748b9e2fa8186"
+    "sha256": "13cc83346cd33b9d252085b513c280302f9a9bcdb661eac6377748b9e2fa8186",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6170868388,
     "обновлено": "2026-10-14T14:35:57Z",
     "основание": "разбор-обращений.md#ограничение-чтения-и-доказательства-эффективности-151",
-    "sha256": "6e1feedea57f075b0df4693f8ed73284de2782d4578015033b540acc07b975e1"
+    "sha256": "6e1feedea57f075b0df4693f8ed73284de2782d4578015033b540acc07b975e1",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6167767398,
     "обновлено": "2026-10-14T11:55:58Z",
     "основание": "разбор-обращений.md#архивные-поставки-моста-и-независимого-журнала-151",
-    "sha256": "462a50622750fd8594a7b8564a8a32546e1f5710589821253f225fa9aadba5c3"
+    "sha256": "462a50622750fd8594a7b8564a8a32546e1f5710589821253f225fa9aadba5c3",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6162026136,
     "обновлено": "2026-10-14T06:03:33Z",
     "основание": "разбор-обращений.md#архивные-поставки-моста-и-независимого-журнала-151",
-    "sha256": "1d5a993ab06f8b65bfc3c417c6c6307d1496bd58dd624076247241cac5d6732c"
+    "sha256": "1d5a993ab06f8b65bfc3c417c6c6307d1496bd58dd624076247241cac5d6732c",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6149052442,
     "обновлено": "2026-10-13T15:27:14Z",
     "основание": "разбор-обращений.md#архивные-поставки-моста-и-независимого-журнала-151",
-    "sha256": "4429a3bbcb2f020c87e990ff6b2fa680eea9ae3da94b20de88c2e7c41c0e2876"
+    "sha256": "4429a3bbcb2f020c87e990ff6b2fa680eea9ae3da94b20de88c2e7c41c0e2876",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6128576390,
     "обновлено": "2026-10-12T16:43:26Z",
     "основание": "разбор-обращений.md#архив-проверки-второго-цикла-151",
-    "sha256": "177d3ace85f9aaf55715059589e0468f8a568293504ad186948276311d78e15f"
+    "sha256": "177d3ace85f9aaf55715059589e0468f8a568293504ad186948276311d78e15f",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6127869755,
     "обновлено": "2026-10-12T15:59:28Z",
     "основание": "разбор-обращений.md#архив-проверки-второго-цикла-151",
-    "sha256": "97cda3f110d4fc78aea1ee664990ddc8aa7a44a44fea0af46fe986026d66c625"
+    "sha256": "97cda3f110d4fc78aea1ee664990ddc8aa7a44a44fea0af46fe986026d66c625",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6126853187,
     "обновлено": "2026-10-12T15:00:32Z",
     "основание": "разбор-обращений.md#архив-проверки-второго-цикла-151",
-    "sha256": "c292abb8777445b9958cdbd647a4f2ea893a3784ae22f490f535c316dc11f7ed"
+    "sha256": "c292abb8777445b9958cdbd647a4f2ea893a3784ae22f490f535c316dc11f7ed",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6107263739,
     "обновлено": "2026-10-11T08:45:59Z",
     "основание": "разбор-обращений.md#первые-накопленные-свидетельства-151",
-    "sha256": "c08510116f465386e1638fc61f4e41af71419c4a7ad7eeb6d1a28044bc1e4c69"
+    "sha256": "c08510116f465386e1638fc61f4e41af71419c4a7ad7eeb6d1a28044bc1e4c69",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6098701307,
     "обновлено": "2026-10-10T14:46:01Z",
     "основание": "разбор-обращений.md#первые-накопленные-свидетельства-151",
-    "sha256": "50754c769bdef1e7cc1be8879d233e5e8db65c02dfe7febccbf5b45af1c6813f"
+    "sha256": "50754c769bdef1e7cc1be8879d233e5e8db65c02dfe7febccbf5b45af1c6813f",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6076403048,
     "обновлено": "2026-10-09T07:23:04Z",
     "основание": "разбор-обращений.md#первые-накопленные-свидетельства-151",
-    "sha256": "be6965ce7fae92d675376054f3426a44c427d2d22b724805b514e575117f9534"
+    "sha256": "be6965ce7fae92d675376054f3426a44c427d2d22b724805b514e575117f9534",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6061555178,
     "обновлено": "2026-10-08T14:01:28Z",
     "основание": "разбор-обращений.md#первые-накопленные-свидетельства-151",
-    "sha256": "67ba79f7c314aad77157115234e53db1525fd48b4e1c907b567786200df764e0"
+    "sha256": "67ba79f7c314aad77157115234e53db1525fd48b4e1c907b567786200df764e0",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6057194351,
     "обновлено": "2026-10-08T09:47:41Z",
     "основание": "разбор-обращений.md#первые-накопленные-свидетельства-151",
-    "sha256": "f124afb3460afefcefdce703f2c12d60074b8d81867362097e38b8b07aea31c5"
+    "sha256": "f124afb3460afefcefdce703f2c12d60074b8d81867362097e38b8b07aea31c5",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 151,
     "комментарий": 6011197384,
     "обновлено": "2026-10-06T07:05:10Z",
     "основание": "разбор-обращений.md#первые-накопленные-свидетельства-151",
-    "sha256": "bd749102768692f5aae6a91cf65929af3aac82a6447b4ed780e30380ac33f11a"
+    "sha256": "bd749102768692f5aae6a91cf65929af3aac82a6447b4ed780e30380ac33f11a",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"],[\"корень/диспетчер/vosstanavlivatj-dolgovremennyiye-sessii-fuma.json\",\"5a3fb5b66123130575636eb279806a3b5d2b1ffb\"]]"
   },
   {
     "номер": 151,
     "обновлено": "2026-12-21T14:41:25Z",
     "основание": "разбор-обращений.md#архивная-шапка-151-и-первые-решения-по-365",
-    "sha256": "e74997cf90d9fd948c98bf0e0cc82c50068a85c046555ccb528625785249d58c"
+    "sha256": "e74997cf90d9fd948c98bf0e0cc82c50068a85c046555ccb528625785249d58c",
+    "версияТребований": "[[\"Планирование/карточки-шагов/🟡-FUM-STEP-0165-собирать-рабочий-контекст-задачи.md\",\"a88c45933f7d602d5d5376f9a9bc0db8ff4cf302\"],[\"корень/диспетчер/proveryatj-polnotu-chteniya-sostoyaniya-fuma.json\",\"2d4c6a532a990d16d1f9cab0912e7d79698c18a0\"],[\"корень/диспетчер/sveryatj-gotovnostj-po-svideteljstvam-postavki.json\",\"932b397ab814de77bb68ccd0efc3830fb29461ca\"]]"
   },
   {
     "номер": 365,
