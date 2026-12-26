@@ -526,11 +526,22 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
-        if параметры.first == "выпустить-план" {
-            guard параметры.count == 2 else { throw Отказ("fum-konstruktor выпустить-план путь.json") }
+        if параметры.first == "выпустить-план" || параметры.first == "исполнить-план" {
+            guard параметры.count == 2 else { throw Отказ("fum-konstruktor выпустить-план|исполнить-план путь") }
             let план = URL(fileURLWithPath: параметры[1])
             let имя = план.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
-            try FileHandle.standardOutput.write(contentsOf: выпуск(имя, план))
+            let данные = try выпуск(имя, план)
+            if параметры[0] == "выпустить-план" {
+                try FileHandle.standardOutput.write(contentsOf: данные)
+                return
+            }
+            let граф = try ОпределениеОператора.разобрать(данные)
+            guard let ввод = try FileHandle.standardInput.readToEnd(),
+                  let текст = String(data: ввод, encoding: .utf8), !текст.isEmpty
+            else { throw Отказ("Нужен вход UTF-8") }
+            let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(текст))
+            guard case let .текст(итог) = ответ.результат else { throw Отказ("Нет текстового результата плана") }
+            try FileHandle.standardOutput.write(contentsOf: Data(итог.utf8))
             return
         }
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
