@@ -199,11 +199,10 @@ jq -ne -L fuma 'include "вызовы";
   (tree(["путь",["переменная","узел"],0])|try (infer|false) catch true) and
   (tree(0)|.[4]="узел"|try (infer|false) catch true)' >/dev/null
 # Порядок обхода виден по цифрам длин, включая два повторных вхождения.
-tree_rule=$(jq -c '.contract={"вход":"любое"} | {contract},
+tree_rule=$(.build/debug/fum-konstruktor развернуть-исходник fuma/packages/типизация/требование-позиции.fuma | jq -c '.contract={"вход":"любое"} | {contract},
   (del(.contract)|."шаги"[0]."аргументы"."граф" |= (."переменные"=[] |
    ."результат"=["свернуть-массивы-дерева",["переменная","вход"],0,"узел","итог",
-    ["вычесть",["умножить",["переменная","итог"],10],["вычесть",0,["длина",["переменная","узел"]]]]]))' \
-  fuma/packages/типизация/требование-позиции.fuma |
+    ["вычесть",["умножить",["переменная","итог"],10],["вычесть",0,["длина",["переменная","узел"]]]]]))' |
   jq -rs -L fuma --argjson registry '[[{"graph":"требование-позиции","name":"fuma_fixed"}]]' -f fuma/выпустить-правила-типов.jq)
 jq -ne -L fuma "$tree_rule"'
   fuma_fixed({z:[1,2],a:[[],[3],[3]]})==30112 and fuma_fixed(0)==0 and fuma_fixed([[],[]])==200' >/dev/null
@@ -564,7 +563,7 @@ jq -ne -L fuma 'include "вызовы";
   plans=()
   reading_plans
   rows=$(printf '%s\n' '[]' "${plans[@]}" | jq -sc 'unique')
-  jq -e --argjson rows "$rows" '.cases[0]."вход"==[$rows[]|select(length==3)]' "$attention/пороги-двух-чтений.json" >/dev/null
+  jq -e --argjson rows "$rows" '.cases[0]."вход"==[$rows[]|select(length==3)]' "$attention/пороги-двух-чтений.fuma" >/dev/null
   attention_graph "$attention" продолжить-два-чтения | jq -e -L fuma --argjson rows "$rows" 'include "вызовы";
     def rows: local_signatures(true) | .[("план-двух-чтений" as $id | [$id,1]|tojson)].rows;
     ($rows|length)==17 and (rows==$rows) and
@@ -864,7 +863,7 @@ jq -e -L fuma 'include "вызовы";
   (."contract"."выход".element as $rows |
    ([[0],[1,2]]|matches_input($rows)) and
    ([[]]|matches_input($rows)|not) and
-   ([[0],["текст"]]|matches_input($rows)|not))' "$attention/../типизация/продолжения-форм.json" >/dev/null
+   ([[0],["текст"]]|matches_input($rows)|not))' "$attention/../типизация/продолжения-форм.fuma" >/dev/null
 jq -ne -L fuma 'include "правила-типов";
   all(range(0;65); . as $n |
     fuma_shape_extensions([[[2,1]],[range($n)]])==[[range($n) as $i | [2,1,$i]]]) and
@@ -887,7 +886,7 @@ jq -e -L fuma 'include "вызовы";
   allowed(["массив",1];false) and allowed(["массив",1];true) and
   (allowed(["массив"];false)|not) and (allowed(["массив","текст"];true)|not) and
   ($rows|.element.minimum=2|within_shape($rows)) and
-  ($rows|.element.minimum=0|within_shape($rows)|not)' "$attention/../типизация/продолжения-форм.json" >/dev/null
+  ($rows|.element.minimum=0|within_shape($rows)|not)' "$attention/../типизация/продолжения-форм.fuma" >/dev/null
 jq -ne -L fuma 'include "правила-типов";
   def rows($n): if $n==0 then [] else range(-1;3) as $a | range(-1;3) as $b | rows($n-1)+[[$a,$b]] end;
   all((range(4)|rows(.)); . as $pairs |
@@ -1061,7 +1060,7 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
     exact_result($request)=="логическое")' >/dev/null
 # Контракт относится только к совпадающей программе. Подмена тела и выхода недопустима.
 pair=fuma/packages/конструктор/переставить-входы
-jq -ne --slurpfile g "$pair.fuma" --slurpfile p "$pair.json" -L fuma 'include "вызовы";
+jq -ne --slurpfile g <(.build/debug/fum-konstruktor развернуть-исходник "$pair.fuma") --slurpfile p "$pair.fuma" -L fuma 'include "вызовы";
   def admitted($plan): try ($g[0]|verify_creation_plan($plan)|.verified) catch false;
   admitted($p[0]) and
   (admitted($p[0]|.result[1]=["ложь"])|not) and
@@ -1141,7 +1140,7 @@ jq -e -L fuma 'include "вызовы";
   (.contract."выход".minimum=1 | .result[2]=["массив",["массив"]] | admitted|not) and
   (.contract."выход".minimum=1 | .result[2]=["массив",["массив","текст"]] | admitted|not) and
   (.contract."вход".element.minimum=0 | admitted|not) and
-  ($rows | append_array_kind($rows)==$rows)' "$attention/../типизация/продолжения-форм.json" >/dev/null
+  ($rows | append_array_kind($rows)==$rows)' "$attention/../типизация/продолжения-форм.fuma" >/dev/null
 # Минимум внутреннего вектора гарантирует чтение даже при пустом внешнем примере.
 jq -e -L fuma 'include "вызовы";
   def admitted: try (create_source("головы")|true) catch false;
@@ -1155,7 +1154,7 @@ jq -e -L fuma 'include "вызовы";
   (.contract."вход".element.element="строка" | admitted|not) and
   (.result[3][1][2]=1 | admitted|not) and
   (.result[3][1][2]=1 | .contract."вход".element.minimum=2 | admitted) and
-  (.result[3]=.result[3][1] | admitted)' "$attention/../типизация/продолжения-форм.json" >/dev/null
+  (.result[3]=.result[3][1] | admitted)' "$attention/../типизация/продолжения-форм.fuma" >/dev/null
 # Отказ на промежуточном шаге сохраняется при добавлении следующей оси.
 jq -ne -L fuma 'include "правила-типов";
   all(range(-1;67); . as $n | all(range(-1;67); . as $m |
