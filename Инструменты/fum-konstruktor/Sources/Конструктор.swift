@@ -625,18 +625,27 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
-        if параметры.first == "развернуть-исходник" {
-            guard параметры.count == 2 else { throw Отказ("Нужен путь исходника") }
+        if параметры.first == "развернуть-исходник" || параметры.first == "сверить-ресурс" {
+            let сверка = параметры.first == "сверить-ресурс"
+            guard параметры.count == (сверка ? 3 : 2) else { throw Отказ("Нужен путь исходника и при сверке путь ресурса") }
             let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
             let файл = try цель(корень, параметры[1])
             let данные = try Data(contentsOf: файл)
+            let выпуск: Data
             if (try? ОпределениеОператора.разобрать(данные)) != nil {
-                try FileHandle.standardOutput.write(contentsOf: данные)
+                выпуск = данные
             } else {
                 let путь = try цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")
                 let оператор = try ОпределениеОператора.разобрать(Data(contentsOf: путь))
                 let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
-                try FileHandle.standardOutput.write(contentsOf: развернутьПравило(имя, данные, оператор))
+                выпуск = try развернутьПравило(имя, данные, оператор)
+            }
+            if сверка {
+                let ресурс = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))
+                guard try ОпределениеОператора.компактныйВыпуск(выпуск) == ОпределениеОператора.компактныйВыпуск(ресурс)
+                else { throw Отказ("Ресурс отличается от выпуска " + параметры[1]) }
+            } else {
+                try FileHandle.standardOutput.write(contentsOf: выпуск)
             }
             return
         }

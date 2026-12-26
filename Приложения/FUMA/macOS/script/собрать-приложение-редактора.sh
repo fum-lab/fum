@@ -42,7 +42,7 @@ unix_replay_sources=(
 )
 
 sources_to_build=(
-    fuma/packages/типизация/{тип-бинарной-операции,допуск-операндов,тип-ветвей}.fuma
+    fuma/packages/типизация/{развернуть-правило,тип-бинарной-операции,допуск-операндов,тип-ветвей}.fuma
     "${unix_replay_sources[@]}"
     "$url_graph"/{адрес.mjs,поле.json}
     "$mac/Package.swift" "$mac/Sources" "$mac/Tests" "$mac/Xcode/FUM-Text-Editor-Info.plist"
@@ -238,10 +238,10 @@ if [[ -n $cache ]]; then
     # Без -t rsync сохраняет отметки времени неизменившихся файлов.
     /usr/bin/rsync -rlpc --delete -- "$sources/" "$build_sources/"
 fi
-# Ресурс SwiftPM выпускается копированием правила FUMA без преобразований.
+# Сверяем ресурс SwiftPM с выпуском из того же архивного снимка.
 for rule in тип-бинарной-операции допуск-операндов тип-ветвей; do
-    cmp "$sources/fuma/packages/типизация/$rule.fuma" \
-        "$sources/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/$rule.fuma"
+    (cd "$sources" && "$root/.build/debug/fum-konstruktor" сверить-ресурс "fuma/packages/типизация/$rule.fuma" \
+        "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/$rule.fuma")
 done
 build=(/usr/bin/xcrun swift build --package-path "$build_sources/$mac" --scratch-path "$scratch" --jobs 3)
 if $archive; then
