@@ -619,10 +619,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
     }
 
-    // Порции и запрошенные ключи читаются только из переданного снимка Git.
-    private static func проверитьРазметку(_ данные: Data, _ ключ: String, _ ввод: Data,
-        _ правило: (String) throws -> ОпределениеОператора) throws {
-        let отказ = Отказ("Нет полной разметки массива в снимке Git")
+    // Все чтения по адресам FUMA относятся к одному неизменяемому снимку.
+    private struct ЧтениеСнимка {
+        let данные: Data
+        let правило: (String) throws -> ОпределениеОператора
+        let отказ = Отказ("Неполная разметка снимка")
         func результатВызова(_ имя: String, _ вход: [Any]) throws -> Data {
             let пакет = try JSONSerialization.data(withJSONObject: вход)
             let результат = try AutomationExecutor.выполнить(правило(имя), вход: .текст(String(decoding: пакет, as: UTF8.self)))
@@ -654,8 +655,23 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                   края[0] as? Int == область.upperBound, края[1] as? String == вид else { throw отказ }
             return ряд
         }
+        func проверитьДокумент() throws {
+            var состояние: [Any] = [[0,"вне",0] as [Any], [Int](), [0,[Int]()] as [Any],
+                                     [0,[Int](),[[Int]](),true] as [Any]]
+            let порция = 1024
+            guard !данные.isEmpty else { throw отказ }
+            for начало in stride(from: 0, to: данные.count, by: порция) {
+                let конец = min(начало + порция, данные.count)
+                let ответ = try вызов("разбор-документа-порциями",
+                    [состояние, Array(данные[начало..<конец]), конец == данные.count])
+                guard ответ.count == 2, let новое = ответ[0] as? [Any],
+                      ответ[1] as? Bool == (конец == данные.count)
+                else { throw Отказ("Разбор FUMA отклонил документ") }
+                состояние = новое
+            }
+        }
         let имя = "поле-по-байтам-ключей"
-        func прочитатьКлючи(_ поля: [[Int]]) throws -> [[Any]] {
+        func прочитатьКлючи(_ поля: [[Int]], _ ключ: String) throws -> [[Any]] {
             let запрос = try вызов(имя, ["объект",true,поля,ключ,[]])
             guard запрос.count == 2, запрос[0] as? String == "чтение", let адреса = запрос[1] as? [[Int]] else { throw отказ }
             return try адреса.map { адрес -> [Any] in
@@ -663,12 +679,21 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 return [срез.lowerBound, Array(данные[срез])]
             }
         }
-        let поля = try сканировать(данные.indices, "объект")
-        let чтения = try прочитатьКлючи(поля)
-        let ответ = try вызов(имя, ["объект",true,поля,ключ,чтения])
-        guard ответ.count == 2, ответ[0] as? String == "найдено",
-              let значения = ответ[1] as? [[Int]], значения.count == 1 else { throw отказ }
-        let диапазоны = try сканировать(границы(значения[0]), "массив")
+        func поле(_ ключ: String, в поля: [[Int]]) throws -> Range<Int> {
+            let чтения = try прочитатьКлючи(поля, ключ)
+            let ответ = try вызов(имя, ["объект",true,поля,ключ,чтения])
+            guard ответ.count == 2, ответ[0] as? String == "найдено",
+                  let значения = ответ[1] as? [[Int]], значения.count == 1 else { throw отказ }
+            return try границы(значения[0])
+        }
+    }
+
+    private static func проверитьРазметку(_ данные: Data, _ ключ: String, _ ввод: Data,
+        _ правило: @escaping (String) throws -> ОпределениеОператора) throws {
+        let чтение = ЧтениеСнимка(данные: данные, правило: правило)
+        let отказ = чтение.отказ
+        let поля = try чтение.сканировать(данные.indices, "объект")
+        let диапазоны = try чтение.сканировать(чтение.поле(ключ, в: поля), "массив")
         let запрос = try ОпределениеОператора.фрагментыJSON(ввод)
         guard let ряд = запрос["1"], let записи = запрос["2"],
               try JSONDecoder().decode([[Int]].self, from: Data(ряд.utf8)) == диапазоны
@@ -679,9 +704,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             guard let строка = строки[String(номер)],
                   let адрес = try ОпределениеОператора.фрагментыJSON(строка.utf8)["0"],
                   let описание = try ОпределениеОператора.фрагментыJSON(адрес.utf8)["4"] else { throw отказ }
-            let срезы = try сканировать(границы(пара), "объект")
-            let вход: [Any] = [срезы, try прочитатьКлючи(срезы), try JSONSerialization.jsonObject(with: Data(описание.utf8))]
-            guard try JSONDecoder().decode(Bool.self, from: результатВызова("сверить-значения-полей", вход))
+            let срезы = try чтение.сканировать(чтение.границы(пара), "объект")
+            let вход: [Any] = [срезы, try чтение.прочитатьКлючи(срезы, ключ), try JSONSerialization.jsonObject(with: Data(описание.utf8))]
+            guard try JSONDecoder().decode(Bool.self, from: чтение.результатВызова("сверить-значения-полей", вход))
             else { throw Отказ("Поля определения \(номер) расходятся с объектом Git") }
         }
     }
@@ -693,6 +718,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         guard let контракт = поля["contract"],
               let тип = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
         else { throw Отказ("Нет контракта входа плана") }
+        return try сверкаАргумента(тип: тип, текст, правило)
+    }
+
+    private static func сверкаАргумента(тип: String, _ текст: String,
+                                       _ правило: (String) throws -> ОпределениеОператора) throws -> Bool? {
         _ = try ОпределениеОператора.фрагментыJSON(текст.utf8)
         func ответ(_ имя: String, _ запрос: String) throws -> Data {
             let ответ = try AutomationExecutor.выполнить(правило(имя), вход: .текст(запрос))
@@ -862,16 +892,36 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 var номер = 0
                 do {
                     let план = try Data(contentsOf: цель(корень, путь))
-                    guard let список = try ОпределениеОператора.фрагментыJSON(план)["cases"],
-                          список.trimmingCharacters(in: .whitespacesAndNewlines).first == "[" else { throw Отказ("Нет массива примеров") }
-                    let примеры = try ОпределениеОператора.фрагментыJSON(список.utf8)
+                    let тип: String
+                    let примеры: [String]
+                    do {
+                        let поля = try ОпределениеОператора.фрагментыJSON(план)
+                        guard let список = поля["cases"],
+                              список.trimmingCharacters(in: .whitespacesAndNewlines).first == "[" else { throw Отказ("Нет массива примеров") }
+                        guard let контракт = поля["contract"],
+                              let вход = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
+                        else { throw Отказ("Нет контракта входа плана") }
+                        let ряд = try ОпределениеОператора.фрагментыJSON(список.utf8)
+                        примеры = try (0..<ряд.count).map {
+                            guard let пример = ряд[String($0)] else { throw Отказ("Нет примера") }
+                            return пример
+                        }
+                        тип = вход
+                    } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
+                        let чтение = ЧтениеСнимка(данные: план, правило: правила)
+                        try чтение.проверитьДокумент()
+                        let поля = try чтение.сканировать(план.indices, "объект")
+                        let контракт = try чтение.сканировать(чтение.поле("contract", в: поля), "объект")
+                        тип = String(decoding: план[try чтение.поле("вход", в: контракт)], as: UTF8.self)
+                        let ряд = try чтение.сканировать(чтение.поле("cases", в: поля), "массив")
+                        примеры = try ряд.map { String(decoding: план[try чтение.границы($0)], as: UTF8.self) }
+                    }
                     guard !примеры.isEmpty else { throw Отказ("Нет примеров") }
-                    for индекс in 0..<примеры.count {
+                    for (индекс, пример) in примеры.enumerated() {
                         номер = индекс + 1
-                        guard let пример = примеры[String(индекс)],
-                              let вход = try ОпределениеОператора.фрагментыJSON(пример.utf8)["вход"]
+                        guard let вход = try ОпределениеОператора.фрагментыJSON(пример.utf8)["вход"]
                         else { throw Отказ("Нет входа примера") }
-                        guard let решение = try сверкаАргумента(план, вход, правила)
+                        guard let решение = try сверкаАргумента(тип: тип, вход, правила)
                         else { throw Отказ("Не доказано") }
                         guard решение else { throw Отказ("Несовпадение") }
                     }
