@@ -606,7 +606,20 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         case "ряды":
             результат = try ответ("сверка-дерева-входа", #"[{"вектор":\#(текст)},{"ряды":[\#(элемент(элемент(тип)))]}]"#)
         case "не-доказано":
-            // Составные описания пока читает тот же проверяющий путь, что и при выпуске примеров.
+            func передать(_ имя: String, _ запрос: String) throws -> String {
+                String(decoding: try ответ(имя, запрос), as: UTF8.self)
+            }
+            let порядок = try передать("порядок-форм-входа", #"{"x":\#(тип)}"#)
+            let формы = try передать("правила-форм-входа", порядок)
+            let имена = try передать("сверка-вложенных-форм", #"[\#(формы),{"x":\#(текст)}]"#)
+            let решение = try ответ("допуск-корневой-формы", "[\(порядок),\(имена)]")
+            switch try JSONDecoder().decode(String.self, from: решение) {
+            case "допуск": return
+            case "отказ": throw Отказ("Вход не соответствует контракту плана")
+            case "не-доказано": break
+            default: throw Отказ("Неизвестный ответ проверки корневой формы")
+            }
+            // Только для описаний вне области выведенных правил.
             let фс = FileManager.default
             let каталог = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try фс.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
