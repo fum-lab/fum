@@ -579,29 +579,33 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
               let тип = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
         else { throw Отказ("Нет контракта входа плана") }
         _ = try ОпределениеОператора.фрагментыJSON(текст.utf8)
-        // Формат запроса «ряды» не передаёт ограничений длины и отдельных позиций.
-        func элементВектора(_ форма: String?) throws -> String? {
-            guard let форма else { return nil }
-            let поля = try ОпределениеОператора.фрагментыJSON(форма.utf8)
-            guard поля.count == 3, let минимум = поля["minimum"], let позиции = поля["positions"],
-                  (try? JSONDecoder().decode(Int.self, from: Data(минимум.utf8))) == 0,
-                  (try? JSONDecoder().decode([String:String].self, from: Data(позиции.utf8)))?.isEmpty == true
-            else { return nil }
-            return поля["element"]
+        let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+        func источник(_ название: String) throws -> Data {
+            try Data(contentsOf: цель(корень, "fuma/packages/типизация/\(название).fuma"))
         }
-        let элемент = try элементВектора(тип)
-        let имя: String
-        let запрос: String
-        if let лист = try элементВектора(элемент), (try? JSONDecoder().decode(String.self, from: Data(лист.utf8))) != nil {
-            имя = "сверка-дерева-входа"
-            запрос = #"[{"вектор":\#(текст)},{"ряды":[\#(лист)]}]"#
-        } else if let элемент, (try? JSONDecoder().decode(String.self, from: Data(элемент.utf8))) != nil {
-            имя = "сверка-дерева-входа"
-            запрос = #"[{"вектор":\#(текст)},{"x":[\#(элемент)]}]"#
-        } else if (try? JSONDecoder().decode(String.self, from: Data(тип.utf8))) != nil {
-            имя = "сверка-открытого-объекта"
-            запрос = #"[{"x":[\#(текст)]},{"x":\#(тип)}]"#
-        } else {
+        let сборка = try ОпределениеОператора.разобрать(источник("развернуть-правило"))
+        func ответ(_ имя: String, _ запрос: String) throws -> Data {
+            let выпуск = try ОпределениеОператора.развернутьПравило(имя, источник(имя), сборка)
+            let правило = try ОпределениеОператора.разобрать(выпуск)
+            let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(запрос))
+            guard case .текст(let итог) = ответ.результат else { throw Отказ("Нет ответа правила \(имя)") }
+            return Data(итог.utf8)
+        }
+        func элемент(_ форма: String) throws -> String {
+            guard let значение = try ОпределениеОператора.фрагментыJSON(форма.utf8)["element"]
+            else { throw Отказ("Нет элемента вектора") }
+            return значение
+        }
+        let выбор = try JSONDecoder().decode(String.self, from: ответ("выбор-сверки-входа", #"{"x":\#(тип)}"#))
+        let результат: Data
+        switch выбор {
+        case "точно":
+            результат = try ответ("сверка-открытого-объекта", #"[{"x":[\#(текст)]},{"x":\#(тип)}]"#)
+        case "вектор":
+            результат = try ответ("сверка-дерева-входа", #"[{"вектор":\#(текст)},{"x":[\#(элемент(тип))]}]"#)
+        case "ряды":
+            результат = try ответ("сверка-дерева-входа", #"[{"вектор":\#(текст)},{"ряды":[\#(элемент(элемент(тип)))]}]"#)
+        case "не-доказано":
             // Составные описания пока читает тот же проверяющий путь, что и при выпуске примеров.
             let фс = FileManager.default
             let каталог = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -611,18 +615,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 throw Отказ("Вход не соответствует контракту плана")
             }
             return
+        default: throw Отказ("Неизвестный способ сверки входа")
         }
-        let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
-        func источник(_ название: String) throws -> Data {
-            try Data(contentsOf: цель(корень, "fuma/packages/типизация/\(название).fuma"))
-        }
-        let сборка = try ОпределениеОператора.разобрать(источник("развернуть-правило"))
-        let выпуск = try ОпределениеОператора.развернутьПравило(имя, источник(имя), сборка)
-        let правило = try ОпределениеОператора.разобрать(выпуск)
-        let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(запрос))
-        guard case .текст(let итог) = ответ.результат,
-              let допуск = try? JSONDecoder().decode(Bool.self, from: Data(итог.utf8))
-        else { throw Отказ("Нет доказательства соответствия входа") }
+        let допуск = try JSONDecoder().decode(Bool.self, from: результат)
         guard допуск else { throw Отказ("Вход не соответствует контракту плана") }
     }
 
