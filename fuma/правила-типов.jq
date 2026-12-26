@@ -707,4 +707,9 @@ def fuma_single_kind($arg):
   ([$v1,0] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | (if ($item3 | checked_condition) then ($state3 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end) else $state3 end)) else error("Свёртка требует массив") end) as $v2 |
   [["пусто", ($v1 | checked_item(0))], ["логическое", ($v1 | checked_item(1))], ["целое", ($v1 | checked_item(2))], ["строка", ($v1 | checked_item(3))], ["массив", ($v1 | checked_item(4))], ["объект", ($v1 | checked_item(5))]] as $v3 |
   (if (($v0 == "любое") | checked_condition) then (if (($v2 == 1) | checked_condition) then ([$v3,$v0] | if (.[0]|type)=="array" then reduce .[0][] as $item5 (.[1]; . as $state5 | (if (($item5 | checked_item(1)) | checked_condition) then ($item5 | checked_item(0)) else $state5 end)) else error("Свёртка требует массив") end) else $v0 end) else $v0 end);
+def fuma_open_array_read($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  (if (($v0 == "массив") | checked_condition) then (if ($v1 | checked_condition) then (if ($v2 | checked_condition) then "любое" else "" end) else "" end) else "" end);
 def fuma_fixed_stream: true;

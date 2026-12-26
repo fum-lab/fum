@@ -493,5 +493,9 @@
   {
     "graph": "тип-единственного-вида",
     "name": "fuma_single_kind"
+  },
+  {
+    "graph": "чтение-открытого-массива",
+    "name": "fuma_open_array_read"
   }
 ]

@@ -1264,6 +1264,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
      elif $join!=null then [$join.kind,.[2:]]
      else [(.[1]|infer_kind($env;true)),.[2:]] end) as [$root,$indices] |
     (.[0]=="путь-или-null") as $optional |
+    def open_read(integer): fuma_open_array_read([(. | strings // ""),$optional,integer]);
     reduce $indices[] as $i ([$root]; [.[] |
       if (valid_shape|not) then error("Некорректная форма источника пути")
       elif .=="пропуск-пути" then ($i|infer_kind($env;true)) as $checked | .
@@ -1277,7 +1278,9 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
         ($i|infer_kind($env;true)) as $kind |
         (($i|integer_range($env)) // $kind) as $index |
         (if (try (($i[1][1]|type)=="string" and fuma_tail_offset($i)) catch false) then $env[$i[1][1]] else null end) as $tail |
-        if ($tail|type)=="object" and $tail.checkedLengthOf!=null and
+        open_read($kind=="целое") as $open |
+        if $open!="" then $open
+        elif ($tail|type)=="object" and $tail.checkedLengthOf!=null and
            ($expr|length)==3 and $expr[1]==["переменная",$tail.checkedLengthOf] and
            type=="object" and has("minimum") and $i[2]<9007199254740991 and
            fuma_index([0,($i[2]-1),$tail.lower])
@@ -1308,6 +1311,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
         elif ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
         else index_type($index) end
       elif ($i|exact_safe_integer|not) then error("Нужен целый индекс")
+      elif open_read(true)!="" then open_read(true)
       elif type=="object" and has("minimum") then
         if $optional and $i<0 then "пропуск-пути"
         elif $optional and $i>=.minimum and .element!=null then (checked_element,"пропуск-пути")
