@@ -133,3 +133,27 @@ import Testing
     #expect(throws: Отказ.self) { try проверитьЗаменуФайла(файл) }
     #expect(try Data(contentsOf: файл) == Data([1]))
 }
+
+@Test func снимкиПрерванногоПереноса() throws {
+    let фс = FileManager.default
+    let папка = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try фс.createDirectory(at: папка, withIntermediateDirectories: false)
+    defer { try? фс.removeItem(at: папка) }
+    let план = папка.appendingPathComponent("пример.json")
+    let выпуск = папка.appendingPathComponent("пример.fuma")
+    let а = Data([1]), б = Data([2]), в = Data([3])
+    let пара = (план, выпуск, а, Optional(б), в)
+    try а.write(to: план)
+    #expect(try Конструктор.состояниеПары((план, выпуск, а, nil, а)) == 0)
+    try б.write(to: выпуск)
+    #expect(try Конструктор.состояниеПары(пара) == 0)
+    try в.write(to: выпуск)
+    #expect(try Конструктор.состояниеПары(пара) == 1)
+    #expect(try Конструктор.состояниеПары((план, выпуск, а, б, а)) == -1)
+    try фс.removeItem(at: план)
+    #expect(try Конструктор.состояниеПары(пара) == 2)
+    try б.write(to: выпуск)
+    #expect(try Конструктор.состояниеПары(пара) == -1)
+    try фс.createSymbolicLink(at: план, withDestinationURL: выпуск)
+    #expect(throws: Отказ.self) { try Конструктор.состояниеПары(пара) }
+}

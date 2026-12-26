@@ -523,6 +523,36 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
     }
 
+    // Снимки сверяются с Git и намерением до передачи состояний в FUMA.
+    typealias ПараПереноса = (URL, URL, Data, Data?, Data)
+
+    static func состояниеПары(_ пара: ПараПереноса) throws -> Int {
+        let (план, выпуск, исходный, прежний, новый) = пара
+        func прочитать(_ адрес: URL) throws -> Data? {
+            let свойства: [FileAttributeKey: Any]
+            do { свойства = try FileManager.default.attributesOfItem(atPath: адрес.path) }
+            catch CocoaError.fileReadNoSuchFile { return nil }
+            catch CocoaError.fileNoSuchFile { return nil }
+            guard свойства[.type] as? FileAttributeType == .typeRegular,
+                  свойства[.referenceCount] as? Int == 1 else { throw Отказ("Недопустимый файл переноса") }
+            return try Data(contentsOf: адрес)
+        }
+        let а = try прочитать(план), б = try прочитать(выпуск)
+        if а == nil && б == новый { return 2 }
+        guard а == исходный else { return -1 }
+        if б == прежний { return 0 }
+        if б == новый && (прежний == nil || новый != исходный) { return 1 }
+        return -1
+    }
+
+    static func границаПереноса(_ состояния: [Int], правило: ОпределениеОператора) throws -> Int {
+        let вход = String(decoding: try JSONEncoder().encode(состояния), as: UTF8.self)
+        let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(вход))
+        guard case .текст(let текст) = ответ.результат, let начало = Int(текст),
+              (0...состояния.count).contains(начало) else { throw Отказ("Расхождение снимков переноса") }
+        return начало
+    }
+
     private static func правилоИзGit(_ имя: String, _ данные: Data) throws -> ОпределениеОператора {
         try выпускСнимка(имя, данные).1
     }
@@ -1085,6 +1115,23 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let git = ["-C", корень.path, "--literal-pathspecs"]
             let база = try выполнить("git", git + ["rev-parse", "HEAD"])
             var пары: [(URL, URL, Data, Data?, Data)] = []
+            let фс = FileManager.default
+            let каталогGit = try выполнить("git", git + ["rev-parse", "--absolute-git-dir"])
+            let журнал = URL(fileURLWithPath: String(decoding: каталогGit.dropLast(), as: UTF8.self))
+                .appendingPathComponent("fum-pending-transfer-v1")
+            let продолжение = параметры[0] == "перенести" && фс.fileExists(atPath: журнал.path)
+            func изБазы(_ путь: String, _ граф: String) throws -> (URL, URL, Data, Data?) {
+                let выпуск = try цель(корень, граф, создание: true)
+                _ = try выполнить("git", git + ["diff", "--cached", "--quiet", "HEAD", "--", путь, граф])
+                func взять(_ имя: String) throws -> Data? {
+                    let запись = try выполнить("git", git + ["ls-tree", "-z", "HEAD", "--", имя])
+                    if запись.isEmpty { return nil }
+                    guard запись.starts(with: "100644 blob ".utf8) else { throw Отказ("Нужен обычный файл") }
+                    return try выполнить("git", git + ["cat-file", "blob", "HEAD:" + имя])
+                }
+                guard let байты = try взять(путь) else { throw Отказ("Нет исходного плана") }
+                return (корень.appendingPathComponent(путь), выпуск, байты, try взять(граф))
+            }
             var пути = Set<String>()
             var ошибки = 0
             func чистаяПара(_ путь: String, _ граф: String) throws -> (URL, URL, Data, Data?) {
@@ -1117,14 +1164,20 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 do {
                     guard путь.hasSuffix(".json"), пути.insert(путь).inserted else { throw Отказ("Нужен уникальный путь .json") }
                     let граф = String(путь.dropLast(5)) + ".fuma"
-                    let пара = try чистаяПара(путь, граф)
+                    let пара = try продолжение ? изБазы(путь, граф) : чистаяПара(путь, граф)
                     let кандидат: Data
                     if let снимок = пара.3 {
                         _ = try ОпределениеОператора.разобрать(снимок)
                         кандидат = try ОпределениеОператора.планПереноса(пара.2, выпуск: снимок) {
                             try выполнить("git", git + ["cat-file", "blob", "HEAD:" + ОпределениеОператора.путьСоставаПереноса])
                         }
-                        try проверитьИсходник(граф, пара.1, снимок, кандидат, кандидат)
+                        if продолжение {
+                            let (восстановлен, _) = try выпускСнимка(пара.1.deletingPathExtension().lastPathComponent, кандидат)
+                            guard try ОпределениеОператора.компактныйВыпуск(восстановлен) == ОпределениеОператора.компактныйВыпуск(снимок)
+                            else { throw Отказ("Расхождение выпуска при восстановлении") }
+                        } else {
+                            try проверитьИсходник(граф, пара.1, снимок, кандидат, кандидат)
+                        }
                     } else {
                         кандидат = пара.2
                         guard (try? ОпределениеОператора.разобрать(кандидат)) == nil else { throw Отказ("Нужен план с примерами") }
@@ -1137,28 +1190,55 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     FileHandle.standardError.write(Data("FAIL \(путь) — \(error)\n".utf8))
                 }
             }
-            guard ошибки == 0 else { throw Отказ("Отказов: \(ошибки). Перенос не начат.") }
+            guard ошибки == 0 else { throw Отказ("Отказов: \(ошибки). Запись не начата.") }
             if параметры[0] == "проверить-перенос" { return }
-            for (путь, пара) in zip(параметры.dropFirst(), пары) {
-                let сейчас = try чистаяПара(путь, String(путь.dropLast(5)) + ".fuma")
-                guard сейчас.2 == пара.2, сейчас.3 == пара.3 else { throw Отказ("Снимок изменён") }
+            let имена = Array(параметры.dropFirst())
+            let ключ = try JSONEncoder().encode([база.base64EncodedString(), корень.path] + имена +
+                пары.map { Data(SHA256.hash(data: $0.4)).base64EncodedString() })
+            func сверитьЖурнал() throws {
+                let свойства = try фс.attributesOfItem(atPath: журнал.path)
+                guard свойства[.type] as? FileAttributeType == .typeRegular,
+                      свойства[.referenceCount] as? Int == 1, try Data(contentsOf: журнал) == ключ,
+                      try выполнить("git", git + ["rev-parse", "HEAD"]) == база
+                else { throw Отказ("Другое намерение переноса или ревизия") }
+            }
+            if продолжение { try сверитьЖурнал() }
+            let имяПравила = "граница-переноса"
+            let правило = try правилоИзGit(имяПравила, выполнить("git", git + ["cat-file", "blob",
+                "HEAD:fuma/packages/конструктор/граница-переноса.fuma"]))
+            let состояния = try пары.map(состояниеПары)
+            let начало = try границаПереноса(состояния, правило: правило)
+            for i in пары.indices {
+                let путь = имена[i], граф = String(путь.dropLast(5)) + ".fuma"
+                if состояния[i] == 0 {
+                    let сейчас = try чистаяПара(путь, граф)
+                    guard сейчас.2 == пары[i].2, сейчас.3 == пары[i].3 else { throw Отказ("Снимок изменён") }
+                } else {
+                    guard продолжение else { throw Отказ("Изменение без намерения") }
+                    if состояния[i] == 1 { try проверитьЗаменуФайла(пары[i].0) }
+                }
             }
             guard try выполнить("git", git + ["rev-parse", "HEAD"]) == база else { throw Отказ("Сменился HEAD") }
-            for (план, выпуск, байты, снимок, кандидат) in пары {
-                guard try Data(contentsOf: план) == байты else { throw Отказ("План изменён") }
-                if let снимок, try Data(contentsOf: выпуск) != снимок { throw Отказ("Снимок изменён") }
+            if !продолжение { try ключ.write(to: журнал, options: .withoutOverwriting) }
+            try сверитьЖурнал()
+            for i in начало..<пары.count {
+                let (план, выпуск, байты, снимок, кандидат) = пары[i]
+                guard try состояниеПары(пары[i]) == состояния[i] else { throw Отказ("Снимок изменён") }
                 if снимок != nil && кандидат == байты {
                     guard rename(план.path, выпуск.path) == 0 else { throw Отказ("Отказ переноса") }
                 } else {
-                    try кандидат.write(to: выпуск, options: снимок == nil ? .withoutOverwriting : .atomic)
-                    guard try Data(contentsOf: выпуск) == кандидат, try Data(contentsOf: план) == байты
-                    else { throw Отказ("Проверьте связанный план") }
-                    try FileManager.default.removeItem(at: план)
+                    if состояния[i] == 0 {
+                        try кандидат.write(to: выпуск, options: снимок == nil ? .withoutOverwriting : .atomic)
+                    }
+                    guard try состояниеПары(пары[i]) == 1 else { throw Отказ("Проверьте связанный план") }
+                    try фс.removeItem(at: план)
                 }
-                guard try Data(contentsOf: выпуск) == кандидат
-                else { throw Отказ("Проверьте состояние переноса у " + план.path) }
+                guard try состояниеПары(пары[i]) == 2 else { throw Отказ("Проверьте состояние переноса") }
                 print("Перенесено", выпуск.path)
             }
+            try сверитьЖурнал()
+            guard try пары.allSatisfy({ try состояниеПары($0) == 2 }) else { throw Отказ("Пакет изменён") }
+            try фс.removeItem(at: журнал)
             return
         }
         let снимок = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))
