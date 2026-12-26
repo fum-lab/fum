@@ -371,6 +371,10 @@
     "name": "fuma_read_minimum"
   },
   {
+    "graph": "требование-результата",
+    "name": "fuma_result_demand"
+  },
+  {
     "graph": "допуск-точной-специализации",
     "name": "fuma_exact_specialization"
   },

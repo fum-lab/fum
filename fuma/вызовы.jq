@@ -1770,7 +1770,7 @@ def merge_integer_rules:
     else .lower=$lo | .upper=$hi end
   end;
 
-def graph_requirements($infer_sums;$known;$contract):
+def graph_requirements($infer_sums;$known;$contract;$output):
   # Одинаковые требования FUMA для прямых аргументов и именованных связок.
   def arguments_with_demand($expected):
     fuma_demand([.[0],fuma_integer_arity(.[0])!=0,($expected // "любое")]) as $args |
@@ -1977,6 +1977,7 @@ def graph_requirements($infer_sums;$known;$contract):
      else empty end) end;
   ."шаги"[0]."аргументы"."граф" |
   grouped_reads | (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
+  fuma_result_demand([(."результат"[0]? // ""),$output]) as $demand |
   # Граф FUMA задаёт тип первого и остальных аргументов.
   def demanded($expected):
     if type=="object" then .[]|demanded("любое")
@@ -1991,7 +1992,7 @@ def graph_requirements($infer_sums;$known;$contract):
     else arguments_with_demand($expected) | .kind as $k | .expr|demanded($k) end;
   (if (."переменные"|length)!=($defs|length) then {} else
     reduce ([{expr:."результат"}]+([."переменные"[]|{expr:."значение",name:."имя"}]|reverse))[] as $item ({};
-      (if $item.name==null then "любое" else .[$item.name] // "любое" end) as $expected |
+      (if $item.name==null then $demand else .[$item.name] // "любое" end) as $expected |
       reduce ($item.expr|demanded($expected)) as $use (.;
         if .[$use.name]!=null and .[$use.name]!=$use.kind then error("Несовместимые требования к связке "+$use.name)
         else .[$use.name]=$use.kind end))
@@ -2096,7 +2097,7 @@ def graph_requirements($infer_sums;$known;$contract):
       (. as $read | arrays | .[2] | select(exact_safe_integer and .<9007199254740991) as $i |
        ($read[1]|arrays|.[1]|strings) as $name | ($stable[$name]|arrays) as $op |
        fuma_read_minimum([$i,fuma_source_minimum([($i+1),[fuma_min_length([$op[0],0])]]),$op[1],$read,$name])[]),
-      guarded_members($state.members;$stable),constraints($state.env;null),member_calls($state.guards;$state.members;$state.tuples)]) |
+      guarded_members($state.members;$stable),constraints($state.env;if $demand=="любое" then null else $demand end),member_calls($state.guards;$state.members;$state.tuples)]) |
   group_by(.path) | map(
     (if any(.[];.kind!="с-длиной") and all(.[];.kind|has_length_kind)
      then map(select(.kind!="с-длиной")) else . end) |
@@ -2110,6 +2111,7 @@ def graph_requirements($infer_sums;$known;$contract):
            ($r.path|length)>0 and .element!=$r.kind)
     then error("Тип позиции несовместим с типом элементов массива") else . end);
 
+def graph_requirements($infer_sums;$known;$contract): graph_requirements($infer_sums;$known;$contract;"любое");
 def graph_requirements($infer_sums;$known): graph_requirements($infer_sums;$known;null);
 
 def data_kind($fields):
@@ -2384,7 +2386,7 @@ def local_signatures($dynamic):
       ($d."вход"|interface_kind) as $arg | ($d."выход"|interface_kind) as $out |
       {"шаги":[{"аргументы":{"граф":$d."граф"}}]} as $doc |
       ($doc|length_cases($known) // vector_cases($known)) as $cases |
-      ($cases.requirements // ($doc|graph_requirements(true;$known) | map(
+      ($cases.requirements // ($doc|graph_requirements(true;$known;null;$out) | map(
         if .kind=="с-длиной" and (.path|length)==1 and (.path[0]|type)=="number" and
            (.path[0] as $i | ["путь",["переменная","вход"],$i] as $src |
             [$d."граф"."переменные"[]? | select(."значение"==$src) | ["переменная",."имя"]] as $refs |
