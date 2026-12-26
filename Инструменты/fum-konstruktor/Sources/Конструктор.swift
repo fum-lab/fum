@@ -620,14 +620,17 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     // Порции и запрошенные ключи читаются только из переданного снимка Git.
-    private static func диапазоныМассива(_ данные: Data, _ ключ: String,
-        _ правило: (String) throws -> ОпределениеОператора) throws -> [[Int]] {
+    private static func проверитьРазметку(_ данные: Data, _ ключ: String, _ ввод: Data,
+        _ правило: (String) throws -> ОпределениеОператора) throws {
         let отказ = Отказ("Нет полной разметки массива в снимке Git")
-        func вызов(_ имя: String, _ вход: [Any]) throws -> [Any] {
+        func результатВызова(_ имя: String, _ вход: [Any]) throws -> Data {
             let пакет = try JSONSerialization.data(withJSONObject: вход)
             let результат = try AutomationExecutor.выполнить(правило(имя), вход: .текст(String(decoding: пакет, as: UTF8.self)))
-            guard case .текст(let текст) = результат.результат,
-                  let ответ = try JSONSerialization.jsonObject(with: Data(текст.utf8)) as? [Any]
+            guard case .текст(let текст) = результат.результат else { throw отказ }
+            return Data(текст.utf8)
+        }
+        func вызов(_ имя: String, _ вход: [Any]) throws -> [Any] {
+            guard let ответ = try JSONSerialization.jsonObject(with: результатВызова(имя, вход)) as? [Any]
             else { throw отказ }
             return ответ
         }
@@ -651,18 +654,36 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                   края[0] as? Int == область.upperBound, края[1] as? String == вид else { throw отказ }
             return ряд
         }
-        let поля = try сканировать(данные.indices, "объект")
         let имя = "поле-по-байтам-ключей"
-        let запрос = try вызов(имя, ["объект",true,поля,ключ,[]])
-        guard запрос.count == 2, запрос[0] as? String == "чтение", let адреса = запрос[1] as? [[Int]] else { throw отказ }
-        let чтения = try адреса.map { адрес -> [Any] in
-            let срез = try границы(адрес)
-            return [срез.lowerBound, Array(данные[срез])]
+        func прочитатьКлючи(_ поля: [[Int]]) throws -> [[Any]] {
+            let запрос = try вызов(имя, ["объект",true,поля,ключ,[]])
+            guard запрос.count == 2, запрос[0] as? String == "чтение", let адреса = запрос[1] as? [[Int]] else { throw отказ }
+            return try адреса.map { адрес -> [Any] in
+                let срез = try границы(адрес)
+                return [срез.lowerBound, Array(данные[срез])]
+            }
         }
+        let поля = try сканировать(данные.indices, "объект")
+        let чтения = try прочитатьКлючи(поля)
         let ответ = try вызов(имя, ["объект",true,поля,ключ,чтения])
         guard ответ.count == 2, ответ[0] as? String == "найдено",
               let значения = ответ[1] as? [[Int]], значения.count == 1 else { throw отказ }
-        return try сканировать(границы(значения[0]), "массив")
+        let диапазоны = try сканировать(границы(значения[0]), "массив")
+        let запрос = try ОпределениеОператора.фрагментыJSON(ввод)
+        guard let ряд = запрос["1"], let записи = запрос["2"],
+              try JSONDecoder().decode([[Int]].self, from: Data(ряд.utf8)) == диапазоны
+        else { throw Отказ("Разметка определений расходится с объектом Git") }
+        let строки = try ОпределениеОператора.фрагментыJSON(записи.utf8)
+        guard строки.count == диапазоны.count else { throw отказ }
+        for (номер, пара) in диапазоны.enumerated() {
+            guard let строка = строки[String(номер)],
+                  let адрес = try ОпределениеОператора.фрагментыJSON(строка.utf8)["0"],
+                  let описание = try ОпределениеОператора.фрагментыJSON(адрес.utf8)["4"] else { throw отказ }
+            let срезы = try сканировать(границы(пара), "объект")
+            let вход: [Any] = [срезы, try прочитатьКлючи(срезы), try JSONSerialization.jsonObject(with: Data(описание.utf8))]
+            guard try JSONDecoder().decode(Bool.self, from: результатВызова("сверить-значения-полей", вход))
+            else { throw Отказ("Поля определения \(номер) расходятся с объектом Git") }
+        }
     }
 
     // Упаковываем проверенные фрагменты без преобразования чисел и логических значений через NSNumber.
@@ -1330,10 +1351,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let чтение = try правилаСверки { название in
                 try выполнить("git", git + ["cat-file", "blob", версия + ":fuma/packages/типизация/" + название + ".fuma"])
             }
-            let диапазоны = try диапазоныМассива(снимок, "definitions", чтение)
-            guard let ряд = try ОпределениеОператора.фрагментыJSON(ввод)["1"],
-                  try JSONDecoder().decode([[Int]].self, from: Data(ряд.utf8)) == диапазоны
-            else { throw Отказ("Разметка определений расходится с объектом Git") }
+            try проверитьРазметку(снимок, "definitions", ввод, чтение)
             try проверитьИсходник(путь, файл, снимок, кандидат, кандидат)
             guard try выполнить("git", git + ["rev-parse", "--verify", "HEAD^{commit}"]) == база,
                   try Data(contentsOf: исходник(путь)) == снимок else { throw Отказ("Снимок изменён во время проверки") }
