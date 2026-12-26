@@ -620,4 +620,12 @@ def fuma_verified_branch($arg):
   ($arg | checked_item(1)) as $v1 |
   ($arg | checked_item(2)) as $v2 |
   (if ($v2 | checked_condition) then (if (($v0 == "проверить") | checked_condition) then (if (($v1 == "снять") | checked_condition) then 2 else 0 end) else (if (($v0 == "снять") | checked_condition) then (if (($v1 == "проверить") | checked_condition) then 3 else 0 end) else 0 end) end) else 0 end);
+def fuma_verify_mask_class($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($v1 | checked_array | map(. as $item4 | (([(if (($item4 | checked_item(0)) | checked_condition) then 1 else 0 end), (if (($item4 | checked_item(1)) | checked_condition) then 2 else 0 end), (if (($item4 | checked_item(2)) | checked_condition) then 4 else 0 end), (if (($item4 | checked_item(3)) | checked_condition) then 8 else 0 end)] | checked_array | checked_prefixes) | checked_item(4)))) as $v3 |
+  ($v1 | checked_array | map(. as $item5 | (([(if (($item5 | checked_item(0)) | checked_condition) then 1 else 0 end), (if (($item5 | checked_item(1)) | checked_condition) then 1 else 0 end), (if (($item5 | checked_item(2)) | checked_condition) then 1 else 0 end), (if (($item5 | checked_item(3)) | checked_condition) then 1 else 0 end)] | checked_array | checked_prefixes) | checked_item(4)))) as $v4 |
+  ($v4 | checked_array | map(. as $item6 | (if (($item6 == 0) | checked_condition) then "нет" else (if (($item6 == 1) | checked_condition) then "один" else "несколько" end) end))) as $v5 |
+  ([$v0, $v3, $v2] == [["логическое", "пусто", "строка", "целое"], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], $v5]);
 def fuma_fixed_stream: true;

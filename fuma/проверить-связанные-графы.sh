@@ -1838,7 +1838,7 @@ linked_inputs --контракты | jq -L fuma -nce 'include "вызовы";
   else . end |
   if has("plan") then .plan as $plan | del(.plan) |
     .declaredContract=(.graph|verify_creation_plan($plan)) else . end' |
-audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile reserve fuma/резерв.jq --rawfile manual fuma/вызовы.jq '
+audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile reserve fuma/резерв.jq --rawfile release fuma/выпуск-типизации.sh.inc --rawfile manual fuma/вызовы.jq '
   include "покрытие-типов";
   if length==0 or (map(.source)|unique|length)!=length then error("Пустой или повторный набор")
   elif any(.[]; .translation.root=="dynamic" and .translation.reason==null) then error("Не указана причина динамического результата")
@@ -1847,4 +1847,4 @@ audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-ти�
   then error("Расхождение вывода корневого типа при выпуске ARM64")
   elif any(.[]; .stage=="типизация" and (has("dependent")==has("dependentFailure")))
   then error("Нужна зависимая сигнатура или причина отказа")
-  else {total:length,coverage:type_coverage,migration:migration($generated;$manual;$reserve),counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'
+  else {total:length,coverage:type_coverage,migration:migration($generated;$manual;($reserve+"\n"+$release)),counts:(group_by(.stage)|map({key:.[0].stage,value:length})|from_entries),graphs:.} end'

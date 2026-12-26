@@ -52,6 +52,17 @@ emit_rules() {
                  ($id==$replacement or
                   (([verify_creation_plan($plan).verified]==[true]) and ($plan|examples($id)))))
             catch error($id+": "+tostring); .)' "${files[@]}" >/dev/null || exit 1
+        # Повторное свидетельство строится на текущем выпуске без кэша.
+        # Подмена нужна только для отрицательных проверок анализатора.
+        if [[ $# == 0 ]]; then
+            jq -e -L "$candidate" -L fuma 'include "правила-типов";
+              [.cases[]."вход"] as $masks |
+              fuma_verify_mask_class([fuma_scalar_names,$masks,[$masks[]|fuma_mask_class(.)]])
+            ' fuma/packages/типизация/класс-маски.json >/dev/null || {
+                echo "Не подтверждено свидетельство класса маски" >&2
+                exit 1
+            }
+        fi
         cat "$candidate/правила-типов.jq"
     )
 }
