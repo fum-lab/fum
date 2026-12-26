@@ -138,21 +138,25 @@ jq -L fuma -e 'include "вызовы";
 reject '.result=1' 'Результат не соответствует контракту'
 reject '.cases[0]."ожидание"="строка"' 'Ошибка графа created'
 # Сверка производного модуля и двух путей исполнения с независимым эталоном.
-jq -L fuma 'include "вызовы"; create_source("диапазон-индекса")' "$r.json" | cmp - "$r.fuma"
-jq -L fuma 'include "вызовы"; create_source("добавить-тип")' "$u.json" | cmp - "$u.fuma"
+jq -L fuma 'include "вызовы"; create_source("диапазон-индекса")' "$r.fuma" > "$tmp/expected"
+"$c" развернуть-исходник "$r.fuma" | jq . | cmp - "$tmp/expected"
+jq -L fuma 'include "вызовы"; create_source("добавить-тип")' "$u.fuma" > "$tmp/expected"
+"$c" развернуть-исходник "$u.fuma" | jq . | cmp - "$tmp/expected"
 s=fuma/packages/типизация/тип-суммы
-jq -L fuma 'include "вызовы"; create_source("тип-суммы")' "$s.json" | cmp - "$s.fuma"
+jq -L fuma 'include "вызовы"; create_source("тип-суммы")' "$s.fuma" > "$tmp/expected"
+"$c" развернуть-исходник "$s.fuma" | jq . | cmp - "$tmp/expected"
 m=fuma/packages/типизация/наборы-типов-суммы
-jq -L fuma 'include "вызовы"; create_source("наборы-типов-суммы")' "$m.json" | cmp - "$m.fuma"
-jq -L fuma 'include "вызовы"; create_source("типы-префиксов")' "$x.json" | cmp - "$x.fuma"
-jq -L fuma 'include "вызовы"; create_source("защищённый-индекс")' "$gph.json" | cmp - "$gph.fuma"
-jq -L fuma 'include "вызовы"; create_source("пустая-замена")' "$opt.json" | cmp - "$opt.fuma"
+jq -L fuma 'include "вызовы"; create_source("наборы-типов-суммы")' "$m.fuma" > "$tmp/expected"
+"$c" развернуть-исходник "$m.fuma" | jq . | cmp - "$tmp/expected"
+jq -L fuma 'include "вызовы"; create_source("типы-префиксов")' "$x.fuma" > "$tmp/expected"
+"$c" развернуть-исходник "$x.fuma" | jq . | cmp - "$tmp/expected"
+jq -L fuma 'include "вызовы"; create_source("защищённый-индекс")' "$gph.fuma" > "$tmp/expected"
+"$c" развернуть-исходник "$gph.fuma" | jq . | cmp - "$tmp/expected"
+jq -L fuma 'include "вызовы"; create_source("пустая-замена")' "$opt.fuma" > "$tmp/expected"
+"$c" развернуть-исходник "$opt.fuma" | jq . | cmp - "$tmp/expected"
 (
   d=fuma/packages/vyidelyatj-proceduryi/окупаемость
-  echo окупаемость | bash "$v" --создание "$PWD/$d.json" | cmp - "$d.fuma"
-)
-# Данные двух последовательно проверяемых графов связаны с планами чтений.
-(
+  # Данные двух последовательно проверяемых графов связаны с планами чтений.
   jq -ne -L fuma 'include "вызовы";
     def plan: {contract:{"вход":"логическое","выход":"логическое"},
       create:[["выбор",["если",["переменная","вход"],["истина"],["ложь"]]]],
@@ -190,17 +194,16 @@ jq -L fuma 'include "вызовы"; create_source("пустая-замена")' 
     (.cases[0]."вход"=1|refused) and
     (.cases=[.cases[1]]|.contract."вход".element=null|refused) and
     (.contract."вход".minimum=1|refused) and
-    (.contract."вход"=["массив",[]]|refused)' "$base.json" >/dev/null
-  echo пороги-двух-чтений | bash "$v" --создание "$PWD/$base.json" | cmp - "$base.fuma"
+    (.contract."вход"=["массив",[]]|refused)' "$base.fuma" >/dev/null
   jq -e -L fuma 'include "вызовы";
     def refused: try (create_source("границы")|false) catch
       (IN("Диапазон индекса выходит за таблицу","Не доказан диапазон индекса"));
     (.create[0][1][1]=["массив",0,9,1]|refused) and
     (.create[0][1][1]=["массив",0,-1,1]|refused) and
     (.create[0][1][1]=["массив",0,["путь",["переменная","вход"],0]]|refused) and
-    (["сложить",9007199254740990,1]|integer_range({})==null)' "$b.json" >/dev/null
-  echo классы-порогов | bash "$v" --создание "$PWD/$b.json" | cmp - "$b.fuma"
-  jq -es '.[0].cases[0]."ожидание"==.[1].cases[0]."вход"' "$base.json" "$b.json" >/dev/null
+    (["сложить",9007199254740990,1]|integer_range({})==null)' "$b.fuma" >/dev/null
+  "$c" проверить-пакет "$d.fuma" "$base.fuma" "$b.fuma"
+  jq -es '.[0].cases[0]."ожидание"==.[1].cases[0]."вход"' "$base.fuma" "$b.fuma" >/dev/null
 )
 echo пустая-замена | bash "$v" --создание "$PWD/$opt.json" | cmp - "$opt.fuma"
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==16 and all(.cases[]; fuma_optional(."вход")==."ожидание")' "$opt.json" >/dev/null
