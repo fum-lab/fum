@@ -1,0 +1,30 @@
+{
+  "contract":{
+    "вход":{"minimum":0,"positions":{},"element":["массив",["строка","строка"]]},
+    "выход":{"minimum":0,"positions":{},"element":{"minimum":0,"positions":{},"element":"логическое"}}
+  },
+  "create":[
+    ["связи",["отобразить",["переменная","вход"],"левый",
+      ["отобразить",["переменная","вход"],"правый",
+        ["свернуть-массив",["переменная","вход"],["ложь"],"образец","есть",
+          ["если",["равно",["переменная","образец"],["массив",["путь",["переменная","левый"],0],["путь",["переменная","правый"],1]]],["истина"],["переменная","есть"]]]]]]
+  ],
+  "result":["переменная","связи"],
+  "cases":[
+    {"вход":[["красн","ая"],["зелён","ая"],["мягк","ая"],["красн","ое"],["зелён","ое"],["мягк","ое"],["красн","ый"],["зелён","ый"],["мягк","ий"]],
+     "ожидание":[
+       [true,true,true,true,true,true,true,true,false],
+       [true,true,true,true,true,true,true,true,false],
+       [true,true,true,true,true,true,false,false,true],
+       [true,true,true,true,true,true,true,true,false],
+       [true,true,true,true,true,true,true,true,false],
+       [true,true,true,true,true,true,false,false,true],
+       [true,true,true,true,true,true,true,true,false],
+       [true,true,true,true,true,true,true,true,false],
+       [true,true,true,true,true,true,false,false,true]
+     ]},
+    {"вход":[["красн","ая"],["зелён","ая"],["зелён","ое"]],"ожидание":[[true,true,false],[true,true,true],[true,true,true]]},
+    {"вход":[["ая"," лодка"],["ая"," отметка"],["ая"," отметка"]],"ожидание":[[true,true,true],[true,true,true],[true,true,true]]},
+    {"вход":[],"ожидание":[]}
+  ]
+}
