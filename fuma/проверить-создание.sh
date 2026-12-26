@@ -48,14 +48,15 @@ check_constructor_cases() {
 }
 check_interpreter() {
     local base=$1 arg i=0
-    jq -c '.cases[]."вход"' "$base.json" |
+    "$c" развернуть-исходник "$base.fuma" > "$tmp/правило.fuma"
+    jq -c '.cases[]."вход"' "$base.fuma" |
     while IFS= read -r arg; do
         i=$((i+1))
-        printf '%s' "$arg" | "$interpreter" исполнить --определение "$base.fuma" --вход текст || {
+        printf '%s' "$arg" | "$interpreter" исполнить --определение "$tmp/правило.fuma" --вход текст || {
             echo "Отказ интерпретатора $base, пример $i" >&2
             exit 1
         }
-    done | jq -es --slurpfile plan "$base.json" --arg base "$base" '
+    done | jq -es --slurpfile plan "$base.fuma" --arg base "$base" '
       $plan[0].cases as $cases |
       if length==0 or length!=($cases|length) then error("Число ответов интерпретатора "+$base)
       else . as $rows |
@@ -65,10 +66,13 @@ check_interpreter() {
       end' >/dev/null
 }
 check_type_rule() {
+    "$c" проверить-пакет "fuma/packages/типизация/$1.fuma"
+    check_released_rule "$@"
+}
+check_released_rule() {
     local graph=$1 name=$2 module=$3
     local base=fuma/packages/типизация/$graph
-    echo "$graph" | bash "$v" --создание "$PWD/$base.json" | cmp - "$base.fuma"
-    jq -e -L "$module" -L fuma "include \"правила-типов\"; (.cases|length)>0 and all(.cases[]; $name(.\"вход\")==.\"ожидание\")" "$base.json" >/dev/null
+    jq -e -L "$module" -L fuma "include \"правила-типов\"; (.cases|length)>0 and all(.cases[]; $name(.\"вход\")==.\"ожидание\")" "$base.fuma" >/dev/null
 }
 # Быстрый цикл редактирования проверяет свежий выпуск без перезаписи отслеживаемого файла.
 if [[ ${1-} == --правило ]]; then
@@ -77,6 +81,7 @@ if [[ ${1-} == --правило ]]; then
     rows=$(type_rules)
     # Проверяем весь список до первого запуска гостя.
     names=()
+    sources=()
     for requested in "$@"; do
         selected=
         while IFS=$'\t' read -r graph name mode; do
@@ -84,15 +89,17 @@ if [[ ${1-} == --правило ]]; then
         done <<< "$rows"
         [[ -n $selected ]] || { echo "Неизвестное правило $requested" >&2; exit 64; }
         names+=("$selected")
+        sources+=("fuma/packages/типизация/$requested.fuma")
     done
-    emit_rules > "$tmp/правила-типов.jq"
+    "$c" выпустить-типизацию > "$tmp/правила-типов.jq"
     build_interpreter
     check_constructor_cases "$tmp" fuma/packages/готовность/границы-снятия.jsonl
     check_constructor_cases "$tmp" fuma/packages/готовность/границы-пути.jsonl
+    "$c" проверить-пакет "${sources[@]}"
     index=0
     for requested in "$@"; do
         check_interpreter "fuma/packages/типизация/$requested"
-        check_type_rule "$requested" "${names[$index]}" "$tmp"
+        check_released_rule "$requested" "${names[$index]}" "$tmp"
         echo "Проверены примеры правила $requested"
         index=$((index+1))
     done
