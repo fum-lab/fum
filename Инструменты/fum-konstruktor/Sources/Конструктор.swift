@@ -545,12 +545,12 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
         let повтор = параметры.first == "воспроизвести"
-        guard (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
+        guard (параметры.count >= 2 && ["перенести", "проверить-перенос"].contains(параметры[0])) || (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
               (параметры.count == 3 && (запрос != nil || ["создать", "прочитать"].contains(параметры[0]))) ||
               (параметры.count == 4 && ["показать", "показать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
               (параметры.count == 5 && ["записать", "записать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
               (параметры.count == 6 && параметры[0] == "однократно")
-        else { throw Отказ("fum-konstruktor показать-исходник путь.fuma снимок кандидат или записать-исходник путь.fuma снимок кандидат проверенная-копия или fum-konstruktor диагноз-чтения путь.fuma имя [индекс-вектора] UUID.jsonl или fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
+        else { throw Отказ("fum-konstruktor проверить-перенос|перенести путь.json ... или показать-исходник путь.fuma снимок кандидат или записать-исходник путь.fuma снимок кандидат проверенная-копия или fum-konstruktor диагноз-чтения путь.fuma имя [индекс-вектора] UUID.jsonl или fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
         if параметры[0] == "создать" {
@@ -731,19 +731,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
             return
         }
-        let снимок = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))
-        if параметры[0] == "однократно" {
-            try применить(путь, адрес(параметры[5]), параметры[2], снимок, параметры[3], параметры[4], [])
-            return
-        }
-        let файл = try исходник(путь)
-        guard String(data: снимок, encoding: .utf8) != nil, try Data(contentsOf: файл) == снимок
-        else { throw Отказ("Исходник отличается от снимка UTF-8") }
-        // Привязка неизменяемого снимка к файлам, проверке FUMOS и правилу из Git.
-        if параметры[0] == "показать-исходник" || параметры[0] == "записать-исходник" {
-            let кандидат = try Data(contentsOf: URL(fileURLWithPath: параметры[3]))
-            let проверено = параметры.count == 5
-                ? try Data(contentsOf: URL(fileURLWithPath: параметры[4])) : кандидат
+        func проверитьИсходник(_ путь: String, _ файл: URL, _ снимок: Data,
+                              _ кандидат: Data, _ проверено: Data) throws {
             let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
                 attributes: [.posixPermissions: 0o700])
@@ -776,6 +765,72 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: вход, as: UTF8.self)))
             guard case .текст("true") = ответ.результат, кандидат == проверено
             else { throw Отказ("Нет допуска составной правки") }
+        }
+        if параметры[0] == "перенести" || параметры[0] == "проверить-перенос" {
+            let git = ["-C", корень.path, "--literal-pathspecs"]
+            let база = try выполнить("git", git + ["rev-parse", "HEAD"])
+            var пары: [(URL, URL, Data, Data)] = []
+            var пути = Set<String>()
+            var ошибки = 0
+            func чистаяПара(_ путь: String, _ граф: String) throws -> (URL, URL, Data, Data) {
+                let выпуск = try исходник(граф)
+                let план = корень.appendingPathComponent(путь)
+                let свойства = try FileManager.default.attributesOfItem(atPath: план.path)
+                guard свойства[.type] as? FileAttributeType == .typeRegular,
+                      свойства[.referenceCount] as? Int == 1 else { throw Отказ("Недопустимый план") }
+                _ = try выполнить("git", git + ["diff", "--cached", "--quiet", "HEAD", "--", путь, граф])
+                let байты = try Data(contentsOf: план)
+                let снимок = try Data(contentsOf: выпуск)
+                for (имя, данные) in [(путь, байты), (граф, снимок)] {
+                    guard try выполнить("git", git + ["ls-tree", "HEAD", "--", имя]).starts(with: "100644 blob ".utf8),
+                          try выполнить("git", git + ["cat-file", "blob", "HEAD:" + имя]) == данные
+                    else { throw Отказ("Изменён файл пары: " + имя) }
+                }
+                return (план, выпуск, байты, снимок)
+            }
+            for путь in параметры.dropFirst() {
+                do {
+                    guard путь.hasSuffix(".json"), пути.insert(путь).inserted else { throw Отказ("Нужен уникальный путь .json") }
+                    let граф = String(путь.dropLast(5)) + ".fuma"
+                    let пара = try чистаяПара(путь, граф)
+                    _ = try ОпределениеОператора.разобрать(пара.3)
+                    try проверитьИсходник(граф, пара.1, пара.3, пара.2, пара.2)
+                    пары.append(пара)
+                    print("PASS", путь)
+                } catch {
+                    ошибки += 1
+                    FileHandle.standardError.write(Data("FAIL \(путь) — \(error)\n".utf8))
+                }
+            }
+            guard ошибки == 0 else { throw Отказ("Отказов: \(ошибки). Перенос не начат.") }
+            if параметры[0] == "проверить-перенос" { return }
+            for (путь, пара) in zip(параметры.dropFirst(), пары) {
+                let сейчас = try чистаяПара(путь, String(путь.dropLast(5)) + ".fuma")
+                guard сейчас.2 == пара.2, сейчас.3 == пара.3 else { throw Отказ("Снимок изменён") }
+            }
+            guard try выполнить("git", git + ["rev-parse", "HEAD"]) == база else { throw Отказ("Сменился HEAD") }
+            for (план, выпуск, байты, снимок) in пары {
+                guard try Data(contentsOf: план) == байты, try Data(contentsOf: выпуск) == снимок,
+                      rename(план.path, выпуск.path) == 0, try Data(contentsOf: выпуск) == байты
+                else { throw Отказ("Проверьте состояние переноса у " + план.path) }
+                print("Перенесено", выпуск.path)
+            }
+            return
+        }
+        let снимок = try Data(contentsOf: URL(fileURLWithPath: параметры[2]))
+        if параметры[0] == "однократно" {
+            try применить(путь, адрес(параметры[5]), параметры[2], снимок, параметры[3], параметры[4], [])
+            return
+        }
+        let файл = try исходник(путь)
+        guard String(data: снимок, encoding: .utf8) != nil, try Data(contentsOf: файл) == снимок
+        else { throw Отказ("Исходник отличается от снимка UTF-8") }
+        // Привязка неизменяемого снимка к файлам, проверке FUMOS и правилу из Git.
+        if параметры[0] == "показать-исходник" || параметры[0] == "записать-исходник" {
+            let кандидат = try Data(contentsOf: URL(fileURLWithPath: параметры[3]))
+            let проверено = параметры.count == 5
+                ? try Data(contentsOf: URL(fileURLWithPath: параметры[4])) : кандидат
+            try проверитьИсходник(путь, файл, снимок, кандидат, проверено)
             if параметры[0] == "показать-исходник" {
                 try FileHandle.standardOutput.write(contentsOf: кандидат)
                 return

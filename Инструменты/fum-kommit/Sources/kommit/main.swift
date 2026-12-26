@@ -105,6 +105,49 @@ struct Repozitorij {
         return json
     }
 
+    // Адаптер Git передаёт конструктору байты из дерева, не из рабочей копии.
+    private func проверитьПеренос(_ путь: String, _ байты: Data, _ база: String, _ дерево: String) throws -> Bool {
+        guard путь.hasPrefix("fuma/packages/"), путь.hasSuffix(".fuma") else { return false }
+        let план = String(путь.dropLast(5)) + ".json"
+        let стараяЗапись = try git("ls-tree", "-z", база, "--", ":(literal)" + план)
+        guard try git("ls-tree", "-z", дерево, "--", ":(literal)" + план).isEmpty,
+              try git("ls-tree", "-z", база, "--", ":(literal)" + путь).starts(with: "100644 blob ".utf8)
+        else { return false }
+        let прежнее = try git("cat-file", "blob", база + ":" + путь)
+        let перенос = !стараяЗапись.isEmpty
+        if перенос {
+            guard стараяЗапись.starts(with: "100644 blob ".utf8),
+                  try git("cat-file", "blob", база + ":" + план) == байты else { return false }
+            _ = try ОпределениеОператора.разобрать(прежнее)
+        } else if (try? ОпределениеОператора.разобрать(прежнее)) != nil { return false }
+        let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
+            attributes: [.posixPermissions: 0o700])
+        defer { try? FileManager.default.removeItem(at: каталог) }
+        let копия = каталог.appendingPathComponent((путь as NSString).lastPathComponent)
+        let конструктор = Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("fum-konstruktor")
+        guard let конструктор else { throw Oshibka.sostoyaniye }
+        func выпуск(_ данные: Data) throws -> Data {
+            try данные.write(to: копия, options: .atomic)
+            let процесс = Process(), канал = Pipe()
+            процесс.executableURL = конструктор
+            процесс.currentDirectoryURL = URL(fileURLWithPath: korenj)
+            процесс.arguments = ["выпустить-план", копия.path]
+            процесс.standardInput = FileHandle.nullDevice
+            процесс.standardOutput = канал
+            try процесс.run()
+            let ответ = канал.fileHandleForReading.readDataToEndOfFile()
+            процесс.waitUntilExit()
+            guard процесс.terminationReason == .exit, процесс.terminationStatus == 0,
+                  try Data(contentsOf: копия) == данные else { throw Oshibka.sostoyaniye }
+            _ = try ОпределениеОператора.разобрать(ответ)
+            return ответ
+        }
+        if !перенос { _ = try выпуск(прежнее) }
+        let результат = try выпуск(байты)
+        return !перенос || результат == прежнее
+    }
+
     // Связывает два зафиксированных дерева с интерпретатором. Входы создаются
     // из объектов Git, без чтения файлов кандидата из рабочего каталога.
     func допускПутей(_ база: String, _ дерево: String, факты: [Data: Data]) throws -> [Data: String] {
@@ -144,6 +187,7 @@ struct Repozitorij {
                 }
                 if суффикс == "fuma" {
                     граф = (try? ОпределениеОператора.разобрать(байты)) != nil
+                    if !граф, режим == "100644" { граф = try проверитьПеренос(путь, байты, база, дерево) }
                 }
                 if суффикс == "json" || суффикс == "jsonl" {
                     let части = суффикс == "json" ? [байты] : байты.split(separator: 10).map { Data($0) }
