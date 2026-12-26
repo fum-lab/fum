@@ -517,7 +517,22 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
     }
 
+    private static func выпуск(_ имя: String, _ план: URL) throws -> Data {
+        guard !имя.isEmpty, !имя.contains(where: { $0.isNewline }) else { throw Отказ("Нужно имя графа") }
+        let данные = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
+            "--создание", план.path], Data((имя + "\n").utf8))
+        guard !данные.isEmpty else { throw Отказ("Пустой выпуск") }
+        return данные
+    }
+
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
+        if параметры.first == "выпустить-план" {
+            guard параметры.count == 2 else { throw Отказ("fum-konstruktor выпустить-план путь.json") }
+            let план = URL(fileURLWithPath: параметры[1])
+            let имя = план.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+            try FileHandle.standardOutput.write(contentsOf: выпуск(имя, план))
+            return
+        }
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
         let повтор = параметры.first == "воспроизвести"
         guard (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
@@ -535,9 +550,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                   try выполнить("git", ["-C", корень.path, "--literal-pathspecs", "ls-files", "-z", "--", путь]).isEmpty
             else { throw Отказ("Для создания нужен новый путь") }
             let план = URL(fileURLWithPath: параметры[2])
-            let данные = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
-                "--создание", план.path], Data((имя + "\n").utf8))
-            guard !данные.isEmpty, try цель(корень, путь, создание: true) == файл
+            let данные = try выпуск(имя, план)
+            guard try цель(корень, путь, создание: true) == файл
             else { throw Отказ("Не подтверждено создание") }
             try данные.write(to: файл, options: .withoutOverwriting)
             guard try Data(contentsOf: файл) == данные else { throw Отказ("Не подтверждена запись") }
