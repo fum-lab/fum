@@ -441,5 +441,9 @@
   {
     "graph": "свидетельство-класса-маски",
     "name": "fuma_verify_mask_class"
+  },
+  {
+    "graph": "собрать-имена-маски",
+    "name": "fuma_pack_mask_names"
   }
 ]

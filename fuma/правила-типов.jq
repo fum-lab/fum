@@ -628,4 +628,9 @@ def fuma_verify_mask_class($arg):
   ($v1 | checked_array | map(. as $item5 | (([(if (($item5 | checked_item(0)) | checked_condition) then 1 else 0 end), (if (($item5 | checked_item(1)) | checked_condition) then 1 else 0 end), (if (($item5 | checked_item(2)) | checked_condition) then 1 else 0 end), (if (($item5 | checked_item(3)) | checked_condition) then 1 else 0 end)] | checked_array | checked_prefixes) | checked_item(4)))) as $v4 |
   ($v4 | checked_array | map(. as $item6 | (if (($item6 == 0) | checked_condition) then "нет" else (if (($item6 == 1) | checked_condition) then "один" else "несколько" end) end))) as $v5 |
   ([$v0, $v3, $v2] == [["логическое", "пусто", "строка", "целое"], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], $v5]);
+def fuma_pack_mask_names($arg):
+  ($arg | checked_item(1)) as $v0 |
+  ($v0 | checked_array | map(. as $item2 | (if (($item2 == "") | checked_condition) then false else true end))) as $v1 |
+  ([$v0,($arg | checked_item(0))] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | (if (($item3 == "") | checked_condition) then $state3 else ([$state3, [$item3]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) end)) else error("Свёртка требует массив") end) as $v2 |
+  [$v1, $v2];
 def fuma_fixed_stream: true;
