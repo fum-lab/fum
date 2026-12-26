@@ -20,14 +20,13 @@ jq '.[5:6]' "$here/перелистнуть.json" > save.json
 jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 profile=(-DFUMA_VZ_STREAM)
 source "$here/граф-vz.sh.inc"
-if [[ ${1-} == --создание || ${1-} == --допуск || ${1-} == --связи || ${1-} == --состав ]]; then
+if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-} == --допуск || ${1-} == --связи || ${1-} == --состав ]]; then
     if [[ -z ${FUMA_LLD:-} && ! -x ${link[0]} ]]; then
         link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu)
     fi
     profile=()
-    if [[ $1 == --создание ]]; then
-        [[ $# == 2 && $2 == /* && -f $2 ]] || exit 2
-        IFS= read -r name && [[ -n $name ]] || exit 2
+    prepare_graph() {
+        local name=$1
         cp "$2" plan.json
         jq -es -L "$root/fuma" --arg name "$name" '
             include "вызовы";
@@ -50,6 +49,31 @@ if [[ ${1-} == --создание || ${1-} == --допуск || ${1-} == --св�
             exit "$status"
         }
         jq -e '.cases' plan.json > cases.json
+    }
+    if [[ $1 == --пакет-графов ]]; then
+        shift
+        [[ $# -gt 0 ]] || exit 2
+        cat > suite.c
+        suite_objects=()
+        for plan in "$@"; do
+            name=${plan##*/}
+            prepare_graph "${name%.fuma}" "$plan"
+            emit_check_graph created.fuma cases.json created
+            symbol="suite_${#suite_objects[@]}"
+            profile=("-Dfuma_check_graph=$symbol")
+            compile_graph
+            mv graph.o "$symbol.o"
+            suite_objects+=("$symbol.o")
+        done
+        profile=()
+        mv suite.c graph.c
+        run_guest_check suite fuma_check_graph >&2
+        exit
+    fi
+    if [[ $1 == --создание ]]; then
+        [[ $# == 2 && $2 == /* && -f $2 ]] || exit 2
+        IFS= read -r name && [[ -n $name ]] || exit 2
+        prepare_graph "$name" "$2"
         check_graph created.fuma cases.json created >&2
         cat created.fuma
         exit

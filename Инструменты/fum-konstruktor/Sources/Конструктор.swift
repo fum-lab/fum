@@ -579,6 +579,45 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
+        if параметры.first == "проверить-пакет" {
+            guard параметры.count > 1 else { throw Отказ("Нужны пути .fuma") }
+            let фс = FileManager.default
+            let корень = URL(fileURLWithPath: фс.currentDirectoryPath).resolvingSymlinksInPath()
+            let начальный = try цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")
+            let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: начальный))
+            let источник = try цель(корень, "fuma/packages/сверка-результата-теста/связать-проверки.fuma")
+            let выпуск = try ОпределениеОператора.развернутьПравило("связать-проверки", Data(contentsOf: источник), сборка)
+            let каталог = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try фс.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+            defer { try? фс.removeItem(at: каталог) }
+            struct План: Decodable {
+                struct Пример: Decodable {}
+                let cases: [Пример]
+            }
+            var размеры: [Int] = [], пути: [String] = []
+            for (номер, путь) in параметры.dropFirst().enumerated() {
+                let файл = try цель(корень, путь)
+                let данные = try Data(contentsOf: файл)
+                let снимок = каталог.appendingPathComponent(String(номер), isDirectory: true)
+                try фс.createDirectory(at: снимок, withIntermediateDirectories: false)
+                let копия = снимок.appendingPathComponent(файл.lastPathComponent)
+                try данные.write(to: копия, options: .withoutOverwriting)
+                размеры.append(try JSONDecoder().decode(План.self, from: данные).cases.count)
+                пути.append(копия.path)
+            }
+            let вход = String(decoding: try JSONEncoder().encode(размеры), as: UTF8.self)
+            let ответ = try AutomationExecutor.выполнить(ОпределениеОператора.разобрать(выпуск), вход: .текст(вход))
+            guard case .текст(let текст) = ответ.результат else { throw Отказ("Нет выпуска связки") }
+            let связка = try JSONDecoder().decode(String.self, from: Data(текст.utf8))
+            guard !связка.isEmpty else { throw Отказ("Нужны непустые планы, всего до 254 примеров") }
+            var начало = 1
+            for (путь, число) in zip(параметры.dropFirst(), размеры) {
+                print("\(начало)…\(начало + число - 1) \(путь)")
+                начало += число
+            }
+            _ = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh", "--пакет-графов"] + пути, Data(связка.utf8))
+            return
+        }
         if параметры.first == "проверить-пару" {
             guard параметры.count == 3 else { throw Отказ("Нужны два пути .fuma") }
             let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
