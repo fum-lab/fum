@@ -728,4 +728,6 @@ def fuma_definition_contract_index($arg):
   ($arg | checked_item(3)) as $v3 |
   ([$v3,[0, -1]] | if (.[0]|type)=="array" then reduce .[0][] as $item5 (.[1]; . as $state5 | [(($state5 | checked_item(0)) | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end), (if (([$v0, $v1] == [($item5 | checked_item(0)), ($item5 | checked_item(1))]) | checked_condition) then (if (([-1, $v2, false, false] == [($state5 | checked_item(1)), ($item5 | checked_item(2)), ($v2 == ""), (($item5 | checked_item(3)) == "")]) | checked_condition) then ($state5 | checked_item(0)) else -2 end) else ($state5 | checked_item(1)) end)]) else error("Свёртка требует массив") end) as $v4 |
   ($v4 | checked_item(1));
+def fuma_iteration_check_path($arg):
+  (if (($arg == "отобразить") | checked_condition) then [3] else [] end);
 def fuma_fixed_stream: true;

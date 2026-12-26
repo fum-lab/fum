@@ -3005,7 +3005,8 @@ def exact_result($arg):
   if fuma_exact_specialization([(."определения"|length),($context|length),
       (($context|keys)-($known|keys)),
       [..|arrays|select(.[0]=="вызвать")|.[2:4]|tojson],
-      [($body."переменные"[]?."значение",$body."результат")|arrays|select(.[0]=="вызвать")|.[2:4]|tojson]])
+      [($body."переменные"[]?."значение",$body."результат")|arrays|
+        getpath(fuma_iteration_check_path(.[0]))|arrays|select(.[0]=="вызвать")|.[2:4]|tojson]])
   then check_input(graph_requirements(false;$context;$arg);$arg) |
        graph_kind({"вход":$arg};$context) |
        if closed_kind then . else error("Не определена полная форма результата") end

@@ -509,5 +509,9 @@
   {
     "graph": "найти-контракт-определения",
     "name": "fuma_definition_contract_index"
+  },
+  {
+    "graph": "путь-проверки-обхода",
+    "name": "fuma_iteration_check_path"
   }
 ]
