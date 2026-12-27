@@ -3054,7 +3054,7 @@ def matches_input($arg):
   else data_kind | fits($arg) end;
 
 # END TYPE CORE
-def compound_session($p):
+def compound_session_after_input_check($p):
   result_equalities as $equal |
   if ($p|del(.contract,.preserveInputs)|keys)!=["cases","compound","target"] or
      (($p|has("preserveInputs")) and $p.preserveInputs!=true) or $p.target!=[."идентификатор",."версия"] or
@@ -3065,7 +3065,7 @@ def compound_session($p):
      ($p.compound|unique_by(.[0])|length)!=($p.compound|length)
   then error("Нужны разные замены и проверочные случаи") else . end |
   (if ($p|has("contract")) then
-     if ($p.contract|keys)!=["вход","выход"] or any($p.cases[]; ."вход"|matches_input($p.contract."вход")|not)
+     if ($p.contract|keys)!=["вход","выход"]
      then error("Проверочный случай не соответствует контракту")
      else {"вход":$p.contract."вход"} end
    else inferred_environment end) as $initial |
@@ -3106,12 +3106,18 @@ def compound_session($p):
   then error("Сменился общий тип результата") else . end |
   if checked_kind!=$kind then error("Сменился тип результата") else {doc:.} end;
 
+# Автономным вызовам без снимка FUMA сохраняем прежний допуск.
+def compound_session($p):
+  if ($p|has("contract")) and any($p.cases[]?; ."вход"|matches_input($p.contract."вход")|not)
+  then error("Проверочный случай не соответствует контракту")
+  else compound_session_after_input_check($p) end;
+
 # Границы считаются по исходнику. Каждая связка получает только итоговое значение.
-def constructor_source($snapshot;$program):
+def constructor_source($snapshot;$program;apply_compound):
   if type!="string" or .!=$snapshot then error("Сменился исходный текст") else . end |
   . as $raw | fromjson as $old |
   ($program|has("compound")) as $compound |
-  ($old|if $compound then compound_session($program) else constructor_replay($program) end) as $session |
+  ($old|if $compound then apply_compound else constructor_replay($program) end) as $session |
   ([if $compound then $program.compound[][0] else
     $program.steps[][0] | select(.[0]=="заменить") | .[1] as $arg |
     ($session|constructor_name($arg)) end | . as $name | $old|binding_path($name)] | unique) as $paths |
@@ -3133,6 +3139,12 @@ def constructor_source($snapshot;$program):
    if length==1 then .[0] else error("Нет однозначной замены в тексте") end] |
   (reduce (sort|reverse[]) as $edit ($raw; .[:$edit[0]]+$edit[2]+.[$edit[1]:])) |
   if fromjson==$session.doc then . else error("Не совпал итог программы") end;
+
+def constructor_source($snapshot;$program):
+  constructor_source($snapshot;$program;compound_session($program));
+
+def constructor_source_after_input_check($snapshot;$program):
+  constructor_source($snapshot;$program;compound_session_after_input_check($program));
 
 # План для шаг-программы@1. Вход выпуска — [данные, префикс квитанций].
 def compile_steps($plan):

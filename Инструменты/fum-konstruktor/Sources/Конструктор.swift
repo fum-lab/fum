@@ -165,7 +165,12 @@ private func выполнить(_ команда: String, _ параметры: 
         среда["FUMA_CONSTRUCTOR"] = файл.path
         процесс.environment = среда
     }
-    процесс.executableURL = URL(fileURLWithPath: команда == "bash" ? "/bin/bash" : "/usr/bin/" + команда)
+    if команда == "fum-konstruktor" {
+        guard let файл = Bundle.main.executableURL else { throw Отказ("Не найден исполняемый файл конструктора") }
+        процесс.executableURL = файл
+    } else {
+        процесс.executableURL = URL(fileURLWithPath: команда == "bash" ? "/bin/bash" : "/usr/bin/" + команда)
+    }
     процесс.arguments = параметры
     let канал = Pipe()
     процесс.standardOutput = канал
@@ -1413,21 +1418,27 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
         }
         func результат(_ файл: URL, _ снимок: String, _ план: String) throws -> Data {
+            let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+            defer { try? FileManager.default.removeItem(at: каталог) }
+            let основание = каталог.appendingPathComponent("source.fuma")
+            let программа = каталог.appendingPathComponent("plan.fuma")
+            try Data(contentsOf: URL(fileURLWithPath: снимок)).write(to: основание, options: .withoutOverwriting)
+            let данные = try Data(contentsOf: URL(fileURLWithPath: план))
+            try выполнить("fum-konstruktor", ["передать-план-правки", "-"], данные)
+                .write(to: программа, options: .withoutOverwriting)
             let ответ = try выполнить("jq", ["-L", корень.appendingPathComponent("fuma").path,
-                "-Rjse", "--rawfile", "old", снимок, "--slurpfile", "p", план,
-                "include \"вызовы\"; if ($p|length)==1 then (if ($p[0]|has(\"compound\")) then \"C\" else \"S\" end), constructor_source($old;$p[0]) else error(\"Нужна одна программа\") end", файл.path])
+                "-Rjse", "--rawfile", "old", основание.path, "--slurpfile", "p", программа.path,
+                "include \"вызовы\"; if ($p|length)==1 then (if ($p[0]|has(\"compound\")) then \"C\" else \"S\" end), constructor_source_after_input_check($old;$p[0]) else error(\"Нужна одна программа\") end", файл.path])
             guard let вид = ответ.first, ответ.count > 1 else { throw Отказ("Нет результата конструктора") }
             let итог = Data(ответ.dropFirst())
             if вид == Character("S").asciiValue { return итог }
             guard вид == Character("C").asciiValue else { throw Отказ("Неизвестный вид плана") }
-            let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-            defer { try? FileManager.default.removeItem(at: каталог) }
             let кандидат = каталог.appendingPathComponent("candidate.fuma")
             try итог.write(to: кандидат, options: .withoutOverwriting)
             guard try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
-                "--состав", кандидат.path, URL(fileURLWithPath: план).path,
-                URL(fileURLWithPath: снимок).path]) == Data("PASS compound\n".utf8)
+                "--состав", кандидат.path, программа.path,
+                основание.path]) == Data("PASS compound\n".utf8)
             else { throw Отказ("Итог не прошёл проверку FUMOS") }
             return итог
         }

@@ -85,11 +85,11 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
     fi
     if [[ $1 == --состав ]]; then
         [[ $# == 4 && $2 == /* && -f $2 && $3 == /* && -f $3 && $4 == /* && -f $4 ]] || exit 2
-        cp "$3" plan.json
+        (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" передать-план-правки -) < "$3" > plan.json || exit $?
         jq -Rjse -L "$root/fuma" --slurpfile p plan.json '
             include "вызовы";
             if ($p|length)!=1 or ($p[0]|has("compound")|not) then error("Нужен один составной план")
-            else constructor_source(.;$p[0]) end
+            else constructor_source_after_input_check(.;$p[0]) end
         ' "$4" > compound.fuma
         cmp -s compound.fuma "$2" || { echo "Кандидат отличается от результата плана" >&2; exit 1; }
         jq -e '.cases' plan.json > cases.json
