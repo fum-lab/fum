@@ -1033,7 +1033,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: связанныеПланы(контракты: параметры.count == 2))
             return
         }
-        if параметры.first == "сверить-входы" || параметры == ["допустить-снимок", "-"] {
+        let правка = параметры == ["передать-план-правки", "-"]
+        let потокСнимка = правка || параметры == ["допустить-снимок", "-"]
+        if параметры.first == "сверить-входы" || потокСнимка {
             guard параметры.count > 1 else { throw Отказ("Нужны пути планов") }
             let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
             func источник(_ имя: String) throws -> Data {
@@ -1049,6 +1051,28 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         план = try FileHandle.standardInput.readToEnd() ?? Data()
                     } else {
                         план = try Data(contentsOf: цель(корень, путь))
+                    }
+                    if правка {
+                        let чтение = ЧтениеСнимка(данные: план, правило: правила)
+                        let имена: [String]
+                        do {
+                            имена = Array(try ОпределениеОператора.фрагментыJSON(план).keys)
+                        } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
+                            try чтение.проверитьДокумент()
+                            имена = try чтение.ветви(план.indices, "объект").map {
+                                guard let имя = $0.first as? String else { throw чтение.отказ }
+                                return имя
+                            }
+                        }
+                        let режим = try чтение.результатВызова("режим-контракта-плана", имена)
+                        switch try JSONDecoder().decode(String.self, from: режим) {
+                        case "контракт": break
+                        case "шаги", "вывод":
+                            // Проверка по исходному графу остаётся за исполнителем правки.
+                            try FileHandle.standardOutput.write(contentsOf: план)
+                            return
+                        default: throw Отказ("Неизвестный состав полей правки")
+                        }
                     }
                     let тип: String
                     let примеры: [String]
@@ -1081,13 +1105,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         else { throw Отказ("Не доказано") }
                         guard решение else { throw Отказ("Несовпадение") }
                     }
-                    if параметры.first == "допустить-снимок" {
+                    if потокСнимка {
                         try FileHandle.standardOutput.write(contentsOf: план)
                     } else {
                         print("PASS\t\(номер)\t\(путь)")
                     }
                 } catch let отказ {
-                    if параметры.first == "допустить-снимок" { throw отказ }
+                    if потокСнимка { throw отказ }
                     ошибка = true
                     print("FAIL\t\(номер)\t\(путь)\t\(отказ)")
                 }
