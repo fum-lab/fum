@@ -1,32 +1,51 @@
-func байтыЗакрытогоJSON(_ узел: УзелОпределения) -> [UInt8] {
-  var байты: [UInt8] = []
-  записатьУзелJSON(узел, в: &байты)
-  return байты
+private enum ПродолжениеЗаписиJSON {
+  case массив([УзелОпределения], Int)
+  case объект([String: УзелОпределения], [String], Int)
 }
 
-private func записатьУзелJSON(_ узел: УзелОпределения, в байты: inout [UInt8]) {
-  switch узел {
-  case .объект(let поля):
-    байты.append(123)
-    let ключи = поля.keys.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
-    for (индекс, ключ) in ключи.enumerated() {
-      if индекс != 0 { байты.append(44) }
-      записатьСтрокуJSON(ключ, в: &байты)
-      байты.append(58)
-      записатьУзелJSON(поля[ключ]!, в: &байты)
+func байтыЗакрытогоJSON(_ узел: УзелОпределения) -> [UInt8] {
+  var байты: [UInt8] = []
+  var стек: [ПродолжениеЗаписиJSON] = []
+  var текущий = узел
+  обход: while true {
+    switch текущий {
+    case .объект(let поля):
+      байты.append(123)
+      let ключи = поля.keys.sorted { $0.utf8.lexicographicallyPrecedes($1.utf8) }
+      стек.append(.объект(поля, ключи, 0))
+    case .массив(let значения):
+      байты.append(91)
+      стек.append(.массив(значения, 0))
+    case .строка(let текст): записатьСтрокуJSON(текст, в: &байты)
+    case .целое(let число): байты.append(contentsOf: String(число).utf8)
+    case .логическое(let значение): байты.append(contentsOf: (значение ? "true" : "false").utf8)
+    case .пусто: байты.append(contentsOf: "null".utf8)
     }
-    байты.append(125)
-  case .массив(let значения):
-    байты.append(91)
-    for (индекс, значение) in значения.enumerated() {
-      if индекс != 0 { байты.append(44) }
-      записатьУзелJSON(значение, в: &байты)
+    while let кадр = стек.popLast() {
+      switch кадр {
+      case .массив(let значения, let индекс):
+        guard индекс < значения.count else {
+          байты.append(93)
+          continue
+        }
+        if индекс != 0 { байты.append(44) }
+        стек.append(.массив(значения, индекс + 1))
+        текущий = значения[индекс]
+      case .объект(let поля, let ключи, let индекс):
+        guard индекс < ключи.count else {
+          байты.append(125)
+          continue
+        }
+        if индекс != 0 { байты.append(44) }
+        let ключ = ключи[индекс]
+        записатьСтрокуJSON(ключ, в: &байты)
+        байты.append(58)
+        стек.append(.объект(поля, ключи, индекс + 1))
+        текущий = поля[ключ]!
+      }
+      continue обход
     }
-    байты.append(93)
-  case .строка(let текст): записатьСтрокуJSON(текст, в: &байты)
-  case .целое(let число): байты.append(contentsOf: String(число).utf8)
-  case .логическое(let значение): байты.append(contentsOf: (значение ? "true" : "false").utf8)
-  case .пусто: байты.append(contentsOf: "null".utf8)
+    return байты
   }
 }
 
