@@ -145,24 +145,31 @@ public struct ГрафJSON: Equatable, Sendable {
 
   var вызовы: [(String, Int)] {
     var результат: [(String, Int)] = []
-    func обойти(_ узел: УзелОпределения) {
-      switch узел {
+    var стек: [КадрОбходаJSON] = []
+    var текущий = узел
+    обход: while true {
+      switch текущий {
       case .объект(let поля):
-        for ключ in поля.keys.sorted() { обойти(поля[ключ]!) }
+        стек.append(.объект(поля, поля.keys.sorted(), 0))
       case .массив(let части):
         if части.first == .строка("вызвать"), части.count == 5,
           case .строка(let имя) = части[2], case .целое(let версия) = части[3]
         {
           результат.append((имя, версия))
-          обойти(части[4])
-        } else {
-          for часть in части { обойти(часть) }
+          текущий = части[4]
+          continue обход
         }
+        стек.append(.массив(части, 0))
       default: break
       }
+      while let кадр = стек.popLast() {
+        guard let шаг = кадр.следующий() else { continue }
+        стек.append(шаг.продолжение)
+        текущий = шаг.узел
+        continue обход
+      }
+      return результат
     }
-    обойти(узел)
-    return результат
   }
 
   private static func допустимоеИмя(_ имя: String) -> Bool {
