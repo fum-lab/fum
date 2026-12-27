@@ -591,6 +591,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
 
     fileprivate static func выпускСнимка(_ имя: String, _ данные: Data) throws -> (Data, ОпределениеОператора) {
         if let готовое = try? ОпределениеОператора.разобрать(данные) { return (данные, готовое) }
+        return try выпускПлана(имя, данные)
+    }
+
+    private static func выпускПлана(_ имя: String, _ данные: Data) throws -> (Data, ОпределениеОператора) {
         let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
             attributes: [.posixPermissions: 0o700])
@@ -990,9 +994,45 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && emit_rules"], каталог: каталог)
     }
 
+    private static func сверитьПримеры(_ план: Data, _ правила: @escaping (String) throws -> ОпределениеОператора,
+                                       номер: inout Int) throws {
+        let тип: String
+        let примеры: [String]
+        do {
+            let поля = try ОпределениеОператора.фрагментыJSON(план)
+            guard let список = поля["cases"],
+                  список.trimmingCharacters(in: .whitespacesAndNewlines).first == "[" else { throw Отказ("Нет массива примеров") }
+            guard let контракт = поля["contract"],
+                  let вход = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
+            else { throw Отказ("Нет контракта входа плана") }
+            let ряд = try ОпределениеОператора.фрагментыJSON(список.utf8)
+            примеры = try (0..<ряд.count).map {
+                guard let пример = ряд[String($0)] else { throw Отказ("Нет примера") }
+                return пример
+            }
+            тип = вход
+        } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
+            let чтение = ЧтениеСнимка(данные: план, правило: правила)
+            try чтение.проверитьДокумент()
+            let поля = try чтение.сканировать(план.indices, "объект")
+            тип = try чтение.типВхода(поля)
+            let ряд = try чтение.сканировать(чтение.поле("cases", в: поля), "массив")
+            примеры = try ряд.map { String(decoding: план[try чтение.границы($0)], as: UTF8.self) }
+        }
+        guard !примеры.isEmpty else { throw Отказ("Нет примеров") }
+        var пути: [[Int]]?
+        for (индекс, пример) in примеры.enumerated() {
+            номер = индекс + 1
+            guard let решение = try сверитьСнимок(тип, пример, пример: true, пути: &пути, правила)
+            else { throw Отказ("Не доказано") }
+            guard решение else { throw Отказ("Несовпадение") }
+        }
+    }
+
     private static func связанныеПланы(контракты: Bool) throws -> Data {
         let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         func снимок(_ путь: String) throws -> Data { try Data(contentsOf: цель(корень, путь)) }
+        let правила = try правилаСверки { try снимок("fuma/packages/типизация/\($0).fuma") }
         let сборка = try ОпределениеОператора.разобрать(снимок("fuma/packages/типизация/развернуть-правило.fuma"))
         let отбор = try ОпределениеОператора.разобрать(ОпределениеОператора.развернутьПравило(
             "содержит-вызов", снимок("fuma/packages/обход-дерева/содержит-вызов.fuma"), сборка))
@@ -1008,10 +1048,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             guard try JSONDecoder().decode(Заголовок.self, from: план).contract != nil else { continue }
             let имя = URL(fileURLWithPath: путь).deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
             let выпуск: Data
+            let проверенПриВыпуске: Bool
             do {
                 выпуск = try ОпределениеОператора.развернутьПравило(имя, план, сборка)
+                проверенПриВыпуске = false
             } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
-                выпуск = try выпускСнимка(имя, план).0
+                выпуск = try выпускПлана(имя, план).0
+                проверенПриВыпуске = true
             }
             let граф = try ОпределениеОператора.компактныйВыпуск(выпуск)
             let ответ = try AutomationExecutor.выполнить(отбор, вход: .текст(String(decoding: граф, as: UTF8.self)))
@@ -1021,6 +1064,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             поток += try JSONEncoder().encode(путь)
             поток += Data(",\"graph\":".utf8) + граф
             if контракты {
+                if !проверенПриВыпуске {
+                    var номер = 0
+                    do { try сверитьПримеры(план, правила, номер: &номер) }
+                    catch { throw Отказ("\(путь), пример \(номер): \(error)") }
+                }
                 поток += Data(",\"plan\":".utf8) + план.filter { $0 != 10 && $0 != 13 }
             }
             поток += Data("}\n".utf8)
@@ -1082,37 +1130,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         default: throw Отказ("Неизвестный состав полей правки")
                         }
                     }
-                    let тип: String
-                    let примеры: [String]
-                    do {
-                        let поля = try ОпределениеОператора.фрагментыJSON(план)
-                        guard let список = поля["cases"],
-                              список.trimmingCharacters(in: .whitespacesAndNewlines).first == "[" else { throw Отказ("Нет массива примеров") }
-                        guard let контракт = поля["contract"],
-                              let вход = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
-                        else { throw Отказ("Нет контракта входа плана") }
-                        let ряд = try ОпределениеОператора.фрагментыJSON(список.utf8)
-                        примеры = try (0..<ряд.count).map {
-                            guard let пример = ряд[String($0)] else { throw Отказ("Нет примера") }
-                            return пример
-                        }
-                        тип = вход
-                    } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
-                        let чтение = ЧтениеСнимка(данные: план, правило: правила)
-                        try чтение.проверитьДокумент()
-                        let поля = try чтение.сканировать(план.indices, "объект")
-                        тип = try чтение.типВхода(поля)
-                        let ряд = try чтение.сканировать(чтение.поле("cases", в: поля), "массив")
-                        примеры = try ряд.map { String(decoding: план[try чтение.границы($0)], as: UTF8.self) }
-                    }
-                    guard !примеры.isEmpty else { throw Отказ("Нет примеров") }
-                    var пути: [[Int]]?
-                    for (индекс, пример) in примеры.enumerated() {
-                        номер = индекс + 1
-                        guard let решение = try сверитьСнимок(тип, пример, пример: true, пути: &пути, правила)
-                        else { throw Отказ("Не доказано") }
-                        guard решение else { throw Отказ("Несовпадение") }
-                    }
+                    try сверитьПримеры(план, правила, номер: &номер)
                     if потокСнимка {
                         try передатьСнимок()
                     } else {

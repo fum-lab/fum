@@ -98,7 +98,7 @@ while IFS= read -r src; do
          {source:$src,graph:.[0]} +
          (if any($plan[]; type=="object" and has("contract")) then
             if ($plan|length)!=1 then error("Неоднозначный план "+$src)
-            else {plan:$plan[0]} end
+            else {legacyPlan:$plan[0]} end
           else {} end) end' || return 1
 done || return 1
 .build/debug/fum-konstruktor связанные-планы "$@"
@@ -1863,8 +1863,10 @@ linked_inputs --контракты | jq -L fuma -nce 'include "вызовы";
   if $original!=$copy and ($original|evidence)!=($copy|evidence)
   then ("Перестановка равенств изменила вывод типов или требования входа в " + .source + "\n") | halt_error(1)
   else . end |
-  if has("plan") then .plan as $plan | del(.plan) |
-    .declaredContract=(.graph|verify_creation_plan($plan)) else . end' |
+  if has("legacyPlan") then .legacyPlan as $plan | del(.legacyPlan) |
+    .declaredContract=(.graph|verify_creation_plan($plan))
+  elif has("plan") then .plan as $plan | del(.plan) |
+    .declaredContract=(.graph|verify_creation_plan_after_input_check($plan)) else . end' |
 # Учитываются также вызовы в телах выпущенных правил. Строки объявлений не являются вызовами.
 audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile reserve fuma/резерв.jq --rawfile release fuma/выпуск-типизации.sh.inc --rawfile manual <(cat fuma/вызовы.jq; grep '^  ' fuma/правила-типов.jq) '
   include "покрытие-типов";

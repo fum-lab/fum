@@ -3207,16 +3207,22 @@ def create_source_after_input_check($name):
   then error("Результат не соответствует контракту") else . end;
 
 # Автономным потребителям без конструктора пока нужна прежняя проверка.
-def create_source($name):
+def check_creation_inputs:
   . as $p |
   if any($p.cases[]?; ."вход"|matches_input($p.contract."вход")|not)
   then error("Нужны переменные, результат и примеры точного контракта")
-  else create_source_after_input_check($name) end;
+  else . end;
+
+def create_source($name):
+  check_creation_inputs | create_source_after_input_check($name);
 
 # Явный контракт проверяется отдельно от вывода без подсказок.
-def verify_creation_plan($plan):
+def verify_creation_plan_after_input_check($plan):
   . as $graph |
   ($plan | if has("definitions") then . else .definitions=$graph."определения" end |
-    create_source($graph."идентификатор")) as $built |
+    create_source_after_input_check($graph."идентификатор")) as $built |
   if $built!=$graph then error("План конструктора расходится с графом")
   else {verified:true,cases:($plan.cases|length)} end;
+
+def verify_creation_plan($plan):
+  verify_creation_plan_after_input_check($plan|check_creation_inputs);
