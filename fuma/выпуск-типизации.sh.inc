@@ -14,6 +14,17 @@ type_rules() {
 }
 # Для контрольной подмены передаются имя графа и файл.
 emit_rules() {
+    emit_registry verify_creation_plan "$@"
+}
+# Только для снимков, уже допущенных конструктором по правилам FUMA.
+emit_rules_after_input_check() {
+    [[ $# == 0 ]] || return 64
+    emit_registry verify_creation_plan_after_input_check
+}
+emit_registry() {
+    local verify=$1
+    shift
+    [[ $verify == verify_creation_plan || $verify == verify_creation_plan_after_input_check ]] || return 64
     local rows graph name mode found=0
     local dispatch='def evaluate($id): if false then empty'
     local -a files=()
@@ -33,7 +44,6 @@ emit_rules() {
     [[ $# == 0 || $found == 1 ]] || return 64
     # Проверяем правила их собственным выпуском до выдачи первого байта.
     (
-        local candidate
         candidate=$(mktemp -d "${TMPDIR:-/tmp}/fuma-rules.XXXXXXXX") || exit 1
         trap 'rm -f -- "$candidate/правила-типов.jq"; rmdir "$candidate"' EXIT
         jq -L fuma -rs --slurpfile registry "$type_registry" -f fuma/выпустить-правила-типов.jq "${files[@]}" > "$candidate/правила-типов.jq" || exit 1
@@ -61,7 +71,7 @@ emit_rules() {
                  ([local_signatures(true) as $known | definition_context($known) as $context |
                    graph_kind({"вход":$plan.contract."вход"};$context)]|length==1) and
                  ($id==$replacement or
-                  (([verify_creation_plan($plan).verified]==[true]) and ($plan|examples($id)))))
+                  ((['"$verify"'($plan).verified]==[true]) and ($plan|examples($id)))))
             catch error($id+": "+tostring); .)' "${files[@]}" >/dev/null || exit 1
         # Повторное свидетельство строится на текущем выпуске без кэша.
         # Подмена нужна только для отрицательных проверок анализатора.

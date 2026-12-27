@@ -959,7 +959,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         try фс.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         defer { try? фс.removeItem(at: каталог) }
         let пакет = "fuma/packages/типизация/"
-        let оператор = try ОпределениеОператора.разобрать(Data(contentsOf: цель(корень, пакет + "развернуть-правило.fuma")))
+        func снимок(_ имя: String) throws -> Data {
+            try Data(contentsOf: цель(корень, пакет + имя + ".fuma"))
+        }
+        let правила = try правилаСверки(снимок)
+        let оператор = try ОпределениеОператора.разобрать(снимок("развернуть-правило"))
         try фс.createDirectory(at: каталог.appendingPathComponent(пакет), withIntermediateDirectories: true)
         for имя in ["выпуск-типизации.sh.inc", "реестр-типизации.json", "выпустить-правила-типов.jq",
                     "вызовы.jq", "запись.jq", "типы-интерфейса.json"] {
@@ -971,8 +975,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             guard let поле = строка.split(separator: "\t").first else { throw Отказ("Нужно имя правила") }
             let имя = String(поле)
             let путь = пакет + имя + ".fuma"
-            let файл = try цель(корень, путь)
-            let исходник = try Data(contentsOf: файл)
+            let исходник = try снимок(имя)
             let сосед = пакет + имя + ".json"
             let адрес = корень.appendingPathComponent(сосед)
             let план: Data
@@ -984,6 +987,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             } else {
                 план = исходник
             }
+            try сверитьПримеры(план, правила, путь: план == исходник ? путь : сосед)
             let граф = try ОпределениеОператора.развернутьПравило(имя, план, оператор)
             if план != исходник {
                 guard try ОпределениеОператора.компактныйВыпуск(граф) == ОпределениеОператора.компактныйВыпуск(исходник)
@@ -992,7 +996,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try план.write(to: каталог.appendingPathComponent(сосед), options: .withoutOverwriting)
             try граф.write(to: каталог.appendingPathComponent(путь), options: .withoutOverwriting)
         }
-        return try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && emit_rules"], каталог: каталог)
+        return try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && emit_rules_after_input_check"], каталог: каталог)
     }
 
     fileprivate static func сверитьПримеры(_ план: Data, _ правила: @escaping (String) throws -> ОпределениеОператора,
