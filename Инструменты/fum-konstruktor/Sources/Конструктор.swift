@@ -1038,7 +1038,12 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             for путь in параметры.dropFirst() {
                 var номер = 0
                 do {
-                    let план = try Data(contentsOf: цель(корень, путь))
+                    let план: Data
+                    if путь == "-", параметры.count == 2 {
+                        план = try FileHandle.standardInput.readToEnd() ?? Data()
+                    } else {
+                        план = try Data(contentsOf: цель(корень, путь))
+                    }
                     let тип: String
                     let примеры: [String]
                     do {
