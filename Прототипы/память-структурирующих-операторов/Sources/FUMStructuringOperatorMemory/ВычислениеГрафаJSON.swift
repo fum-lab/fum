@@ -495,17 +495,9 @@ public struct МашинаГрафаSwift {
   private func обойтиМассивыДерева(
     _ корень: УзелОпределения, _ посетить: (УзелОпределения) throws(ОшибкаГрафа) -> Void
   ) throws(ОшибкаГрафа) {
-    var осталось = [корень]
-    while let узел = осталось.popLast() {
+    try КадрОбходаJSON.посетитьУзлы(корень) { узел throws(ОшибкаГрафа) in
       try операция()
-      switch узел {
-      case .массив(let части):
-        try посетить(узел)
-        осталось.append(contentsOf: части.reversed())
-      case .объект(let поля):
-        for ключ in поля.keys.sorted().reversed() { осталось.append(поля[ключ]!) }
-      default: break
-      }
+      if case .массив = узел { try посетить(узел) }
     }
   }
 
