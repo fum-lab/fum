@@ -658,7 +658,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         func проверитьДокумент() throws {
             var состояние: [Any] = [[0,"вне",0] as [Any], [Int](), [0,[Int]()] as [Any],
                                      [0,[Int](),[[Int]](),true] as [Any]]
-            let порция = 1024
+            // Размер передачи влияет на стоимость сборки массивов, границу лексемы определяет FUMA.
+            let порция = 64
             guard !данные.isEmpty else { throw отказ }
             for начало in stride(from: 0, to: данные.count, by: порция) {
                 let конец = min(начало + порция, данные.count)
