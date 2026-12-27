@@ -7,7 +7,7 @@ swift run fum-modelj-khoda "$JSONL" "$THREAD_UUID" "$TURN_UUID"
 swift run fum-modelj-khoda --avtor "$JSONL" "$THREAD_UUID" "$TURN_UUID"
 ```
 
-Peredayte absolyutnyij putj k obychnomu fajlu i doverennyye UUID zadachi i khoda. Instrument sveryaet `session_meta` i ischet tochnyij `turn_context`. Он читает до 64 КиБ начала и до 1 МиБ хвоста. Если в корректном хвосте нет точного UUID хода, инструмент проверяет до 4 МиБ хвоста, чтобы принять длинный ход. Проверки свежести, принадлежности файла и согласованности снимка применяются к обоим чтениям. V vyvode tolko imya modeli ili `UNKNOWN`.
+По абсолютному пути к обычному файлу и доверенным UUID задачи и хода инструмент проверяет session_meta и ищет точный turn_context. Для заголовка читается до 64 КиБ. Поиск идёт с конца файла окнами в 1 МиБ, затем 3 МиБ, далее по 1 МиБ до начала файла или совпадения. Окно задаёт размер чтения, не предел поиска. Запись на стыке окон разбирается целиком, поэтому расход памяти зависит также от длины отдельной записи. Согласованность атрибутов проверяется в найденной группе полных строк. Поиск отсутствующего UUID может потребовать чтения всего файла. Проверки владельца, свежести и неизменности снимка остаются обязательными для живого режима.
 
 Для текущего хода принимается файл, изменённый за последние 300 секунд. Будущая метка отклоняется. Для UUIDv7 время записи должно быть не раньше создания идентификатора хода. Проверка работает по открытому дескриптору. Совпадение обоих UUID обязательно.
 
@@ -15,9 +15,9 @@ Peredayte absolyutnyij putj k obychnomu fajlu i doverennyye UUID zadachi i khoda
 
 До исправления читатель принимал файл старше хода. `swift test --filter свежестьОтносительноХода` проверяет границы времени и несовпадение хода.
 
-Flag `--diagnostika` pri `UNKNOWN` vyivodit v stderr kod prichinyi bez soderzhimogo JSONL. `turn-context-unavailable-in-tail` oznachayet, chto v prochitannom khvoste net zapisi dlya tochnogo UUID khoda.
+При UNKNOWN параметр `--diagnostika` выводит причину без содержимого журнала. Код `turn-context-unavailable-in-tail` сохранён для совместимости и означает отсутствие записи для требуемого UUID после поиска до начала файла.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-06 10:42:16 MSK -->
-<!-- content-sha256: sha256:3e8a7cd7c1b7a3e6aac0e1f5d415f08f73c634cff9ff9cc8d909802bf16a9b3b -->
+<!-- last-content-edit: 2026-12-27 09:07:54 MSK -->
+<!-- content-sha256: sha256:87e9fbd7d67977ec056e82a0b0b0792fcfb960021ed05fee23712dae2e6bd027 -->
 <!-- FUM-MD-RECENCY:END -->

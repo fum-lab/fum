@@ -46,7 +46,7 @@ private func prochitatj(_ jsonl: String, ozhidayemayaZadacha: UUID = zadacha) th
     #expect(try prochitatj(zagolovok() + kontekst(khod, "long-turn", usiliye: "low") + promezhutok)?.imyaAvtora
             == "FUM Codex [long-turn; effort=low]")
     let sverkhPredela = String(repeating: zapolnitelj, count: 520)
-    #expect(try prochitatj(zagolovok() + kontekst(khod, "outside-budget") + sverkhPredela) == nil)
+    #expect(try prochitatj(zagolovok() + kontekst(khod, "outside-budget") + sverkhPredela)?.modelj == "outside-budget")
     #expect(try prochitatj(zagolovok() + promezhutok + kontekst(khod, "within-budget"))?.modelj == "within-budget")
 }
 
@@ -82,4 +82,15 @@ private func prochitatj(_ jsonl: String, ozhidayemayaZadacha: UUID = zadacha) th
     try Data((zagolovok() + kontekst(UUID(), "other")).utf8).write(to: файл)
     #expect(try читать(2) == nil)
     #expect(причина == "turn-context-unavailable-in-tail")
+}
+
+@Test func границаОкнаЧтения() throws {
+    let запись = kontekst(khod, "boundary")
+    let пустая = "{\"type\":\"event_msg\",\"payload\":\"\"}\n"
+    for сдвиг in [-1, 0, 1] {
+        let длина = 1024 * 1024 + сдвиг - пустая.utf8.count - запись.utf8.count
+        let хвост = пустая.replacingOccurrences(of: "\"\"", with: "\"" + String(repeating: "x", count: длина) + "\"")
+        #expect(try prochitatj(zagolovok() + запись + хвост)?.modelj == "boundary")
+        #expect(try prochitatj(zagolovok() + запись + String(хвост.dropLast())) == nil)
+    }
 }

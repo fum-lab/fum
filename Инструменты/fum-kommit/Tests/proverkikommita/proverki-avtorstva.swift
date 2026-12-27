@@ -130,7 +130,7 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         + String(repeating: "a", count: 4 * 1024 * 1024) + "\"}}\n"
     try Data((zadannyjZhurnal + дополнение).utf8).write(to: длинныйЖурнал)
     let строгийОтказ = try zapustitj(binarnik, ["kommit-s-modelju", korenj] + планЗапрета
-        + ["проверить отказ атрибуции", длинныйЖурнал.path, zadacha.uuidString, khod.uuidString,
+        + ["проверить отказ атрибуции", длинныйЖурнал.path, zadacha.uuidString, UUID().uuidString,
            "--требовать-модель", "--без-установки", imyaFajla], код: 1, диагностика: true)
     #expect(строгийОтказ.contains("turn-context-unavailable-in-tail"))
     #expect(try git("rev-parse", "HEAD") == планЗапрета[1] + "\n")
@@ -141,6 +141,7 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     let proverki: [(imya: String, parametry: [String])] = [
         ("FUM Codex [live-model; effort=low]", ["live-model", "low"]),
         ("FUM Codex [test-model; effort=high]", [jsonl.path, zadacha.uuidString, khod.uuidString]),
+        ("FUM Codex [test-model; effort=high]", [длинныйЖурнал.path, zadacha.uuidString, khod.uuidString]),
         ("FUM Codex [other-model]", [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]),
         ("FUM Codex", [старый.path, zadacha.uuidString, khod.uuidString]),
         ("FUM Codex", [jsonl.path, zadacha.uuidString, UUID().uuidString]),
@@ -166,6 +167,8 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
         let поля = try git("show", "-s", "--format=%(trailers:only,unfold)")
             .split(separator: "\n").map(String.init)
         let ожидаемые = [
+            [длинныйЖурнал.path, zadacha.uuidString, khod.uuidString]:
+                ["Codex-Turn-Context-Model: test-model", "Codex-Turn-Context-Effort: high"],
             [jsonl.path, zadacha.uuidString, khod.uuidString]:
                 ["Codex-Turn-Context-Model: test-model", "Codex-Turn-Context-Effort: high"],
             [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]:

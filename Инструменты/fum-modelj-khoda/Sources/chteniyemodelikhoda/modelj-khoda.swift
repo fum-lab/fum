@@ -4,7 +4,6 @@ import Foundation
 package enum ModeljKhoda {
     static let predelZagolovka = 64 * 1024
     static let predelKhvosta = 1024 * 1024
-    static let предельныйХвостДлинногоХода = 4 * predelKhvosta
 
     package struct Atributy {
         package let modelj: String
@@ -98,17 +97,15 @@ package enum ModeljKhoda {
             return nil
         }
 
-        func прочитатьХвост(предел: Int) throws -> (сформирован: Bool, атрибуты: Atributy?) {
-            let dlina = min(Int(clamping: razmer), предел)
-            let nachalo = razmer - UInt64(dlina)
+        func прочитатьХвост(от nachalo: UInt64, до конец: UInt64) throws -> (сформирован: Bool, атрибуты: Atributy?) {
+            let dlina = Int(конец - nachalo)
             try fajl.seek(toOffset: nachalo)
             guard let khvost = try fajl.read(upToCount: dlina), khvost.count == dlina,
                   khvost.last == 10 else { diagnostika("tail-incomplete"); return (false, nil) }
 
-            // Pri nenulevom smeschenii nachalo pervoj stroki mozhet byitj za predelom chteniya.
             let stroki = khvost.split(separator: 10, omittingEmptySubsequences: false)
             var atributy: Atributy?
-            for stroka in (nachalo == 0 ? stroki[...] : stroki.dropFirst()).dropLast() {
+            for stroka in stroki.dropLast() {
                 if stroka.isEmpty { continue }
                 let bajtyi = Data(stroka)
                 let zapisj = try dekoder.decode(Zapisj.self, from: bajtyi)
@@ -130,13 +127,38 @@ package enum ModeljKhoda {
             return (true, atributy)
         }
 
-        let обычный = try прочитатьХвост(предел: predelKhvosta)
-        guard обычный.сформирован else { return nil }
-        var atributy = обычный.атрибуты
-        if atributy == nil, razmer > UInt64(predelKhvosta) {
-            let длинный = try прочитатьХвост(предел: предельныйХвостДлинногоХода)
-            guard длинный.сформирован else { return nil }
-            atributy = длинный.атрибуты
+        // Ищем границы полных строк с конца. Длинная запись остаётся
+        // в файле до обнаружения её начала и читается целиком один раз.
+        var конец = razmer
+        var курсор = конец
+        var atributy: Atributy?
+        while курсор > 0 {
+            let первый = курсор == razmer
+            let окно = razmer - курсор == UInt64(predelKhvosta) ? 3 * predelKhvosta : predelKhvosta
+            let длина = min(Int(clamping: курсор), окно)
+            курсор -= UInt64(длина)
+            try fajl.seek(toOffset: курсор)
+            guard let блок = try fajl.read(upToCount: длина), блок.count == длина,
+                  !первый || блок.last == 10 else {
+                diagnostika("tail-incomplete")
+                return nil
+            }
+            let начало: UInt64
+            if курсор == 0 {
+                начало = 0
+            } else if let граница = блок.firstIndex(of: 10) {
+                начало = курсор + UInt64(граница + 1)
+            } else {
+                continue
+            }
+            if начало == конец { continue }
+            let ответ = try прочитатьХвост(от: начало, до: конец)
+            guard ответ.сформирован else { return nil }
+            if let найдено = ответ.атрибуты {
+                atributy = найдено
+                break
+            }
+            конец = начало
         }
 
         var konechnoye = stat()
