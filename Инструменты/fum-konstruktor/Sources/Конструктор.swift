@@ -1255,11 +1255,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             return
         }
         func исполнитьВвод(_ имя: String, _ снимок: Data, _ ввод: Data?) throws -> Data {
-            let (_, граф) = try выпускСнимка(имя, снимок)
             guard let ввод,
                   let текст = String(data: ввод, encoding: .utf8), !текст.isEmpty
             else { throw Отказ("Нужен вход UTF-8") }
             try проверитьАргумент(снимок, текст)
+            let (_, граф) = try выпускСнимка(имя, снимок)
             let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(текст))
             guard case let .текст(итог) = ответ.результат else { throw Отказ("Нет текстового результата плана") }
             return Data(итог.utf8)
