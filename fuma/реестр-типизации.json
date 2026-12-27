@@ -509,5 +509,13 @@
   {
     "graph": "путь-проверки-обхода",
     "name": "fuma_iteration_check_path"
+  },
+  {
+    "graph": "цепочка-точной-специализации",
+    "name": "fuma_specialization_chain"
+  },
+  {
+    "graph": "сверка-мест-специализации",
+    "name": "fuma_specialization_sites"
   }
 ]
