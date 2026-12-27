@@ -213,9 +213,9 @@ private func таблицаФорм(_ форма: Any) -> (рёбра: [[Any]], 
     return (рёбра, очередь)
 }
 
-private func сверитьПлан(_ копия: URL, _ выпуск: URL) throws {
+private func сверитьВыпускПослеДопуска(_ копия: URL, _ выпуск: URL) throws {
     _ = try выполнить("jq", ["-e", "-L", "fuma", "--slurpfile", "plan", копия.path,
-        #"include "вызовы"; verify_creation_plan($plan[0])"#, выпуск.path])
+        #"include "вызовы"; verify_creation_plan_after_input_check($plan[0])"#, выпуск.path])
 }
 
 private func диагнозЧтения(_ корень: URL, _ путь: String, _ имя: String, _ журнал: URL, индексВектора: Int?) throws -> Data {
@@ -237,16 +237,18 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return (номер, данные)
     }
     let адрес = try цель(корень, путь)
+    let правила = try Конструктор.правилаСверки { try файл("fuma/packages/типизация/\($0).fuma").1 }
     func программа(_ путь: String) throws -> (String, Data, String, Data) {
         let (номер, исходник) = try файл(путь)
         let сосед = String(путь.dropLast(5)) + ".json"
         let запись = try выполнить("git", git + ["ls-tree", "-z", версия, "--", сосед])
         if !запись.isEmpty {
             let (планOID, план) = try файл(сосед)
+            try Конструктор.сверитьПримеры(план, правила, путь: сосед)
             return (номер, исходник, планOID, план)
         }
         let имя = URL(fileURLWithPath: путь).deletingPathExtension().lastPathComponent
-        let (граф, _) = try Конструктор.выпускСнимка(имя, исходник)
+        let (граф, _) = try Конструктор.выпускПлана(имя, исходник)
         return (номер, граф, номер, исходник)
     }
     let (графOID, граф, планOID, план) = try программа(путь)
@@ -258,7 +260,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     try план.write(to: копия)
     let выпуск = каталог.appendingPathComponent("graph.fuma")
     try граф.write(to: выпуск)
-    try сверитьПлан(копия, выпуск)
+    try сверитьВыпускПослеДопуска(копия, выпуск)
     guard let описание = try JSONSerialization.jsonObject(with: граф) as? [String: Any],
           let номер = описание["версия"] as? Int, let цель = описание["идентификатор"] as? String,
           цель == адрес.deletingPathExtension().lastPathComponent,
@@ -302,7 +304,6 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     let снимок: [Any] = [цель, номер, планOID, графOID, связи, форма]
     let вход = try JSONSerialization.data(withJSONObject: ["диагноз-чтения", имя, снимок, снимок] as [Any], options: [.sortedKeys])
     let запрос = каталог.appendingPathComponent("request.json")
-    let правила = try Конструктор.правилаСверки { try файл("fuma/packages/типизация/\($0).fuma").1 }
     func сверить(_ данные: Data, _ контракт: Data) throws -> Bool {
         guard let решение = try Конструктор.сверкаАргумента(контракт, String(decoding: данные, as: UTF8.self), правила)
         else { throw Отказ("Не доказана форма входа диагностики") }
@@ -594,7 +595,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return try выпускПлана(имя, данные)
     }
 
-    private static func выпускПлана(_ имя: String, _ данные: Data) throws -> (Data, ОпределениеОператора) {
+    fileprivate static func выпускПлана(_ имя: String, _ данные: Data) throws -> (Data, ОпределениеОператора) {
         let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
             attributes: [.posixPermissions: 0o700])
@@ -994,6 +995,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && emit_rules"], каталог: каталог)
     }
 
+    fileprivate static func сверитьПримеры(_ план: Data, _ правила: @escaping (String) throws -> ОпределениеОператора,
+                                          путь: String) throws {
+        var номер = 0
+        do { try сверитьПримеры(план, правила, номер: &номер) }
+        catch { throw Отказ("\(путь), пример \(номер): \(error)") }
+    }
+
     private static func сверитьПримеры(_ план: Data, _ правила: @escaping (String) throws -> ОпределениеОператора,
                                        номер: inout Int) throws {
         let тип: String
@@ -1065,9 +1073,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             поток += Data(",\"graph\":".utf8) + граф
             if контракты {
                 if !проверенПриВыпуске {
-                    var номер = 0
-                    do { try сверитьПримеры(план, правила, номер: &номер) }
-                    catch { throw Отказ("\(путь), пример \(номер): \(error)") }
+                    try сверитьПримеры(план, правила, путь: путь)
                 }
                 поток += Data(",\"plan\":".utf8) + план.filter { $0 != 10 && $0 != 13 }
             }
@@ -1225,7 +1231,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
                         let файл = копия.appendingPathExtension("выпуск")
                         try байты.write(to: файл, options: .withoutOverwriting)
-                        try сверитьПлан(копия, файл)
+                        try сверитьВыпускПослеДопуска(копия, файл)
                         continue
                     }
                     guard try ОпределениеОператора.компактныйВыпуск(ожидаемый) ==
