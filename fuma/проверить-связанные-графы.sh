@@ -854,7 +854,7 @@ attention_graph "$attention" ссылка | jq -e -L fuma 'include "вызовы
   (reduced(["варианты-массива",[(size(3)[1]),(size(4)[1])]];size(3))|.[0]=="если" and .[2][1]=="точка") and
   (reduced(size(2);$unknown)|.[0]=="массив") and
   (reduced($unknown;$unknown)==."шаги"[0]."аргументы"."граф"."результат")' >/dev/null
-jq -e -L fuma 'include "вызовы";
+jq -e -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
   def refused: try (create_source("проверка")|false) catch true;
   (refused|not) and
   (.cases[0]."ожидание"[0][0]=[] | refused) and
@@ -873,7 +873,7 @@ jq -ne -L fuma 'include "правила-типов";
     fuma_shape_extensions([[range($n)|[.]],[range($m)]])==
       [range($n) as $i | [range($m) as $j | [$i,$j]]]))' >/dev/null
 # При составной правке обе ветви обязаны сохранять тип непустых строк.
-jq -e -L fuma 'include "вызовы";
+jq -e -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
   .contract."выход".element as $rows |
   ["переменная","вход"] as $x | ["переменная","строки"] as $r |
   {contract:{"вход":$rows,"выход":$rows},
@@ -1044,7 +1044,7 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
   (."шаги"[0]."аргументы"."граф"."результат"[2]=["путь",["переменная","вход"],"нет"] |
     try (dependent_signature|false) catch true)' >/dev/null
 # Пустой закрытый объект запрашивает пробы, непустой проверяет ответы.
-journal_graph "$journal/испытать-пример-журнала.fuma" | jq -e -L fuma 'include "вызовы";
+journal_graph "$journal/испытать-пример-журнала.fuma" | jq -e -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
   def rejected($t): try (exact_result($t)|false) catch true;
   ["объект",{}] as $empty |
   ["объект",{"исходное":"целое","замена":"целое","ответы":"целое"}] as $request |
@@ -1062,7 +1062,7 @@ journal_graph "$journal/испытать-пример-журнала.fuma" | jq 
     exact_result($request)=="логическое")' >/dev/null
 # Контракт относится только к совпадающей программе. Подмена тела и выхода недопустима.
 pair=fuma/packages/конструктор/переставить-входы
-jq -ne --slurpfile g <(.build/debug/fum-konstruktor развернуть-исходник "$pair.fuma") --slurpfile p "$pair.fuma" -L fuma 'include "вызовы";
+jq -ne --slurpfile g <(.build/debug/fum-konstruktor развернуть-исходник "$pair.fuma") --slurpfile p "$pair.fuma" -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
   def admitted($plan): try ($g[0]|verify_creation_plan($plan)|.verified) catch false;
   admitted($p[0]) and
   (admitted($p[0]|.result[1]=["ложь"])|not) and
@@ -1131,7 +1131,7 @@ jq -ne -L fuma 'include "вызовы";
   (cube(1;3)|append_array_kind(cube(2;1)))==(cube(1;1)|.minimum=2) and
   common_prefix(cube(2;1);cube(1;3))==cube(1;1)' >/dev/null
 # Соединение двух пакетов сохраняет гарантии каждой строки.
-jq -e -L fuma 'include "вызовы";
+jq -e -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
   .contract."выход".element as $rows |
   {contract:{"вход":$rows,"выход":$rows},create:[],
    result:["соединить-массивы",["переменная","вход"],["переменная","вход"]],
@@ -1144,7 +1144,7 @@ jq -e -L fuma 'include "вызовы";
   (.contract."вход".element.minimum=0 | admitted|not) and
   ($rows | append_array_kind($rows)==$rows)' "$attention/../типизация/продолжения-форм.fuma" >/dev/null
 # Минимум внутреннего вектора гарантирует чтение даже при пустом внешнем примере.
-jq -e -L fuma 'include "вызовы";
+jq -e -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
   def admitted: try (create_source("головы")|true) catch false;
   .contract."выход".element as $rows |
   {contract:{"вход":$rows,"выход":($rows.element|.minimum=0)},create:[],
@@ -1684,7 +1684,7 @@ attention_graph "$attention" сжать-разделение | jq -L fuma -e '
   (["соединить-массивы",range(65)]|kind=="Нужно не более 64 массивов")' >/dev/null
 
 # Обмен сохраняет равенство только для связанной пары.
-jq -L fuma -e 'include "вызовы";
+jq -L fuma -e 'include "вызовы"; include "проверка-прежнего-допуска";
   ["переменная","вход"] as $in |
   (."шаги"[0]."аргументы"."граф"|."переменные"=[]) as $empty |
   def swap($arg): ["вызвать","связь","обмен",1,$arg];
@@ -1761,7 +1761,7 @@ jq -L fuma -e 'include "вызовы";
   .==["проверено",[[0,1]],[],[],"принято","Не доказано равенство полей результата [0,1]"]' fuma/packages/источники-состояния/два-вклада/стоимость-свойств.fuma >/dev/null
 
 # Две связки одного источника в копии графа. Правка проверяется целиком.
-jq -L fuma -e 'include "вызовы";
+jq -L fuma -e 'include "вызовы"; include "проверка-прежнего-допуска";
   ["переменная","одинаковые"] as $a | ["переменная","разные"] as $b |
   ["переменная","копия"] as $c | ["переменная","основа"] as $d |
   ."шаги"[0]."аргументы"."граф" |= (
@@ -1841,7 +1841,7 @@ linked_inputs | jq -se -L fuma 'include "вызовы"; map(select(.source|endsw
   (."шаги"[0]."аргументы"."граф"."переменные"[] |=
     (if ."имя"=="номера" then ."значение"+=[22] else . end) |
     try (infer|false) catch .=="Диапазон индекса выходит за таблицу")' >/dev/null
-linked_inputs --контракты | jq -L fuma -nce 'include "вызовы";
+linked_inputs --контракты | jq -L fuma -nce 'include "вызовы"; include "проверка-прежнего-допуска";
   def swap_equalities:
     def operand: type=="number" or
       (type=="array" and length==2 and (.[0]|IN("переменная","длина")));

@@ -3036,23 +3036,6 @@ def check_admission($cases):
          check_bounds($sig.requirements;$value))
     catch error("Вход допуска №"+(($i+1)|tostring)+": "+.));
 
-# У фиксированного массива сохраняются число и порядок позиций.
-# Каждая позиция может независимо задавать массив произвольной длины.
-def matches_input($arg):
-  def fits($declared):
-    if .==$declared then true
-    elif type!="array" or .[0]!="массив" then false
-    elif ($declared|type)=="object" then
-      ($declared|vector_kind(true;fixed_kind(scalar_kind or result_vector))) and
-      all(.[1][]; . as $item | $declared.element|accepts_result($item))
-    elif ($declared|type)=="array" and ($declared|length)==2 and
-         $declared[0]=="массив" and ($declared[1]|type)=="array" then
-      .[1] as $items | ($items|length)==($declared[1]|length) and
-      all($items|keys[]; . as $i | $items[$i]|fits($declared[1][$i]))
-    else false end;
-  if ($arg|type)=="array" and $arg[0]=="объект" then data_kind("выход")==$arg
-  else data_kind | fits($arg) end;
-
 # END TYPE CORE
 def compound_session_after_input_check($p):
   result_equalities as $equal |
@@ -3106,12 +3089,6 @@ def compound_session_after_input_check($p):
   then error("Сменился общий тип результата") else . end |
   if checked_kind!=$kind then error("Сменился тип результата") else {doc:.} end;
 
-# Автономным вызовам без снимка FUMA сохраняем прежний допуск.
-def compound_session($p):
-  if ($p|has("contract")) and any($p.cases[]?; ."вход"|matches_input($p.contract."вход")|not)
-  then error("Проверочный случай не соответствует контракту")
-  else compound_session_after_input_check($p) end;
-
 # Границы считаются по исходнику. Каждая связка получает только итоговое значение.
 def constructor_source($snapshot;$program;apply_compound):
   if type!="string" or .!=$snapshot then error("Сменился исходный текст") else . end |
@@ -3139,9 +3116,6 @@ def constructor_source($snapshot;$program;apply_compound):
    if length==1 then .[0] else error("Нет однозначной замены в тексте") end] |
   (reduce (sort|reverse[]) as $edit ($raw; .[:$edit[0]]+$edit[2]+.[$edit[1]:])) |
   if fromjson==$session.doc then . else error("Не совпал итог программы") end;
-
-def constructor_source($snapshot;$program):
-  constructor_source($snapshot;$program;compound_session($program));
 
 def constructor_source_after_input_check($snapshot;$program):
   constructor_source($snapshot;$program;compound_session_after_input_check($program));
@@ -3206,16 +3180,6 @@ def create_source_after_input_check($name):
   if exact_result($p.contract."вход")!=$p.contract."выход"
   then error("Результат не соответствует контракту") else . end;
 
-# Автономным потребителям без конструктора пока нужна прежняя проверка.
-def check_creation_inputs:
-  . as $p |
-  if any($p.cases[]?; ."вход"|matches_input($p.contract."вход")|not)
-  then error("Нужны переменные, результат и примеры точного контракта")
-  else . end;
-
-def create_source($name):
-  check_creation_inputs | create_source_after_input_check($name);
-
 # Явный контракт проверяется отдельно от вывода без подсказок.
 def verify_creation_plan_after_input_check($plan):
   . as $graph |
@@ -3223,6 +3187,3 @@ def verify_creation_plan_after_input_check($plan):
     create_source_after_input_check($graph."идентификатор")) as $built |
   if $built!=$graph then error("План конструктора расходится с графом")
   else {verified:true,cases:($plan.cases|length)} end;
-
-def verify_creation_plan($plan):
-  verify_creation_plan_after_input_check($plan|check_creation_inputs);

@@ -22,9 +22,13 @@ emit_rules_after_input_check() {
     emit_registry verify_creation_plan_after_input_check
 }
 emit_registry() {
-    local verify=$1
+    local verify=$1 extra=
     shift
-    [[ $verify == verify_creation_plan || $verify == verify_creation_plan_after_input_check ]] || return 64
+    case "$verify" in
+        verify_creation_plan) extra='include "проверка-прежнего-допуска";' ;;
+        verify_creation_plan_after_input_check) [[ $# == 0 ]] || return 64 ;;
+        *) return 64 ;;
+    esac
     local rows graph name mode found=0
     local dispatch='def evaluate($id): if false then empty'
     local -a files=()
@@ -50,7 +54,7 @@ emit_registry() {
         # Контрольная подмена намеренно ломает вывод. Её проверяет неизменённый анализатор.
         local analyzer="$candidate" original=/dev/null
         if [[ $# == 2 ]]; then analyzer=fuma; original="$type_directory/$1.fuma"; fi
-        jq -L "$analyzer" -L fuma -es --arg replacement "${1-}" --slurpfile original "$original" 'include "вызовы"; include "правила-типов";
+        jq -L "$analyzer" -L fuma -es --arg replacement "${1-}" --slurpfile original "$original" 'include "вызовы"; '"$extra"' include "правила-типов";
           '"$dispatch"' else error("Нет правила для примеров") end;
           def examples($id):
             all(.cases | to_entries[];

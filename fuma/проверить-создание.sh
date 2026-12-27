@@ -16,7 +16,7 @@ build_interpreter() {
 # Передаём результаты конструктора готовой сверке FUMA одним пакетом.
 check_constructor_cases() {
     local module=$1 cases=$2
-    jq -sce -L "$module" -L fuma 'include "вызовы";
+    jq -sce -L "$module" -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
         select(length>0) | {"ожидание":map(."ожидание"),"наблюдение":map(."план" |
           try (create_source("граница") | ."версия") catch .)}' "$cases" |
         "$interpreter" исполнить --определение fuma/packages/сверка-результата-теста/определение.json --вход текст |
@@ -110,7 +110,7 @@ vector_rule=$type_directory/скалярный-вектор
 # Повторная сборка с именем в NFC обязана дать точные байты исходника.
 t="$type_directory/тип-ветвей.fuma"
 cp "$p" "$tmp/до-отказа"
-jq -L fuma 'include "вызовы"; create_source("тип-ветвей")' "$p" > "$tmp/expected"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("тип-ветвей")' "$p" > "$tmp/expected"
 cmp "$tmp/expected" "$t"
 if "$c" создать-исходник "$p" "$p" 2>"$tmp/error"; then exit 1; fi
 grep -q 'Для создания нужен новый путь' "$tmp/error"
@@ -125,7 +125,7 @@ reject() {
 }
 reject '.create[0][0]="вход"' 'Нельзя переопределять вход'
 reject '.result=["переменная","опечатка"]' 'Неизвестные имена в результате.*опечатка'
-jq -L fuma -e 'include "вызовы";
+jq -L fuma -e 'include "вызовы"; include "проверка-прежнего-допуска";
   .create=[["итог",1],["итго",2]] | .result=["переменная","итог"] |
   .contract."выход"="целое" | .cases|=map(."ожидание"=1) | create_source("проверка") |
   (binding_impact("итго")."результат"==false) and binding_impact("итог")."результат" and
@@ -144,32 +144,32 @@ jq -L fuma -e 'include "вызовы";
 reject '.result=1' 'Результат не соответствует контракту'
 reject '.cases[0]."ожидание"="строка"' 'Ошибка графа created'
 # Сверка производного модуля и двух путей исполнения с независимым эталоном.
-jq -L fuma 'include "вызовы"; create_source("диапазон-индекса")' "$r.json" > "$tmp/expected"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("диапазон-индекса")' "$r.json" > "$tmp/expected"
 cmp "$r.fuma" "$tmp/expected"
-jq -L fuma 'include "вызовы"; create_source("добавить-тип")' "$u.json" > "$tmp/expected"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("добавить-тип")' "$u.json" > "$tmp/expected"
 cmp "$u.fuma" "$tmp/expected"
 s=fuma/packages/типизация/тип-суммы
-jq -L fuma 'include "вызовы"; create_source("тип-суммы")' "$s.fuma" > "$tmp/expected"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("тип-суммы")' "$s.fuma" > "$tmp/expected"
 cp "$s.fuma" "$tmp/${s##*/}.json"
 "$c" развернуть-исходник "$s.fuma" | jq . > "$tmp/${s##*/}.fuma"
 s="$tmp/${s##*/}"
 cmp "$s.fuma" "$tmp/expected"
 m=fuma/packages/типизация/наборы-типов-суммы
-jq -L fuma 'include "вызовы"; create_source("наборы-типов-суммы")' "$m.fuma" > "$tmp/expected"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("наборы-типов-суммы")' "$m.fuma" > "$tmp/expected"
 cp "$m.fuma" "$tmp/${m##*/}.json"
 "$c" развернуть-исходник "$m.fuma" | jq . > "$tmp/${m##*/}.fuma"
 m="$tmp/${m##*/}"
 cmp "$m.fuma" "$tmp/expected"
-jq -L fuma 'include "вызовы"; create_source("типы-префиксов")' "$x.json" > "$tmp/expected"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("типы-префиксов")' "$x.json" > "$tmp/expected"
 cmp "$x.fuma" "$tmp/expected"
-jq -L fuma 'include "вызовы"; create_source("защищённый-индекс")' "$gph.json" > "$tmp/expected"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("защищённый-индекс")' "$gph.json" > "$tmp/expected"
 cmp "$gph.fuma" "$tmp/expected"
-jq -L fuma 'include "вызовы"; create_source("пустая-замена")' "$opt.json" > "$tmp/expected"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("пустая-замена")' "$opt.json" > "$tmp/expected"
 cmp "$opt.fuma" "$tmp/expected"
 (
   d=fuma/packages/vyidelyatj-proceduryi/окупаемость
   # Данные двух последовательно проверяемых графов связаны с планами чтений.
-  jq -ne -L fuma 'include "вызовы";
+  jq -ne -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
     def plan: {contract:{"вход":"логическое","выход":"логическое"},
       create:[["выбор",["если",["переменная","вход"],["истина"],["ложь"]]]],
       result:["переменная","выбор"],
@@ -179,7 +179,7 @@ cmp "$opt.fuma" "$tmp/expected"
       plan | .create[0][1][2]=$raw |
       try (create_source("выбор")|false) catch
         (.binding=="выбор" and .form==($raw|type) and .suggestion==[$op]))' >/dev/null
-  jq -ne -L fuma 'include "вызовы";
+  jq -ne -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
     {contract:{"вход":["массив",[]],"выход":"целое"},
      create:[["длины",["массив",["длина",["переменная","вход"]]]]],
      cases:[{"вход":[],"ожидание":1}],
@@ -198,7 +198,7 @@ cmp "$opt.fuma" "$tmp/expected"
   base=fuma/packages/внимание/пороги-двух-чтений
   b=fuma/packages/типизация/классы-порогов
   # Даже при пустом примере тип элемента должен быть задан и проверен.
-  jq -e -L fuma 'include "вызовы";
+  jq -e -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
     def refused: try (create_source("проверка")|false)
       catch .=="Нужны переменные, результат и примеры точного контракта";
     (.cases[0]."вход"[0]=[1,2]|refused) and
@@ -207,7 +207,7 @@ cmp "$opt.fuma" "$tmp/expected"
     (.cases=[.cases[1]]|.contract."вход".element=null|refused) and
     (.contract."вход".minimum=1|refused) and
     (.contract."вход"=["массив",[]]|refused)' "$base.fuma" >/dev/null
-  jq -e -L fuma 'include "вызовы";
+  jq -e -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
     def refused: try (create_source("границы")|false) catch
       (IN("Диапазон индекса выходит за таблицу","Не доказан диапазон индекса"));
     (.create[0][1][1]=["массив",0,9,1]|refused) and
@@ -218,22 +218,22 @@ cmp "$opt.fuma" "$tmp/expected"
   jq -es '.[0].cases[0]."ожидание"==.[1].cases[0]."вход"' "$base.fuma" "$b.fuma" >/dev/null
 )
 jq -e -L fuma 'include "правила-типов"; (.cases|length)==16 and all(.cases[]; fuma_optional(."вход")==."ожидание")' "$opt.json" >/dev/null
-jq -L fuma 'include "вызовы"; create_source("общий-префикс")' "$pr.json" | cmp - "$pr.fuma"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("общий-префикс")' "$pr.json" | cmp - "$pr.fuma"
 jq -e -L fuma 'include "правила-типов"; all(.cases[]; fuma_prefix(."вход")==."ожидание")' "$pr.json" >/dev/null
-jq -L fuma 'include "вызовы"; create_source("продлить-пути")' "$pa.json" | cmp - "$pa.fuma"
-jq -L fuma 'include "вызовы"; create_source("объединить-пути")' "$un.json" | cmp - "$un.fuma"
-jq -L fuma 'include "вызовы"; create_source("первые-вхождения")' "$fi.json" | cmp - "$fi.fuma"
-jq -L fuma -e 'include "вызовы";
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("продлить-пути")' "$pa.json" | cmp - "$pa.fuma"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("объединить-пути")' "$un.json" | cmp - "$un.fuma"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("первые-вхождения")' "$fi.json" | cmp - "$fi.fuma"
+jq -L fuma -e 'include "вызовы"; include "проверка-прежнего-допуска";
   def refused: try (create_source("первые-вхождения")|false) catch true;
   (.cases[0]."ожидание"[0]=[[1],[2]]|refused) and
   (.cases[0]."ожидание"[0]=[["ошибка"]]|refused) and
   (.contract."выход"[1][0][1]+=[["строка"]]|refused)' "$fi.json" >/dev/null
-jq -L fuma 'include "вызовы"; create_source("требования-аргументов")' "$dm.json" | cmp - "$dm.fuma"
-jq -L fuma 'include "вызовы"; create_source("арность-целочисленной-операции")' "$ar.json" | cmp - "$ar.fuma"
-jq -L fuma 'include "вызовы"; create_source("минимальная-длина")' "$len.json" | cmp - "$len.fuma"
-jq -L fuma 'include "вызовы"; create_source("однородность-типов")' "$uni.json" | cmp - "$uni.fuma"
-jq -L fuma 'include "вызовы"; create_source("фиксированная-форма")' "$fix.json" | cmp - "$fix.fuma"
-jq -L fuma 'include "вызовы"; create_source("совместимость-источников")' "$origins.json" | cmp - "$origins.fuma"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("требования-аргументов")' "$dm.json" | cmp - "$dm.fuma"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("арность-целочисленной-операции")' "$ar.json" | cmp - "$ar.fuma"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("минимальная-длина")' "$len.json" | cmp - "$len.fuma"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("однородность-типов")' "$uni.json" | cmp - "$uni.fuma"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("фиксированная-форма")' "$fix.json" | cmp - "$fix.fuma"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("совместимость-источников")' "$origins.json" | cmp - "$origins.fuma"
 # Проверяем на FUMA наборы разной длины. Встроенное правило должно совпасть с исходником.
 probe=fuma/packages/типизация/проверить-источники
 jq -e --slurpfile source "$origins.fuma" '
@@ -251,7 +251,7 @@ emit_rules | cmp - fuma/правила-типов.jq
 (
   stage="$tmp/самопроверка"
   mkdir -p "$stage/fuma/packages/типизация"
-  cp fuma/{выпуск-типизации.sh.inc,выпустить-правила-типов.jq,реестр-типизации.json,вызовы.jq,запись.jq,типы-интерфейса.json} "$stage/fuma/"
+  cp fuma/{выпуск-типизации.sh.inc,выпустить-правила-типов.jq,реестр-типизации.json,вызовы.jq,проверка-прежнего-допуска.jq,запись.jq,типы-интерфейса.json} "$stage/fuma/"
   cp "$type_directory"/*.{fuma,json} "$stage/fuma/packages/типизация/"
   cd "$stage"
   source fuma/выпуск-типизации.sh.inc
@@ -339,7 +339,7 @@ jq -ne -L fuma 'include "вызовы";
   all(("1e-400","1.0000000000000001"); fromjson|rejected(.)) and
   ([[0,0,"а"],[0,0,"б"]]|select_calls([1,0])==["б","а"])' >/dev/null
 # Дробная часть может исчезнуть при переводе в двоичное число ещё до floor.
-jq -ne -L fuma 'include "вызовы";
+jq -ne -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
   def refused: try (infer_kind({};true)|false) catch .=="Неточное число";
   all(("0","-1","1.00","10e-1","1.22e3","0e-400","9007199254740991");
     fromjson | data_kind=="целое") and
@@ -562,7 +562,7 @@ reject_mask() {
 }
 reject_mask '.[2][1][2]=.[1][1][2]' 'есть повтор'
 reject_mask '.[1][3][2]=1' 'Неверная позиция маски'
-jq -L fuma 'include "вызовы"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
+jq -L fuma 'include "вызовы"; include "проверка-прежнего-допуска"; create_source("тип-бинарной-операции")' "$b.json" | cmp - "$b.fuma"
 jq -n -L fuma 'include "вызовы";
 def sample: {"целое":1,"строка":"а","логическое":["истина"],"пусто":["null"]};
 def scalar: sample|keys[];
@@ -946,7 +946,7 @@ cat > "$tmp/pairs.json" <<'EOF'
 }
 EOF
 echo вернуть-пары | bash "$v" --создание "$tmp/pairs.json" >/dev/null
-jq -e -L fuma 'include "вызовы";
+jq -e -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
   def rejected: try (create_source("вернуть-пары")|false) catch endswith("примеры точного контракта");
   . as $plan | .contract."выход" as $v |
   ($v|closed_kind and (scalar_vector(true)|not)) and
@@ -970,7 +970,7 @@ jq '.result=["если",["равно",["длина",.result],1],.result,["мас
     .cases[2]."ожидание"=[]' "$tmp/pairs.json" > "$tmp/one-pair.json"
 echo одна-пара | bash "$v" --создание "$tmp/one-pair.json" >/dev/null
 # Пустой пример не исполняет тело отображения. Обе проверки обязаны вывести тип статически.
-jq -e -L fuma 'include "вызовы";
+jq -e -L fuma 'include "вызовы"; include "проверка-прежнего-допуска";
   .cases=[.cases[0]] |
   ["переменная","вход"] as $x | ["переменная","пара"] as $pair |
   def rebuild($i): ["отобразить",$x,"пара",["массив",["путь",$pair,0],["путь",$pair,$i]]];
@@ -988,7 +988,7 @@ jq -e -L fuma 'include "вызовы";
 # Обмен операндов сохраняет контракт двух независимых массивов имён.
 terms="$type_directory/равенство-слагаемых-длины"
 jq -e -L fuma --slurpfile source "$terms.fuma" '
-  include "вызовы";
+  include "вызовы"; include "проверка-прежнего-допуска";
   def swap:
     . as $p | $source[0] |
     compound_session({target:[."идентификатор",."версия"],contract:$p.contract,cases:$p.cases,
