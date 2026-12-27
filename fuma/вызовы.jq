@@ -2581,13 +2581,12 @@ def definition_context($known):
   def key: definition_key;
     # Отложенные тела доступны только при доказательстве корня. Они не попадают
     # в счётчик общих сигнатур и не получают тип результата по объявлению.
-    (reduce (."определения"[]? | select(. as $d | $known|has($d|key)|not)) as $d ($known;
-      if any($d."граф"|..|arrays; .[0]=="вызвать") then .
-      else . as $prior | try (
-        ({"шаги":[{"аргументы":{"граф":$d."граф"}}]}|graph_requirements(true;$known)) as $rules |
+    (reduce (definition_order[] | select(. as $d | $known|has($d|key)|not)) as $d ($known;
+      . as $prior | try (
+        ({"шаги":[{"аргументы":{"граф":$d."граф"}}]}|graph_requirements(true;$prior)) as $rules |
         .[($d|key)]={deferred:true,arg:($d."вход"|interface_kind),out:($d."выход"|interface_kind),
           rules:$rules,body:($d."граф"|grouped_reads)}
-      ) catch $prior end));
+      ) catch $prior));
 
 # Отказ в доказательстве не всегда означает противоречие с объявлением.
 def translation_report:
@@ -3002,11 +3001,14 @@ def exact_result($arg):
   . as $doc | local_signatures(true) as $known |
   definition_context($known) as $context |
   ."шаги"[0]."аргументы"."граф" as $body |
-  if fuma_exact_specialization([(."определения"|length),($context|length),
+  # Передаём FUMA места каждого тела отдельно, сохраняя кратность.
+  if fuma_specialization_sites([(."определения"|length),($context|length),
       (($context|keys)-($known|keys)),
-      [..|arrays|select(.[0]=="вызвать")|.[2:4]|tojson],
-      [($body."переменные"[]?."значение",$body."результат")|arrays|
-        getpath(fuma_iteration_check_path(.[0]))|arrays|select(.[0]=="вызвать")|.[2:4]|tojson]])
+      [definition_order|reverse[]|definition_key|select(. as $k|$known|has($k)|not)],
+      [(["",$body],(."определения"[]?|[definition_key,."граф"])) as [$parent,$graph] |
+        [$parent,[$graph|..|arrays|select(.[0]=="вызвать")|.[2:4]|tojson],
+         [($graph."переменные"[]?."значение",$graph."результат")|arrays|
+          getpath(fuma_iteration_check_path(.[0]))|arrays|select(.[0]=="вызвать")|.[2:4]|tojson]]],[]])
   then check_input(graph_requirements(false;$context;$arg);$arg) |
        graph_kind({"вход":$arg};$context) |
        if closed_kind then . else error("Не определена полная форма результата") end
