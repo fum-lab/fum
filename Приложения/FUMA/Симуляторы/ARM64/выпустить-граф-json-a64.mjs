@@ -784,6 +784,15 @@ if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
 emitProgram(program, 'graph_main');
+const retrySnapshot = process.argv[4] === '--повтор-приёма';
+if (retrySnapshot) {
+  const handler = read(process.argv[5]);
+  require(program.идентификатор === 'приём-значения-порциями' && program.версия === 1
+    && handler.идентификатор === 'повтор-приёма-снимка' && handler.версия === 1,
+    'Нужны приём снимка и обработчик его повтора');
+  emitProgram(handler, 'retry_snapshot');
+  source.push('#include "повтор-приёма-a64.h"');
+}
 if (translatorDisk) {
   source.push('#include "страница-транслятора.h"');
   process.stdout.write(source.join('\n\n') + '\n');
@@ -1198,7 +1207,7 @@ cases.forEach((row, index) => {
     }
     if (series && refuses) test.line('const uint32_t before_series = cursor;');
     const result = test.value(runner ? 'run_blocks(' + argument + ', graph_main, ' + runner + ')'
-      : (rawJSON ? 'failed ? ' + input + ' : ' : '') + 'graph_main(' + argument + ')');
+      : (rawJSON ? 'failed ? ' + input + ' : ' : '') + (retrySnapshot ? 'receive_snapshot(' : 'graph_main(') + argument + ')');
     if (lookup) test.line('if (link_state[0].count || link_state[1].kind == INVALID) return 255;');
     if (series && refuses) test.line('if (cursor != before_series) return ' + (index + 1) + ';');
     if (replayMemory) {
