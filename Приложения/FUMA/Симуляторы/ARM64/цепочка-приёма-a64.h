@@ -62,3 +62,30 @@ static Value snapshot_stream(Value input) {
     cursor = base;
     return graph_error(failed);
 }
+
+#ifdef FUMA_ASSEMBLE_SNAPSHOTS
+// В каждой паре сохраняется тот же блок TEXT, с которого читалась арена.
+static Value assemble_snapshots(Value input) {
+    if (failed) return invalid();
+    Value plan = start_snapshots(input);
+    if (failed || plan.kind != ARRAY || plan.count != 2) return invalid();
+    Value requests = cells[plan.data + 1];
+    if (requests.kind != ARRAY) return invalid();
+    Value batch = reserve(ARRAY, 2);
+    Value pairs = reserve(ARRAY, requests.count);
+    if (failed) return invalid();
+    cells[batch.data] = cells[plan.data];
+    cells[batch.data + 1] = pairs;
+    for (uint32_t i = 0; i < requests.count; ++i) {
+        Value request = cells[requests.data + i];
+        Value answer = snapshot_stream(request);
+        if (failed) return invalid();
+        Value pair = reserve(ARRAY, 2);
+        if (failed) return invalid();
+        cells[pair.data] = cells[request.data];
+        cells[pair.data + 1] = answer;
+        cells[pairs.data + i] = pair;
+    }
+    return finish_snapshots(batch);
+}
+#endif

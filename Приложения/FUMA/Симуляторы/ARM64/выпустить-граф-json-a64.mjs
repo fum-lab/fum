@@ -784,7 +784,8 @@ if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
 emitProgram(program, 'graph_main');
-const streamSnapshot = process.argv[4] === '--цепочка-приёма';
+const assembleSnapshots = process.argv[4] === '--сборка-снимков';
+const streamSnapshot = assembleSnapshots || process.argv[4] === '--цепочка-приёма';
 const retrySnapshot = streamSnapshot || process.argv[4] === '--повтор-приёма';
 if (retrySnapshot) {
   const handler = read(process.argv[5]);
@@ -799,6 +800,17 @@ if (streamSnapshot) {
   require(next.идентификатор === 'продолжение-приёма-снимка' && next.версия === 1,
     'Нужно продолжение приёма снимка');
   emitProgram(next, 'continue_snapshot');
+  if (assembleSnapshots) {
+    require(Array.isArray(cases) && cases.every(row => Object.keys(row).length === 2 &&
+      Object.hasOwn(row, "вход") && Object.hasOwn(row, "ожидание")), "Нужны прямые примеры снимков");
+    const start = read(process.argv[7]), finish = read(process.argv[8]);
+    require(start.идентификатор === 'начало-приёма-снимка' && start.версия === 1 &&
+      finish.идентификатор === 'сборка-принятых-снимков' && finish.версия === 1,
+      'Нужны начало приёма и сборка принятых снимков');
+    emitProgram(start, 'start_snapshots');
+    emitProgram(finish, 'finish_snapshots');
+    source.push('#define FUMA_ASSEMBLE_SNAPSHOTS');
+  }
   source.push('#include "цепочка-приёма-a64.h"');
 }
 if (translatorDisk) {
@@ -1120,6 +1132,18 @@ cases.forEach((row, index) => {
       test.line('#endif');
     }
     const lookup = Object.hasOwn(row, 'снимокСвязей') || Object.hasOwn(row, 'запросыСвязей');
+    if (assembleSnapshots) {
+      require(!rawJSON && !lookup && Array.isArray(row.вход) && row.вход.length === 3 &&
+        Number.isSafeInteger(row.вход[0]) && row.вход[0] >= 0 &&
+        Number.isSafeInteger(row.вход[1]) && row.вход[1] > 0 && Array.isArray(row.вход[2]),
+        'Нужны бюджет, ширина и снимки');
+      const [budget, width, blocks] = row.вход;
+      row = {...row, вход: [budget, width, blocks.map(block => {
+        require(typeof block === 'string' && block.length && block.isWellFormed(), 'Нужен непустой снимок UTF-8');
+        const bytes = Buffer.from(block, 'utf8');
+        return [createHash('sha256').update(bytes).digest('base64'), block, bytes.length];
+      })]};
+    }
     const input = rawJSON ? test.value('graph_json_input(' + byteLiteral(Buffer.from(row.входJSON)) + ')')
       : lookup ? dependencyInput(row, index) : test.data(row.вход);
     if (Object.hasOwn(row, 'поток')) {
@@ -1215,7 +1239,7 @@ cases.forEach((row, index) => {
     }
     if (series && refuses) test.line('const uint32_t before_series = cursor;');
     const result = test.value(runner ? 'run_blocks(' + argument + ', graph_main, ' + runner + ')'
-      : (rawJSON ? 'failed ? ' + input + ' : ' : '') + (streamSnapshot ? 'snapshot_stream(' : retrySnapshot ? 'receive_snapshot(' : 'graph_main(') + argument + ')');
+      : (rawJSON ? 'failed ? ' + input + ' : ' : '') + (assembleSnapshots ? 'assemble_snapshots(' : streamSnapshot ? 'snapshot_stream(' : retrySnapshot ? 'receive_snapshot(' : 'graph_main(') + argument + ')');
     if (lookup) test.line('if (link_state[0].count || link_state[1].kind == INVALID) return 255;');
     if (series && refuses) test.line('if (cursor != before_series) return ' + (index + 1) + ';');
     if (replayMemory) {
