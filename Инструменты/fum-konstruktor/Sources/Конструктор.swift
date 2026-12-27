@@ -159,6 +159,12 @@ private func выполнить(_ команда: String, _ параметры: 
         процесс.currentDirectoryURL = каталог
         процесс.environment = ProcessInfo.processInfo.environment.merging(["TMPDIR": каталог.path]) { _, новый in новый }
     }
+    if параметры.first == "Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
+       let файл = Bundle.main.executableURL {
+        var среда = процесс.environment ?? ProcessInfo.processInfo.environment
+        среда["FUMA_CONSTRUCTOR"] = файл.path
+        процесс.environment = среда
+    }
     процесс.executableURL = URL(fileURLWithPath: команда == "bash" ? "/bin/bash" : "/usr/bin/" + команда)
     процесс.arguments = параметры
     let канал = Pipe()
@@ -1027,7 +1033,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: связанныеПланы(контракты: параметры.count == 2))
             return
         }
-        if параметры.first == "сверить-входы" {
+        if параметры.first == "сверить-входы" || параметры == ["допустить-снимок", "-"] {
             guard параметры.count > 1 else { throw Отказ("Нужны пути планов") }
             let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
             func источник(_ имя: String) throws -> Data {
@@ -1075,8 +1081,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         else { throw Отказ("Не доказано") }
                         guard решение else { throw Отказ("Несовпадение") }
                     }
-                    print("PASS\t\(номер)\t\(путь)")
+                    if параметры.first == "допустить-снимок" {
+                        try FileHandle.standardOutput.write(contentsOf: план)
+                    } else {
+                        print("PASS\t\(номер)\t\(путь)")
+                    }
                 } catch let отказ {
+                    if параметры.first == "допустить-снимок" { throw отказ }
                     ошибка = true
                     print("FAIL\t\(номер)\t\(путь)\t\(отказ)")
                 }

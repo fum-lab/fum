@@ -27,10 +27,10 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
     profile=()
     prepare_graph() {
         local name=$1
-        cp "$2" plan.json
+        (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" допустить-снимок -) < "$2" > plan.json || return $?
         jq -es -L "$root/fuma" --arg name "$name" '
             include "вызовы";
-            if length==1 then .[0]|create_source($name) else error("Нужен один план") end
+            if length==1 then .[0]|create_source_after_input_check($name) else error("Нужен один план") end
         ' plan.json > created.fuma || {
             status=$?
             # Передаём снимок плана интерпретатору FUMA. Сохраняем исходный отказ.

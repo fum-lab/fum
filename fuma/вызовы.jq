@@ -3176,7 +3176,7 @@ def compile_steps($plan):
     (."переменные"=$built.vars | ."результат"=["если",$built.ok,$built.receipts,["массив"]]);
 
 # Создание из программы конструктора с точным контрактом и примерами.
-def create_source($name):
+def create_source_after_input_check($name):
   . as $p |
   if (has("definitions") and (.definitions|type)!="array") or (del(.definitions)|keys)!=["cases","contract","create","result"] or
      ($p.contract|keys)!=["вход","выход"] or
@@ -3184,7 +3184,6 @@ def create_source($name):
      any($p.create[];type!="array" or length!=2 or (.[0]|type)!="string" or .[0]=="") or
      ($p.cases|type)!="array" or ($p.cases|length)==0 or
      any($p.cases[];. as $case | type!="object" or keys!=["вход","ожидание"] or
-         (."вход"|matches_input($p.contract."вход")|not) or
          ($p.contract."выход"|accepts_result($case."ожидание"|data_kind("выход"))|not))
   then error("Нужны переменные, результат и примеры точного контракта") else . end |
   {"схема":"fum.определение-оператора.2","идентификатор":$name,"версия":1,
@@ -3194,6 +3193,13 @@ def create_source($name):
   graph_order as $order |
   if exact_result($p.contract."вход")!=$p.contract."выход"
   then error("Результат не соответствует контракту") else . end;
+
+# Автономным потребителям без конструктора пока нужна прежняя проверка.
+def create_source($name):
+  . as $p |
+  if any($p.cases[]?; ."вход"|matches_input($p.contract."вход")|not)
+  then error("Нужны переменные, результат и примеры точного контракта")
+  else create_source_after_input_check($name) end;
 
 # Явный контракт проверяется отдельно от вывода без подсказок.
 def verify_creation_plan($plan):
