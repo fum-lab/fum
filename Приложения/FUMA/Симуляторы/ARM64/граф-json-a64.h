@@ -20,7 +20,7 @@ enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
        GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR,
        GRAPH_EDITOR_TEXT_ERROR, GRAPH_LINE_ERROR, GRAPH_PATH_ERROR, GRAPH_TYPE_ERROR,
        GRAPH_SCHEMA_ERROR, GRAPH_SCALAR_INDEX_ERROR, GRAPH_INTEGER_TYPE_ERROR,
-       GRAPH_STRING_TYPE_ERROR, GRAPH_DEPENDENCY_CYCLE };
+       GRAPH_STRING_TYPE_ERROR, GRAPH_DEPENDENCY_CYCLE, GRAPH_CELL_SHORTAGE };
 
 static inline Value graph_error(int code) {
     if (!failed)
@@ -60,7 +60,7 @@ static inline void order_integer_set(Value *items) {
 static Value reserve(Kind kind, uint32_t count) {
     uint32_t width = kind == OBJECT ? 2 : 1;
     if (count > (CELL_LIMIT - cursor) / width)
-        return invalid();
+        return graph_error(GRAPH_CELL_SHORTAGE);
     Value result = {cursor, count, kind};
     cursor += count * width;
     return result;

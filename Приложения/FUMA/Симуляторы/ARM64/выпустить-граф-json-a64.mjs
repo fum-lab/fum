@@ -47,6 +47,7 @@ const fixtureErrors = new Map([
   ['повтор-поля', 'GRAPH_DUPLICATE_KEY'],
   ['предел-определения', 'GRAPH_INPUT_LIMIT'],
   ['цикл-зависимостей', 'GRAPH_DEPENDENCY_CYCLE'],
+  ['нехватка-ячеек', 'GRAPH_CELL_SHORTAGE'],
   ['индекс', 'GRAPH_SCALAR_INDEX_ERROR'],
   ['тип-целого', 'GRAPH_INTEGER_TYPE_ERROR'],
   ['тип-строки', 'GRAPH_STRING_TYPE_ERROR'],
