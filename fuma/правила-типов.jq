@@ -722,7 +722,7 @@ def fuma_join_open_array($arg):
 def fuma_iteration_source($arg):
   (if (($arg == "массив") | checked_condition) then [{"minimum": (0), "positions": ({})}] else [] end);
 def fuma_iteration_check_path($arg):
-  (if (($arg == "отобразить") | checked_condition) then [3] else [] end);
+  (if (($arg == "отобразить") | checked_condition) then [3] else (if ((if (($arg == "свернуть-массив") | checked_condition) then true else ($arg == "свернуть-массивы-дерева") end) | checked_condition) then [5] else [] end) end);
 def fuma_specialization_chain($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
