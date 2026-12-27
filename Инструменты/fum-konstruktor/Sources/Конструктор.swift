@@ -165,12 +165,7 @@ private func выполнить(_ команда: String, _ параметры: 
         среда["FUMA_CONSTRUCTOR"] = файл.path
         процесс.environment = среда
     }
-    if команда == "fum-konstruktor" {
-        guard let файл = Bundle.main.executableURL else { throw Отказ("Не найден исполняемый файл конструктора") }
-        процесс.executableURL = файл
-    } else {
-        процесс.executableURL = URL(fileURLWithPath: команда == "bash" ? "/bin/bash" : "/usr/bin/" + команда)
-    }
+    процесс.executableURL = URL(fileURLWithPath: команда == "bash" ? "/bin/bash" : "/usr/bin/" + команда)
     процесс.arguments = параметры
     let канал = Pipe()
     процесс.standardOutput = канал
@@ -1038,7 +1033,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: связанныеПланы(контракты: параметры.count == 2))
             return
         }
-        let правка = параметры == ["передать-план-правки", "-"]
+        let сРежимом = параметры == ["передать-режим-и-план", "-"]
+        let правка = сРежимом || параметры == ["передать-план-правки", "-"]
         let потокСнимка = правка || параметры == ["допустить-снимок", "-"]
         if параметры.first == "сверить-входы" || потокСнимка {
             guard параметры.count > 1 else { throw Отказ("Нужны пути планов") }
@@ -1057,6 +1053,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     } else {
                         план = try Data(contentsOf: цель(корень, путь))
                     }
+                    var заголовок = Data()
+                    func передатьСнимок() throws {
+                        if !заголовок.isEmpty { try FileHandle.standardOutput.write(contentsOf: заголовок) }
+                        try FileHandle.standardOutput.write(contentsOf: план)
+                    }
                     if правка {
                         let чтение = ЧтениеСнимка(данные: план, правило: правила)
                         let имена: [String]
@@ -1070,11 +1071,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                             }
                         }
                         let режим = try чтение.результатВызова("режим-контракта-плана", имена)
-                        switch try JSONDecoder().decode(String.self, from: режим) {
+                        let имяРежима = try JSONDecoder().decode(String.self, from: режим)
+                        if сРежимом { заголовок = Data((имяРежима + "\n").utf8) }
+                        switch имяРежима {
                         case "контракт": break
                         case "шаги", "вывод":
                             // Проверка по исходному графу остаётся за исполнителем правки.
-                            try FileHandle.standardOutput.write(contentsOf: план)
+                            try передатьСнимок()
                             return
                         default: throw Отказ("Неизвестный состав полей правки")
                         }
@@ -1111,7 +1114,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         guard решение else { throw Отказ("Несовпадение") }
                     }
                     if потокСнимка {
-                        try FileHandle.standardOutput.write(contentsOf: план)
+                        try передатьСнимок()
                     } else {
                         print("PASS\t\(номер)\t\(путь)")
                     }
@@ -1418,28 +1421,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
         }
         func результат(_ файл: URL, _ снимок: String, _ план: String) throws -> Data {
-            let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-            defer { try? FileManager.default.removeItem(at: каталог) }
-            let основание = каталог.appendingPathComponent("source.fuma")
-            let программа = каталог.appendingPathComponent("plan.fuma")
-            try Data(contentsOf: URL(fileURLWithPath: снимок)).write(to: основание, options: .withoutOverwriting)
-            let данные = try Data(contentsOf: URL(fileURLWithPath: план))
-            try выполнить("fum-konstruktor", ["передать-план-правки", "-"], данные)
-                .write(to: программа, options: .withoutOverwriting)
-            let ответ = try выполнить("jq", ["-L", корень.appendingPathComponent("fuma").path,
-                "-Rjse", "--rawfile", "old", основание.path, "--slurpfile", "p", программа.path,
-                "include \"вызовы\"; if ($p|length)==1 then (if ($p[0]|has(\"compound\")) then \"C\" else \"S\" end), constructor_source_after_input_check($old;$p[0]) else error(\"Нужна одна программа\") end", файл.path])
-            guard let вид = ответ.first, ответ.count > 1 else { throw Отказ("Нет результата конструктора") }
-            let итог = Data(ответ.dropFirst())
-            if вид == Character("S").asciiValue { return итог }
-            guard вид == Character("C").asciiValue else { throw Отказ("Неизвестный вид плана") }
-            let кандидат = каталог.appendingPathComponent("candidate.fuma")
-            try итог.write(to: кандидат, options: .withoutOverwriting)
-            guard try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
-                "--состав", кандидат.path, программа.path,
-                основание.path]) == Data("PASS compound\n".utf8)
-            else { throw Отказ("Итог не прошёл проверку FUMOS") }
+            let итог = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
+                "--просмотр-правки", файл.path, URL(fileURLWithPath: план).path,
+                URL(fileURLWithPath: снимок).path])
+            guard !итог.isEmpty else { throw Отказ("Нет результата конструктора") }
             return итог
         }
         if повтор || параметры[0] == "программа" {

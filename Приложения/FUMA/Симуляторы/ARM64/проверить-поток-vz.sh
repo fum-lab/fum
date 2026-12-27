@@ -20,7 +20,7 @@ jq '.[5:6]' "$here/перелистнуть.json" > save.json
 jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 profile=(-DFUMA_VZ_STREAM)
 source "$here/граф-vz.sh.inc"
-if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-} == --допуск || ${1-} == --связи || ${1-} == --состав ]]; then
+if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-} == --допуск || ${1-} == --связи || ${1-} == --состав || ${1-} == --просмотр-правки ]]; then
     if [[ -z ${FUMA_LLD:-} && ! -x ${link[0]} ]]; then
         link=("${ANDROID_HOME:-$HOME/Library/Android/sdk}/build-tools/36.0.0/lld" -flavor gnu)
     fi
@@ -83,17 +83,33 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
         cat created.fuma
         exit
     fi
-    if [[ $1 == --состав ]]; then
+    if [[ $1 == --состав || $1 == --просмотр-правки ]]; then
         [[ $# == 4 && $2 == /* && -f $2 && $3 == /* && -f $3 && $4 == /* && -f $4 ]] || exit 2
-        (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" передать-план-правки -) < "$3" > plan.json || exit $?
+        (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" передать-режим-и-план -) < "$3" > snapshot || exit $?
+        { IFS= read -r kind; cat > plan.json; } < snapshot
+        case "$kind" in
+            шаги) [[ $1 == --просмотр-правки ]] || { echo "Нужен один составной план" >&2; exit 1; } ;;
+            контракт|вывод) ;;
+            *) exit 1 ;;
+        esac
+        cp "$4" source.fuma
+        if [[ $1 == --просмотр-правки ]]; then
+            cmp -s source.fuma "$2" || { echo "Сменился исходный текст" >&2; exit 1; }
+        fi
         jq -Rjse -L "$root/fuma" --slurpfile p plan.json '
             include "вызовы";
-            if ($p|length)!=1 or ($p[0]|has("compound")|not) then error("Нужен один составной план")
+            if ($p|length)!=1 then error("Нужна одна программа")
             else constructor_source_after_input_check(.;$p[0]) end
-        ' "$4" > compound.fuma
-        cmp -s compound.fuma "$2" || { echo "Кандидат отличается от результата плана" >&2; exit 1; }
-        jq -e '.cases' plan.json > cases.json
-        check_graph compound.fuma cases.json compound
+        ' source.fuma > compound.fuma
+        if [[ $1 == --состав ]]; then
+            cmp -s compound.fuma "$2" || { echo "Кандидат отличается от результата плана" >&2; exit 1; }
+        fi
+        if [[ $kind != шаги ]]; then
+            jq -e '.cases' plan.json > cases.json
+            check_graph compound.fuma cases.json compound > verdict
+            printf 'PASS compound\n' | cmp -s - verdict || exit 1
+        fi
+        if [[ $1 == --состав ]]; then cat verdict; else cat compound.fuma; fi
         exit
     fi
     [[ $# == 2 && $2 == /* && -f $2 ]] || exit 2
