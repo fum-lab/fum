@@ -693,6 +693,45 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             return String(decoding: данные[try поле("вход", в: контракт)], as: UTF8.self)
         }
 
+        func ветви(_ область: Range<Int>, _ вид: String) throws -> [[Any]] {
+            let ряд = try сканировать(область, вид)
+            var ключи: [[Any]] = []
+            if вид == "объект" {
+                for номер in stride(from: 0, to: ряд.count, by: 2) {
+                    let адрес = try границы(ряд[номер])
+                    let имя = try JSONDecoder().decode(String.self, from: данные[адрес])
+                    ключи.append([имя, адрес.lowerBound, адрес.upperBound])
+                }
+            }
+            let ответ = try вызов("поля-по-диапазонам-контейнера", [вид, [true, ряд] as [Any], ключи])
+            guard ответ.count == 2, ответ[0] as? Bool == true,
+                  let поля = ответ[1] as? [[Any]] else { throw отказ }
+            return поля
+        }
+
+        // Переносим только срезы двух проверенных снимков. Порядок чтения задаёт FUMA.
+        func пары(_ тип: Range<Int>, _ факт: ЧтениеСнимка, _ вход: Range<Int>) throws -> [(String, Range<Int>, Range<Int>)]? {
+            let описание = try сканировать(тип, "массив")
+            guard описание.count == 2 else { throw отказ }
+            let вид = try JSONDecoder().decode(String.self, from: данные[границы(описание[0])])
+            let план = try ветви(границы(описание[1]), вид)
+            let поля = try факт.ветви(вход, вид)
+            let ответ = try вызов("сопоставить-ветви-контракта", [вид, план, вид, поля])
+            guard ответ.count == 2, let принято = ответ[0] as? Bool,
+                  let адреса = ответ[1] as? [[Int]] else { throw отказ }
+            guard принято else { return nil }
+            guard адреса.count == план.count else { throw отказ }
+            return try zip(план, адреса).map { поле, адрес in
+                guard поле.count == 3, let ключ = поле.first as? String,
+                      let пара = Array(поле.dropFirst()) as? [Int] else { throw отказ }
+                let часть = try границы(пара)
+                let значение = try факт.границы(адрес)
+                guard тип.contains(часть), часть.count < тип.count,
+                      вход.contains(значение), значение.count < вход.count else { throw отказ }
+                return (ключ, часть, значение)
+            }
+        }
+
         // Только для сверки уже проверенного документа. Читаем пути из одного снимка.
         func проекцияВхода(_ пути: [[Int]], пример: Bool) throws -> String {
             let вход = пример ? try поле("вход", в: сканировать(данные.indices, "объект")) : данные.indices
@@ -764,6 +803,42 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func сверитьСнимок(_ тип: String, _ текст: String, пример: Bool,
+        пути: inout [[Int]]?, _ правила: @escaping (String) throws -> ОпределениеОператора) throws -> Bool? {
+        do {
+            return try сверитьПроекцию(тип, текст, пример: пример, пути: &пути, правила)
+        } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
+            let план = ЧтениеСнимка(данные: Data(тип.utf8), правило: правила)
+            let факт = ЧтениеСнимка(данные: Data(текст.utf8), правило: правила)
+            if !пример { try факт.проверитьДокумент() }
+            let вход = пример ? try факт.поле("вход", в: факт.сканировать(факт.данные.indices, "объект")) : факт.данные.indices
+            let источник = Data(SHA256.hash(data: факт.данные[вход])).base64EncodedString()
+            var ответы: [[Any]] = []
+            var работа: [([String], Range<Int>, Range<Int>)] = []
+            func раскрыть(_ путь: [String], _ форма: Range<Int>, _ данные: Range<Int>) throws -> Bool {
+                guard let дети = try план.пары(форма, факт, данные) else { return false }
+                ответы.append([[источник, путь, true] as [Any], дети.map { $0.0 }])
+                for (ключ, часть, значение) in дети {
+                    работа.append((путь + [ключ], часть, значение))
+                }
+                return true
+            }
+            guard try раскрыть([], план.данные.indices, вход) else { return false }
+            while let (путь, форма, данные) = работа.popLast() {
+                do {
+                    let требование = String(decoding: план.данные[форма], as: UTF8.self)
+                    let значение = String(decoding: факт.данные[данные], as: UTF8.self)
+                    guard let решение = try сверкаАргумента(тип: требование, значение, правила) else { return nil }
+                    ответы.append([[источник, путь, решение] as [Any], [String]()])
+                } catch let предел as ОшибкаИсполнения where предел.код == "предел-структуры" {
+                    guard try раскрыть(путь, форма, данные) else { return false }
+                }
+            }
+            let итог = try факт.результатВызова("сверка-дерева-ответов", [источник, ответы])
+            return try JSONDecoder().decode(Bool.self, from: итог)
+        }
+    }
+
+    private static func сверитьПроекцию(_ тип: String, _ текст: String, пример: Bool,
         пути: inout [[Int]]?, _ правила: @escaping (String) throws -> ОпределениеОператора) throws -> Bool? {
         if пути == nil {
             do {
