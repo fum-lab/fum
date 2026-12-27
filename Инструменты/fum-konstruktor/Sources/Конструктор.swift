@@ -641,6 +641,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             return пара[0]..<пара[1]
         }
         func сканировать(_ область: Range<Int>, _ вид: String) throws -> [[Int]] {
+            let (получен, ряд) = try контейнер(область)
+            guard получен == вид else { throw отказ }
+            return ряд
+        }
+        func контейнер(_ область: Range<Int>) throws -> (String, [[Int]]) {
             let с = область.lowerBound
             var состояние: [Any] = [[с,"пусто",0,0,false] as [Any],[false,false,0,с,[]] as [Any],0]
             var ответ: [Any] = []
@@ -653,8 +658,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
             guard ответ.count == 3, ответ[1] as? Bool == true, let ряд = ответ[2] as? [[Int]],
                   let края = состояние[0] as? [Any], края.count == 5,
-                  края[0] as? Int == область.upperBound, края[1] as? String == вид else { throw отказ }
-            return ряд
+                  края[0] as? Int == область.upperBound, let вид = края[1] as? String else { throw отказ }
+            return (вид, ряд)
         }
         func проверитьДокумент() throws {
             var состояние: [Any] = [[0,"вне",0] as [Any], [Int](), [0,[Int]()] as [Any],
@@ -712,12 +717,31 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
 
         // Переносим только срезы двух проверенных снимков. Порядок чтения задаёт FUMA.
         func пары(_ тип: Range<Int>, _ факт: ЧтениеСнимка, _ вход: Range<Int>) throws -> [(String, Range<Int>, Range<Int>)]? {
-            let описание = try сканировать(тип, "массив")
-            guard описание.count == 2 else { throw отказ }
-            let вид = try JSONDecoder().decode(String.self, from: данные[границы(описание[0])])
-            let план = try ветви(границы(описание[1]), вид)
-            let поля = try факт.ветви(вход, вид)
-            let ответ = try вызов("сопоставить-ветви-контракта", [вид, план, вид, поля])
+            let (форма, описание) = try контейнер(тип)
+            let вид: String
+            let план, поля, порядок: [[Any]]
+            if форма == "объект" {
+                вид = "массив"
+                поля = try факт.ветви(вход, вид)
+                let элемент = try поле("element", в: описание)
+                let минимум = try JSONDecoder().decode(Int.self, from: данные[поле("minimum", в: описание)])
+                let позиции = try сканировать(поле("positions", в: описание), "объект")
+                let выбор = try вызов("ветви-вектора-контракта", [описание.count / 2, минимум,
+                    позиции.count / 2, элемент.lowerBound, элемент.upperBound, поля])
+                guard выбор.count == 2, let статус = выбор[0] as? String else { throw отказ }
+                if статус == "несовпадение" { return nil }
+                guard статус == "ветви", let ветви = выбор[1] as? [[Any]] else { throw Отказ("Не доказано") }
+                план = ветви
+                // У вектора позиции заданы фактом. Диапазон element общий и не задаёт порядок.
+                порядок = поля
+            } else {
+                guard форма == "массив", описание.count == 2 else { throw отказ }
+                вид = try JSONDecoder().decode(String.self, from: данные[границы(описание[0])])
+                план = try ветви(границы(описание[1]), вид)
+                поля = try факт.ветви(вход, вид)
+                порядок = план
+            }
+            let ответ = try вызов("сопоставить-ветви-контракта", [вид, порядок, вид, поля])
             guard ответ.count == 2, let принято = ответ[0] as? Bool,
                   let адреса = ответ[1] as? [[Int]] else { throw отказ }
             guard принято else { return nil }
