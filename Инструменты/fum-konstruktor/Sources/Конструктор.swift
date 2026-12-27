@@ -687,6 +687,33 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                   let значения = ответ[1] as? [[Int]], значения.count == 1 else { throw отказ }
             return try границы(значения[0])
         }
+
+        // Только для сверки уже проверенного документа. Читаем пути из одного снимка.
+        func проекцияВхода(_ пути: [[Int]]) throws -> String {
+            let вход = try поле("вход", в: сканировать(данные.indices, "объект"))
+            var разметки: [Range<Int>: [[Int]]] = [:]
+            var начало = вход.lowerBound
+            var результат = Data()
+            for путь in пути {
+                var область = вход
+                for индекс in путь {
+                    if разметки[область] == nil {
+                        разметки[область] = try сканировать(область, "массив")
+                    }
+                    guard let ряд = разметки[область], ряд.indices.contains(индекс) else { throw отказ }
+                    let часть = try границы(ряд[индекс])
+                    guard область.contains(часть) else { throw отказ }
+                    область = часть
+                }
+                guard начало <= область.lowerBound else { throw отказ }
+                _ = try сканировать(область, "объект")
+                результат.append(данные[начало..<область.lowerBound])
+                результат.append(contentsOf: "{}".utf8)
+                начало = область.upperBound
+            }
+            результат.append(данные[начало..<вход.upperBound])
+            return String(decoding: результат, as: UTF8.self)
+        }
     }
 
     private static func проверитьРазметку(_ данные: Data, _ ключ: String, _ ввод: Data,
@@ -918,13 +945,36 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         примеры = try ряд.map { String(decoding: план[try чтение.границы($0)], as: UTF8.self) }
                     }
                     guard !примеры.isEmpty else { throw Отказ("Нет примеров") }
+                    var пути: [[Int]]?
                     for (индекс, пример) in примеры.enumerated() {
                         номер = индекс + 1
-                        guard let вход = try ОпределениеОператора.фрагментыJSON(пример.utf8)["вход"]
-                        else { throw Отказ("Нет входа примера") }
-                        guard let решение = try сверкаАргумента(тип: тип, вход, правила)
-                        else { throw Отказ("Не доказано") }
-                        guard решение else { throw Отказ("Несовпадение") }
+                        func проверить(_ вход: String) throws {
+                            guard let решение = try сверкаАргумента(тип: тип, вход, правила)
+                            else { throw Отказ("Не доказано") }
+                            guard решение else { throw Отказ("Несовпадение") }
+                        }
+                        if пути == nil {
+                            do {
+                                guard let вход = try ОпределениеОператора.фрагментыJSON(пример.utf8)["вход"]
+                                else { throw Отказ("Нет входа примера") }
+                                try проверить(вход)
+                                continue
+                            } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
+                                func вызвать(_ имя: String, _ вход: String) throws -> String {
+                                    let ответ = try AutomationExecutor.выполнить(правила(имя), вход: .текст(вход))
+                                    guard case .текст(let текст) = ответ.результат else { throw ошибка }
+                                    return текст
+                                }
+                                let порядок = try вызвать("порядок-форм-входа", #"{"x":\#(тип)}"#)
+                                let ответ = try вызвать("проекция-по-формам-входа", порядок)
+                                let выбор = try JSONDecoder().decode([[Int]].self, from: Data(ответ.utf8))
+                                guard !выбор.isEmpty else { throw ошибка }
+                                пути = выбор
+                            }
+                        }
+                        guard let пути else { throw Отказ("Нет путей проекции") }
+                        let чтение = ЧтениеСнимка(данные: Data(пример.utf8), правило: правила)
+                        try проверить(чтение.проекцияВхода(пути))
                     }
                     print("PASS\t\(номер)\t\(путь)")
                 } catch let отказ {
