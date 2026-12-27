@@ -511,6 +511,10 @@
     "name": "fuma_iteration_check_path"
   },
   {
+    "graph": "пути-проверки-вызовов",
+    "name": "fuma_call_check_paths"
+  },
+  {
     "graph": "цепочка-точной-специализации",
     "name": "fuma_specialization_chain"
   },
