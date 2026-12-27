@@ -212,16 +212,6 @@ private func сверитьПлан(_ копия: URL, _ выпуск: URL) thro
         #"include "вызовы"; verify_creation_plan($plan[0])"#, выпуск.path])
 }
 
-private func подходит(_ данные: Data, _ контракт: Data, в каталог: URL) throws -> Bool {
-    let контрактЗапроса = каталог.appendingPathComponent("contract.json")
-    let запрос = каталог.appendingPathComponent("request.json")
-    try контракт.write(to: контрактЗапроса)
-    try данные.write(to: запрос)
-    let проверка = try выполнить("jq", ["-L", "fuma", "--slurpfile", "plan", контрактЗапроса.path,
-        #"include "вызовы"; matches_input($plan[0].contract."вход")"#, запрос.path])
-    return try JSONDecoder().decode(Bool.self, from: проверка)
-}
-
 private func диагнозЧтения(_ корень: URL, _ путь: String, _ имя: String, _ журнал: URL, индексВектора: Int?) throws -> Data {
     let git = ["-C", корень.path, "--no-replace-objects", "--literal-pathspecs"]
     func объект(_ ссылка: String) throws -> String {
@@ -931,15 +921,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         let правила = try правилаСверки { название in
             try Data(contentsOf: цель(корень, "fuma/packages/типизация/\(название).fuma"))
         }
-        let решение = try сверкаАргумента(план, текст, правила)
-        let допуск = try решение ?? {
-            // Только для описаний вне области выведенных правил.
-            let фс = FileManager.default
-            let каталог = фс.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-            try фс.createDirectory(at: каталог, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-            defer { try? фс.removeItem(at: каталог) }
-            return try подходит(Data(текст.utf8), план, в: каталог)
-        }()
+        guard let допуск = try сверкаАргумента(план, текст, правила)
+        else { throw Отказ("Не доказана форма входа плана") }
         guard допуск else { throw Отказ("Вход не соответствует контракту плана") }
     }
 
