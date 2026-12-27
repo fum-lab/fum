@@ -813,17 +813,33 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let вход = пример ? try факт.поле("вход", в: факт.сканировать(факт.данные.indices, "объект")) : факт.данные.indices
             let источник = Data(SHA256.hash(data: факт.данные[вход])).base64EncodedString()
             var ответы: [[Any]] = []
-            var работа: [([String], Range<Int>, Range<Int>)] = []
+            var привязки: [Range<Int>: ([String], Range<Int>)] = [:]
+            var остаток: [[Int]] = []
+            var новые: [[Int]] = []
             func раскрыть(_ путь: [String], _ форма: Range<Int>, _ данные: Range<Int>) throws -> Bool {
                 guard let дети = try план.пары(форма, факт, данные) else { return false }
                 ответы.append([[источник, путь, true] as [Any], дети.map { $0.0 }])
                 for (ключ, часть, значение) in дети {
-                    работа.append((путь + [ключ], часть, значение))
+                    guard привязки[значение] == nil else { throw факт.отказ }
+                    привязки[значение] = (путь + [ключ], часть)
+                    новые.append([значение.lowerBound, значение.upperBound])
                 }
                 return true
             }
             guard try раскрыть([], план.данные.indices, вход) else { return false }
-            while let (путь, форма, данные) = работа.popLast() {
+            while true {
+                let шаг = try факт.результатВызова("шаг-обхода-контракта", [остаток, новые])
+                let выбор = try JSONDecoder().decode([[[Int]]].self, from: шаг)
+                guard выбор.count == 2, выбор[0].count <= 1,
+                      выбор[0].count + выбор[1].count == привязки.count else { throw факт.отказ }
+                guard let адрес = выбор[0].first else {
+                    guard привязки.isEmpty else { throw факт.отказ }
+                    break
+                }
+                let данные = try факт.границы(адрес)
+                guard let (путь, форма) = привязки.removeValue(forKey: данные) else { throw факт.отказ }
+                остаток = выбор[1]
+                новые.removeAll(keepingCapacity: true)
                 do {
                     let требование = String(decoding: план.данные[форма], as: UTF8.self)
                     let значение = String(decoding: факт.данные[данные], as: UTF8.self)
