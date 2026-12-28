@@ -1,0 +1,23 @@
+{
+ "contract":{"вход":["массив",["логическое","логическое","логическое","логическое","логическое"]],"выход":["массив",["логическое","строка"]]},
+ "create":[
+ ["точно",["массив",["путь",["переменная","вход"],0],"$next==$initial"]],
+ ["условия",["массив",
+ ["массив",["путь",["переменная","вход"],1],"($initial|result_vector)"],
+ ["массив",["путь",["переменная","вход"],2],"($next|result_vector)"],
+ ["массив",["путь",["переменная","вход"],3],"$initial.element==$next.element"],
+ ["массив",["путь",["переменная","вход"],4],"$initial.minimum<=$next.minimum"]]],
+ ["рост",["свернуть-массив",["переменная","условия"],["истина"],"условие","до",["если",["путь",["переменная","условие"],0],["переменная","до"],["ложь"]]]],
+ ["часть",["соединить-строки"," and ",["отобразить",["переменная","условия"],"условие",["путь",["переменная","условие"],1]]]]
+ ],
+ "result":["массив",["если",["путь",["переменная","точно"],0],["истина"],["переменная","рост"]],["соединить-строки","",["массив","if ",["путь",["переменная","точно"],1]," or (",["переменная","часть"],") then . else error(\"Шаг свёртки меняет тип накопителя\") end)"]]],
+ "cases":[
+ {"вход":[true,false,false,false,false],"ожидание":[true,"if $next==$initial or (($initial|result_vector) and ($next|result_vector) and $initial.element==$next.element and $initial.minimum<=$next.minimum) then . else error(\"Шаг свёртки меняет тип накопителя\") end)"]},
+ {"вход":[false,true,true,true,true],"ожидание":[true,"if $next==$initial or (($initial|result_vector) and ($next|result_vector) and $initial.element==$next.element and $initial.minimum<=$next.minimum) then . else error(\"Шаг свёртки меняет тип накопителя\") end)"]},
+ {"вход":[false,false,true,true,true],"ожидание":[false,"if $next==$initial or (($initial|result_vector) and ($next|result_vector) and $initial.element==$next.element and $initial.minimum<=$next.minimum) then . else error(\"Шаг свёртки меняет тип накопителя\") end)"]},
+ {"вход":[false,true,false,true,true],"ожидание":[false,"if $next==$initial or (($initial|result_vector) and ($next|result_vector) and $initial.element==$next.element and $initial.minimum<=$next.minimum) then . else error(\"Шаг свёртки меняет тип накопителя\") end)"]},
+ {"вход":[false,true,true,false,true],"ожидание":[false,"if $next==$initial or (($initial|result_vector) and ($next|result_vector) and $initial.element==$next.element and $initial.minimum<=$next.minimum) then . else error(\"Шаг свёртки меняет тип накопителя\") end)"]},
+ {"вход":[false,true,true,true,false],"ожидание":[false,"if $next==$initial or (($initial|result_vector) and ($next|result_vector) and $initial.element==$next.element and $initial.minimum<=$next.minimum) then . else error(\"Шаг свёртки меняет тип накопителя\") end)"]},
+ {"вход":[false,false,false,false,false],"ожидание":[false,"if $next==$initial or (($initial|result_vector) and ($next|result_vector) and $initial.element==$next.element and $initial.minimum<=$next.minimum) then . else error(\"Шаг свёртки меняет тип накопителя\") end)"]}
+ ]
+}
