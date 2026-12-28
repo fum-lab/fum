@@ -50,43 +50,23 @@ journal_graph() {
 }
 
 linked_inputs() (
-local plans
-plans=$(mktemp -d "${TMPDIR:-/tmp}/fuma-linked.XXXXXXXX") || return 1
-trap 'rm -f -- "$plans/plan.json"; rmdir "$plans"' EXIT
 git -C "$root" ls-files -z -- 'fuma/packages/*.fuma' |
 xargs -0 jq -r 'select((."шаги"|length)==1 and ."шаги"[0]."аргументы"."граф"."схема"=="fuma.граф-JSON.2")
   | select(any(..|arrays;.[0]=="вызвать")) | input_filename' |
 while IFS= read -r src; do
     name=${src##*/}
+    # У готового связанного графа не должно быть второго источника контракта.
     plan=/dev/null
-    if [[ ${1-} == --контракты && -f ${src%.fuma}.json && ! -L ${src%.fuma}.json ]] &&
-       git -C "$root" ls-files --error-unmatch -- "${src%.fuma}.json" >/dev/null 2>&1; then
+    if [[ -e ${src%.fuma}.json || -L ${src%.fuma}.json ]]; then
         plan=${src%.fuma}.json
-        case "$src" in
-          fuma/packages/обсуждения/*)
-            # Для сравнения нужен тот же состав плана, что и при создании графа.
-            d=${src%/*}
-            if jq -e 'any(."определения"[]?; ."идентификатор"=="ключ-обсуждения")' "$src" >/dev/null; then
-                linked_plan=$(jq -cs '{"ключ":.[0],"план":.[1]}' "$d/ключ-обсуждения.json" "$plan" |
-                    "${FUMA_MESH_PROBE:-$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe}" исполнить --определение "$d/подключить-ключ.fuma" --вход текст |
-                    jq -er '."результат"."значение"|fromjson|select(type=="object")') || return 1
-                plan="$plans/plan.json"
-                printf '%s\n' "$linked_plan" > "$plan" || return 1
-            fi ;;
-        esac
+        [[ -f $plan && ! -L $plan ]] || return 1
     fi
     case "$src" in
       "$attention"/*) attention_graph "$attention" "${name%.fuma}" ;;
       "$journal"/*)
         if jq -e '(."определения" | length)>0' "$src" >/dev/null; then
-            # Автономный пакет уже содержит зависимости. Проверяем его вместе с планом.
-            local_plan=${src%.fuma}.json
-            [[ -f $local_plan && ! -L $local_plan ]] || return 1
-            git -C "$root" ls-files --error-unmatch -- "$local_plan" >/dev/null || return 1
-            printf '%s\n' "${name%.fuma}" |
-              bash Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh --создание "$root/$local_plan" |
-              cmp - "$src" >&2 || return 1
-            cat "$src"
+            # Автономный пакет с контрактом должен проходить через связанные-планы.
+            return 1
         else
             journal_graph "$src"
         fi ;;
@@ -94,12 +74,9 @@ while IFS= read -r src; do
     esac | jq -ces --arg src "$src" --slurpfile original "$src" --slurpfile plan "$plan" '
        if length!=1 or ($original|length)!=1 or
           (.[0]|del(."определения"))!=($original[0]|del(."определения"))
-       then error("Изменён корень сборки "+$src) else
-         {source:$src,graph:.[0]} +
-         (if any($plan[]; type=="object" and has("contract")) then
-            if ($plan|length)!=1 then error("Неоднозначный план "+$src)
-            else {legacyPlan:$plan[0]} end
-          else {} end) end' || return 1
+       then error("Изменён корень сборки "+$src)
+       elif any($plan[]; type=="object" and has("contract")) then error("Неоднозначный план "+$src) else
+         {source:$src,graph:.[0]} end' || return 1
 done || return 1
 .build/debug/fum-konstruktor связанные-планы "$@"
 )
@@ -1841,7 +1818,7 @@ linked_inputs | jq -se -L fuma 'include "вызовы"; map(select(.source|endsw
   (."шаги"[0]."аргументы"."граф"."переменные"[] |=
     (if ."имя"=="номера" then ."значение"+=[22] else . end) |
     try (infer|false) catch .=="Диапазон индекса выходит за таблицу")' >/dev/null
-linked_inputs --контракты | jq -L fuma -nce 'include "вызовы"; include "проверка-прежнего-допуска";
+linked_inputs --контракты | jq -L fuma -nce 'include "вызовы";
   def swap_equalities:
     def operand: type=="number" or
       (type=="array" and length==2 and (.[0]|IN("переменная","длина")));
@@ -1863,9 +1840,7 @@ linked_inputs --контракты | jq -L fuma -nce 'include "вызовы"; in
   if $original!=$copy and ($original|evidence)!=($copy|evidence)
   then ("Перестановка равенств изменила вывод типов или требования входа в " + .source + "\n") | halt_error(1)
   else . end |
-  if has("legacyPlan") then .legacyPlan as $plan | del(.legacyPlan) |
-    .declaredContract=(.graph|verify_creation_plan($plan))
-  elif has("plan") then .plan as $plan | del(.plan) |
+  if has("plan") then .plan as $plan | del(.plan) |
     .declaredContract=(.graph|verify_creation_plan_after_input_check($plan)) else . end' |
 # Учитываются также вызовы в телах выпущенных правил. Строки объявлений не являются вызовами.
 audit_inputs fuma | jq -L fuma -es --rawfile generated fuma/правила-типов.jq --rawfile reserve fuma/резерв.jq --rawfile release fuma/выпуск-типизации.sh.inc --rawfile manual <(cat fuma/вызовы.jq; grep '^  ' fuma/правила-типов.jq) '
