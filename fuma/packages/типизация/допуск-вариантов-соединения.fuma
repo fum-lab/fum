@@ -1,0 +1,25 @@
+{
+ "contract":{"вход":["массив",["логическое","логическое",{"minimum":0,"positions":{},"element":"логическое"}]],"выход":["массив",["логическое","строка"]]},
+ "create":[
+ ["ветви",["путь",["переменная","вход"],2]],
+ ["все",["свернуть-массив",["переменная","ветви"],["истина"],"годна","до",["если",["переменная","годна"],["переменная","до"],["ложь"]]]],
+ ["условия",["массив",
+ ["массив",["путь",["переменная","вход"],0],"result_vector"],
+ ["массив",["путь",["переменная","вход"],1],"($kind|type==\"array\" and .[0]==\"варианты-массива\")"],
+ ["массив",["меньше",0,["длина",["переменная","ветви"]]],"($kind[1]|length>0)"],
+ ["массив",["переменная","все"],"(.element as $e | all($kind[1][]; [\"массив\",.]|uniform_fixed($e)))"]]],
+ ["допуск",["свернуть-массив",["переменная","условия"],["истина"],"условие","до",["если",["путь",["переменная","условие"],0],["переменная","до"],["ложь"]]]],
+ ["тело",["соединить-строки"," and ",["отобразить",["переменная","условия"],"условие",["путь",["переменная","условие"],1]]]]
+ ],
+ "result":["массив",["переменная","допуск"],["соединить-строки","",["массив","elif ",["переменная","тело"]," then .minimum=([.minimum+($kind[1]|map(length)|min),9007199254740991]|min)"]]],
+ "cases":[
+ {"вход":[true,true,[true,true]],"ожидание":[true,"elif result_vector and ($kind|type==\"array\" and .[0]==\"варианты-массива\") and ($kind[1]|length>0) and (.element as $e | all($kind[1][]; [\"массив\",.]|uniform_fixed($e))) then .minimum=([.minimum+($kind[1]|map(length)|min),9007199254740991]|min)"]},
+ {"вход":[true,true,[true]],"ожидание":[true,"elif result_vector and ($kind|type==\"array\" and .[0]==\"варианты-массива\") and ($kind[1]|length>0) and (.element as $e | all($kind[1][]; [\"массив\",.]|uniform_fixed($e))) then .minimum=([.minimum+($kind[1]|map(length)|min),9007199254740991]|min)"]},
+ {"вход":[true,true,[]],"ожидание":[false,"elif result_vector and ($kind|type==\"array\" and .[0]==\"варианты-массива\") and ($kind[1]|length>0) and (.element as $e | all($kind[1][]; [\"массив\",.]|uniform_fixed($e))) then .minimum=([.minimum+($kind[1]|map(length)|min),9007199254740991]|min)"]},
+ {"вход":[false,true,[true]],"ожидание":[false,"elif result_vector and ($kind|type==\"array\" and .[0]==\"варианты-массива\") and ($kind[1]|length>0) and (.element as $e | all($kind[1][]; [\"массив\",.]|uniform_fixed($e))) then .minimum=([.minimum+($kind[1]|map(length)|min),9007199254740991]|min)"]},
+ {"вход":[true,false,[true]],"ожидание":[false,"elif result_vector and ($kind|type==\"array\" and .[0]==\"варианты-массива\") and ($kind[1]|length>0) and (.element as $e | all($kind[1][]; [\"массив\",.]|uniform_fixed($e))) then .minimum=([.minimum+($kind[1]|map(length)|min),9007199254740991]|min)"]},
+ {"вход":[true,true,[false,true]],"ожидание":[false,"elif result_vector and ($kind|type==\"array\" and .[0]==\"варианты-массива\") and ($kind[1]|length>0) and (.element as $e | all($kind[1][]; [\"массив\",.]|uniform_fixed($e))) then .minimum=([.minimum+($kind[1]|map(length)|min),9007199254740991]|min)"]},
+ {"вход":[true,true,[true,false]],"ожидание":[false,"elif result_vector and ($kind|type==\"array\" and .[0]==\"варианты-массива\") and ($kind[1]|length>0) and (.element as $e | all($kind[1][]; [\"массив\",.]|uniform_fixed($e))) then .minimum=([.minimum+($kind[1]|map(length)|min),9007199254740991]|min)"]},
+ {"вход":[true,true,[false]],"ожидание":[false,"elif result_vector and ($kind|type==\"array\" and .[0]==\"варианты-массива\") and ($kind[1]|length>0) and (.element as $e | all($kind[1][]; [\"массив\",.]|uniform_fixed($e))) then .minimum=([.minimum+($kind[1]|map(length)|min),9007199254740991]|min)"]}
+ ]
+}
