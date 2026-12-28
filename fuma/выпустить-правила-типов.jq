@@ -151,9 +151,6 @@ if length!=($rules|length) or ($registry|length)!=1 then error("Состав г�
   "def checked_condition: if type==\"boolean\" then . else error(\"Условие графа должно быть логическим\") end;",
   (range(length) as $i | $rules[$i] as $rule | .[$i] |
     emit($rule.name;$rule.graph;$types[$i]),
-    (select($rule.name=="fuma_verify_leaf_shape") |
-      ."шаги"[0]."аргументы"."граф"."результат"=["переменная","прогноз"] |
-      emit("leaf_shape_prediction";$rule.graph;$types[$i])),
     (select($rule.name=="fuma_add_type") | scalar_catalog)),
   "def fuma_fixed_stream: "+(.[($rules|map(.name)|index("fuma_fixed"))]|streamable|tostring)+";"
 end

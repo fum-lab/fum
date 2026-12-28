@@ -519,13 +519,6 @@ def fuma_verify_leaf_shape($arg):
   ["если", ["равно", $v0, ["истина"]], $v1, ["если", ["равно", $v0, ["ложь"]], $v2, $v0]] as $v3 |
   (($arg | checked_item(4)) | walk(. as $node5 | (if (($node5 == "логическое") | checked_condition) then ["массив", ["строка"]] else $node5 end))) as $v4 |
   (if (($v3 == ($arg | checked_item(3))) | checked_condition) then ($v4 == ($arg | checked_item(5))) else false end);
-def leaf_shape_prediction($arg):
-  ["переменная", ($arg | checked_item(0))] as $v0 |
-  ["массив", ($arg | checked_item(1))] as $v1 |
-  ["массив", ($arg | checked_item(2))] as $v2 |
-  ["если", ["равно", $v0, ["истина"]], $v1, ["если", ["равно", $v0, ["ложь"]], $v2, $v0]] as $v3 |
-  (($arg | checked_item(4)) | walk(. as $node5 | (if (($node5 == "логическое") | checked_condition) then ["массив", ["строка"]] else $node5 end))) as $v4 |
-  $v4;
 def fuma_position_mode($arg):
   ($arg | checked_item(0)) as $v0 |
   (if (($v0 == ($v0 | checked_array | map(. as $item2 | "скаляр"))) | checked_condition) then "маска" else (if (($v0 == ($v0 | checked_array | map(. as $item2 | "массив"))) | checked_condition) then "варианты" else "истоки" end) end);

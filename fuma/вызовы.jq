@@ -1220,6 +1220,7 @@ def bind_field($name;$key):
     else . end
   end;
 
+def fuma_predict_shape($source): $source | walk(if .=="логическое" then ["массив",["строка"]] else . end);
 def infer_with($env;$strict;$functions;$lengths;$tree):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{};$tree);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -1396,7 +1397,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
       if $base=="любое" and ($source|valid_shape(scalar_kind)) and
          ($labels|length==2 and all(.[];type=="string")) then
         ([$local]+$labels+[.[3],{"форма":$source}]) as $request |
-        leaf_shape_prediction($request) as $answer |
+        fuma_predict_shape($request[4]) as $answer |
         if fuma_verify_leaf_shape($request+[$answer]) and ($answer."форма"|valid_shape(scalar_kind))
         then $answer."форма" else $base end
       else $base end
