@@ -1050,24 +1050,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             guard let поле = строка.split(separator: "\t").first else { throw Отказ("Нужно имя правила") }
             let имя = String(поле)
             let путь = пакет + имя + ".fuma"
-            let исходник = try снимок(имя)
+            let план = try снимок(имя)
             let сосед = пакет + имя + ".json"
-            let адрес = корень.appendingPathComponent(сосед)
-            let план: Data
-            if let свойства = try? фс.attributesOfItem(atPath: адрес.path) {
-                guard свойства[.type] as? FileAttributeType == .typeRegular,
-                      (try? ОпределениеОператора.разобрать(исходник)) != nil
-                else { throw Отказ("Недопустимая пара правила " + имя) }
-                план = try Data(contentsOf: адрес)
-            } else {
-                план = исходник
-            }
-            try сверитьПримеры(план, правила, путь: план == исходник ? путь : сосед)
+            var сведения = stat()
+            guard lstat(корень.appendingPathComponent(сосед).path, &сведения) == -1, errno == ENOENT
+            else { throw Отказ("Не подтверждено отсутствие соседнего плана " + сосед) }
+            try сверитьПримеры(план, правила, путь: путь)
             let граф = try ОпределениеОператора.развернутьПравило(имя, план, оператор)
-            if план != исходник {
-                guard try ОпределениеОператора.компактныйВыпуск(граф) == ОпределениеОператора.компактныйВыпуск(исходник)
-                else { throw Отказ("Изменён выпуск правила " + имя) }
-            }
+            // Только временное представление для прежнего генератора jq.
             try план.write(to: каталог.appendingPathComponent(сосед), options: .withoutOverwriting)
             try граф.write(to: каталог.appendingPathComponent(путь), options: .withoutOverwriting)
         }
