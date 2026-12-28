@@ -738,4 +738,12 @@ def fuma_specialization_sites($arg):
   fuma_specialization_chain([$v0, $v6]) as $v7 |
   ([($arg | checked_item(0)), 0, false] == [($arg | checked_item(1)), ($v3 | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end), ([($arg | checked_item(0)),($v0 | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end)] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end)]) as $v8 |
   (if ($v8 | checked_condition) then $v7 else false end);
+def fuma_position_bounds($arg):
+  $arg as $v0 |
+  [] as $v1 |
+  ($v0 | checked_array | map(. as $item3 | [($item3 | checked_item(0)), fuma_vector_bounds(($item3 | checked_item(2)))])) as $v2 |
+  ([$v0,true] | if (.[0]|type)=="array" then reduce .[0][] as $item4 (.[1]; . as $state4 | ([$state4, (($item4 | checked_item(0)) == ($item4 | checked_item(1))), (($item4 | checked_item(0)) == "")] == [true, true, false])) else error("Свёртка требует массив") end) as $v3 |
+  ([$v2,true] | if (.[0]|type)=="array" then reduce .[0][] as $item5 (.[1]; . as $state5 | (if (((($item5 | checked_item(1)) | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end) == 0) | checked_condition) then false else ([($item5 | checked_item(1)),$state5] | if (.[0]|type)=="array" then reduce .[0][] as $item7 (.[1]; . as $state7 | (if (([$item7,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else $state7 end)) else error("Свёртка требует массив") end) end)) else error("Свёртка требует массив") end) as $v4 |
+  ([$v3, $v4] == [true, true]) as $v5 |
+  [$v5, (if ($v5 | checked_condition) then $v2 else $v1 end)];
 def fuma_fixed_stream: true;

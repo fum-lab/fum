@@ -521,5 +521,9 @@
   {
     "graph": "сверка-мест-специализации",
     "name": "fuma_specialization_sites"
+  },
+  {
+    "graph": "общие-гарантии-позиций",
+    "name": "fuma_position_bounds"
   }
 ]

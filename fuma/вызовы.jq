@@ -772,6 +772,25 @@ def common_vector($a;$b):
     reduce ($bounds|reverse[]) as $n ($leaf;{minimum:$n,positions:{},element:.})
   else {minimum:fuma_vector_bounds([.pairs[0]])[0],positions:{}} end;
 
+# Привязка «общие-гарантии-позиций» к двум фиксированным формам.
+def join_branch_arrays:
+  . as [$a,$b] |
+  if $a[0]=="массив" and $b[0]=="массив" and ($a[1]|length)==($b[1]|length) then
+    [range(0; $a[1]|length) as $i |
+      select($a[1][$i]!=$b[1][$i] and ($a[1][$i]|result_vector) and ($b[1][$i]|result_vector)) |
+      vector_layers($a[1][$i];$b[1][$i]) | [$i,[(.leaf|tojson),(.required|tojson),.pairs]]] as $slots |
+    if $slots==[] then join_arrays else
+      fuma_position_bounds($slots|map(.[1])) as $answer |
+      if $answer[0] then
+        reduce ($answer[1]|to_entries[]) as $item (.;
+          ($slots[$item.key][0]) as $i |
+          (reduce ($item.value[1]|reverse[]) as $n ($item.value[0]|fromjson;{minimum:$n,positions:{},element:.})) as $v |
+          .[0][1][$i]=$v | .[1][1][$i]=$v) |
+        if .[0]==.[1] then .[0] else join_arrays end
+      else join_arrays end
+    end
+  else join_arrays end;
+
 def matches_vector($v):
   . as $item | $v | result_vector and accepts_result($item);
 
@@ -1622,7 +1641,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
     elif $strict and optional_source($b;$a)!=null then optional_source($b;$a)
     elif $strict and ($a|within_shape($b)) then $b
     elif $strict and ($b|within_shape($a)) then $a
-    elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_arrays
+    elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_branch_arrays
     elif $strict and all([$a,$b][];type=="object" and has("minimum") and has("positions")) then common_prefix($a;$b)
     elif $strict and ($a|type)=="object" and ($a|has("minimum")) and ($b|type)=="array" and $b[0]=="массив" then common_prefix($a;$b)
     elif $strict and ($b|type)=="object" and ($b|has("minimum")) and ($a|type)=="array" and $a[0]=="массив" then common_prefix($b;$a)
