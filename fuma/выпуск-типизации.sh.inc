@@ -22,11 +22,11 @@ emit_rules_after_input_check() {
     emit_registry verify_creation_plan_after_input_check
 }
 emit_registry() {
-    local verify=$1 extra=
+    local verify=$1 extra= masks="$type_directory/класс-маски.json"
     shift
     case "$verify" in
         verify_creation_plan) extra='include "проверка-прежнего-допуска";' ;;
-        verify_creation_plan_after_input_check) [[ $# == 0 ]] || return 64 ;;
+        verify_creation_plan_after_input_check) [[ $# == 0 ]] || return 64; masks=- ;;
         *) return 64 ;;
     esac
     local rows graph name mode found=0
@@ -46,6 +46,8 @@ emit_registry() {
         fi
     done <<< "$rows"
     [[ $# == 0 || $found == 1 ]] || return 64
+    # Конструктор передаёт пары одним потоком, план масок — через stdin.
+    if [[ $verify == verify_creation_plan_after_input_check ]]; then files=(пары); fi
     # Проверяем правила их собственным выпуском до выдачи первого байта.
     (
         candidate=$(mktemp -d "${TMPDIR:-/tmp}/fuma-rules.XXXXXXXX") || exit 1
@@ -83,7 +85,7 @@ emit_registry() {
             jq -e -L "$candidate" -L fuma 'include "правила-типов";
               [.cases[]."вход"] as $masks |
               fuma_verify_mask_class([fuma_scalar_names,$masks,[$masks[]|fuma_mask_class(.)]])
-            ' "$type_directory/класс-маски.json" >/dev/null || {
+            ' "$masks" >/dev/null || {
                 echo "Не подтверждено свидетельство класса маски" >&2
                 exit 1
             }

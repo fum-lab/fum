@@ -1026,7 +1026,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return (компактный, try ОпределениеОператора.разобрать(компактный))
     }
 
-    // Файловая привязка прежнего выпуска. Пары существуют только на время вызова.
+    // Два прохода прежнего генератора читают один закрытый поток пар.
     private static func выпускТипизации() throws -> Data {
         let фс = FileManager.default
         let корень = URL(fileURLWithPath: фс.currentDirectoryPath).resolvingSymlinksInPath()
@@ -1039,13 +1039,18 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
         let правила = try правилаСверки(снимок)
         let оператор = try ОпределениеОператора.разобрать(снимок("развернуть-правило"))
-        try фс.createDirectory(at: каталог.appendingPathComponent(пакет), withIntermediateDirectories: true)
+        try фс.createDirectory(at: каталог.appendingPathComponent("fuma"), withIntermediateDirectories: false)
         for имя in ["выпуск-типизации.sh.inc", "реестр-типизации.json", "выпустить-правила-типов.jq",
                     "вызовы.jq", "запись.jq", "типы-интерфейса.json"] {
             let путь = "fuma/" + имя
             try Data(contentsOf: корень.appendingPathComponent(путь)).write(to: каталог.appendingPathComponent(путь), options: .withoutOverwriting)
         }
         let строки = try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && type_rules"], каталог: каталог)
+        let поток = каталог.appendingPathComponent("пары")
+        try Data().write(to: поток, options: .withoutOverwriting)
+        let вывод = try FileHandle(forWritingTo: поток)
+        defer { try? вывод.close() }
+        var маски: Data?
         for строка in String(decoding: строки, as: UTF8.self).split(separator: "\n") {
             guard let поле = строка.split(separator: "\t").first else { throw Отказ("Нужно имя правила") }
             let имя = String(поле)
@@ -1057,11 +1062,15 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             else { throw Отказ("Не подтверждено отсутствие соседнего плана " + сосед) }
             try сверитьПримеры(план, правила, путь: путь)
             let граф = try ОпределениеОператора.развернутьПравило(имя, план, оператор)
-            // Только временное представление для прежнего генератора jq.
-            try план.write(to: каталог.appendingPathComponent(сосед), options: .withoutOverwriting)
-            try граф.write(to: каталог.appendingPathComponent(путь), options: .withoutOverwriting)
+            if имя == "класс-маски" { маски = план }
+            for запись in [план, граф] {
+                try вывод.write(contentsOf: запись)
+                try вывод.write(contentsOf: [10])
+            }
         }
-        return try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && emit_rules_after_input_check"], каталог: каталог)
+        try вывод.close()
+        guard let маски else { throw Отказ("Нет плана проверки масок") }
+        return try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && emit_rules_after_input_check"], маски, каталог: каталог)
     }
 
     fileprivate static func сверитьПримеры(_ план: Data, _ правила: @escaping (String) throws -> ОпределениеОператора,
