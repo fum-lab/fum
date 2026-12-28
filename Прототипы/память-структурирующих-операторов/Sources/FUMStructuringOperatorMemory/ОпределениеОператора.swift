@@ -14,6 +14,11 @@ extension УзелОпределения: Encodable {
   }
 }
 
+// На границе Foundation сохраняем формат FUMA без рекурсивного обхода Encodable.
+func каноническиеДанные(_ узел: УзелОпределения) throws -> Data {
+  Data(байтыЗакрытогоJSON(узел))
+}
+
 public func каноническиеДанные<Значение: Encodable>(_ значение: Значение) throws -> Data {
   let кодировщик = JSONEncoder()
   кодировщик.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
