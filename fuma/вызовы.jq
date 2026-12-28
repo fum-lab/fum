@@ -793,7 +793,8 @@ def accepts_elements($element):
          elif (.value|scalar_vector(true)) then .value as $v | $actual|matches_vector($v)
          else $actual==.value end))))
   else uniform_kind($element) end;
-def uniform_fixed($kind): ($kind|fixed_kind or row_requirement or result_vector) and accepts_elements($kind);
+# Выпущено из допуска элемента соединения. Повтор выпуска в Документация/перенос-Swift-на-FUMA.md
+def uniform_fixed($kind): ($kind|closed_kind or row_requirement) and accepts_elements($kind);
 
 def checked_element:
   .element as $kind |
