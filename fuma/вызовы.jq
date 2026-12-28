@@ -1116,6 +1116,7 @@ def append_array_kind($kind):
         else . end) | (if $same then .element=$e else del(.element) end)
      end) |
     .minimum=([.minimum+$kind.minimum,9007199254740991]|min)
+  elif result_vector and ($kind|type=="array" and .[0]=="варианты-массива") and ($kind[1]|length>0) and (.element as $e | all($kind[1][]; ["массив",.]|uniform_fixed($e))) then .minimum=([.minimum+($kind[1]|map(length)|min),9007199254740991]|min)
   else error("Нужна точная форма соединяемого массива") end;
 
 # Слагаемые длины сохраняют кратность. null означает неизвестную зависимость.
@@ -1422,7 +1423,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
       # Проверяем инвариант для каждого возможного типа элемента, включая поздние позиции.
       reduce .[] as $kind ($initial;
         ($step|infer_kind($env+{($item):$kind,($state):$initial};true)) as $next |
-        if $next==$initial then . else error("Шаг свёртки меняет тип накопителя") end)
+        if $next==$initial or (($initial|result_vector) and ($next|result_vector) and $initial.element==$next.element and $initial.minimum<=$next.minimum) then . else error("Шаг свёртки меняет тип накопителя") end)
     end
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)|iteration_source) as $source |
