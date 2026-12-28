@@ -1,0 +1,26 @@
+{
+ "contract":{"вход":["массив",["логическое","логическое","логическое"]],"выход":["массив",["логическое","строка"]]},
+ "create":[
+  ["виды",["массив",
+   ["массив",["путь",["переменная","вход"],0],"closed_kind"],
+   ["массив",["путь",["переменная","вход"],1],"row_requirement"]]],
+  ["допуск",["свернуть-массив",["переменная","виды"],["ложь"],"вид","есть",["если",["путь",["переменная","вид"],0],["истина"],["переменная","есть"]]]],
+  ["выбор",["соединить-строки"," or ",["отобразить",["переменная","виды"],"вид",["путь",["переменная","вид"],1]]]],
+  ["условия",["массив",
+   ["массив",["переменная","допуск"],["соединить-строки","",["массив","($kind|",["переменная","выбор"],")"]]],
+   ["массив",["путь",["переменная","вход"],2],"accepts_elements($kind)"]]],
+  ["ответ",["свернуть-массив",["переменная","условия"],["истина"],"условие","все",["если",["путь",["переменная","условие"],0],["переменная","все"],["ложь"]]]],
+  ["тело",["соединить-строки"," and ",["отобразить",["переменная","условия"],"условие",["путь",["переменная","условие"],1]]]]
+ ],
+ "result":["массив",["переменная","ответ"],["соединить-строки","",["массив","def uniform_fixed($kind): ",["переменная","тело"],";"]]],
+ "cases":[
+ {"вход":[false,false,false],"ожидание":[false,"def uniform_fixed($kind): ($kind|closed_kind or row_requirement) and accepts_elements($kind);"]},
+ {"вход":[false,false,true],"ожидание":[false,"def uniform_fixed($kind): ($kind|closed_kind or row_requirement) and accepts_elements($kind);"]},
+ {"вход":[false,true,false],"ожидание":[false,"def uniform_fixed($kind): ($kind|closed_kind or row_requirement) and accepts_elements($kind);"]},
+ {"вход":[false,true,true],"ожидание":[true,"def uniform_fixed($kind): ($kind|closed_kind or row_requirement) and accepts_elements($kind);"]},
+ {"вход":[true,false,false],"ожидание":[false,"def uniform_fixed($kind): ($kind|closed_kind or row_requirement) and accepts_elements($kind);"]},
+ {"вход":[true,false,true],"ожидание":[true,"def uniform_fixed($kind): ($kind|closed_kind or row_requirement) and accepts_elements($kind);"]},
+ {"вход":[true,true,false],"ожидание":[false,"def uniform_fixed($kind): ($kind|closed_kind or row_requirement) and accepts_elements($kind);"]},
+ {"вход":[true,true,true],"ожидание":[true,"def uniform_fixed($kind): ($kind|closed_kind or row_requirement) and accepts_elements($kind);"]}
+ ]
+}
