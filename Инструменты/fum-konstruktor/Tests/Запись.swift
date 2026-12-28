@@ -2,6 +2,17 @@ import Foundation
 import Testing
 @testable import FUMConstructor
 
+@Test func передачаСрезаСнимка() throws {
+    let снимок = Data("abc".utf8)
+    let адрес = "ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="
+    let читать = try Конструктор.читательСреза(снимок, адрес)
+    #expect(try читать(1..<3, Data("bc".utf8)) == Data("bc".utf8))
+    #expect(throws: Отказ.self) { try читать(1..<3, Data("bd".utf8)) }
+    #expect(throws: Отказ.self) { try читать(1..<4, Data("bcd".utf8)) }
+    #expect(throws: Отказ.self) { try читать(1..<3, Data("bcd".utf8)) }
+    #expect(throws: Отказ.self) { _ = try Конструктор.читательСреза(Data("abd".utf8), адрес) }
+}
+
 @Test func байтыАргументовФиксации() throws {
     let сравнение = URL(fileURLWithPath: "/bin/test")
     #expect(try запускБезНормализации(сравнение, ["й ё", "!=", "и\u{306} е\u{308}"]))

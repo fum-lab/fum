@@ -621,6 +621,39 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     // Все чтения по адресам FUMA относятся к одному неизменяемому снимку.
+    // Привязка Data к запросам FUMA. Адрес вычисляется один раз на неизменяемом снимке.
+    static func читательСреза(_ данные: Data, _ адрес: String) throws -> (Range<Int>, Data) throws -> Data {
+        let отказ = Отказ("Срез не подтверждён")
+        guard данные.startIndex == 0, Data(SHA256.hash(data: данные)).base64EncodedString() == адрес else { throw отказ }
+        let имя = "шаг-переноса-среза"
+        let версия = String(decoding: try выполнить("git", ["rev-parse", "--verify", "HEAD^{commit}"]).dropLast(), as: UTF8.self)
+        let правила = try правилаСверки { название in
+            let пакет = название == имя ? "конструктор" : "типизация"
+            return try выполнить("git", ["cat-file", "blob", версия + ":fuma/packages/" + пакет + "/" + название + ".fuma"])
+        }
+        let чтение = ЧтениеСнимка(данные: данные, правило: правила)
+        return { область, копия in
+            guard область.lowerBound >= 0, область.upperBound <= данные.count,
+                  копия.startIndex == 0, копия.count == область.count else { throw отказ }
+            var вход: [Any] = [["начало", адрес, область.lowerBound, область.upperBound, 256] as [Any],
+                                ["", 0, 0] as [Any], [UInt8](), [UInt8]()]
+            var позиция = область.lowerBound
+            while true {
+                let ответ = try чтение.вызов(имя, вход)
+                guard ответ.count == 2, let ход = ответ[0] as? [Any], ход.count == 5,
+                      ход[1] as? String == адрес, ход[2] as? Int == позиция,
+                      ход[3] as? Int == область.upperBound else { throw отказ }
+                if ход[0] as? String == "готово", позиция == область.upperBound { return данные.subdata(in: область) }
+                guard ход[0] as? String == "чтение", let запрос = ответ[1] as? [Any], запрос.count == 3,
+                      запрос[0] as? String == адрес, запрос[1] as? Int == позиция,
+                      let конец = запрос[2] as? Int, позиция < конец, конец <= область.upperBound else { throw отказ }
+                let база = область.lowerBound
+                вход = [ход, запрос, Array(данные[позиция..<конец]), Array(копия[(позиция-база)..<(конец-база)])]
+                позиция = конец
+            }
+        }
+    }
+
     private struct ЧтениеСнимка {
         let данные: Data
         let правило: (String) throws -> ОпределениеОператора
@@ -1381,6 +1414,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(текст))
             guard case let .текст(итог) = ответ.результат else { throw Отказ("Нет текстового результата плана") }
             return Data(итог.utf8)
+        }
+        if параметры.first == "сверить-срез" {
+            guard параметры.count == 6, let от = Int(параметры[3]), let до = Int(параметры[4]), от < до
+            else { throw Отказ("fum-konstruktor сверить-срез снимок SHA256-base64 начало конец копия") }
+            let читать = try читательСреза(Data(contentsOf: URL(fileURLWithPath: параметры[1])), параметры[2])
+            let срез = try читать(от..<до, Data(contentsOf: URL(fileURLWithPath: параметры[5])))
+            try FileHandle.standardOutput.write(contentsOf: срез)
+            return
         }
         if параметры.first == "выпустить-план" || параметры.first == "исполнить-план" {
             guard параметры.count == 2 else { throw Отказ("fum-konstruktor выпустить-план|исполнить-план путь") }
