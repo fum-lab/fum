@@ -1,4 +1,5 @@
 import Darwin
+import CryptoKit
 import ПланировщикПроцессов
 import Foundation
 import chteniyemodelikhoda
@@ -279,12 +280,18 @@ struct Repozitorij {
             let ответ = try JSONDecoder().decode(String.self, from: Data(исполнить(снятие, факт.вход).utf8))
             let суффикс = (путь as NSString).pathExtension.lowercased()
             var граф = false, текст = false, записи = false, совпадает = false
+            var метаданныеРаздачи: Data?
             if режим == "100644" || режим == "100755" {
                 // Process на macOS может разложить буквы в аргументе «дерево:путь».
                 let байты: Data
                 do { байты = try git("cat-file", "blob", факт.объект) }
                 catch { throw Oshibka.чтениеОбъекта(факт.объект) }
                 текст = !байты.contains(0) && String(data: байты, encoding: .utf8) != nil
+                if суффикс == "torrent" {
+                    // Тот же blob, что и у факта Git. Реестр читает правило из базового коммита.
+                    let адрес = SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
+                    метаданныеРаздачи = try JSONSerialization.data(withJSONObject: [режим, путь, байты.count, адрес] as [Any])
+                }
                 if суффикс == "swift" {
                     let источник = (путь as NSString).deletingPathExtension + ".fuma"
                     let запись = try git("ls-tree", "-z", дерево, "--", ":(literal)" + источник)
@@ -307,7 +314,12 @@ struct Repozitorij {
                 }
             }
             let данные = try JSONSerialization.data(withJSONObject: [ответ, режим, суффикс, граф, текст, записи] as [Any])
-            let ответГрафа = try исполнить(свидетельство, данные)
+            let ответГрафа: String
+            if let вход = метаданныеРаздачи {
+                ответГрафа = try исполнить(правило("сверка-раздачи"), вход)
+            } else {
+                ответГрафа = try исполнить(свидетельство, данные)
+            }
             let тройка = try JSONDecoder().decode([String].self, from: Data(ответГрафа.utf8))
             let входСверки = try JSONSerialization.data(withJSONObject: [тройка, суффикс, режим, совпадает] as [Any])
             let вывод = try исполнить(сверка, входСверки)
