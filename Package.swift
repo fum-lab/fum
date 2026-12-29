@@ -75,7 +75,12 @@ let package = Package(
         ),
         .target(
             name: "ПланировщикПроцессов",
+            dependencies: ["FUMStructuringOperatorMemory"],
             path: "Инструменты/fum-dispetcher-processov/Sources/ПланировщикПроцессов",
+            resources: [
+                .copy("../../../../fuma/packages/машина/продолжить-журнал.fuma"),
+                .copy("../../../../fuma/packages/типизация/развернуть-правило.fuma")
+            ],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .executableTarget(

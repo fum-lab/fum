@@ -466,7 +466,8 @@ struct Repozitorij {
         let baza = try stroka(git("rev-parse", "--verify", "HEAD"))
         // Повторяется и при сверке снимка перед продвижением ветки.
         let история = try git("ls-files", "--others", "--modified", "-z", "--",
-            ":(glob)корень/диспетчер/**/начало.json", ":(glob)корень/диспетчер/**/переходы.jsonl")
+            ":(glob)корень/диспетчер/**/начало.json", ":(glob)корень/диспетчер/**/переходы.jsonl",
+            ":(glob)корень/диспетчер/**/переходы-*.jsonl", ":(glob)корень/фон-*/переходы-*.jsonl")
         if !история.isEmpty {
             let пути = история.split(separator: 0).map { String(decoding: $0, as: UTF8.self) }
             throw Oshibka.историяВнеИндекса(пути.joined(separator: "\n"))
@@ -493,6 +494,18 @@ struct Repozitorij {
         return Snimok(vetka: vetka, baza: baza, derevo: derevo, назначение: назначение, фон: фон, допуски: допуски)
     }
 
+    func планировщикИзGit(_ дерево: String, каталог: String) throws -> Планировщик {
+        func файл(_ имя: String) throws -> Data {
+            try git("cat-file", "blob", дерево + ":" + каталог + "/" + имя)
+        }
+        let начало = try JSONDecoder().decode(Планировщик.self, from: файл("начало.json"))
+        let текущая = try файл("переходы.jsonl")
+        return try ИсторияДиспетчера(начало: начало, переходы: текущая, имена: {
+            try git("ls-tree", "-z", "--name-only", дерево + ":" + каталог)
+                .split(separator: 0).map { String(decoding: $0, as: UTF8.self) }
+        }, прочитатьЧасть: файл).снимок
+    }
+
     func проверитьТребования(_ дерево: String) throws {
         func данные(_ путь: String) throws -> Data { try git("cat-file", "blob", "\(дерево):\(путь)") }
         let список = try git("ls-tree", "-z", "\(дерево):Требования")
@@ -508,10 +521,9 @@ struct Repozitorij {
             else { throw Oshibka.sostoyaniye }
             файлы[имя] = текст
         }
-        let начало = try JSONDecoder().decode(Планировщик.self, from: данные("корень/диспетчер/начало.json"))
-        let история = try ИсторияДиспетчера(начало: начало, переходы: данные("корень/диспетчер/переходы.jsonl"))
+        let план = try планировщикИзGit(дерево, каталог: "корень/диспетчер")
         try сверитьТребования(данные(путьРеестраТребований), карточки: файлы,
-                              покрытие: покрытыеТребования(история.снимок.процессы))
+                              покрытие: покрытыеТребования(план.процессы))
     }
 
     func проверитьДиалоги(_ дерево: String, пути: [String]) throws {

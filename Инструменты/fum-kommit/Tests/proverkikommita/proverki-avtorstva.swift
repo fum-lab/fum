@@ -433,17 +433,18 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
                 "commit", "--allow-empty", "-qm", "base")
     let лог = dir + "/переходы.jsonl"
     let начало = dir + "/начало.json"
-    for путь in [лог, начало, "код", "посторонний"] {
+    let часть = dir + "/переходы-" + String(repeating: "a", count: 64) + ".jsonl"
+    for путь in [лог, начало, часть, "код", "посторонний"] {
         try Data("{}\n".utf8).write(to: root.appendingPathComponent(путь))
     }
     _ = try git("add", "--", "код")
     let plan = ["plan", String(try git("rev-parse", "--show-toplevel").dropLast()), "код"]
     let индекс = try git("write-tree")
     let отказ = try zapustitj(tool, plan, код: 1, диагностика: true)
-    #expect(отказ.contains(лог) && отказ.contains(начало))
+    #expect(отказ.contains(лог) && отказ.contains(начало) && отказ.contains(часть))
     #expect(try git("write-tree") == индекс)
-    _ = try git("add", "--", лог, начало)
-    let полный = plan + [лог, начало]
+    _ = try git("add", "--", лог, начало, часть)
+    let полный = plan + [лог, начало, часть]
     _ = try zapustitj(tool, полный)
     try Data("{}\n{}\n".utf8).write(to: root.appendingPathComponent(лог))
     let хвост = try zapustitj(tool, полный, код: 1, диагностика: true)
