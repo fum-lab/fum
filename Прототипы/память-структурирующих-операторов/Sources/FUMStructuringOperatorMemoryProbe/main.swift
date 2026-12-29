@@ -459,6 +459,14 @@ struct FUMStructuringOperatorMemoryProbe {
     guard буфер.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
   }
 
+  private static func ответГрафа(_ граф: ОпределениеОператора, _ программа: ПодготовленныйГрафJSON?,
+      вход: String) throws -> String {
+    if let программа { return try программа.ответ(вход) }
+    let шаг = try AutomationExecutor.выполнить(граф, вход: .текст(вход))
+    guard case .текст(let значение) = шаг.результат else { throw CocoaError(.fileReadCorruptFile) }
+    return значение
+  }
+
   private static func обработать(_ поток: Data, граф: ОпределениеОператора, программа: ПодготовленныйГрафJSON?,
       начало: Int, конец: Int, серия: Bool) throws {
     guard поток.isEmpty || поток.last == 10 else { throw CocoaError(.fileReadCorruptFile) }
@@ -489,14 +497,7 @@ struct FUMStructuringOperatorMemoryProbe {
       }
       if состояние == конец { continue }
       let вход = "[\(состояние),\(строка)]"
-      let текст: String
-      if let программа {
-        текст = try программа.ответ(вход)
-      } else {
-        let шаг = try AutomationExecutor.выполнить(граф, вход: .текст(вход))
-        guard case .текст(let значение) = шаг.результат else { throw CocoaError(.fileReadCorruptFile) }
-        текст = значение
-      }
+      let текст = try ответГрафа(граф, программа, вход: вход)
       состояние = try разбор.decode(ПереходБлока.self, from: Data(текст.utf8)).состояние
       ответ = текст
     }
@@ -551,6 +552,7 @@ struct FUMStructuringOperatorMemoryProbe {
     }
     let наблюдение: НаблюдениеОператора
     if let граница {
+      let программа = try ПодготовленныйГрафJSON(граница)
       let канал = FileHandle(fileDescriptor: 3, closeOnDealloc: false)
       var номер = 0
       var стек = [Int]()
@@ -562,8 +564,7 @@ struct FUMStructuringOperatorMemoryProbe {
         case .возврат(let n): открыть = false; ход = n
         }
         let байты = try JSONSerialization.data(withJSONObject: [номер, стек, открыть, ход] as [Any])
-        let переход = try AutomationExecutor.выполнить(граница, вход: .текст(String(decoding: байты, as: UTF8.self)))
-        guard case .текст(let строка) = переход.результат else { throw CocoaError(.coderInvalidValue) }
+        let строка = try ответГрафа(граница, программа, вход: String(decoding: байты, as: UTF8.self))
         let ответ = try JSONDecoder().decode(ОтветГраницы.self, from: Data(строка.utf8))
         try канал.write(contentsOf: Data("[\(открыть),\(ход),\(строка)]\n".utf8))
         номер = ответ.номер
