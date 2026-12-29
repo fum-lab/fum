@@ -281,6 +281,11 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       if arguments.first == "исполнить" {
+        if arguments.count == 7, arguments[5] == "--граница-вызовов" {
+          let граф = try ОпределениеОператора.разобрать(КонечныйВвод.определение(arguments[6]))
+          try исполнить(Array(arguments[1...4]), граница: граф)
+          return
+        }
         try исполнить(Array(arguments.dropFirst()))
         return
       }
@@ -383,6 +388,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe прочитать-вызов <правило> <файл> < адрес.json
             FUMStructuringOperatorMemoryProbe исполнить-блоки|исполнить-серию|исполнить-сеанс <определение> <начало> <конец>
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
+            FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --граница-вызовов <граф FUMA> 3>ходы.jsonl
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
             FUMStructuringOperatorMemoryProbe сравнить-с-доступным-сечением <файл-записи> <граф-кандидат.json>
@@ -502,7 +508,7 @@ struct FUMStructuringOperatorMemoryProbe {
     try FileHandle.standardOutput.write(contentsOf: вывод)
   }
 
-  private static func исполнить(_ аргументы: [String]) throws {
+  private static func исполнить(_ аргументы: [String], граница: ОпределениеОператора? = nil) throws {
     let параметры = try ПараметрыИсполнения.разобрать(аргументы)
     let начало = DispatchTime.now().uptimeNanoseconds
     let данные = try КонечныйВвод.определение(параметры.путьОпределения)
@@ -543,8 +549,44 @@ struct FUMStructuringOperatorMemoryProbe {
         }
       }
     }
-    let наблюдение = try AutomationExecutor.выполнить(определение, вход: вход) { замеры.append($0) }
+    let наблюдение: НаблюдениеОператора
+    if let граница {
+      let канал = FileHandle(fileDescriptor: 3, closeOnDealloc: false)
+      var номер = 0
+      var стек = [Int]()
+      наблюдение = try AutomationExecutor.выполнитьСобытия(определение, вход: вход) { событие in
+        let открыть: Bool
+        let ход: Int
+        switch событие {
+        case .вход(let n): открыть = true; ход = n
+        case .возврат(let n): открыть = false; ход = n
+        }
+        let байты = try JSONSerialization.data(withJSONObject: [номер, стек, открыть, ход] as [Any])
+        let переход = try AutomationExecutor.выполнить(граница, вход: .текст(String(decoding: байты, as: UTF8.self)))
+        guard case .текст(let строка) = переход.результат else { throw CocoaError(.coderInvalidValue) }
+        let ответ = try JSONDecoder().decode(ОтветГраницы.self, from: Data(строка.utf8))
+        try канал.write(contentsOf: Data("[\(открыть),\(ход),\(строка)]\n".utf8))
+        номер = ответ.номер
+        стек = ответ.стек
+      }
+      guard стек.isEmpty else { throw CocoaError(.coderInvalidValue) }
+      try канал.write(contentsOf: Data("{\"завершено\":\(номер)}\n".utf8))
+    } else {
+      наблюдение = try AutomationExecutor.выполнить(определение, вход: вход) { замеры.append($0) }
+    }
     FileHandle.standardOutput.write(try каноническиеДанные(наблюдение) + Data("\n".utf8))
+  }
+
+  private struct ОтветГраницы: Decodable {
+    let номер: Int
+    let стек: [Int]
+    init(from decoder: Decoder) throws {
+      var поля = try decoder.unkeyedContainer()
+      guard try поля.decode(Bool.self) else { throw CocoaError(.coderInvalidValue) }
+      номер = try поля.decode(Int.self)
+      стек = try поля.decode([Int].self)
+      guard поля.isAtEnd else { throw CocoaError(.coderInvalidValue) }
+    }
   }
 
   private static func printCanonical<T: Encodable>(_ value: T) throws {
