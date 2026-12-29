@@ -18,6 +18,24 @@ printf '"комплекс-svg"' | .build/release/fum-konstruktor исполни�
 
 Для просмотра на macOS поток перед `xmllint` можно направить в файл SVG. Из файла `complex.svg` команда `sips -s format png complex.svg --out complex.png` создаёт PNG. В Git хранится исходник. Девять примеров в Apple VM проверяют порядок узлов, пары, весь вывод Mermaid обоих графов, паспорт и два неизвестных запроса. Для SVG отдельно проверены разбор XML, 14 наконечников у 14 направленных связей агента и 28 у 14 каналов комплекса. Сверены изображения после преобразования. Первый вариант с маркерами потерял наконечники при преобразовании. Теперь они выводятся как контуры. Для фона указаны размеры в единицах холста, так как процентные размеры оставили его прозрачным в PNG.
 
+### Как собрать две страницы PDF
+
+FUMA выпускает два SVG. Для упаковки на хосте нужны LibreOffice Draw и Ghostscript. Из корня FUM с заданным выше `plan` направить выпуск в новый каталог вне Git.
+
+~~~sh
+dest=$(mktemp -d)
+printf '"комплекс-svg"' | .build/release/fum-konstruktor исполнить-план "$plan" | plutil -extract 0 raw - > "$dest/complex.svg"
+printf '"svg"' | .build/release/fum-konstruktor исполнить-план "$plan" | plutil -extract 0 raw - > "$dest/agent.svg"
+xmllint --nonet --noout "$dest/complex.svg" "$dest/agent.svg"
+xmllint --xpath 'count(//*[local-name()="rect" and @height="1032"])' "$dest/complex.svg"
+soffice --headless --convert-to pdf:draw_pdf_Export --outdir "$dest" "$dest/complex.svg" "$dest/agent.svg"
+gs -dBATCH -dNOPAUSE -dSAFER -dQUIET -sDEVICE=pdfwrite -dAutoRotatePages=/None -dEmbedAllFonts=true -sOutputFile="$dest/FUMA-PK.pdf" "$dest/complex.pdf" "$dest/agent.pdf"
+pdfinfo -f 1 -l 2 "$dest/FUMA-PK.pdf"
+gs -dBATCH -dNOPAUSE -dSAFER -dQUIET -sDEVICE=txtwrite -sOutputFile="$dest/page-%d.txt" "$dest/FUMA-PK.pdf"
+~~~
+
+Проверяем три прямоугольника высотой 1032, две страницы разной высоты, текст «Внешний ускоритель» на первой, зелёные блоки контекста, ответа и опыта на второй. В выпуске 676dbb82d разделитель строк попадал внутрь числовых атрибутов. Разбор XML проходил, но запрос высоты давал ноль и Draw пропускал фон колонок. Склейка частей атрибутов без разделителя восстановила все три фона. Mermaid при этом не изменился. PDF оставляем вне Git.
+
 ### Что показал прототип
 
 - До добавления второй схемы запрос её узлов провалил первый пример. После добавления условный выбор между массивами разной длины не дал точной формы для `отобразить`. Общая свёртка со строковым результатом принимает оба размера. Ожидания нового контекста и пятого ряда также сначала не прошли на старом коде.
@@ -93,6 +111,6 @@ FUMA_PREVIOUS_GRAPH_HEADER="$old" bash "$arm/проверить-поток-vz.sh
 Из корня FUM с подготовленным запускателем Apple VM, LLVM и lld выполнить `FUMA_LLD=/путь/к/ld.lld bash Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh`. Проверки [малого узла](узел.json) и большой машины сверяют целочисленные результаты графов на ARM64. Они не моделируют электрические свойства SRAM.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2026-12-29 23:56:12 MSK -->
-<!-- content-sha256: sha256:ed995e2a659b168bbadf4fa6968bb30b70c3c52471905aeca4825986f030bb9f -->
+<!-- last-content-edit: 2026-12-30 00:04:00 MSK -->
+<!-- content-sha256: sha256:8b8d86d1d24186ee69dc91fa49c61f28e40a3de9221cde6a7168131433d5d390 -->
 <!-- FUM-MD-RECENCY:END -->
