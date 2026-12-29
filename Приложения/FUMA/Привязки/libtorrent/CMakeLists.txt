@@ -7,6 +7,10 @@ target_link_libraries(fum_lt PRIVATE LibtorrentRasterbar::torrent-rasterbar)
 set_target_properties(fum_lt PROPERTIES INSTALL_RPATH "@loader_path")
 install(TARGETS fum_lt LIBRARY DESTINATION lib)
 
+add_executable(fum_lt_share раздача.cpp)
+target_compile_features(fum_lt_share PRIVATE cxx_std_17)
+target_link_libraries(fum_lt_share PRIVATE fum_lt LibtorrentRasterbar::torrent-rasterbar)
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(fum_lt_loopback пиры.cpp)
