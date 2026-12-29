@@ -27,6 +27,7 @@ struct НазначениеGit: Equatable {
 
 enum Oshibka: Error {
     case argumentyi, git, sostoyaniye, bypassAttribution
+    case чтениеОбъекта(String)
     case историяВнеИндекса(String)
     case данныеКоммиттера(String)
     case атрибуцияНеПодтверждена(String)
@@ -34,6 +35,13 @@ enum Oshibka: Error {
 
 struct Repozitorij {
     let korenj: String
+
+    // Путь служит байтовым ключом, объект берём из той же записи diff-tree.
+    struct ИзменениеGit {
+        let объект: String
+        let режим: String
+        let вход: Data
+    }
 
     func git(_ argumentyi: String..., параметры: [String] = [], средаВызова: [String: String] = [:], нетСовпаденийДопустимо: Bool = false) throws -> Data {
         let process = Process()
@@ -66,14 +74,14 @@ struct Repozitorij {
     }
 
     // Только декодирование протокола Git. Решение о снятии кода принимает граф FUMA.
-    func фактыИзменений(_ база: String, _ дерево: String) throws -> [Data: Data] {
+    func фактыИзменений(_ база: String, _ дерево: String) throws -> [Data: ИзменениеGit] {
         let ответ = try git("diff-tree", "-r", "--no-renames", "--no-ext-diff", "--no-textconv",
-                            "--raw", "--numstat", "-z", база, дерево, "--")
+                            "--raw", "--no-abbrev", "--numstat", "-z", база, дерево, "--")
         guard ответ.last == 0 else { throw Oshibka.sostoyaniye }
         let записи = ответ.dropLast().split(separator: 0, omittingEmptySubsequences: false)
         guard записи.count.isMultiple(of: 3) else { throw Oshibka.git }
         let число = записи.count / 3
-        var итог: [Data: Data] = [:]
+        var итог: [Data: ИзменениеGit] = [:]
         func счётчик(_ байты: Data) throws -> Int {
             if байты == Data([45]) { return -1 } // Git выводит «-» для двоичных файлов.
             guard let n = Int(String(decoding: байты, as: UTF8.self)), n >= 0 else { throw Oshibka.git }
@@ -85,11 +93,12 @@ struct Repozitorij {
             let строки = записи[2 * число + i].split(separator: 9, maxSplits: 2, omittingEmptySubsequences: false)
             guard поля.count == 5, поля[0].first == 58, строки.count == 3,
                   !путь.isEmpty, строки[2] == путь, итог[путь] == nil else { throw Oshibka.git }
+            let режим = String(decoding: поля[1], as: UTF8.self)
             let вход: [Any] = [String(decoding: поля[4], as: UTF8.self),
                                String(decoding: поля[0].dropFirst(), as: UTF8.self),
-                               String(decoding: поля[1], as: UTF8.self),
-                               try счётчик(строки[0]), try счётчик(строки[1])]
-            итог[путь] = try JSONSerialization.data(withJSONObject: вход)
+                               режим, try счётчик(строки[0]), try счётчик(строки[1])]
+            итог[путь] = try ИзменениеGit(объект: String(decoding: поля[3], as: UTF8.self),
+                                            режим: режим, вход: JSONSerialization.data(withJSONObject: вход))
         }
         return итог
     }
@@ -249,7 +258,7 @@ struct Repozitorij {
 
     // Связывает два зафиксированных дерева с интерпретатором. Входы создаются
     // из объектов Git, без чтения файлов кандидата из рабочего каталога.
-    func допускПутей(_ база: String, _ дерево: String, факты: [Data: Data]) throws -> [Data: String] {
+    func допускПутей(_ база: String, _ дерево: String, факты: [Data: ИзменениеGit]) throws -> [Data: String] {
         let пакет = "fuma/packages/fiksaciya-git"
         func правило(_ имя: String) throws -> ОпределениеОператора {
             let путь = "\(пакет)/\(имя).fuma"
@@ -265,14 +274,16 @@ struct Repozitorij {
         var ответы: [Data: String] = [:]
         var проверки: [(String, Data)] = []
         for ключ in факты.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
-            guard let путь = String(data: ключ, encoding: .utf8), let вход = факты[ключ],
-                  let поля = try JSONSerialization.jsonObject(with: вход) as? [Any],
-                  let режим = поля[2] as? String else { throw Oshibka.git }
-            let ответ = try JSONDecoder().decode(String.self, from: Data(исполнить(снятие, вход).utf8))
+            guard let путь = String(data: ключ, encoding: .utf8), let факт = факты[ключ] else { throw Oshibka.git }
+            let режим = факт.режим
+            let ответ = try JSONDecoder().decode(String.self, from: Data(исполнить(снятие, факт.вход).utf8))
             let суффикс = (путь as NSString).pathExtension.lowercased()
             var граф = false, текст = false, записи = false, совпадает = false
             if режим == "100644" || режим == "100755" {
-                let байты = try git("cat-file", "blob", "\(дерево):\(путь)")
+                // Process на macOS может разложить буквы в аргументе «дерево:путь».
+                let байты: Data
+                do { байты = try git("cat-file", "blob", факт.объект) }
+                catch { throw Oshibka.чтениеОбъекта(факт.объект) }
                 текст = !байты.contains(0) && String(data: байты, encoding: .utf8) != nil
                 if суффикс == "swift" {
                     let источник = (путь as NSString).deletingPathExtension + ".fuma"
@@ -592,7 +603,7 @@ func vypolnitj() throws {
         }
         let база = try дерево(argumentyi[3])
         let факты = try repo.фактыИзменений(база, дерево(argumentyi[4]))
-        guard let вход = факты[Data(argumentyi[5].utf8)] else { throw Oshibka.sostoyaniye }
+        guard let вход = факты[Data(argumentyi[5].utf8)]?.вход else { throw Oshibka.sostoyaniye }
         if argumentyi[1] == "снятие-кода" {
             let правило = try repo.графСнятия(база)
             print(try repo.исполнить(правило, вход))
@@ -770,6 +781,9 @@ do {
     FileHandle.standardError.write(Data(
         "Модель хода не подтверждена (\(причина)). Коммит не создан.\n".utf8
     ))
+    exit(1)
+} catch Oshibka.чтениеОбъекта(let объект) {
+    FileHandle.standardError.write(Data("Допуск путей остановлен. Git не прочитал blob \(объект) из diff-tree.\n".utf8))
     exit(1)
 } catch Oshibka.историяВнеИндекса(let пути) {
     FileHandle.standardError.write(Data("История диспетчера вне индекса. Проверьте изменения и включите их в коммит.\n\(пути)\n".utf8))
