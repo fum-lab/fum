@@ -4,8 +4,10 @@
     // Подменённые точки входа используют собственный протокол.
     b fuma_guest_evaluate
 #else
+#ifndef FUMA_VZ_STATE_PROGRAM
     cmp x7, #(.LmemoryErrorEnd - .LmemoryError)
     b.lo .Lfailure
+#endif
 // Весь стек Swift и вся арена запроса отбрасываются вместе при исчерпании.
 // За пределы запроса выходят только байты ответа. Вложение запрещено.
     adrp x9, fuma_guest_exhausted
@@ -28,12 +30,24 @@
     str x11, [x10, :lo12:.LrequestStack]
     adr x10, .Lexhausted
     str x10, [x9]
+#ifdef FUMA_VZ_STATE_PROGRAM
+#ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
+    bl fuma_guest_optional_transition
+#else
+    bl fuma_guest_transition
+#endif
+    mov x8, #0
+#else
     bl fuma_guest_evaluate
+#endif
     b .LrequestDone
 .Lexhausted:
     adrp x10, .LrequestStack
     ldr x11, [x10, :lo12:.LrequestStack]
     mov sp, x11
+#ifdef FUMA_VZ_STATE_PROGRAM
+    mov x8, #1
+#else
     // Вместимость проверена до установки обработчика. Swift больше не вызываем.
     ldr x6, [sp, #56]
     adr x10, .LmemoryError
@@ -44,6 +58,7 @@
     strb w12, [x6], #1
     subs x11, x11, #1
     b.ne 1b
+#endif
 .LrequestDone:
     adrp x9, fuma_guest_exhausted
     str xzr, [x9, :lo12:fuma_guest_exhausted]

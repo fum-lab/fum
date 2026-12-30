@@ -128,10 +128,12 @@
     mov x4, #(1 << 20)
     adrp x5, eval_buffer
     add x5, x5, :lo12:eval_buffer
-#ifdef FUMA_VZ_OPTIONAL_SNAPSHOT
-    bl fuma_guest_optional_transition
-#else
+#ifdef fuma_guest_transition
     bl fuma_guest_transition
+#else
+    bl .LevaluateIsolated
+    // При исчерпании арены снимок и событие остаются на диске без изменений.
+    cbnz x8, .Lstop
 #endif
     lsr x1, x0, #32
 #if defined(FUMA_VZ_LOAD_PROGRAM) || defined(FUMA_VZ_OPTIONAL_SNAPSHOT)
@@ -380,7 +382,7 @@ fuma_call_slots:
     .text
 #endif
 
-#ifndef FUMA_VZ_STATE_PROGRAM
+#ifndef fuma_guest_transition
 #include "граница-запроса.S.inc"
 #endif
 
