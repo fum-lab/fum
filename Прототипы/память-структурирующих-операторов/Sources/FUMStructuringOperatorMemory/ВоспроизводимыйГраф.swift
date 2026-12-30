@@ -303,24 +303,8 @@ public struct ВоспроизводимыйГраф: Sendable {
       let значения = try узел.объект(Set(граф.схемаЗаписи.keys))
       let остаток = значения.filter { после[$0.key] != nil }
       let байты = байтыЗакрытогоJSON(.объект(остаток))
-      guard файл.isFileURL else { throw ОшибкаИсполнения("запись", "Нужен локальный файл") }
-      let менеджер = FileManager.default
-      let подготовка = файл.deletingLastPathComponent().appendingPathComponent(
-        ".остаток-\(UUID().uuidString)", isDirectory: true)
-      try менеджер.createDirectory(at: подготовка, withIntermediateDirectories: false,
-        attributes: [.posixPermissions: 0o700])
-      defer { try? менеджер.removeItem(at: подготовка) }
-      let временный = подготовка.appendingPathComponent("запись")
-      _ = try кандидат.записать(String(decoding: байты, as: UTF8.self), в: временный)
-#if canImport(Darwin)
-      let итогПубликации = renamex_np(временный.path, файл.path, UInt32(RENAME_EXCL))
-#elseif os(Linux)
-      let итогПубликации = временный.path.withCString { источник in
-        файл.path.withCString { цель in fum_rename_exclusive(источник, цель) }
-      }
-#endif
-      guard итогПубликации == 0 else {
-        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+      try ВоспроизводимыйГраф.опубликоватьБезЗамены(файл) { временный in
+        _ = try кандидат.записать(String(decoding: байты, as: UTF8.self), в: временный)
       }
 #endif
     }
@@ -456,6 +440,33 @@ public struct ВоспроизводимыйГраф: Sendable {
 
   public static func открыть(_ файл: URL, отпечаток: String? = nil) throws -> Запись {
     try прочитать(файл, ожидается: nil, отпечаток: отпечаток)
+  }
+
+  /// Запись под целевым именем появляется только после успешной проверки подготовленного файла.
+  static func опубликоватьБезЗамены(_ файл: URL, подготовить: (URL) throws -> Void) throws {
+#if os(Windows)
+    throw ОшибкаИсполнения("неподдерживаемая-платформа", "Файловая запись графа на Windows недоступна")
+#else
+    guard файл.isFileURL else { throw ОшибкаИсполнения("запись", "Нужен локальный файл") }
+    let менеджер = FileManager.default
+    let подготовка = файл.deletingLastPathComponent().appendingPathComponent(
+      ".остаток-\(UUID().uuidString)", isDirectory: true)
+    try менеджер.createDirectory(at: подготовка, withIntermediateDirectories: false,
+      attributes: [.posixPermissions: 0o700])
+    defer { try? менеджер.removeItem(at: подготовка) }
+    let временный = подготовка.appendingPathComponent("запись")
+    try подготовить(временный)
+#if canImport(Darwin)
+    let итогПубликации = renamex_np(временный.path, файл.path, UInt32(RENAME_EXCL))
+#elseif os(Linux)
+    let итогПубликации = временный.path.withCString { источник in
+      файл.path.withCString { цель in fum_rename_exclusive(источник, цель) }
+    }
+#endif
+    guard итогПубликации == 0 else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+    }
+#endif
   }
 
   static func байтыЗаписи(_ файл: URL, ожидается: Data?) throws -> Data {

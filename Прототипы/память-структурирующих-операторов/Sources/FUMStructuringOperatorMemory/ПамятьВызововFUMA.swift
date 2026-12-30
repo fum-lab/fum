@@ -133,11 +133,20 @@ public enum АрхивЗаписейFUMA {
     }
     let ключ = sha256Digest(данные)
     let путь = try файл(ключ, в: каталог)
-    do {
-      _ = try ВоспроизводимыйГраф.байтыЗаписи(путь, ожидается: данные)
-    } catch let ошибка as POSIXError where ошибка.code == .EEXIST {
+    func сверить() throws {
       guard try прочитать(ключ, из: каталог) == данные else {
         throw ОшибкаИсполнения("адрес", "Адрес занят другим запросом")
+      }
+    }
+    do {
+      try сверить()
+    } catch let ошибка as POSIXError where ошибка.code == .ENOENT {
+      do {
+        try ВоспроизводимыйГраф.опубликоватьБезЗамены(путь) { временный in
+          _ = try ВоспроизводимыйГраф.байтыЗаписи(временный, ожидается: данные)
+        }
+      } catch let занято as POSIXError where занято.code == .EEXIST {
+        try сверить()
       }
     }
     return ключ
