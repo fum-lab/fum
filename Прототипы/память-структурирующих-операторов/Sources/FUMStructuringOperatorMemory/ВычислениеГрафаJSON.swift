@@ -1,3 +1,8 @@
+#if hasFeature(Embedded) && arch(arm64)
+@_extern(c, "fuma_guest_scalar_buffers")
+private func допускБуферовСкаляров(_ количество: Int, _ байты: Int) -> Int32
+#endif
+
 #if hasFeature(Embedded)
 public typealias ОшибкаГрафа = ОшибкаИсполнения
 typealias ДанныеГрафа = [UInt8]
@@ -1213,6 +1218,11 @@ public struct МашинаГрафаSwift {
         try ограничить(байтов)
         количество += 1
       }
+      #if hasFeature(Embedded) && arch(arm64)
+      if количество > 0 && допускБуферовСкаляров(количество, байтов) == 0 {
+        throw ОшибкаИсполнения("предел-памяти", "Недостаточно места для буферов скаляров")
+      }
+      #endif
       var скаляры: [УзелОпределения] = []
       скаляры.reserveCapacity(количество)
       for скаляр in текст.unicodeScalars { скаляры.append(.целое(Int(скаляр.value))) }

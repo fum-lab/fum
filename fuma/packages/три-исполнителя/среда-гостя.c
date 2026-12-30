@@ -44,6 +44,8 @@ size_t fuma_guest_contiguous_bytes(void) {
     return cursor <= limit ? limit - cursor : 0;
 }
 
+#include "допуск-скаляров.h"
+
 int posix_memalign(void **result, size_t align, size_t size) {
     if (align < sizeof(void *) || (align & (align - 1)) != 0)
         return 22;
