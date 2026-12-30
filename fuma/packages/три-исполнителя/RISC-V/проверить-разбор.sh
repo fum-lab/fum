@@ -7,7 +7,7 @@ core="$repo/Прототипы/память-структурирующих-оп�
 llvm=${FUMA_LLVM_BIN:-/opt/homebrew/opt/llvm/bin}
 swiftc=${FUMA_SWIFTC:?Укажите путь к swiftc из проверенного комплекта Embedded Swift}
 swift_bin=$(cd "$(dirname "$swiftc")" && pwd -P)
-lld=${FUMA_LLD:-"$swift_bin/ld.lld"}
+source "$own/../компоновщик-elf.sh.inc"
 qemu=${FUMA_QEMU_RISCV64:-/opt/homebrew/bin/qemu-system-riscv64}
 target=riscv64-none-none-eabi
 lib="$swift_bin/../lib/swift/embedded/$target"
@@ -41,7 +41,7 @@ embedded_libraries=("$lib/libswiftEmbeddedPlatformPOSIX.a" "$lib/libswiftUnicode
 if [[ -f "$lib/libswiftCore.a" ]]; then
     embedded_libraries+=("$lib/libswiftCore.a")
 fi
-"$lld" -m elf64lriscv -T "$own/размещение-интерпретатора.ld" --gc-sections \
+"${fuma_elf_link[@]}" -m elf64lriscv -T "$own/размещение-интерпретатора.ld" --gc-sections \
     -o "$output/гость.elf" "$output/загрузка.o" "$output/разбор.o" "$output/среда-гостя.o" \
     "$output/общая-среда.o" "$output/арифметика-среды.o" "${embedded_libraries[@]}"
 

@@ -1038,7 +1038,7 @@ case "${1:-}" in
         [[ $# == 1 ]]
         swiftc=${FUMA_SWIFTC:?Укажите путь к swiftc из проверенного комплекта Embedded Swift}
         swift_bin=$(cd "$(dirname "$swiftc")" && pwd -P)
-        lld=${FUMA_LLD:-"$swift_bin/ld.lld"}
+        source "$repo/fuma/packages/три-исполнителя/компоновщик-elf.sh.inc"
         target=aarch64-none-none-elf
         lib="$swift_bin/../lib/swift/embedded/$target"
         core="$repo/Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory"
@@ -1110,7 +1110,7 @@ case "${1:-}" in
             embedded_libraries+=("$lib/libswiftCore.a")
         fi
         embedded_libraries+=("$lib/libswiftUnicodeDataTables.a" "$lib/libswiftEmbeddedPlatformPOSIX.a")
-        "$lld" -m aarch64elf -pie --no-dynamic-linker -z notext -T "$source_dir/размещение-интерпретатора-vz.ld" \
+        "${fuma_elf_link[@]}" -m aarch64elf -pie --no-dynamic-linker -z notext -T "$source_dir/размещение-интерпретатора-vz.ld" \
             "$output/vz-evaluator-boot.o" "$output/vz-evaluator-common.o" "$output/vz-evaluator-platform.o" \
             "$output/vz-evaluator-core.o" "${embedded_libraries[@]}" -o "$elf"
         "$llvm_bin/llvm-readelf" -r "$elf" |

@@ -337,7 +337,7 @@ for disk_graph in extensionPlan reconcile release pageGrant baseGrant; do regist
     "$llvm_bin/clang" "${flags[@]}" -I "$sha" -c "$sha/sha224-256.c" -o "$output/selector-sha.o"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" -DFUMA_VZ_REQUEST_SECTOR=59 -Dfuma_guest_evaluate=fuma_check_selector -c "$source_dir/загрузка.S" -o "$output/selector-boot.o"
-    "$lld" -r "$output/selector-boot.o" "$output/selector-hash.o" "$output/selector-sha.o" -o "$output/vz-evaluator-boot.o"
+    "${fuma_elf_link[@]}" -r "$output/selector-boot.o" "$output/selector-hash.o" "$output/selector-sha.o" -o "$output/vz-evaluator-boot.o"
     source "$output/link.sh"
     cp "$image" "$output/выбор-сеанса.Image"
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
@@ -370,7 +370,7 @@ done
     sha="$repo/Зависимости/libgit2/src/util/hash/rfc6234"
     "$llvm_bin/clang" "${flags[@]}" -I "$sha" -c "$source_dir/отпечаток-программы.c" -o "$output/hash.o"
     "$llvm_bin/clang" "${flags[@]}" -c "$sha/sha224-256.c" -o "$output/sha256.o"
-    "$lld" -r "$output/vz-evaluator-core.o" "$output/hash.o" "$output/sha256.o" -o "$output/linked.o"
+    "${fuma_elf_link[@]}" -r "$output/vz-evaluator-core.o" "$output/hash.o" "$output/sha256.o" -o "$output/linked.o"
     mv "$output/linked.o" "$output/vz-evaluator-core.o"
     source "$parent/link.sh"
     bash "$source_dir/проверить-загрузку-заявки.sh" "$parent/vz" "$image" "$source_dir/проба-загрузки.fuma" "$output" "$repo/fuma/packages/обратная-связь/проверить-базу-выпуска.fuma"
