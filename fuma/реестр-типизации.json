@@ -553,5 +553,9 @@
   {
     "graph": "единственный-путь-источника",
     "name": "fuma_single_source_path"
+  },
+  {
+    "graph": "источник-имени",
+    "name": "fuma_binding_source"
   }
 ]

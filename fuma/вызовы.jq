@@ -3091,11 +3091,19 @@ def exact_result($arg):
     ."шаги"[0]."аргументы"."граф" as $g | $g."результат" as $r |
     if ($arg|type=="object" and keys==["дерево"]) and
        ($r|type=="array" and length==4 and .[0]=="если") and
-       ($r[1]|type=="array" and length==3 and .[0]=="равно") and
        all($g."переменные"[]; ."имя"!="вход")
     then
-      ($r[1] | if (.[1]|type)=="string" then [.[2],.[1]] else .[1:] end) as [$read,$label] |
-      ($g | binding_origins) as $env |
+      # FUMA получает связки от места использования к началу графа.
+      (if ($r[1]|type=="array" and length==2 and .[0]=="переменная") then
+         ($g."переменные"|reverse) as $rows |
+         fuma_binding_source([$r[1][1],($rows|map(."значение" as $e |
+           if ($e|type=="array" and length==2 and .[0]=="переменная")
+           then [."имя",true,$e[1]] else [."имя",false,""] end))]) as [$found,$i] |
+         if $found then [$rows[$i]."значение",($rows[$i+1:]|reverse)] else error($failure) end
+       else [$r[1],$g."переменные"] end) as [$test,$scope] |
+      if ($test|type=="array" and length==3 and .[0]=="равно") then . else error($failure) end |
+      ($test | if (.[1]|type)=="string" then [.[2],.[1]] else .[1:] end) as [$read,$label] |
+      ({"переменные":$scope} | binding_origins) as $env |
       [$read | reference_origin($env) | origin_options] as $paths |
       $arg."дерево" as $tree |
       if ($label|type)=="string" and
