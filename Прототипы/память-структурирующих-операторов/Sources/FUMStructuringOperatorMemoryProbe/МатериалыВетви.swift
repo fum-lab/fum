@@ -28,16 +28,28 @@ extension FUMStructuringOperatorMemoryProbe {
     }
   }
 
-  // Только от принятого указателя. Путь к материалам выводится после проверки адреса.
-  static func принятаяВетвь(_ каталог: String, владелец путь: String,
-    правило: (String) throws -> (String, (String) throws -> String),
-    начало: (String) throws -> Data
-  ) throws -> (корень: String, гость: String, ответ: String, цепь: String,
-               хост: ГраницаВызовов, адрес: String, ввод: Data) {
+  static func ответВетви(_ адрес: String, _ свидетельство: String, _ ответ: String) -> String {
+    "[\"\(адрес)\",\(свидетельство),\(ответ)]"
+  }
+
+  typealias ПравилоВетви = (String) throws -> (String, (String) throws -> String)
+  typealias ПровереннаяВетвь = (корень: String, гость: String, ответ: String, цепь: String,
+                                хост: ГраницаВызовов, адрес: String, ввод: Data)
+
+  // Сохранение и действие всегда получают адрес от владельца.
+  static func кореньВладельца(_ каталог: String, путь: String, правило: ПравилоВетви) throws -> String {
     let архив = URL(fileURLWithPath: каталог, isDirectory: true)
     let (версия, выбор) = try правило("выбор-границы-вызовов")
     let владелец = try ВыборГраницы(путь: путь, начать: false, архив: архив, версия: версия, граф: выбор)
     guard let корень = try владелец.прочитать() else { throw CocoaError(.fileReadCorruptFile) }
+    return корень
+  }
+
+  static func прочитатьВетвь(_ каталог: String, корень: String, правило: ПравилоВетви,
+    начало: (String) throws -> Data
+  ) throws -> ПровереннаяВетвь {
+    let архив = URL(fileURLWithPath: каталог, isDirectory: true)
+    // Адрес из внешней записи сверяется до построения пути к началу.
     _ = try АрхивЗапросовFUMA.прочитать(корень, из: архив)
     let (допуск, проверка) = try правило("допуск-границы-вызовов")
     let версии = try [правило("продолжить-вызовы").0, правило("граница-чтения-вызовов").0, допуск]
@@ -99,7 +111,10 @@ extension FUMStructuringOperatorMemoryProbe {
   static func материалыВетви(_ а: [String]) throws {
     #if canImport(CryptoKit)
     let запись = а.count == 13 && а[1] == "сохранить"
-    guard запись || (а.count == 6 && а[1] == "сверить") else { throw CocoaError(.fileReadInvalidFileName) }
+    let поОтвету = а.count == 6 && а[1] == "по-результату"
+    let поМетке = а.count == 7 && а[1] == "по-метке"
+    guard запись || поОтвету || поМетке || (а.count == 6 && а[1] == "сверить")
+    else { throw CocoaError(.fileReadInvalidFileName) }
     func правило(_ имя: String) throws -> (String, (String) throws -> String) {
       try граф(URL(fileURLWithPath: а[2]).appendingPathComponent(имя).path, имя)
     }
@@ -112,7 +127,19 @@ extension FUMStructuringOperatorMemoryProbe {
     func начало(_ корень: String) -> URL {
       каталог.appendingPathComponent("начало-" + корень)
     }
-    let ветвь = try принятаяВетвь(а[3], владелец: а[4], правило: правило) { корень in
+    let источник: Data?
+    let корень: String
+    if поОтвету || поМетке {
+      let данные = try ВоспроизводимыйГраф.байтыЗаписи(URL(fileURLWithPath: а[4]), ожидается: nil)
+      let текст = String(decoding: данные, as: UTF8.self)
+      let адрес = try поОтвету ? поле(текст, "0") : поле(текст, "1", "0", "0")
+      корень = try JSONDecoder().decode(String.self, from: Data(адрес.utf8))
+      источник = данные
+    } else {
+      корень = try кореньВладельца(а[3], путь: а[4], правило: правило)
+      источник = nil
+    }
+    let ветвь = try прочитатьВетвь(а[3], корень: корень, правило: правило) { корень in
       try ВоспроизводимыйГраф.байтыЗаписи(запись ? URL(fileURLWithPath: а[6]) : начало(корень), ожидается: nil)
     }
     let запрос = try [строкаJSON(ветвь.корень), поле(ветвь.гость, "0"), поле(ветвь.гость, "1"),
@@ -139,6 +166,28 @@ extension FUMStructuringOperatorMemoryProbe {
           let факт = "sha256:" + хеш.finalize().map { String(format: "%02x", $0) }.joined()
           guard факт == ключ else { throw OperatorMemoryError.invalidFixture("Другой отпечаток материала") }
         }
+      }
+    }
+
+    if let источник {
+      let эталон: String
+      let состояние: String
+      if поМетке {
+        let программа = try АрхивЗаписейFUMA.файл(поля[4], в: каталог)
+        let примеры = try АрхивЗаписейFUMA.файл(поля[7], в: каталог)
+        let итог = try обменМетки("повтор", ветвь: ветвь, программа: программа.path,
+          примеры: примеры.path, каталог: а[6], правило: правило)
+        эталон = итог.отпечатокКвитанции
+        состояние = String(decoding: итог.ответ, as: UTF8.self)
+      } else {
+        let строка = ответВетви(корень, ветвь.гость, ветвь.ответ)
+        эталон = sha256Digest(Data((строка + "\n").utf8))
+        состояние = "[]"
+      }
+      let (_, сверить) = try правило("основание-материалов")
+      let вход = try [а[1], корень, поля[1], sha256Digest(источник), эталон].map { try строкаJSON($0) }
+      guard try сверить("[\(вход.joined(separator: ",")),\(состояние)]") == "true" else {
+        throw OperatorMemoryError.invalidFixture("Нет подтверждения результата по материалам ветви")
       }
     }
 

@@ -11,10 +11,12 @@ import Glibc
 private struct СтендМетки {
   let каталог: URL
 
-  func обмен(_ режим: String, ключ: String, пакет: String, граф: (String) throws -> String) throws -> Data {
+  func обмен(_ режим: String, ключ: String, пакет: String, граф: (String) throws -> String) throws
+    -> (ответ: Data, отпечатокКвитанции: String) {
     let замок = try FUMStructuringOperatorMemoryProbe.закрытыйКаталог(каталог)
     defer { try? замок.close() }
-    guard flock(замок.fileDescriptor, LOCK_EX) == 0 else {
+    // Архив и стенд могут быть одним каталогом. Повтор совместим с уже открытым чтением.
+    guard flock(замок.fileDescriptor, режим == "шаг" ? LOCK_EX : LOCK_SH) == 0 else {
       throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
     }
     let каналы = [("намерения", "заявить"), ("приёмник", "применить"), ("квитанции", "подтвердить")]
@@ -48,7 +50,7 @@ private struct СтендМетки {
       guard try ВоспроизводимыйГраф.байтыЗаписи(файлы[номер], ожидается: nil) == сообщения[номер]
       else { throw CocoaError(.fileReadCorruptFile) }
     }
-    return try каноническиеДанные(решение + [ключ])
+    return (try каноническиеДанные(решение + [ключ]), эталон[2])
   }
 }
 
@@ -63,18 +65,27 @@ extension FUMStructuringOperatorMemoryProbe {
     func правило(_ имя: String) throws -> (String, (String) throws -> String) {
       try граф(URL(fileURLWithPath: а[2]).appendingPathComponent(имя).path, имя)
     }
-    func прочитать(_ путь: String) throws -> Data {
-      let файл = try FileHandle(forReadingFrom: URL(fileURLWithPath: путь))
-      defer { try? файл.close() }
-      return try КонечныйВвод.прочитать(файл, предел: ПределыИсполнения().байтовВхода)
-    }
-    let ветвь = try принятаяВетвь(а[6], владелец: а[7], правило: правило) { _ in try прочитать(а[5]) }
+    let адрес = try кореньВладельца(а[6], путь: а[7], правило: правило)
+    let ветвь = try прочитатьВетвь(а[6], корень: адрес, правило: правило) { _ in try вводМетки(а[5]) }
+    let итог = try обменМетки(а[1], ветвь: ветвь, программа: а[3], примеры: а[4], каталог: а[8], правило: правило)
+    try FileHandle.standardOutput.write(contentsOf: итог.ответ + Data([10]))
+  }
+
+  private static func вводМетки(_ путь: String) throws -> Data {
+    let файл = try FileHandle(forReadingFrom: URL(fileURLWithPath: путь))
+    defer { try? файл.close() }
+    return try КонечныйВвод.прочитать(файл, предел: ПределыИсполнения().байтовВхода)
+  }
+
+  static func обменМетки(_ режим: String, ветвь: ПровереннаяВетвь, программа: String,
+    примеры файл: String, каталог: String, правило: ПравилоВетви
+  ) throws -> (ответ: Data, отпечатокКвитанции: String) {
     let (корень, гость, ответ) = (ветвь.корень, ветвь.гость, ветвь.ответ)
     let основание = try [строкаJSON(корень), поле(гость, "0"), поле(ответ, "0"),
       поле(ответ, "2", "0", "1"), поле(гость, "1", "1")].joined(separator: ",")
 
-    let (выпуск, путь) = try граф(а[3], "путь-исправления")
-    let примеры = try прочитать(а[4])
+    let (выпуск, путь) = try граф(программа, "путь-исправления")
+    let примеры = try вводМетки(файл)
     guard String(decoding: примеры, as: UTF8.self).drop(while: { $0.isWhitespace }).first == "[",
           try ОпределениеОператора.фрагментыJSON(примеры).count == 1
     else { throw OperatorMemoryError.invalidFixture("Нужен один пример пути") }
@@ -92,8 +103,7 @@ extension FUMStructuringOperatorMemoryProbe {
     let (версияШага, шаг) = try правило("шаг-внешнего-действия")
     let источник = try строкаJSON([корень, версияПрава, версияШага])
     let пакет = "[\(источник),\(команда)]"
-    let стенд = СтендМетки(каталог: URL(fileURLWithPath: а[8], isDirectory: true))
-    let итог = try стенд.обмен(а[1], ключ: ключ, пакет: пакет, граф: шаг)
-    try FileHandle.standardOutput.write(contentsOf: итог + Data([10]))
+    let стенд = СтендМетки(каталог: URL(fileURLWithPath: каталог, isDirectory: true))
+    return try стенд.обмен(режим, ключ: ключ, пакет: пакет, граф: шаг)
   }
 }
