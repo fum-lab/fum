@@ -300,6 +300,18 @@ fuma_call_slots:
     mov x2, x22
     bl memcmp
     cbnz w0, .LevaluationMismatch
+#ifdef FUMA_GUEST_TRANSFER
+    // Длина проверена по тому же эталону, которым задан размер окна.
+    cmp x25, #2
+    b.ne .LafterTransfer
+    adrp x0, .Ltransfer
+    add x0, x0, :lo12:.Ltransfer
+    adrp x1, eval_buffer
+    add x1, x1, :lo12:eval_buffer
+    mov x2, x22
+    bl memcpy
+.LafterTransfer:
+#endif
 #ifdef FUMA_CHAIN_SIZE
     // Сохраняем граф из первого ответа до повторного использования буфера.
     cmp x25, #FUMA_GUEST_COUNT
@@ -379,7 +391,11 @@ fuma_call_slots:
     b .Lfailure
 #endif
 
+#ifdef FUMA_GUEST_TRANSFER
+    .section .data.cases, "aw"
+#else
     .section .rodata.cases, "a"
+#endif
     .balign 8
 .Lcases:
 #include FUMA_GUEST_CASES

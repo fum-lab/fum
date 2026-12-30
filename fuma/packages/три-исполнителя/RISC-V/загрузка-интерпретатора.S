@@ -256,6 +256,16 @@ _start:
     mv a2, s3
     call memcmp
     bnez a0, .Lfail
+#ifdef FUMA_GUEST_TRANSFER
+    // Длина проверена по тому же эталону, которым задан размер окна.
+    li t0, 2
+    bne s1, t0, .LafterTransfer
+    lla a0, .Ltransfer
+    li a1, 0x47f00000
+    mv a2, s3
+    call memcpy
+.LafterTransfer:
+#endif
     add s0, s4, s3
     addi s0, s0, 7
     andi s0, s0, -8
@@ -291,6 +301,10 @@ _start:
     .ascii "{\"схема\":\"fuma.граф-JSON.1\",\"числа\":\"целые64-без-дробей\",\"переменные\":[{\"имя\":\"су\\u200Dмма\",\"значение\":42}],\"результат\":0}"
 .Linvalid_graph_end:
 .p2align 3
+#ifdef FUMA_GUEST_TRANSFER
+    .section .data.cases, "aw"
+    .balign 8
+#endif
 .Lcases:
 #include FUMA_GUEST_CASES
 #endif
