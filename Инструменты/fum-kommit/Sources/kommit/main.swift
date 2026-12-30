@@ -494,6 +494,13 @@ struct Repozitorij {
                 (!имя.contains("/") && имя.hasPrefix("переходы-") && имя.hasSuffix(".jsonl"))
         }) {
             _ = try сверитьУказатель(derevo)
+        } else if проверенный?.derevo != derevo, puti.contains(where: { $0.hasSuffix(".json") }) {
+            let путь = каталог + "карточки.md"
+            if try !git("ls-tree", "-z", derevo, "--", ":(literal)" + путь).isEmpty {
+                let строки = try СтрокаУказателя.разобрать(stroka(файлУказателя(derevo, путь)))
+                let изменённые = строки.filter { факты[Data($0.путь.utf8)] != nil }
+                try УказательКарточек.сверитьФайлы(изменённые) { try файлУказателя(derevo, $0) }
+            }
         }
         try проверитьДиалоги(derevo, база: baza, пути: puti)
         let фон = назначение.допускает(vetka) ? nil : try фоновыйСеанс(vetka, основа: baza, назначение: назначение)
