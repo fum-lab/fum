@@ -484,7 +484,7 @@ struct Repozitorij {
             catch let ошибка as ПробелТребования { throw ошибка }
             catch { throw ПробелТребования("не удалось проверить подготовленное дерево (\(error))") }
         }
-        try проверитьДиалоги(derevo, пути: puti)
+        try проверитьДиалоги(derevo, база: baza, пути: puti)
         let фон = назначение.допускает(vetka) ? nil : try фоновыйСеанс(vetka, основа: baza, назначение: назначение)
         // В самостоятельных репозиториях без пакета фиксации этого графа нет.
         var допуски: [Data: String] = [:]
@@ -526,7 +526,41 @@ struct Repozitorij {
                               покрытие: покрытыеТребования(план.процессы))
     }
 
-    func проверитьДиалоги(_ дерево: String, пути: [String]) throws {
+    // Указатель и карточка должны быть обычными файлами одного дерева.
+    // Сверяем имя побайтно и читаем объект именно из ответа ls-tree.
+    private func файлУказателя(_ дерево: String, _ путь: String) throws -> Data {
+        guard !путь.isEmpty else { throw Oshibka.sostoyaniye }
+        let запись = try git("ls-tree", "-z", дерево, "--", ":(literal)" + путь)
+        let префикс = "100644 blob ".utf8
+        guard запись.starts(with: префикс), let таб = запись.firstIndex(of: 9),
+              запись[(таб + 1)...].elementsEqual((путь + "\0").utf8) else { throw Oshibka.sostoyaniye }
+        return try git("cat-file", "blob", String(decoding: запись[префикс.count..<таб], as: UTF8.self))
+    }
+
+    // Декодируем фиксированные ячейки Markdown. Выбор строки и пути выполняет FUMA.
+    private func строкиУказателя(_ дерево: String) throws -> [[String]] {
+        let каталог = "корень/диспетчер/"
+        let текст = try stroka(файлУказателя(дерево, каталог + "карточки.md"))
+        let границы = текст.components(separatedBy: "<!-- карточки -->")
+        guard границы.count == 3 else { throw Oshibka.sostoyaniye }
+        let строки = границы[1].split(separator: "\n")
+        guard строки.first == "| Номер процесса | Русское название | Имя карточки |",
+              строки.dropFirst().first == "| --- | --- | --- |" else { throw Oshibka.sostoyaniye }
+        return try строки.dropFirst(2).map { строка in
+            let поля = строка.split(separator: "|", omittingEmptySubsequences: false)
+            guard поля.count == 5, поля[0].isEmpty, поля[4].isEmpty else { throw Oshibka.sostoyaniye }
+            let номер = поля[1].trimmingCharacters(in: .whitespaces)
+            let имя = поля[3].trimmingCharacters(in: .whitespaces)
+            if имя.wholeMatch(of: #/[a-z0-9-]+/#) != nil { return [номер, ""] }
+            guard let ссылка = имя.wholeMatch(of: #/\[[^\]]+\]\(([^()]+\.json)\)(?:[, ·]+\[[^\]]+\]\([^()]+\.md(?:#[^()]*)?\))?/#)
+            else { throw Oshibka.sostoyaniye }
+            let адрес = ссылка.1
+            if адрес.hasPrefix("../../") { return [номер, String(адрес.dropFirst(6))] }
+            return [номер, каталог + String(адрес.hasPrefix("./") ? адрес.dropFirst(2) : адрес)]
+        }
+    }
+
+    func проверитьДиалоги(_ дерево: String, база: String, пути: [String]) throws {
         let папки = Set(пути.compactMap { путь -> String? in
             let части = путь.split(separator: "/")
             guard части.count == 3, части[0] == "Журнал", части[1].hasPrefix("dialog-"),
@@ -535,13 +569,17 @@ struct Repozitorij {
         })
         guard !папки.isEmpty else { return }
         func данные(_ путь: String) throws -> Data { try git("cat-file", "blob", "\(дерево):\(путь)") }
+        let правило = try определениеИзGit(база, "fuma/packages/fiksaciya-git/путь-карточки.fuma", принято: true)
+        let строки = try строкиУказателя(дерево)
         struct Карточка: Decodable { let блок: БлокУправленияПроцессом }
         var принятые = Set<String>()
         func проверена(_ ссылка: String) -> Bool {
             if принятые.contains(ссылка) { return true }
-            let номер = ссылка.prefix { $0 != "@" }
-            guard !номер.isEmpty, !номер.contains("/"),
-                  let файл = try? данные("корень/диспетчер/\(номер).json"),
+            let номер = String(ссылка.prefix { $0 != "@" })
+            guard let вход = try? JSONSerialization.data(withJSONObject: [номер, строки] as [Any], options: .withoutEscapingSlashes),
+                  let ответ = try? исполнить(правило, вход),
+                  let путь = try? JSONDecoder().decode(String.self, from: Data(ответ.utf8)),
+                  let файл = try? файлУказателя(дерево, путь),
                   let карточка = try? JSONDecoder().decode(Карточка.self, from: файл),
                   карточка.блок.вид == .задача, ссылка == "\(карточка.блок.номерПроцесса)@\(карточка.блок.ревизия)" else { return false }
             принятые.insert(ссылка)
