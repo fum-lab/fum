@@ -29,7 +29,9 @@ const unixJournal = process.argv[3] === "--журнал-unix";
 const httpInput = process.argv[3] === '--ответ-http';
 const translatorDisk = process.argv[3] === '--диск-транслятора';
 // Привязка к выходным страницам VirtIO. Отпечатки вычисляем по тем же байтам, которые переводим.
-const siteBytes = process.argv[4] === '--поток-мест' ? readFileSync(process.argv[3]) : null;
+const siteSources = process.argv[4] === '--источники-мест';
+const valueRecord = fields => siteSources ? 'graph_value(' + fields + ')' : '(Value){' + fields + '}';
+const siteBytes = siteSources || process.argv[4] === '--поток-мест' ? readFileSync(process.argv[3]) : null;
 const siteTable = [];
 const siteDigest = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
 const cases = translatorDisk || httpInput || unixJournal || unixStream || streaming || graphemeProperty || ldml || page || editorDisk ? null :
@@ -197,6 +199,7 @@ class Emitter {
 
   collection(kind, items, count) {
     const value = this.value('reserve(' + kind + ', ' + count + ')');
+    if (siteSources && kind === 'ARRAY') this.line(value + '.origin = FUMA_PARTS;');
     if (items.length) {
       this.block('if (' + value + '.kind != INVALID)', () =>
         items.forEach((item, index) => this.line('cells[' + value + '.data + ' + index + '] = ' + item + ';')));
@@ -205,12 +208,12 @@ class Emitter {
   }
 
   atom(node) {
-    if (node === null) return this.value('(Value){0, 0, NIL}');
-    if (typeof node === 'boolean') return this.value('(Value){' + Number(node) + ', 0, BOOL}');
+    if (node === null) return this.value(valueRecord('0, 0, NIL'));
+    if (typeof node === 'boolean') return this.value(valueRecord(Number(node) + ', 0, BOOL'));
     if (typeof node === 'string') return this.value(symbol(node));
-    if (typeof node === 'bigint' && node === -(1n << 63n)) return this.value('(Value){INT64_MIN, 0, INT}');
+    if (typeof node === 'bigint' && node === -(1n << 63n)) return this.value(valueRecord('INT64_MIN, 0, INT'));
     require(typeof node === 'bigint' || Number.isSafeInteger(node), 'Ожидалось целое в точном диапазоне генератора');
-    return this.value('(Value){INT64_C(' + node + '), 0, INT}');
+    return this.value(valueRecord('INT64_C(' + node + '), 0, INT'));
   }
 
   object(node, child) {
@@ -287,7 +290,7 @@ class Emitter {
     case 'допустимый-граф-JSON':
       arity(1);
       emitValidator();
-      return this.value('(Value){valid_graph(' + emit(args[0]) + '), 0, BOOL}');
+      return this.value(valueRecord('valid_graph(' + emit(args[0]) + '), 0, BOOL'));
     case 'байтов-JSON':
       arity(1);
       return this.value('graph_json_bytes(' + emit(args[0]) + ')');
@@ -295,15 +298,15 @@ class Emitter {
       this.line('_Static_assert(NIL == 0 && BOOL == 1 && INT == 2 && TEXT == 3 && ARRAY == 4 && OBJECT == 5, "FUMA JSON kind codes");');
       arity(1);
       const kind = emit(args[0]) + '.kind';
-      return this.value('(' + kind + ' == INVALID ? graph_error(GRAPH_TYPE_ERROR) : (Value){'
-        + kind + ' == LOOKUP ? OBJECT : ' + kind + ', 0, INT})');
+      return this.value('(' + kind + ' == INVALID ? graph_error(GRAPH_TYPE_ERROR) : '
+        + valueRecord(kind + ' == LOOKUP ? OBJECT : ' + kind + ', 0, INT') + ')');
     }
     case 'это-целое':
       arity(1);
-      return this.value('(Value){' + emit(args[0]) + '.kind == INT, 0, BOOL}');
+      return this.value(valueRecord(emit(args[0]) + '.kind == INT, 0, BOOL'));
     case 'не-null':
       arity(1);
-      return this.value('(Value){' + emit(args[0]) + '.kind != NIL, 0, BOOL}');
+      return this.value(valueRecord(emit(args[0]) + '.kind != NIL, 0, BOOL'));
     case 'длина': {
       arity(1);
       return this.value('graph_length(' + emit(args[0]) + ')');
@@ -338,7 +341,7 @@ class Emitter {
       else this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
       const i = fresh();
       this.block('for (uint32_t ' + i + ' = 0; !failed && ' + i + ' < ' + items + '.count; ++' + i + ')', () => {
-        const item = this.value('cells[' + items + '.data + ' + i + ']');
+        const item = this.value(siteSources ? 'graph_part(' + items + ', ' + i + ')' : 'cells[' + items + '.data + ' + i + ']');
         this.line('(void)' + item + ';');
         const result = this.expression(step, new Map([...scope, [itemName, item], [stateName, state]]));
         if (result !== state) this.line(state + ' = ' + result + ';');
@@ -383,12 +386,13 @@ class Emitter {
             this.line('}');
           }
           this.line('uint32_t mark = cursor; Value frame = reserve(ARRAY, 3); if (failed) break;');
-          this.line('cells[mark] = (Value){width,0,INT}; cells[mark+1] = (Value){width ? node.count : 0,0,INT}; cells[mark+2] = (Value){done,0,INT};');
+          this.line('cells[mark] = ' + valueRecord('width,0,INT') + '; cells[mark+1] = ' +
+            valueRecord('width ? node.count : 0,0,INT') + '; cells[mark+2] = ' + valueRecord('done,0,INT') + ';');
           this.line('Value offset = ' + transition + '(frame); cursor = mark;');
           this.line('if (failed || offset.kind != INT || offset.data < -1 || offset.data >= (int64_t)width * node.count) { invalid(); break; }');
           this.line('if (offset.data >= 0) {');
           this.line('  (void)reserve(ARRAY, 3); if (failed) break;');
-          this.line('  cells[mark] = node; cells[mark+1] = (Value){parent,done,INT}; cells[mark+2] = offset;');
+          this.line('  cells[mark] = node; cells[mark+1] = ' + valueRecord('parent,done,INT') + '; cells[mark+2] = offset;');
           this.line('  parent = mark; done = 0; ' + result + ' = cells[node.data + offset.data]; continue;');
           this.line('}');
           if (!fold) {
@@ -410,9 +414,10 @@ class Emitter {
       const source = emit(args[0]);
       require(typeof args[1] === 'string', 'Связка отображения должна быть именем');
       const output = this.value(source + '.kind == ARRAY ? reserve(ARRAY, ' + source + '.count) : invalid()');
+      if (siteSources) this.line(output + '.origin = FUMA_PARTS;');
       const index = fresh();
       this.block('for (uint32_t ' + index + ' = 0; ' + index + ' < ' + output + '.count; ++' + index + ')', () => {
-        const element = this.value('cells[' + source + '.data + ' + index + ']');
+        const element = this.value(siteSources ? 'graph_part(' + source + ', ' + index + ')' : 'cells[' + source + '.data + ' + index + ']');
         this.line('(void)' + element + ';');
         const result = this.expression(args[2], new Map([...scope, [args[1], element]]));
         this.line('cells[' + output + '.data + ' + index + '] = ' + result + ';');
@@ -432,7 +437,7 @@ class Emitter {
     case 'разложить-строки': {
       arity(2, 3);
       const values = args.map(emit);
-      if (values.length === 2) values.push('(Value){0, 0, NIL}');
+      if (values.length === 2) values.push(valueRecord('0, 0, NIL'));
       return this.value('layout_lines(' + values.join(', ') + ')');
     }
     case 'сумма': {
@@ -524,14 +529,17 @@ class Emitter {
       }
       this.calls.add(functionName);
       const actual = emit(args[3]);
+      const call = siteSources ? fresh() : null;
       if (siteBytes) {
         // Та же тройка строк, что у ПотокВызовов.отпечатокМеста. Само имя на диск не попадает.
         const key = siteDigest(JSON.stringify([args[0], args[1], String(args[2])]));
         require(!siteTable.includes(key), 'Неоднозначное место. Выпустите граф с --адреса-мест');
         this.line('FUMA_SITE("[' + siteTable.length + ']\\n");');
+        if (siteSources) this.line('uint32_t ' + call + ' = site_argument(' + actual + ');');
         siteTable.push(key);
       }
       const result = this.value(functionName + '(' + actual + ')');
+      if (siteSources) this.line(result + '.origin = ' + call + ';');
       if (siteBytes) this.line('FUMA_SITE("[]\\n");');
       return result;
     }
@@ -582,6 +590,7 @@ if (translatorDisk || cases?.some?.(row => row?.входJSON !== undefined)) {
 }
 let emittedLineTurn = false;
 if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
+if (siteSources) source.push('#define FUMA_SITE_SOURCES');
 source.push('#include "граф-json-a64.h"');
 if (siteBytes) {
   require(Array.isArray(cases) && cases.length === 1 && cases[0] && Object.keys(cases[0]).length === 2 &&
@@ -1223,6 +1232,7 @@ cases.forEach((row, index) => {
       }
       return;
     }
+    if (siteSources) test.line(input + '.origin = FUMA_INPUT;');
     let argument = input;
     let snapshot;
     const fault = guestPage ? 2 : index + 1;

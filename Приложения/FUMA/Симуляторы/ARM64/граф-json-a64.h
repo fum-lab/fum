@@ -1,7 +1,15 @@
 #include <stdint.h>
 
 typedef enum { NIL, BOOL, INT, TEXT, ARRAY, OBJECT, INVALID, LOOKUP } Kind;
-typedef struct { int64_t data; uint32_t count; Kind kind; } Value;
+typedef struct {
+    int64_t data;
+    uint32_t count;
+    Kind kind;
+#ifdef FUMA_SITE_SOURCES
+    // Метка принадлежит вхождению. Значение и сравнение от неё не зависят.
+    uint32_t origin;
+#endif
+} Value;
 typedef struct {
     void *context;
     Value (*get)(void *context, Value key);
@@ -15,6 +23,31 @@ static Value cells[CELL_LIMIT];
 static uint32_t cursor;
 static int failed;
 
+#ifdef FUMA_SITE_SOURCES
+#define FUMA_INPUT UINT32_MAX
+#define FUMA_PARTS (UINT32_MAX - 1u)
+
+// Новое вычисленное значение ещё не связано с производителем.
+static inline Value graph_value(int64_t data, uint32_t count, Kind kind) {
+    Value value = {0};
+    value.data = data;
+    value.count = count;
+    value.kind = kind;
+    return value;
+}
+
+// Целый вход и результат вызова закрывают прежние метки поддерева.
+static inline Value graph_part(Value container, uint32_t offset) {
+    Value part = cells[container.data + offset];
+    if (container.origin != FUMA_PARTS) part.origin = container.origin;
+    return part;
+}
+#else
+// В обычном выпуске сохраняем исходные литералы и прямые обращения к ячейкам.
+#define graph_value(d,c,k) ((Value){(d),(c),(k)})
+#define graph_part(a,i) cells[(a).data + (i)]
+#endif
+
 enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
        GRAPH_ASCII_PROFILE_ERROR, GRAPH_RANGE_ERROR, GRAPH_MISSING_KEY_ERROR,
        GRAPH_REQUIRED_RANGE_ERROR, GRAPH_DIVISION_ERROR, GRAPH_LDML_TEXT_ERROR,
@@ -27,7 +60,7 @@ enum { GRAPH_VALUE_ERROR = 1, GRAPH_INPUT_TYPE_ERROR, GRAPH_OUTPUT_TYPE_ERROR,
 static inline Value graph_error(int code) {
     if (!failed)
         failed = code;
-    return (Value){0, 0, INVALID};
+    return graph_value(0, 0, INVALID);
 }
 
 static Value invalid(void) { return graph_error(GRAPH_VALUE_ERROR); }
@@ -63,7 +96,7 @@ static Value reserve(Kind kind, uint32_t count) {
     uint32_t width = kind == OBJECT ? 2 : 1;
     if (count > (CELL_LIMIT - cursor) / width)
         return graph_error(GRAPH_CELL_SHORTAGE);
-    Value result = {cursor, count, kind};
+    Value result = graph_value(cursor, count, kind);
     cursor += count * width;
     return result;
 }
@@ -75,7 +108,7 @@ static inline int truth(Value value) {
 }
 
 static inline Value text(const void *bytes, uint32_t length) {
-    return (Value){(intptr_t)bytes, length, TEXT};
+    return graph_value((intptr_t)bytes, length, TEXT);
 }
 
 static inline uint32_t utf8_scalar_width(const unsigned char *bytes, uint32_t length) {
@@ -138,11 +171,11 @@ static inline Value graph_json_bytes(Value v) {
     const uint32_t limit = 1048576;
     uint32_t remaining = limit;
     if (!graph_count_json(v, 0, &remaining)) return invalid();
-    return (Value){limit - remaining, 0, INT};
+    return graph_value(limit - remaining, 0, INT);
 }
 
 static inline Value graph_length(Value value) {
-    if (value.kind == ARRAY || value.kind == OBJECT) return (Value){value.count, 0, INT};
+    if (value.kind == ARRAY || value.kind == OBJECT) return graph_value(value.count, 0, INT);
     if (value.kind != TEXT) return graph_error(GRAPH_TYPE_ERROR);
     const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
     uint32_t count = 0;
@@ -151,7 +184,7 @@ static inline Value graph_length(Value value) {
         if (!width) return invalid();
         at += width;
     }
-    return (Value){count, 0, INT};
+    return graph_value(count, 0, INT);
 }
 
 static inline Value text_scalar_at(Value value, Value index) {
@@ -181,10 +214,10 @@ static inline Value text_scalars(Value value) {
         uint32_t scalar = bytes[at] & (width == 1 ? 127u : 127u >> width);
         for (uint32_t i = 1; i < width; ++i)
             scalar = (scalar << 6) | (bytes[at + i] & 63u);
-        cells[cursor++] = (Value){scalar, 0, INT};
+        cells[cursor++] = graph_value(scalar, 0, INT);
         at += width;
     }
-    return (Value){start, cursor - start, ARRAY};
+    return graph_value(start, cursor - start, ARRAY);
 }
 
 static int same_text(Value left, Value right) {
@@ -211,12 +244,12 @@ static Value path_step(Value value, Value key, int optional, int *missing) {
     }
     if (value.kind == ARRAY && key.kind == INT) {
         if (key.data >= 0 && key.data < value.count)
-            return cells[value.data + key.data];
+            return graph_part(value, (uint32_t)key.data);
     } else if (value.kind == OBJECT && key.kind == TEXT) {
         for (uint32_t i = 0; i < value.count; ++i) {
             uint32_t index = (uint32_t)value.data + 2 * i;
             if (same_text(cells[index], key))
-                return cells[index + 1];
+                return graph_part(value, 2 * i + 1);
         }
         if (!optional)
             return graph_error(GRAPH_MISSING_KEY_ERROR);
@@ -225,7 +258,7 @@ static Value path_step(Value value, Value key, int optional, int *missing) {
     }
     if (!optional) return graph_error(GRAPH_PATH_ERROR);
     *missing = 1;
-    return (Value){0, 0, NIL};
+    return graph_value(0, 0, NIL);
 }
 
 static inline Value path(Value value, Value key, int optional) {
@@ -238,8 +271,11 @@ static inline Value without_item(Value items, Value index) {
     if (index.data < 0 || index.data >= items.count) return graph_error(GRAPH_PATH_ERROR);
     Value result = reserve(ARRAY, items.count - 1);
     if (result.kind == INVALID) return result;
+#ifdef FUMA_SITE_SOURCES
+    result.origin = FUMA_PARTS;
+#endif
     for (uint32_t i = 0; i < result.count; ++i)
-        cells[result.data + i] = cells[items.data + i + (i >= index.data)];
+        cells[result.data + i] = graph_part(items, i + (i >= index.data));
     return result;
 }
 
@@ -248,7 +284,7 @@ static inline Value optional_path(Value value, const Value *keys, uint32_t count
         if (match_shape && value.kind != INVALID && keys[i].kind != INVALID &&
             !(value.kind == ARRAY && keys[i].kind == INT) &&
             !((value.kind == OBJECT || value.kind == LOOKUP) && keys[i].kind == TEXT))
-            return (Value){0, 0, NIL};
+            return graph_value(0, 0, NIL);
         int missing;
         value = path_step(value, keys[i], 1, &missing);
         if (missing || value.kind == INVALID) break;
@@ -310,7 +346,7 @@ static inline int link_name(Value *page, uint32_t size, Value *name) {
 }
 
 static inline Value dependency_page(Value page, Value key, Value buffer, uint32_t *width) {
-    Value missing = {0, 0, NIL}, previous = missing;
+    Value missing = graph_value(0, 0, NIL), previous = missing;
     if (page.count != 4096 || !same_text(text((const void *)(intptr_t)page.data, 4), text("FLK1", 4)))
         return invalid();
     page.data += 4;
@@ -335,7 +371,7 @@ static inline Value dependency_page(Value page, Value key, Value buffer, uint32_
             if (!link_word(&page, &size) || !link_name(&page, size, &parent)) return invalid();
             if (found) cells[buffer.data + i] = parent;
         }
-        if (found) return (Value){buffer.data, count, ARRAY};
+        if (found) return graph_value(buffer.data, count, ARRAY);
     }
 }
 
@@ -358,7 +394,7 @@ static inline Value dependency_closure(Value roots, Value table) {
         }
         if (top == CELL_LIMIT) break;
         Value step = cells[top++];
-        next = (Value){0, 0, ARRAY};
+        next = graph_value(0, 0, ARRAY);
         if (step.kind == INT) {
             cells[step.data].data = CLOSED;
             continue;
@@ -375,10 +411,10 @@ static inline Value dependency_closure(Value roots, Value table) {
         if (failed || cursor != base) return invalid();
         if (top - end < (missing ? 2u : 3u)) return invalid();
         cells[end++] = step;
-        cells[end++] = (Value){missing ? ABSENT : OPEN, 0, INT};
+        cells[end++] = graph_value(missing ? ABSENT : OPEN, 0, INT);
         if (!missing) {
             ++reached;
-            cells[--top] = (Value){end - 1, 0, INT};
+            cells[--top] = graph_value(end - 1, 0, INT);
             next = parents;
         }
     }
@@ -409,9 +445,9 @@ static inline Value dependency_closure(Value roots, Value table) {
     Value result = reserve(OBJECT, 2);
     if (result.kind == INVALID) return result;
     cells[result.data] = text("достигнуты", sizeof("достигнуты") - 1);
-    cells[result.data + 1] = (Value){base, reached, ARRAY};
+    cells[result.data + 1] = graph_value(base, reached, ARRAY);
     cells[result.data + 2] = text("недоступны", sizeof("недоступны") - 1);
-    cells[result.data + 3] = (Value){base + reached, absent, ARRAY};
+    cells[result.data + 3] = graph_value(base + reached, absent, ARRAY);
     return result;
 }
 
@@ -423,7 +459,7 @@ static inline Value first_equal_indices(Value items) {
         uint32_t first = 0;
         while (first < i && !equal(cells[items.data + first], cells[items.data + i]))
             ++first;
-        cells[result.data + i] = (Value){first, 0, INT};
+        cells[result.data + i] = graph_value(first, 0, INT);
     }
     return result;
 }
@@ -436,7 +472,7 @@ static inline Value divide_exact(Value numerator, Value denominator) {
     if ((numerator.data == INT64_MIN && denominator.data == -1) ||
         numerator.data % denominator.data != 0)
         return graph_error(GRAPH_DIVISION_ERROR);
-    return (Value){numerator.data / denominator.data, 0, INT};
+    return graph_value(numerator.data / denominator.data, 0, INT);
 }
 
 static inline Value divide_nonnegative(Value numerator, Value denominator) {
@@ -444,7 +480,7 @@ static inline Value divide_nonnegative(Value numerator, Value denominator) {
         return invalid();
     if (numerator.data < 0 || denominator.data <= 0)
         return graph_error(GRAPH_DIVISION_ERROR);
-    return (Value){numerator.data / denominator.data, 0, INT};
+    return graph_value(numerator.data / denominator.data, 0, INT);
 }
 
 static inline Value decimal_text(Value value) {
@@ -468,31 +504,31 @@ static inline Value decimal_text(Value value) {
 
 static Value binary(Value left, Value right, char operation) {
     if (operation == '=')
-        return (Value){equal(left, right), 0, BOOL};
+        return graph_value(equal(left, right), 0, BOOL);
     if (operation != '<' && ((left.kind != INT && left.kind != NIL) ||
                              (right.kind != INT && right.kind != NIL)))
         return graph_error(GRAPH_TYPE_ERROR);
     if (operation != '<' && (left.kind == NIL || right.kind == NIL))
-        return (Value){0, 0, NIL};
+        return graph_value(0, 0, NIL);
     if (left.kind != INT || right.kind != INT)
         return graph_error(GRAPH_SCHEMA_ERROR);
     int64_t result;
     switch (operation) {
-    case '<': return (Value){left.data < right.data, 0, BOOL};
-    case '&': return (Value){left.data & right.data, 0, INT};
-    case '|': return (Value){left.data | right.data, 0, INT};
-    case '^': return (Value){left.data ^ right.data, 0, INT};
+    case '<': return graph_value(left.data < right.data, 0, BOOL);
+    case '&': return graph_value(left.data & right.data, 0, INT);
+    case '|': return graph_value(left.data | right.data, 0, INT);
+    case '^': return graph_value(left.data ^ right.data, 0, INT);
     case '+':
         if (!__builtin_add_overflow(left.data, right.data, &result))
-            return (Value){result, 0, INT};
+            return graph_value(result, 0, INT);
         break;
     case '-':
         if (!__builtin_sub_overflow(left.data, right.data, &result))
-            return (Value){result, 0, INT};
+            return graph_value(result, 0, INT);
         break;
     case '*':
         if (!__builtin_mul_overflow(left.data, right.data, &result))
-            return (Value){result, 0, INT};
+            return graph_value(result, 0, INT);
         break;
     }
     return invalid();
@@ -509,7 +545,7 @@ static inline LineSpan first_line(Value advances, Value spaces, uint32_t start, 
     int64_t used = 0;
     for (uint32_t i = start; i < advances.count; ++i) {
         Value step = cells[advances.data + i];
-        Value space = spaces.kind == NIL ? (Value){0, 0, BOOL} : cells[spaces.data + i];
+        Value space = spaces.kind == NIL ? graph_value(0, 0, BOOL) : cells[spaces.data + i];
         if (space.kind != BOOL || (step.kind != NIL && (step.kind != INT || step.data < 0))) {
             graph_error(GRAPH_LINE_ERROR);
             break;
@@ -547,20 +583,20 @@ static inline Value layout_rows(Value advances, Value width, Value spaces, Value
     if (failed) return invalid();
     lines.count = 0;
     uint32_t start = 0;
-    Value x = {0,0,INT}, rtl = {0,0,BOOL}, hard = {1,0,BOOL}, empty = hard;
+    Value x = graph_value(0, 0, INT), rtl = graph_value(0, 0, BOOL), hard = graph_value(1, 0, BOOL), empty = hard;
     for (;;) {
         Value row = reserve(ARRAY, turn ? 5 : 2);
         if (failed) return invalid();
         cells[lines.data + lines.count++] = row;
         uint32_t mark = cursor;
         int64_t room = width.data;
-        Value request = {0,0,NIL};
+        Value request = graph_value(0, 0, NIL);
         if (turn) {
             Value fields[] = {
-                LINE_KEY("левоеПоле"), {0,0,INT}, LINE_KEY("правоеПоле"), width,
+                LINE_KEY("левоеПоле"), graph_value(0, 0, INT), LINE_KEY("правоеПоле"), width,
                 LINE_KEY("конецСлова"), x, LINE_KEY("предыдущаяСправаНалево"), rtl,
                 LINE_KEY("новыйАбзац"), hard, LINE_KEY("пустаяСтрока"), empty,
-                LINE_KEY("ширинаСтроки"), {0,0,NIL}
+                LINE_KEY("ширинаСтроки"), graph_value(0, 0, NIL)
             };
             request = reserve(OBJECT, sizeof(fields)/sizeof(Value)/2);
             if (failed) return invalid();
@@ -573,10 +609,10 @@ static inline Value layout_rows(Value advances, Value width, Value spaces, Value
         }
         LineSpan span = first_line(advances, spaces, start, room, turn!=0);
         if (failed) return invalid();
-        cells[row.data] = (Value){start,0,INT};
-        cells[row.data+1] = (Value){span.end,0,INT};
+        cells[row.data] = graph_value(start, 0, INT);
+        cells[row.data+1] = graph_value(span.end, 0, INT);
         if (turn) {
-            cells[request.data+2*request.count-1] = (Value){span.ink / scale.data,0,INT};
+            cells[request.data+2*request.count-1] = graph_value(span.ink / scale.data, 0, INT);
             Value pos = turn(request);
             Value origin = path(pos, LINE_KEY("начало"), 0);
             Value direction = path(pos, LINE_KEY("направление"), 0);
@@ -597,16 +633,16 @@ static inline Value layout_rows(Value advances, Value width, Value spaces, Value
 #undef LINE_KEY
 
 static inline Value layout_lines(Value advances, Value width, Value spaces) {
-    return layout_rows(advances, width, spaces, (Value){1,0,INT}, 0);
+    return layout_rows(advances, width, spaces, graph_value(1, 0, INT), 0);
 }
 
 static inline Value scan_sum(Value input, int prefixes) {
     if (input.kind != ARRAY)
         return invalid();
-    Value output = prefixes ? reserve(ARRAY, input.count + 1) : (Value){0, 0, NIL};
+    Value output = prefixes ? reserve(ARRAY, input.count + 1) : graph_value(0, 0, NIL);
     if (output.kind == INVALID)
         return output;
-    Value sum = {0, 0, INT};
+    Value sum = graph_value(0, 0, INT);
     int unknown = 0;
     if (prefixes)
         cells[output.data] = sum;
@@ -617,9 +653,9 @@ static inline Value scan_sum(Value input, int prefixes) {
         else
             sum = binary(sum, item, '+');
         if (prefixes)
-            cells[output.data + i + 1] = unknown ? (Value){0, 0, NIL} : sum;
+            cells[output.data + i + 1] = unknown ? graph_value(0, 0, NIL) : sum;
     }
-    return prefixes ? output : unknown ? (Value){0, 0, NIL} : sum;
+    return prefixes ? output : unknown ? graph_value(0, 0, NIL) : sum;
 }
 
 static inline Value concat(const Value *arrays, uint32_t count) {
@@ -634,9 +670,12 @@ static inline Value concat(const Value *arrays, uint32_t count) {
     if (result.kind == INVALID)
         return result;
     uint32_t offset = (uint32_t)result.data;
+#ifdef FUMA_SITE_SOURCES
+    result.origin = FUMA_PARTS;
+#endif
     for (uint32_t i = 0; i < count; ++i)
         for (uint32_t j = 0; j < arrays[i].count; ++j)
-            cells[offset++] = cells[arrays[i].data + j];
+            cells[offset++] = graph_part(arrays[i], j);
     return result;
 }
 
@@ -691,9 +730,9 @@ static inline Value find_ascii_graphemes(Value value, Value needle, Value start,
         int64_t limit = value.count - needle.count;
         for (int64_t i = start.data + direction.data; i >= 0 && i < value.count; i += direction.data)
             if (i <= limit && same_text(text(bytes + i, needle.count), needle))
-                return (Value){i, 0, INT};
+                return graph_value(i, 0, INT);
     }
-    return (Value){0, 0, NIL};
+    return graph_value(0, 0, NIL);
 }
 
 static inline Value ascii_grapheme_count(Value value) {
@@ -701,7 +740,7 @@ static inline Value ascii_grapheme_count(Value value) {
         return invalid();
     if (!ascii_graphemes(value, 0))
         return graph_error(GRAPH_ASCII_PROFILE_ERROR);
-    return (Value){value.count, 0, INT};
+    return graph_value(value.count, 0, INT);
 }
 
 static inline Value splice_text(Value value, uint32_t begin_byte, uint32_t end_byte, Value insert) {
@@ -730,7 +769,7 @@ static inline Value empty_document(Value state) {
     Value result = reserve(ARRAY, 2);
     if (failed) return invalid();
     cells[result.data] = state;
-    cells[result.data + 1] = (Value){0, 0, ARRAY};
+    cells[result.data + 1] = graph_value(0, 0, ARRAY);
     return result;
 }
 
@@ -773,7 +812,7 @@ static inline Value next_document(Value start, Value stop, Value *records, Block
     uint32_t n = 0;
     while (n < records->count && cells[records->data + n].kind != NIL) ++n;
     if (n == records->count) return invalid();
-    Value blocks = {records->data, n, ARRAY};
+    Value blocks = graph_value(records->data, n, ARRAY);
     records->data += n + 1;
     records->count -= n + 1;
     return run_document(start, stop, blocks, step);
@@ -867,7 +906,7 @@ static inline Value run_session(Value start, Value stop, Value chunks, Value (*s
     }
     complete = records.count == 0;
 finish:
-    cells[result.data] = (Value){complete, 0, BOOL};
+    cells[result.data] = graph_value(complete, 0, BOOL);
     cells[result.data + 1] = output;
     return result;
 }
@@ -902,7 +941,7 @@ static inline Value split_markers(Value source, Value before, Value after) {
         if (cursor == CELL_LIMIT) goto full;
         cells[cursor++] = text(bytes + start, source.count - start);
     }
-    return (Value){first, cursor - first, ARRAY};
+    return graph_value(first, cursor - first, ARRAY);
 full:
     cursor = first;
     return invalid();
@@ -956,7 +995,7 @@ static inline Value read_prefixed_scalar(Value source, Value prefixes, Value end
     Value symbol = fallback;
     if (code < 0x110000 && (code < 0xd800 || code > 0xdfff)) {
         int missing;
-        symbol = path_step(map, decimal_text((Value){code, 0, INT}), 1, &missing);
+        symbol = path_step(map, decimal_text(graph_value(code, 0, INT)), 1, &missing);
         if (missing) {
             if (cursor == CELL_LIMIT) return invalid();
             unsigned char *out = (unsigned char *)&cells[cursor++];
@@ -978,7 +1017,7 @@ static inline Value replace_text_range(Value value, uint32_t begin_byte, uint32_
     cells[result.data] = text("текст", sizeof("текст") - 1);
     cells[result.data + 1] = joined;
     cells[result.data + 2] = text("позиция", sizeof("позиция") - 1);
-    cells[result.data + 3] = (Value){position, 0, INT};
+    cells[result.data + 3] = graph_value(position, 0, INT);
     return result;
 }
 
@@ -1046,7 +1085,7 @@ static inline Value ldml_grapheme_count(Value value) {
             return graph_error(GRAPH_LDML_TEXT_ERROR);
         at += width;
     }
-    return (Value){count, 0, INT};
+    return graph_value(count, 0, INT);
 }
 
 static inline Value find_ldml_graphemes(Value value, Value needle, Value start, Value direction) {
@@ -1055,10 +1094,10 @@ static inline Value find_ldml_graphemes(Value value, Value needle, Value start, 
     Value length = ldml_grapheme_count(value);
     Value needle_length = ldml_grapheme_count(needle);
     if (length.kind == INVALID || needle_length.kind == INVALID)
-        return (Value){0, 0, INVALID};
+        return graph_value(0, 0, INVALID);
     if (start.data < 0 || start.data > length.data || (direction.data != 1 && direction.data != -1))
         return graph_error(GRAPH_RANGE_ERROR);
-    Value match = {0, 0, NIL};
+    Value match = graph_value(0, 0, NIL);
     if (needle.count == 0 || needle.count > value.count)
         return match;
     const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
@@ -1070,7 +1109,7 @@ static inline Value find_ldml_graphemes(Value value, Value needle, Value start, 
         if ((direction.data < 0 || index > start.data) && needle.count <= value.count - at &&
             (end == value.count || bytes[end] != '\n' || bytes[end - 1] != '\r') &&
             same_text(text(bytes + at, needle.count), needle)) {
-            match = (Value){index, 0, INT};
+            match = graph_value(index, 0, INT);
             if (direction.data > 0)
                 break;
         }
@@ -1087,10 +1126,10 @@ static inline Value editor_replacement(Value joined, uint32_t position, uint32_t
     cells[field++] = text("текст", sizeof("текст") - 1);
     cells[field++] = joined;
     cells[field++] = text("позиция", sizeof("позиция") - 1);
-    cells[field++] = (Value){position, 0, INT};
+    cells[field++] = graph_value(position, 0, INT);
     if (has_selection) {
         cells[field++] = text("конецВыделения", sizeof("конецВыделения") - 1);
-        cells[field++] = (Value){selection_position, 0, INT};
+        cells[field++] = graph_value(selection_position, 0, INT);
     }
     if (with_edit) {
         Value edit = reserve(OBJECT, 3);
@@ -1098,11 +1137,11 @@ static inline Value editor_replacement(Value joined, uint32_t position, uint32_t
         cells[field++] = text("правка", sizeof("правка") - 1);
         cells[field] = edit;
         cells[edit.data] = text("началоБайт", sizeof("началоБайт") - 1);
-        cells[edit.data + 1] = (Value){begin_byte, 0, INT};
+        cells[edit.data + 1] = graph_value(begin_byte, 0, INT);
         cells[edit.data + 2] = text("конецБайт", sizeof("конецБайт") - 1);
-        cells[edit.data + 3] = (Value){end_byte, 0, INT};
+        cells[edit.data + 3] = graph_value(end_byte, 0, INT);
         cells[edit.data + 4] = text("байтовВставки", sizeof("байтовВставки") - 1);
-        cells[edit.data + 5] = (Value){insert.count, 0, INT};
+        cells[edit.data + 5] = graph_value(insert.count, 0, INT);
     }
     return result;
 }
@@ -1131,12 +1170,12 @@ static inline Value split_after_replace(Value from, Value to, Value start, Value
         if (part.kind == INVALID) return part;
         cells[next++] = part;
         cells[part.data] = text("начало", sizeof("начало") - 1);
-        cells[part.data + 1] = (Value){lo[i], 0, INT};
+        cells[part.data + 1] = graph_value(lo[i], 0, INT);
         cells[part.data + 2] = text("конец", sizeof("конец") - 1);
-        cells[part.data + 3] = (Value){hi[i], 0, INT};
+        cells[part.data + 3] = graph_value(hi[i], 0, INT);
         cells[part.data + 4] = text("началоДоЗамены", sizeof("началоДоЗамены") - 1);
-        cells[part.data + 5] = i == 1 ? (Value){0, 0, NIL}
-            : (Value){i == 0 ? lo[i] : end.data + (lo[i] - inserted_end), 0, INT};
+        cells[part.data + 5] = i == 1 ? graph_value(0, 0, NIL)
+            : graph_value(i == 0 ? lo[i] : end.data + (lo[i] - inserted_end), 0, INT);
     }
     return parts;
 }
@@ -1147,7 +1186,7 @@ static inline Value ldml_replace(Value value, Value start, Value end, Value inse
     Value length = ldml_grapheme_count(value);
     Value inserted = ldml_grapheme_count(insert);
     if (length.kind == INVALID || inserted.kind == INVALID)
-        return (Value){0, 0, INVALID};
+        return graph_value(0, 0, INVALID);
     if (start.data < 0 || end.data < start.data || end.data > length.data)
         return graph_error(GRAPH_RANGE_ERROR);
     const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
