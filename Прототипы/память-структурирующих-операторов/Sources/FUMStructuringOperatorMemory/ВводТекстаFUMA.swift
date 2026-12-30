@@ -62,7 +62,8 @@ public struct СобытиеКлавишиFUMA: Codable, Equatable, Sendable {
 }
 
 public struct ТаблицаКлавишFUMA: Sendable, Equatable {
-    let узел: УзелОпределения
+    private let владелец: ВладелецВложенияJSON
+    var узел: УзелОпределения { владелец.корень }
     private let исходник: Data
 
     public static func == (левая: Self, правая: Self) -> Bool {
@@ -71,17 +72,19 @@ public struct ТаблицаКлавишFUMA: Sendable, Equatable {
 
     public init(_ данные: Data) throws {
         var разбор = try РазборОпределения(данные)
-        let узел = try разбор.разобрать()
-        guard case .объект = узел else {
+        let владелец = try ВладелецВложенияJSON(чтение: &разбор)
+        guard case .объект = владелец.корень else {
             throw ОшибкаИсполнения("раскладка", "Ожидался объект таблицы клавиш")
         }
         исходник = данные
-        self.узел = узел
+        self.владелец = владелец
     }
 
     public func добавитьОпцию(_ данные: Data) throws -> Self {
         var разбор = try РазборОпределения(данные)
-        let слой = try разбор.разобрать()
+        let опция = try ВладелецВложенияJSON(чтение: &разбор)
+        defer { withExtendedLifetime((self, опция)) {} }
+        let слой = опция.корень
         guard case .объект = слой,
               case .объект(var раскладка) = узел,
               case .объект(var нажатия) = раскладка["вниз"] else {

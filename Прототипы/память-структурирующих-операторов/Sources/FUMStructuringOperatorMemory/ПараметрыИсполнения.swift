@@ -41,7 +41,9 @@ public struct ПараметрыИсполнения: Sendable {
       return .текст(текст)
     default:
       var разбор = try РазборОпределения(данные)
-      let скаляры = try разбор.разобрать().массив().map { узел in
+      let владелец = try ВладелецВложенияJSON(чтение: &разбор)
+      defer { withExtendedLifetime(владелец) {} }
+      let скаляры = try владелец.корень.массив().map { узел in
         let число = try узел.целое()
         guard (0...0x10FFFF).contains(число), !(0xD800...0xDFFF).contains(число) else {
           throw ОшибкаИсполнения("скаляр", "Некорректное значение скаляра")
