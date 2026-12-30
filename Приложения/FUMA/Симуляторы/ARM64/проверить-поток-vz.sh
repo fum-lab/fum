@@ -148,13 +148,16 @@ if [[ ${1-} == --ответ-http || ${1-} == --запрос-http ]]; then
     node "$root/fuma/packages/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" "$@"
     exit
 fi
+if [[ $# == 0 || $1 == --сверить-заголовки || $1 == --граница-ячеек ]]; then
+    FUMA_MESH_PROBE=${FUMA_MESH_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
+    [[ -x "$FUMA_MESH_PROBE" && -f "$FUMA_MESH_PROBE" ]] || { echo 'Нужна сборка FUMStructuringOperatorMemoryProbe' >&2; exit 2; }
+fi
 if [[ $# == 0 || $1 == --сверить-заголовки ]]; then
     (
-        probe=${FUMA_MESH_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
         check_header() {
             local src="fuma/packages/типизация/$1.fuma"
             (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" развернуть-исходник "$src" --без-вм) > header.fuma
-            printf '%s' "$2" | "$probe" исполнить --определение header.fuma --вход текст > header.result
+            printf '%s' "$2" | "$FUMA_MESH_PROBE" исполнить --определение header.fuma --вход текст > header.result
             { printf '['; plutil -extract результат.значение raw -o - header.result; printf ']'; } |
                 plutil -extract 0 raw -n -o - - | cmp - "$here/$3.h"
             echo "PASS header-$3"
@@ -168,11 +171,10 @@ if [[ $# == 0 || $1 == --сверить-заголовки ]]; then
 fi
 if [[ $# == 0 || $1 == --граница-ячеек ]]; then
     (
-        probe=${FUMA_MESH_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
         (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" развернуть-исходник fuma/packages/типизация/граница-ячеек-чтения.fuma --без-вм) > limits.fuma
         (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" развернуть-исходник fuma/packages/типизация/чтение-вложенного-определения.fuma --без-вм) > size.fuma
         printf '[[1,2,3,4,5,6,7,8,9,10,11,12,13],16391]' |
-            "$probe" исполнить --определение limits.fuma --вход текст |
+            "$FUMA_MESH_PROBE" исполнить --определение limits.fuma --вход текст |
             plutil -extract результат.значение raw -o - - > limits.json
         plutil -extract полный json -o exact.json limits.json
         plutil -extract меньший json -o short.json limits.json
@@ -180,7 +182,7 @@ if [[ $# == 0 || $1 == --граница-ячеек ]]; then
         for row in 0 1 2 3; do
             plutil -extract "$row.ожидание" raw -expect integer -o expected.bytes exact.json
             plutil -extract "$row.входJSON" raw -expect string -n -o - exact.json |
-                "$probe" исполнить --определение size.fuma --вход текст |
+                "$FUMA_MESH_PROBE" исполнить --определение size.fuma --вход текст |
                 plutil -extract результат.значение raw -n -o - - | cmp - expected.bytes
         done
         echo 'PASS translator-raw-host'
@@ -1291,16 +1293,14 @@ JSON
     feedback="$p/обратная-связь"
     check_region_host() {
         local row
-        if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
-            jq -c '.[]' "$2" | while IFS= read -r row; do
-                if jq -j 'if has("входJSON") then ."входJSON" else (."вход"|tojson) end' <<< "$row" |
-                    "$FUMA_MESH_PROBE" исполнить --определение "$1" --вход текст > region-out.json 2> region-err.json; then
-                    jq -e --argjson row "$row" '($row|has("ожидание")) and (."результат"."значение"|fromjson)==$row."ожидание"' region-out.json >/dev/null
-                else
-                    jq -e --argjson row "$row" '($row|has("отказ")) and ."код"==$row."отказ"' region-err.json >/dev/null
-                fi
-            done
-        fi
+        jq -c '.[]' "$2" | while IFS= read -r row; do
+            if jq -j 'if has("входJSON") then ."входJSON" else (."вход"|tojson) end' <<< "$row" |
+                "$FUMA_MESH_PROBE" исполнить --определение "$1" --вход текст > region-out.json 2> region-err.json; then
+                jq -e --argjson row "$row" '($row|has("ожидание")) and (."результат"."значение"|fromjson)==$row."ожидание"' region-out.json >/dev/null
+            else
+                jq -e --argjson row "$row" '($row|has("отказ")) and ."код"==$row."отказ"' region-err.json >/dev/null
+            fi
+        done
     }
     check_region() {
         check_region_host "$1" "$2"
