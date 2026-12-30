@@ -28,7 +28,12 @@ const unixStream = process.argv[3] === '--поток-unix';
 const unixJournal = process.argv[3] === "--журнал-unix";
 const httpInput = process.argv[3] === '--ответ-http';
 const translatorDisk = process.argv[3] === '--диск-транслятора';
-const cases = translatorDisk || httpInput || unixJournal || unixStream || streaming || graphemeProperty || ldml || page || editorDisk ? null : read(process.argv[3]);
+// Привязка к выходным страницам VirtIO. Отпечатки вычисляем по тем же байтам, которые переводим.
+const siteBytes = process.argv[4] === '--поток-мест' ? readFileSync(process.argv[3]) : null;
+const siteTable = [];
+const siteDigest = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+const cases = translatorDisk || httpInput || unixJournal || unixStream || streaming || graphemeProperty || ldml || page || editorDisk ? null :
+  siteBytes ? parse(siteBytes.toString('utf8')) : read(process.argv[3]);
 const kernelLimits = process.argv[4] === '--пределы-самопоставки';
 if (kernelLimits && !Array.isArray(cases)) throw new Error('Для пределов самопоставки нужен массив проверок');
 const stringProfile = editor ? 'editor' :
@@ -518,7 +523,17 @@ class Emitter {
         throw new Error((known ? 'версия-определения' : 'нет-определения') + ': ' + args.slice(0, 3).join('/'));
       }
       this.calls.add(functionName);
-      return this.value(functionName + '(' + emit(args[3]) + ')');
+      const actual = emit(args[3]);
+      if (siteBytes) {
+        // Та же тройка строк, что у ПотокВызовов.отпечатокМеста. Само имя на диск не попадает.
+        const key = siteDigest(JSON.stringify([args[0], args[1], String(args[2])]));
+        require(!siteTable.includes(key), 'Неоднозначное место. Выпустите граф с --адреса-мест');
+        this.line('FUMA_SITE("[' + siteTable.length + ']\\n");');
+        siteTable.push(key);
+      }
+      const result = this.value(functionName + '(' + actual + ')');
+      if (siteBytes) this.line('FUMA_SITE("[]\\n");');
+      return result;
     }
     default:
       throw new Error('ARM64 не поддерживает узел ' + operation);
@@ -568,6 +583,12 @@ if (translatorDisk || cases?.some?.(row => row?.входJSON !== undefined)) {
 let emittedLineTurn = false;
 if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
 source.push('#include "граф-json-a64.h"');
+if (siteBytes) {
+  require(Array.isArray(cases) && cases.length === 1 && cases[0] && Object.keys(cases[0]).length === 2 &&
+    Object.hasOwn(cases[0], 'вход') && Object.hasOwn(cases[0], 'ожидание'),
+    'Для потока мест нужен один вход с ожидаемым ответом');
+  source.push('#include "поток-мест.h"');
+}
 if (Array.isArray(cases) && cases.some(row => row?.байтыСеанса))
   source.push('#include "сеанс-jsonl.h"');
 // Проверяем тот же разобранный граф, который будет выпущен. При неполном
@@ -1311,6 +1332,13 @@ if (saveStream || guestPage) {
     '\n#define fuma_check_graph fuma_check_graph_write\n#endif');
 }
 const capacity = guestPage ? cases.length * 4096 : cases?.[0]?.снимокСвязей === 'FUMOBS01' ? 'OBS_BYTES' : 4096;
+if (siteBytes) {
+  const header = JSON.stringify([siteDigest(programBytes), siteDigest(siteBytes), siteTable]) + '\n';
+  source.push('static int fuma_site_run(void) {\n' + test.lines.join('\n') + '\n    return 0;\n}');
+  source.push('int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {\n' +
+    '    return fuma_site_page((volatile uint8_t *)saved, capacity, ' + JSON.stringify(header) +
+    ', ' + header.length + ', fuma_site_run);\n}');
+} else
 source.push('#ifdef FUMA_VZ_STREAM\nint fuma_check_graph(volatile int64_t *saved, uint32_t capacity) {\n' +
   (guestPage ? '#ifdef FUMA_REPLAY_OUTPUT\n    if (capacity != ' + (capacity + 4096) + ') return 2;\n#else\n' : '') +
   '    if (capacity != ' + capacity + ') return 2;\n' + (guestPage ? '#endif\n' : '') +
