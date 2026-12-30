@@ -34,7 +34,7 @@ extension FUMStructuringOperatorMemoryProbe {
 
   typealias ПравилоВетви = (String) throws -> (String, (String) throws -> String)
   typealias ПровереннаяВетвь = (корень: String, гость: String, ответ: String, цепь: String,
-                                хост: ГраницаВызовов, адрес: String, ввод: Data)
+                                хост: ГраницаВызовов, адрес: String, ввод: Data, записьВхода: Data?)
 
   // Сохранение и действие всегда получают адрес от владельца.
   static func кореньВладельца(_ каталог: String, путь: String, правило: ПравилоВетви) throws -> String {
@@ -61,7 +61,9 @@ extension FUMStructuringOperatorMemoryProbe {
     let адрес = try связь.прочитать(корень)
     guard let гость = связь.свидетельство else { throw CocoaError(.fileReadCorruptFile) }
     let итог = try хост.прочитать(адрес)
-    return (корень, гость, итог.ответ, итог.цепь, хост, адрес, ввод)
+    let номер = try поле(итог.ответ, "2", "0", "0")
+    let запуск = try JSONDecoder().decode(String.self, from: Data(номер.utf8))
+    return (корень, гость, итог.ответ, итог.цепь, хост, адрес, ввод, try записьВхода(запуск, архив: архив))
   }
 }
 
@@ -165,6 +167,12 @@ extension FUMStructuringOperatorMemoryProbe {
           while let блок = try поток.read(upToCount: 65536), !блок.isEmpty { хеш.update(data: блок) }
           let факт = "sha256:" + хеш.finalize().map { String(format: "%02x", $0) }.joined()
           guard факт == ключ else { throw OperatorMemoryError.invalidFixture("Другой отпечаток материала") }
+          if номер == 3, let запись = ветвь.записьВхода {
+            try поток.seek(toOffset: 0)
+            let данные = try КонечныйВвод.прочитать(поток, предел: ПределыИсполнения().байтовВхода)
+            try сверитьВход(запись, ключ: поле(ветвь.ответ, "2", "0"), вход: поле(одинПример(данные), "вход"),
+              правило: правило("сверить-вход-запуска").1)
+          }
         }
       }
     }

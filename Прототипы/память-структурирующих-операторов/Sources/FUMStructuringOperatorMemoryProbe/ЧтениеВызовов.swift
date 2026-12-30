@@ -98,7 +98,9 @@ extension FUMStructuringOperatorMemoryProbe {
   }
 
   // Один физический кадр на порцию. Обе границы и решение о продолжении задают графы FUMA.
-  static func восстановитьВызовы(_ аргументы: [String]) throws {
+  static func восстановитьВызовы(_ все: [String]) throws {
+    let сВходом = все.count >= 3 && все[все.count - 3] == "--сверить-вход"
+    let аргументы = сВходом ? Array(все.dropLast(3)) : все
     // Сверка от начала. Только FMR3 допускает подтверждённую границу до конца.
     let первый = аргументы.count == 20 && аргументы[9] == "--начать-ветвь" &&
       аргументы[12] == "--связать-гостя" && аргументы[14] == "--порции-мест"
@@ -142,6 +144,20 @@ extension FUMStructuringOperatorMemoryProbe {
     guard let ключ = try ОпределениеОператора.фрагментыJSON(состояние.utf8)["0"]
     else { throw CocoaError(.fileReadCorruptFile) }
     let части = try JSONDecoder().decode([String].self, from: Data(ключ.utf8))
+    let записьВходаХоста: Data?
+    if сВходом {
+      guard let гость else { throw CocoaError(.fileReadInvalidFileName) }
+      let данные = try ВоспроизводимыйГраф.байтыЗаписи(URL(fileURLWithPath: все[все.count - 1]), ожидается: nil)
+      let пример = try одинПример(гость.примеры)
+      try сверитьВход(данные, ключ: ключ, вход: поле(пример, "вход"),
+        правило: граф(все[все.count - 2], "сверить-вход-запуска").1)
+      записьВходаХоста = данные
+    } else {
+      guard гость == nil || части.first?.hasPrefix("sha256:") != true else {
+        throw OperatorMemoryError.invalidFixture("Нужна запись входа хоста")
+      }
+      записьВходаХоста = nil
+    }
     let строки: СтрокиЭталона?
     let эталон: String
     if число >= 6 {
@@ -184,6 +200,7 @@ extension FUMStructuringOperatorMemoryProbe {
     if ветвь, let граница {
       let (версия, решить) = try граф(аргументы[10], "выбор-границы-вызовов")
       let архив = URL(fileURLWithPath: аргументы[8], isDirectory: true)
+      if повтор, let запуск = части.first { _ = try записьВхода(запуск, архив: архив) }
       выбор = try ВыборГраницы(путь: аргументы[11], начать: аргументы[9] == "--начать-ветвь",
         архив: архив, версия: версия, граф: решить)
       связь = первый || повтор ? try ГраницаГостя(архив: архив, хост: граница,
@@ -217,6 +234,11 @@ extension FUMStructuringOperatorMemoryProbe {
         let корень = try граница.сохранить(ответ)
         if let связь, let корень {
           let пара = try связь.сохранить(корень, гость: гость)
+          if let записьВходаХоста {
+            let архив = URL(fileURLWithPath: аргументы[8], isDirectory: true)
+            let адрес = try АрхивЗапросовFUMA.сохранить(записьВходаХоста, в: архив)
+            guard адрес == части.first else { throw CocoaError(.fileReadCorruptFile) }
+          }
           try выбор?.подтвердить(пара.адрес)
           итог = ответВетви(пара.адрес, пара.свидетельство, ответ)
         } else {

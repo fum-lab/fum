@@ -13,6 +13,7 @@ final class МестаГостя {
   #if canImport(CryptoKit)
   private var передачи: SHA256?
   #endif
+  let примеры: Data
   private var диск: Data
   private var закончен = false
   private let порции: ПорцииГостя?
@@ -34,7 +35,8 @@ final class МестаГостя {
           let номер = UUID(uuidString: факт), номер.uuidString == факт,
           let заказ = UUID(uuidString: запуск), заказ.uuidString == запуск
     else { throw OperatorMemoryError.invalidFixture("Нужна запись \(формат) и два корректных идентификатора") }
-    let вход = sha256Digest(try байты(пример))
+    примеры = try байты(пример)
+    let вход = sha256Digest(примеры)
     порции = страницы.map { ПорцииГостя(снимок, запуск: заказ, проверка: $0) }
     var остаток = try порции?.прочитать() ?? снимок.dropFirst(41)
     let заголовок = try Self.строка(остаток)

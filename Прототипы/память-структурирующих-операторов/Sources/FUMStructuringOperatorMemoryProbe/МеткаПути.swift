@@ -86,11 +86,14 @@ extension FUMStructuringOperatorMemoryProbe {
 
     let (выпуск, путь) = try граф(программа, "путь-исправления")
     let примеры = try вводМетки(файл)
-    guard String(decoding: примеры, as: UTF8.self).drop(while: { $0.isWhitespace }).first == "[",
-          try ОпределениеОператора.фрагментыJSON(примеры).count == 1
-    else { throw OperatorMemoryError.invalidFixture("Нужен один пример пути") }
-    let пример = try поле(String(decoding: примеры, as: UTF8.self), "0")
+    let пример = try одинПример(примеры)
     let вход = try поле(пример, "вход")
+    if let запись = ветвь.записьВхода {
+      try сверитьВход(запись, ключ: поле(ответ, "2", "0"), вход: вход,
+        правило: правило("сверить-вход-запуска").1)
+    } else if режим == "шаг" {
+      throw OperatorMemoryError.invalidFixture("Для действия нужна ветвь со свидетельством входа")
+    }
     let поля = try [строкаJSON([выпуск, sha256Digest(примеры)]), поле(вход, "0"), поле(вход, "3"),
       поле(вход, "4"), поле(пример, "ожидание"), путь(вход)].joined(separator: ",")
     let (версияПрава, проверить) = try правило("право-метки")
