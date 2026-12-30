@@ -10,6 +10,11 @@ typedef struct FreeBlock {
     struct FreeBlock *next;
 } FreeBlock;
 static FreeBlock *available;
+#if defined(__aarch64__)
+// Только однопоточный стенд с отдельной рабочей областью запроса.
+// Обработчик принадлежит загрузчику и не возвращается в прерванный запрос.
+void (*fuma_guest_exhausted)(void);
+#endif
 #ifdef FUMA_MEASURE_ARENA
 volatile uintptr_t fuma_arena_report[3];
 #ifdef FUMA_ARENA_TRACE_COUNT
@@ -75,6 +80,9 @@ int posix_memalign(void **result, size_t align, size_t size) {
             fuma_arena_report[1] = size;
             fuma_arena_report[2] = padding;
         }
+#endif
+#if defined(__aarch64__)
+        if (fuma_guest_exhausted) fuma_guest_exhausted();
 #endif
         return 12;
     }

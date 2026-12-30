@@ -283,7 +283,7 @@ fuma_call_slots:
     adrp x6, eval_buffer
     add x6, x6, :lo12:eval_buffer
     mov x7, #(1 << 16)
-    bl fuma_guest_evaluate
+#include "граница-запроса.S.inc"
     orr x21, x22, x21, lsl #32
     cmp x0, x21
     b.ne .Lfailure
