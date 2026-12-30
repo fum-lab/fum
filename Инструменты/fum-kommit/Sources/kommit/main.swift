@@ -484,6 +484,9 @@ struct Repozitorij {
             catch let ошибка as ПробелТребования { throw ошибка }
             catch { throw ПробелТребования("не удалось проверить подготовленное дерево (\(error))") }
         }
+        if puti.contains("корень/диспетчер/карточки.md") {
+            _ = try сверитьУказатель(derevo)
+        }
         try проверитьДиалоги(derevo, база: baza, пути: puti)
         let фон = назначение.допускает(vetka) ? nil : try фоновыйСеанс(vetka, основа: baza, назначение: назначение)
         // В самостоятельных репозиториях без пакета фиксации этого графа нет.
@@ -504,6 +507,11 @@ struct Repozitorij {
             try git("ls-tree", "-z", "--name-only", дерево + ":" + каталог)
                 .split(separator: 0).map { String(decoding: $0, as: UTF8.self) }
         }, прочитатьЧасть: файл).снимок
+    }
+
+    func сверитьУказатель(_ дерево: String) throws -> any Encodable {
+        let план = try планировщикИзGit(дерево, каталог: "корень/диспетчер")
+        return try УказательКарточек.сверить(план, запрос: "") { try файлУказателя(дерево, $0) }
     }
 
     func проверитьТребования(_ дерево: String) throws {
@@ -634,6 +642,13 @@ func vypolnitj() throws {
     }
     guard argumentyi.count >= 3, argumentyi[2].hasPrefix("/") else { throw Oshibka.argumentyi }
     let repo = Repozitorij(korenj: argumentyi[2])
+    if argumentyi[1] == "сверить-указатель" {
+        guard argumentyi.count == 4 else { throw Oshibka.argumentyi }
+        let дерево = try repo.stroka(repo.git("rev-parse", "--verify", "--end-of-options", argumentyi[3] + "^{tree}"))
+        let итог = try repo.сверитьУказатель(дерево)
+        print(String(decoding: try JSONEncoder().encode(итог), as: UTF8.self))
+        return
+    }
     if argumentyi[1] == "допуск-путей" {
         guard argumentyi.count == 5 else { throw Oshibka.argumentyi }
         let база = try repo.stroka(repo.git("rev-parse", "--verify", "--end-of-options", argumentyi[3] + "^{commit}"))
@@ -861,6 +876,7 @@ do {
     факты-изменения <корень> <база> <дерево> <путь>
     снятие-кода <корень> <база> <дерево> <путь>
     допуск-путей <корень> <база> <дерево>
+    сверить-указатель <корень> <ревизия>
     показать-время <каталог-квитанций> <OID>
     kommit <korenj> <vetka> <baza> <derevo> <soobscheniye> [--без-установки] <puti...>
     kommit-s-modelju <korenj> <vetka> <baza> <derevo> <soobscheniye> <JSONL> <UUID-zadachi> <UUID-khoda> [--требовать-модель] [--без-установки] <puti...>

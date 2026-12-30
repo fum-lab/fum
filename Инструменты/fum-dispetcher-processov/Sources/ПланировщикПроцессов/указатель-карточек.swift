@@ -60,7 +60,6 @@ package enum УказательКарточек {
 
     package static func сверить(_ данные: Data, корень: URL, запрос: String) throws -> any Encodable {
         let снимок = try JSONDecoder().decode(Планировщик.self, from: данные)
-        let задачи = снимок.процессы.filter { $0.блок.вид == .задача }
         let каталог = корень.resolvingSymlinksInPath()
         func файл(_ путь: String) throws -> Data {
             let url = каталог.appendingPathComponent(путь)
@@ -69,6 +68,12 @@ package enum УказательКарточек {
             else { throw Отказ.недопустимыйФайл }
             return try Data(contentsOf: url)
         }
+        return try сверить(снимок, запрос: запрос, файл: файл)
+    }
+
+    package static func сверить(_ снимок: Планировщик, запрос: String,
+                                файл: (String) throws -> Data) throws -> any Encodable {
+        let задачи = снимок.процессы.filter { $0.блок.вид == .задача }
         let таблица = try файл("корень/диспетчер/карточки.md")
         guard let текст = String(data: таблица, encoding: .utf8) else { throw Отказ.некорректныйСнимок }
         let строки = try СтрокаУказателя.разобрать(текст)
