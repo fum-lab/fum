@@ -1535,10 +1535,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             return
         }
         if параметры.first == "выпустить-план" || параметры.first == "исполнить-план" {
-            let сПотоком = параметры.count == 4 && параметры[0] == "исполнить-план"
-                && параметры[2] == ПотокВызовов.Режим.происхождение.rawValue
-            guard параметры.count == 2 || сПотоком else {
-                throw Отказ("fum-konstruktor выпустить-план путь | исполнить-план путь [--происхождение граф-границы 3>история]")
+            let режим = параметры.count == 4 && параметры[0] == "исполнить-план"
+                ? ПотокВызовов.Режим(rawValue: параметры[2]) : nil
+            guard параметры.count == 2 || режим?.сПроисхождением == true else {
+                throw Отказ("fum-konstruktor выпустить-план путь | исполнить-план путь [--происхождение|--дерево-источников граф-границы 3>история]")
             }
             let план = URL(fileURLWithPath: параметры[1])
             let имя = план.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
@@ -1548,7 +1548,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 return
             }
             let снимок = try Data(contentsOf: план)
-            let поток = сПотоком ? try ПотокВызовов(.происхождение, наблюдатель: КонечныйВвод.определение(параметры[3])) : nil
+            let поток = try режим.map { try ПотокВызовов($0, наблюдатель: КонечныйВвод.определение(параметры[3])) }
             try FileHandle.standardOutput.write(contentsOf: исполнитьВвод(имя, снимок, FileHandle.standardInput.readToEnd(), поток: поток))
             return
         }

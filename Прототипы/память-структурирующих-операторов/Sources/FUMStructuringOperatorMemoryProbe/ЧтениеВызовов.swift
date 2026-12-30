@@ -127,11 +127,11 @@ extension FUMStructuringOperatorMemoryProbe {
     let строки: СтрокиЭталона?
     let эталон: String
     if число >= 6 {
-      guard части.count == 4 else { throw CocoaError(.fileReadCorruptFile) }
+      guard части.count == 4 || (части.count == 5 && !части[3].isEmpty) else { throw CocoaError(.fileReadCorruptFile) }
       строки = try СтрокиЭталона(аргументы[4], версия: части[3])
       эталон = String(decoding: try JSONEncoder().encode(части[3]), as: UTF8.self)
     } else {
-      guard части.count == 3 else { throw CocoaError(.fileReadCorruptFile) }
+      guard части.count == 3 || (части.count == 5 && части[3].isEmpty) else { throw CocoaError(.fileReadCorruptFile) }
       строки = nil
       эталон = try прочитать(аргументы[4])
     }
