@@ -26,7 +26,8 @@ final class ГраницаВызовов {
     позиция += строка.count + 1
   }
 
-  private func запись(_ ответ: String) throws -> (связь: String, состояние: Data, шапка: String)? {
+  private func запись(_ ответ: String, цепь: String, позиция: Int) throws
+    -> (связь: String, состояние: Data, шапка: String)? {
     let хеш = String(decoding: try JSONEncoder().encode(цепь), as: UTF8.self)
     let результат = try граф("[\(начало),\(ответ),\(версии),\(хеш),\(позиция)]")
     let поля = try ОпределениеОператора.фрагментыJSON(результат.utf8)
@@ -41,7 +42,7 @@ final class ГраницаВызовов {
   }
 
   func сохранить(_ ответ: String) throws -> String? {
-    guard let данные = try запись(ответ) else { return nil }
+    guard let данные = try запись(ответ, цепь: цепь, позиция: позиция) else { return nil }
     // Состояние может превышать сектор. Корневая ссылка записывается последней.
     let ключ = try АрхивЗаписейFUMA.сохранить(данные.состояние, в: каталог)
     return try АрхивЗапросовFUMA.сохранить(корень(ключ, данные.связь), в: каталог)
@@ -68,8 +69,9 @@ final class ГраницаВызовов {
     guard строка.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
   }
 
-  func восстановить(_ адрес: String, из источник: FileHandle, сБайта смещение: Int?) throws
-    -> (байт: Int, заголовок: String, состояние: String, записей: Int, строк: Int) {
+  // Чтение по уже принятому адресу не меняет ни цепь, ни позицию живого потока.
+  func прочитать(_ адрес: String) throws
+    -> (ответ: String, цепь: String, байт: Int, шапка: String, состояние: String) {
     let данные = try АрхивЗапросовFUMA.прочитать(адрес, из: каталог)
     let поля = try ОпределениеОператора.фрагментыJSON(данные)
     guard let ссылка = поля["0"], let связь = поля["1"],
@@ -81,22 +83,33 @@ final class ГраницаВызовов {
     guard let байт = итог["1"].flatMap(Int.init), байт > 0, let состояние = итог["2"] else {
       throw CocoaError(.fileReadCorruptFile)
     }
-    if let смещение {
-      // Поставщик отдал только хвост. Предыдущий адрес уже подтверждён владельцем.
-      цепь = try JSONDecoder().decode(String.self, from: Data(хеш.utf8))
-      позиция = смещение
-    } else {
-      try проверитьПрефикс(источник, до: байт)
-    }
-    guard let проверено = try запись(String(decoding: тело, as: UTF8.self)),
+    let отпечаток = try JSONDecoder().decode(String.self, from: Data(хеш.utf8))
+    let ответ = String(decoding: тело, as: UTF8.self)
+    guard let проверено = try запись(ответ, цепь: отпечаток, позиция: байт),
           проверено.состояние == тело, корень(ключ, проверено.связь) == данные else {
       throw OperatorMemoryError.invalidFixture("Граница не соответствует входу или версии проверки")
     }
-    guard let шаг = try ОпределениеОператора.фрагментыJSON(состояние.utf8)["1"]
+    return (ответ, отпечаток, байт, проверено.шапка, состояние)
+  }
+
+  func восстановить(_ адрес: String, из источник: FileHandle, сБайта смещение: Int?) throws
+    -> (байт: Int, заголовок: String, состояние: String, записей: Int, строк: Int) {
+    let принято = try прочитать(адрес)
+    if let смещение {
+      // Поставщик отдал только хвост. Предыдущий адрес уже подтверждён владельцем.
+      цепь = принято.цепь
+      позиция = смещение
+    } else {
+      try проверитьПрефикс(источник, до: принято.байт)
+    }
+    guard цепь == принято.цепь, позиция == принято.байт else {
+      throw OperatorMemoryError.invalidFixture("Граница не соответствует входу или версии проверки")
+    }
+    guard let шаг = try ОпределениеОператора.фрагментыJSON(принято.состояние.utf8)["1"]
     else { throw CocoaError(.fileReadCorruptFile) }
     let счётчики = try ОпределениеОператора.фрагментыJSON(шаг.utf8)
     guard let записей = счётчики["1"].flatMap(Int.init), let строк = счётчики["2"].flatMap(Int.init)
     else { throw CocoaError(.fileReadCorruptFile) }
-    return (байт, проверено.шапка, состояние, записей, строк)
+    return (принято.байт, принято.шапка, принято.состояние, записей, строк)
   }
 }

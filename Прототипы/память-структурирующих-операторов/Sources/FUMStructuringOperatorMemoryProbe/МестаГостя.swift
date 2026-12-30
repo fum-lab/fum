@@ -110,11 +110,20 @@ final class МестаГостя {
     #endif
   }
 
-  func квитанция(_ ответ: String) throws -> String {
+  private func отпечатки() throws -> String {
     guard закончен || префикс, диск.allSatisfy({ $0 == 0 }) else {
       throw OperatorMemoryError.invalidFixture("Нет конца потока мест или остался непроверенный хвост")
     }
-    let данные = String(decoding: try каноническиеДанные(привязка), as: UTF8.self)
+    return String(decoding: try каноническиеДанные(привязка), as: UTF8.self)
+  }
+
+  func свидетельство(_ корень: String) throws -> String {
+    let статус = префикс ? "префикс" : "завершено"
+    return "[\"\(статус)\",\(try отпечатки()),\"\(корень)\"]"
+  }
+
+  func квитанция(_ ответ: String) throws -> String {
+    let данные = try отпечатки()
     return префикс ? "[\"префикс\",\(данные),\(ответ)]" : "[\(данные),\(ответ)]"
   }
 }
