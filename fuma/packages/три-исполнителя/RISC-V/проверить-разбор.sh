@@ -33,27 +33,39 @@ clang_flags=(--target=riscv64-none-elf -march=rv64imafdc -mabi=lp64 -ffreestandi
 for source in среда-гостя арифметика-среды; do
     "$llvm/clang" "${clang_flags[@]}" -c "$own/$source.c" -o "$output/$source.o"
 done
-"$llvm/clang" --target=riscv64-none-elf -march=rv64imafdc_zicsr_zifencei -mabi=lp64 -mno-relax \
-    "-DFUMA_GUEST_CASES=\"$output/эталоны.S\"" \
-    "-DFUMA_GUEST_COUNT=$index" \
-    -c "$own/загрузка-интерпретатора.S" -o "$output/загрузка.o"
 embedded_libraries=("$lib/libswiftEmbeddedPlatformPOSIX.a" "$lib/libswiftUnicodeDataTables.a")
 if [[ -f "$lib/libswiftCore.a" ]]; then
     embedded_libraries+=("$lib/libswiftCore.a")
 fi
+run_guest_suite() {
+local cases=$1 count=$2 image=$3 seconds=$4
+shift 4
+"$llvm/clang" --target=riscv64-none-elf -march=rv64imafdc_zicsr_zifencei -mabi=lp64 -mno-relax \
+    "-DFUMA_GUEST_CASES=\"$output/$cases.S\"" \
+    "-DFUMA_GUEST_COUNT=$count" \
+    "$@" -c "$own/загрузка-интерпретатора.S" -o "$output/загрузка.o"
 "${fuma_elf_link[@]}" -m elf64lriscv -T "$own/размещение-интерпретатора.ld" --gc-sections \
-    -o "$output/гость.elf" "$output/загрузка.o" "$output/разбор.o" "$output/среда-гостя.o" \
+    -o "$output/$image.elf" "$output/загрузка.o" "$output/разбор.o" "$output/среда-гостя.o" \
     "$output/общая-среда.o" "$output/арифметика-среды.o" "${embedded_libraries[@]}"
 
 # Таймер остаётся у родителя, поскольку QEMU переустанавливает обработчики.
 /usr/bin/perl -e '
+    my $seconds = shift @ARGV;
     my $pid = fork(); defined $pid or die "fork: $!";
     unless ($pid) { exec @ARGV or die "exec: $!"; }
     $SIG{ALRM} = sub { kill 9, $pid; waitpid($pid, 0); die "QEMU: истекло время пробы\n"; };
-    alarm 15;
+    alarm $seconds;
     waitpid($pid, 0) == $pid or die "waitpid: $!";
     exit(($? & 127) ? 128 + ($? & 127) : $? >> 8);
-' "$qemu" -no-user-config -nodefaults -machine virt -cpu rv64 -smp 1 -m 128M \
-    -display none -monitor none -serial stdio -bios none -kernel "$output/гость.elf" </dev/null |
+' "$seconds" "$qemu" -no-user-config -nodefaults -machine virt -cpu rv64 -smp 1 -m 128M \
+    -display none -monitor none -serial stdio -bios none -kernel "$output/$image.elf" </dev/null |
     cmp <(printf 'FUMA:OK\n') -
+}
+run_guest_suite эталоны "$index" гость 15
+sha="$repo/Зависимости/libgit2/src/util/hash/rfc6234"
+"$llvm/clang" "${clang_flags[@]}" -DFUMA_DIGEST_ONLY -I "$sha" -c "$repo/Приложения/FUMA/Симуляторы/ARM64/отпечаток-программы.c" -o "$output/nfc-digest.o"
+"$llvm/clang" "${clang_flags[@]}" -I "$sha" -c "$sha/sha224-256.c" -o "$output/nfc-sha.o"
+embedded_libraries+=("$output/nfc-digest.o" "$output/nfc-sha.o")
+run_guest_suite поиск-nfc 2 поиск-nfc 45 -DFUMA_GUEST_TRANSFER
+printf 'RV64: проверена передача результата поиска NFC\n'
 printf 'RV64: прошли разбор, проверка графа и сверка %d графов на %d входах\n' "$graph_index" "$index"

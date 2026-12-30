@@ -1059,9 +1059,15 @@ case "${1:-}" in
         "$llvm_bin/clang" "${flags[@]}" -c "$source_dir/среда-интерпретатора-vz.c" -o "$output/vz-evaluator-platform.o"
         guest_args=(-DFUMA_VZ -DFUMA_VZ_PCI -DFUMA_EXPECTED_PCI=0x1042 -DFUMA_VZ_BLOCK
             -DFUMA_VZ_EVALUATOR -DFUMA_VZ_WRITE -DFUMA_EXPECTED=0)
+        if [[ $1 == --vz-интерпретатор-эталоны || $1 == --vz-память-вызовов ]]; then
+            sha="$repo/Зависимости/libgit2/src/util/hash/rfc6234"
+            "$llvm_bin/clang" "${flags[@]}" -DFUMA_DIGEST_ONLY -I "$sha" -c "$source_dir/отпечаток-программы.c" -o "$output/call-digest.o"
+            "$llvm_bin/clang" "${flags[@]}" -c "$sha/sha224-256.c" -o "$output/call-sha.o"
+        fi
         if [[ $1 == --vz-интерпретатор-эталоны ]]; then
             counts=$(bash "$shared/подготовить-гостевые-эталоны.sh" "$probe" "$output")
             read -r graph_count case_count <<< "$counts"
+            base_suite_args=("${guest_args[@]}")
             guest_args+=(-DFUMA_VZ_EVALUATOR_SUITE "-DFUMA_GUEST_COUNT=$case_count"
                 "-DFUMA_GUEST_CASES=\"$output/эталоны.S\"")
         fi
@@ -1081,9 +1087,6 @@ case "${1:-}" in
                 local slots=${FUMA_CALL_SLOTS:-5}
                 [[ $slots =~ ^[2-5]$ ]] || return 1
                 guest_args+=(-DFUMA_CALL_STORE -DFUMA_CALL_SLOTS="$slots" -DFUMA_VZ_STATE_CAPACITY)
-                sha="$repo/Зависимости/libgit2/src/util/hash/rfc6234"
-                "$llvm_bin/clang" "${flags[@]}" -DFUMA_DIGEST_ONLY -I "$sha" -c "$source_dir/отпечаток-программы.c" -o "$output/call-digest.o"
-                "$llvm_bin/clang" "${flags[@]}" -c "$sha/sha224-256.c" -o "$output/call-sha.o"
                 jq -ce --arg rule "$rule" --slurpfile reply "$repo/fuma/packages/vyidelyatj-proceduryi/снимок-вызова.json" --slurpfile lookup "$repo/fuma/packages/vyidelyatj-proceduryi/выбрать-запись.json" '
                   select(."версия"==3) | ."шаги"[0]."аргументы"."граф" |
                   ."переменные" = ([{"имя":"редакция","значение":$rule}] + ."переменные") |
@@ -1099,10 +1102,15 @@ case "${1:-}" in
             fi
             guest_args+=("-DFUMA_VZ_STATE_PROGRAM=\"$output/граф-памяти.json\"")
         fi
+        link_evaluator_image() {
         "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
             "${guest_args[@]}" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
         elf="$output/vz-evaluator.elf"
         image="$output/vz-evaluator.Image"
+        if [[ ${call_flags[0]:-} == -DFUMA_GUEST_TRANSFER ]]; then
+            elf="$output/vz-nfc.elf"
+            image="$output/vz-nfc.Image"
+        fi
         embedded_libraries=()
         # При отдельной линковке аргументы вызывающей функции уже другие.
         if [[ -n ${call_flags[0]:-} ]]; then embedded_libraries+=("$output/call-digest.o" "$output/call-sha.o"); fi
@@ -1119,9 +1127,17 @@ case "${1:-}" in
         image_size=$(od -An -tu8 -j16 -N8 "$image" | tr -d '[:space:]')
         [[ "$image_size" =~ ^[0-9]+$ && "$image_size" -ge $(wc -c < "$image") ]]
         truncate -s "$image_size" "$image"
+        }
+        link_evaluator_image
 
         if [[ $1 == --vz-интерпретатор-эталоны ]]; then
             bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            call_flags=(-DFUMA_GUEST_TRANSFER)
+            guest_args=("${base_suite_args[@]}" "${call_flags[@]}" -DFUMA_VZ_EVALUATOR_SUITE
+                -DFUMA_SUITE_WORK_MIB=8 -DFUMA_GUEST_COUNT=2 "-DFUMA_GUEST_CASES=\"$output/поиск-nfc.S\"")
+            link_evaluator_image
+            bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+            printf 'Apple VM: проверена передача результата поиска NFC\n'
             printf 'Apple VM: общий интерпретатор сверил %s графов на %s входах\n' "$graph_count" "$case_count"
             exit 0
         fi

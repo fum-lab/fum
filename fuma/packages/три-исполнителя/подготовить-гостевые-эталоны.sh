@@ -118,6 +118,10 @@ graph_index=$((graph_index + 1))
 for name in глубина-промежуточных-массивов ширина-промежуточных-скаляров ширина-вложенных-массивов \
     равенство-значений-json глубина-подсчёта-байтов граница-ячеек-чтения подготовить-поиск-полей завершить-поиск-полей; do
     "$probe" эталоны-гостя "$own/../типизация/$name.fuma" "$own/../типизация/развернуть-правило.fuma" > "$output/план-$graph_index"
+    case "$name" in
+        подготовить-поиск-полей) first=$graph_index ;;
+        завершить-поиск-полей) second=$graph_index ;;
+    esac
     graph="$output/выпуск-$graph_index"
     {
         IFS= read -r definition
@@ -135,5 +139,27 @@ done
 for ((i = 0; i < graph_index; i++)); do
     printf '.Lgraph_fixture_%d:\n    .incbin "%s"\n' "$i" "$output/граф-$i"
 done >> "$output/эталоны.S"
+
+# Связь по точному входу и промежуточному ответу планов, без номеров примеров.
+request='["NFC/17.0.0",[123,34,209,145,34,58,49,44,34,208,181,204,136,34,58,50,125],[]]'
+pair=$(tail -n +3 "$output/план-$first" | grep -F "$request"$'\t')
+[[ $pair != *$'\n'* && $pair == "$request"$'\t'* ]]
+middle=${pair#*$'\t'}
+pair=$(tail -n +3 "$output/план-$second" | grep -F "[$middle,")
+[[ $pair != *$'\n'* && $pair == "[$middle,"*$'\t'* ]]
+printf '%s' "$request" > "$output/поиск-вход"
+printf '%s' "$middle" > "$output/поиск-окно"
+printf '%s' "${pair#*$'\t'}" > "$output/поиск-ответ"
+printf '[' > "$output/поиск-префикс"
+cat > "$output/поиск-nfc.S" <<EOF
+#define FUMA_FIRST_GRAPH "$output/граф-$first"
+#define FUMA_SECOND_GRAPH "$output/граф-$second"
+#define FUMA_FIRST_INPUT "$output/поиск-вход"
+#define FUMA_FIRST_OUTPUT "$output/поиск-окно"
+#define FUMA_INPUT_PREFIX "$output/поиск-префикс"
+#define FUMA_INPUT_SUFFIX "$output/суффикс-nfc"
+#define FUMA_SECOND_OUTPUT "$output/поиск-ответ"
+#include "$own/передача-ключей-nfc.S.inc"
+EOF
 
 printf '%s %s\n' "$graph_index" "$index"
