@@ -108,7 +108,6 @@ final class ВладелецВложенияJSON: @unchecked Sendable {
 struct РазборОпределения {
   private let байты: [UInt8]
   private var позиция = 0
-  private var узлов = 0
   private let входJSON: Bool
 #if !hasFeature(Embedded)
   private var диапазоны: [String: Range<Int>]?
@@ -169,10 +168,6 @@ struct РазборОпределения {
   private mutating func значение(контейнеры: inout [УзелОпределения]) throws(ОшибкаИсполнения) -> УзелОпределения {
     var стек: [КадрЧтения] = []
     чтение: while true {
-      guard узлов < 8192 else {
-        throw ОшибкаИсполнения("предел-структуры", "Превышено число узлов JSON")
-      }
-      узлов += 1
       пропуститьПробелы()
       guard позиция < байты.count else { throw отказ() }
       var узел: УзелОпределения
