@@ -1046,7 +1046,8 @@ case "${1:-}" in
         build_vz
         build_probe
 
-        local call_flags=()
+        # Этот профиль также подключается вне функции при сборке цикла Apple VM.
+        declare -a call_flags=()
         if [[ $1 == --vz-память-вызовов ]]; then call_flags=(-DFUMA_CALL_STORE); fi
         "$swiftc" ${call_flags[@]+"${call_flags[@]}"} -enable-experimental-feature Embedded -enable-experimental-feature Extern -wmo \
             -target "$target" -parse-as-library -package-name FUM -Osize -emit-object \
