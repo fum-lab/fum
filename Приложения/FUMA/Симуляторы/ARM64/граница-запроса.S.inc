@@ -1,11 +1,25 @@
-// Граница изолированной пробы после инициализации постоянной памяти.
+// Изолированное вычисление после инициализации постоянной памяти.
+.LevaluateIsolated:
+#ifdef fuma_guest_evaluate
+    // Подменённые точки входа используют собственный протокол.
+    b fuma_guest_evaluate
+#else
+    cmp x7, #(.LmemoryErrorEnd - .LmemoryError)
+    b.lo .Lfailure
 // Весь стек Swift и вся арена запроса отбрасываются вместе при исчерпании.
 // За пределы запроса выходят только байты ответа. Вложение запрещено.
     adrp x9, fuma_guest_exhausted
     add x9, x9, :lo12:fuma_guest_exhausted
     ldr x10, [x9]
     cbnz x10, .Lfailure
-    stp x19, x25, [sp, #-64]!
+    stp x19, x25, [sp, #-176]!
+    stp x20, x24, [sp, #64]
+    stp x28, x29, [sp, #80]
+    str x30, [sp, #96]
+    stp d8, d9, [sp, #112]
+    stp d10, d11, [sp, #128]
+    stp d12, d13, [sp, #144]
+    stp d14, d15, [sp, #160]
     stp x21, x22, [sp, #16]
     stp x23, x26, [sp, #32]
     stp x27, x6, [sp, #48]
@@ -20,7 +34,7 @@
     adrp x10, .LrequestStack
     ldr x11, [x10, :lo12:.LrequestStack]
     mov sp, x11
-    // Буфер стенда всегда вмещает 65536 байт. Копирование без вызовов.
+    // Вместимость проверена до установки обработчика. Swift больше не вызываем.
     ldr x6, [sp, #56]
     adr x10, .LmemoryError
     mov x11, #(.LmemoryErrorEnd - .LmemoryError)
@@ -38,8 +52,15 @@
     ldp x21, x22, [sp, #16]
     ldp x23, x26, [sp, #32]
     ldr x27, [sp, #48]
-    ldp x19, x25, [sp], #64
-    b .LcheckRequest
+    ldp x20, x24, [sp, #64]
+    ldp x28, x29, [sp, #80]
+    ldr x30, [sp, #96]
+    ldp d8, d9, [sp, #112]
+    ldp d10, d11, [sp, #128]
+    ldp d12, d13, [sp, #144]
+    ldp d14, d15, [sp, #160]
+    ldp x19, x25, [sp], #176
+    ret
 .LmemoryError:
     .ascii "предел-памяти"
 .LmemoryErrorEnd:
@@ -48,4 +69,4 @@
 .LrequestStack: .space 8
     .popsection
     .p2align 2
-.LcheckRequest:
+#endif

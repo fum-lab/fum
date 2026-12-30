@@ -161,7 +161,7 @@
     adrp x6, eval_buffer
     add x6, x6, :lo12:eval_buffer
     mov x7, #504
-    bl fuma_guest_evaluate
+    bl .LevaluateIsolated
 #ifdef FUMA_VZ_REPLAY_PAIR
     // Пустой второй блок сохраняет протокол одного запроса.
     ldr w9, [x20, #2048]
@@ -191,7 +191,7 @@
     add x4, x4, :lo12:workspace
     mov x5, #(1 << 20)
     mov x7, #504
-    bl fuma_guest_evaluate
+    bl .LevaluateIsolated
     cmp x0, #1
     b.ne .Lfailure
     adrp x6, eval_buffer
@@ -283,7 +283,7 @@ fuma_call_slots:
     adrp x6, eval_buffer
     add x6, x6, :lo12:eval_buffer
     mov x7, #(1 << 16)
-#include "граница-запроса.S.inc"
+    bl .LevaluateIsolated
     orr x21, x22, x21, lsl #32
     cmp x0, x21
     b.ne .Lfailure
@@ -378,6 +378,10 @@ fuma_call_slots:
 #include FUMA_GUEST_CASES
 #endif
     .text
+#endif
+
+#ifndef FUMA_VZ_STATE_PROGRAM
+#include "граница-запроса.S.inc"
 #endif
 
 .LprepareEvaluator:
