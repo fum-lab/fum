@@ -34,7 +34,9 @@ package struct ИсторияДиспетчера {
 
     private static func проверитьПубликацию(_ данные: Data) throws {
         let текст = String(decoding: данные, as: UTF8.self)
-        let запрет = #"(?i)(/Users/|/home/|/Volumes/|/private/|[^\s"]+\.ovpn|-----BEGIN |Bearer\s+|(?:[0-9]+\.){3}[0-9]+|[?&](?:auth|token|key)=)"#
+        // Foundation ищет совпадение в любой позиции. Для ответа да/нет
+        // достаточно последнего знака непустого имени перед расширением.
+        let запрет = #"(?i)(/Users/|/home/|/Volumes/|/private/|[^\s"]\.ovpn|-----BEGIN |Bearer\s+|(?:[0-9]+\.){3}[0-9]+|[?&](?:auth|token|key)=)"#
         guard текст.range(of: запрет, options: .regularExpression) == nil else {
             throw Отказ.недопустимыйФайл
         }
