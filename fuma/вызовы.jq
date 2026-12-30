@@ -409,6 +409,7 @@ def accepts_result($actual):
       ($actual | type=="string" or scalar_union) and
       fuma_accept_variants([([.]|scalar_mask), ([$actual]|scalar_mask)])
     elif .==$actual then true
+    elif ($actual|type=="array" and .[0]=="варианты-массива") then ($actual[1]|length>0) and (. as $expected | all($actual[1][]; . as $row | $expected | matches(["массив",$row])))
     elif result_vector and ($actual|result_vector) then
       vector_layers($actual;.) | .leaf as $item |
       fuma_vector_fits([(.required|matches($item)),.pairs])
