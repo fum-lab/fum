@@ -443,7 +443,7 @@ public struct ВоспроизводимыйГраф: Sendable {
   }
 
   /// Запись под целевым именем появляется только после успешной проверки подготовленного файла.
-  static func опубликоватьБезЗамены(_ файл: URL, подготовить: (URL) throws -> Void) throws {
+  package static func опубликоватьБезЗамены(_ файл: URL, подготовить: (URL) throws -> Void) throws {
 #if os(Windows)
     throw ОшибкаИсполнения("неподдерживаемая-платформа", "Файловая запись графа на Windows недоступна")
 #else
@@ -469,7 +469,7 @@ public struct ВоспроизводимыйГраф: Sendable {
 #endif
   }
 
-  static func байтыЗаписи(_ файл: URL, ожидается: Data?) throws -> Data {
+  package static func байтыЗаписи(_ файл: URL, ожидается: Data?) throws -> Data {
 #if os(Windows)
     throw ОшибкаИсполнения("неподдерживаемая-платформа", "Файловая запись графа на Windows недоступна")
 #else

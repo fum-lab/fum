@@ -8,7 +8,7 @@ final class ГраницаГостя {
   private let хост: ГраницаВызовов
   private let версия: String
   private let граф: (String) throws -> String
-  private var свидетельство: String?
+  private(set) var свидетельство: String?
 
   init(архив: URL, хост: ГраницаВызовов, проверка: (String, (String) throws -> String)) {
     self.архив = архив

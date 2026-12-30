@@ -85,6 +85,18 @@ private final class СтрокиЭталона {
 }
 
 extension FUMStructuringOperatorMemoryProbe {
+  static func граф(_ путь: String, _ имя: String) throws -> (String, (String) throws -> String) {
+    let данные = try КонечныйВвод.определение(путь)
+    let описание = try проверенноеОпределение(данные)
+    guard описание.идентификатор == имя, описание.версия == 1,
+          описание.правила.isEmpty, описание.шаги.count == 1,
+          case .вычислитьJSON = описание.шаги[0].действие else {
+      throw OperatorMemoryError.invalidFixture("Ожидается чистый граф «\(имя)» версии 1")
+    }
+    let программа = try ПодготовленныйГрафJSON(описание)
+    return (sha256Digest(данные), { try описание.ответГрафа(программа, вход: $0) })
+  }
+
   // Один физический кадр на порцию. Обе границы и решение о продолжении задают графы FUMA.
   static func восстановитьВызовы(_ аргументы: [String]) throws {
     // Сверка от начала. Только FMR3 допускает подтверждённую границу до конца.
@@ -104,17 +116,6 @@ extension FUMStructuringOperatorMemoryProbe {
           !остаток || (аргументы[число - 2] == "--с-байта" && Int(аргументы[число - 1]) != nil)
     else { throw CocoaError(.fileReadInvalidFileName) }
     let предел = ПределыИсполнения().байтовВхода
-    func граф(_ путь: String, _ имя: String) throws -> (String, (String) throws -> String) {
-      let данные = try КонечныйВвод.определение(путь)
-      let описание = try проверенноеОпределение(данные)
-      guard описание.идентификатор == имя, описание.версия == 1,
-            описание.правила.isEmpty, описание.шаги.count == 1,
-            case .вычислитьJSON = описание.шаги[0].действие else {
-        throw OperatorMemoryError.invalidFixture("Ожидается чистый граф «\(имя)» версии 1")
-      }
-      let программа = try ПодготовленныйГрафJSON(описание)
-      return (sha256Digest(данные), { try описание.ответГрафа(программа, вход: $0) })
-    }
     func фрагмент(_ данные: Data) throws -> String {
       // Проверка одного целого значения до вставки в составной ввод.
       _ = try ОпределениеОператора.фрагментыJSON(данные)
