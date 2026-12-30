@@ -549,5 +549,9 @@
   {
     "graph": "исходы-сравнения-метки",
     "name": "fuma_tree_label_outcomes"
+  },
+  {
+    "graph": "единственный-путь-источника",
+    "name": "fuma_single_source_path"
   }
 ]

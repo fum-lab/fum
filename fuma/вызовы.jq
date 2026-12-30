@@ -55,6 +55,10 @@ def reference_origin($env):
   if static_path or (type=="array" and .[0]=="переменная") then resolve_argument($env;[]) else null end;
 def origin($env):
   reference_origin($env) | if type=="array" then . else null end;
+# Обе проверки используют область видимости на момент создания каждой связки.
+def binding_origins:
+  reduce ."переменные"[]? as $v ({"вход":[]};
+    . as $env | .[$v."имя"]=($v."значение"|resolve_argument($env;[])));
 
 # Вход графа области требования. Неизвестный адрес отличается от корня глубины 0.
 def source_depth: if .==null then -1 else length end;
@@ -2494,8 +2498,7 @@ def checked_specialization($declared):
      ($expr|type)!="array" or $expr[0]!="если" then . else
     ($expr[1]|length_test(true)) as $guard |
     if $guard==null or ($guard[2]|exact_safe_integer|not) then . else
-      (reduce $body."переменные"[]? as $v ({"вход":[]};
-        . as $env | .[$v."имя"]=($v."значение"|resolve_argument($env;[])))) as $env |
+      ($body | binding_origins) as $env |
       ($declared[1]|length) as $n |
       ($guard[1][1]|origin($env)) as $path |
       [2,3 | fuma_requirement_scope([$expr[0],.,true,
@@ -3092,13 +3095,16 @@ def exact_result($arg):
        all($g."переменные"[]; ."имя"!="вход")
     then
       ($r[1] | if (.[1]|type)=="string" then [.[2],.[1]] else .[1:] end) as [$read,$label] |
+      ($g | binding_origins) as $env |
+      [$read | reference_origin($env) | origin_options] as $paths |
       $arg."дерево" as $tree |
       if ($label|type)=="string" and
-         ($read|type=="array" and length==3 and .[0]=="путь" and .[1]==["переменная","вход"] and (.[2]|exact_safe_integer and .>=0)) and
+         all($paths[]; type=="array" and all(.[];exact_safe_integer)) and
+         fuma_single_source_path([1,$paths]) and
          fuma_tree_root(fuma_tree_inhabited($tree))=="массив"
       then
         (object_branch(1)|check(null)) as $condition |
-        fuma_tree_label_outcomes([($tree[0]|map(.[1])),$tree[1],($tree[0]|map(.[0])),$read[2],$label]) as $outcomes |
+        fuma_tree_label_outcomes([($tree[0]|map(.[1])),$tree[1],($tree[0]|map(.[0])),$paths[0][0],$label]) as $outcomes |
         (object_branch(2)|check($outcomes|map(.[0]))) as $yes |
         (object_branch(3)|check($outcomes|map(.[1]))) as $no |
         if $condition=="логическое" and $yes==$no then $yes else error($failure) end
