@@ -1229,7 +1229,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: срез)
             return
         }
-        if параметры == ["вход-nfc"] {
+        if параметры == ["вход-nfc"] || параметры.first == "поиск-полей" {
+            let поиск = параметры.first == "поиск-полей"
+            guard !поиск || параметры.count == 3 else { throw Отказ("поиск-полей режим массив-имён-JSON < документ") }
             // Адаптер UTF-8 и закреплённого файла. Все преобразования Unicode выполняет граф FUMA.
             let файл = URL(fileURLWithPath: "fuma/packages/правила-unicode/таблицы.json")
             let снимок = try Data(contentsOf: файл)
@@ -1240,6 +1242,28 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                   let классы = try ОпределениеОператора.фрагментыJSON(интервалы.utf8)["CCC"]
             else { throw Отказ("Нет разделов Unicode для NFC") }
             let ввод = try FileHandle.standardInput.readToEnd() ?? Data()
+            if поиск {
+                guard ввод.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
+                // На границе хоста документ остаётся байтами. Массив сохраняет порядок и повторы запросов.
+                let имена = try JSONDecoder().decode([String].self, from: Data(параметры[2].utf8))
+                func json<T: Encodable>(_ значение: T) throws -> String {
+                    String(decoding: try JSONEncoder().encode(значение), as: UTF8.self)
+                }
+                let запрос = try "[\(json(параметры[1])),\(json(Array(ввод))),\(json(имена)),\(раскрытия),\(классы),\(пары)]"
+                guard запрос.utf8.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
+                let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+                func план(_ имя: String) throws -> Data {
+                    try Data(contentsOf: цель(корень, "fuma/packages/типизация/\(имя).fuma"))
+                }
+                let первый = "подготовить-поиск-полей"
+                let второй = "завершить-поиск-полей"
+                let начало = try план(первый)
+                let конец = try план(второй)
+                let срезы = try исполнитьВвод(первый, начало, Data(запрос.utf8))
+                let результат = try исполнитьВвод(второй, конец, срезы)
+                try FileHandle.standardOutput.write(contentsOf: результат)
+                return
+            }
             // Начальный U+FEFF принадлежит ключу. Обратная сверка исключает замену ошибочных байтов.
             let строка = String(decoding: ввод, as: UTF8.self)
             guard строка.utf8.elementsEqual(ввод) else { throw Отказ("Нужен корректный UTF-8") }
