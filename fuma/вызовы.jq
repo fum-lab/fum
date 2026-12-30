@@ -1259,6 +1259,14 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
   elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer or (type=="object" and (has("tailOf") or has("tagOf") or has("indexTargets"))) then "целое" else . end
   elif .[0]=="ложь" or .[0]=="истина" then arity(0)|"логическое"
   elif .[0]=="null" then arity(0)|"пусто"
+  # FUMA: выпустить-связь-множества
+  elif .[0]=="множество-целых" or .[0]=="упорядочить-множество-целых" then
+    (if .[0]=="множество-целых" then [.[0],(.[1:]|map(infer_kind($env;$strict))),""]
+     else arity(2)|[.[0],[(.[1]|infer_kind($env;$strict))],.[2]] end) as $request |
+    fuma_integer_set_kind($request) |
+    if .=="вектор-целых" then if $strict then {minimum:0,positions:{},element:"целое"} else "массив" end
+    elif .=="множество-целых" then .
+    else error({reason:.,operation:$request[0]}) end
   elif .[0]=="массив" then (.[1:]|map(infer_kind($env;$strict))) as $children |
     if $strict then ["массив",$children] else "массив" end
   elif $strict and (.[0]=="путь" or .[0]=="путь-или-null") then
