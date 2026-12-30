@@ -614,16 +614,33 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     // Загруженные правила живут только до конца одного вызова конструктора.
-    fileprivate static func правилаСверки(_ источник: @escaping (String) throws -> Data) throws -> (String) throws -> ОпределениеОператора {
-        let сборка = try ОпределениеОператора.разобрать(источник("развернуть-правило"))
-        var привязки: [String: ОпределениеОператора] = [:]
-        return { имя in
-            if let правило = привязки[имя] { return правило }
-            let выпуск = try ОпределениеОператора.развернутьПравило(имя, источник(имя), сборка)
-            let правило = try ОпределениеОператора.разобрать(выпуск)
-            привязки[имя] = правило
-            return правило
+    fileprivate final class ПравилаСверки {
+        let источник: (String) throws -> Data
+        let сборка: ОпределениеОператора
+        private var привязки: [String: (Data, ОпределениеОператора)] = [:]
+        var проверяемые: Set<String> = []
+
+        init(_ источник: @escaping (String) throws -> Data) throws {
+            self.источник = источник
+            сборка = try ОпределениеОператора.разобрать(источник("развернуть-правило"))
         }
+
+        func снимок(_ имя: String) throws -> (Data, ОпределениеОператора) {
+            if let пара = привязки[имя] { return пара }
+            let план = try источник(имя)
+            let выпуск = try ОпределениеОператора.развернутьПравило(имя, план, сборка)
+            let пара = (план, try ОпределениеОператора.разобрать(выпуск))
+            привязки[имя] = пара
+            return пара
+        }
+
+        func callAsFunction(_ имя: String) throws -> ОпределениеОператора {
+            try снимок(имя).1
+        }
+    }
+
+    fileprivate static func правилаСверки(_ источник: @escaping (String) throws -> Data) throws -> ПравилаСверки {
+        try ПравилаСверки(источник)
     }
 
     // Все чтения по адресам FUMA относятся к одному неизменяемому снимку.
@@ -662,7 +679,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
 
     private struct ЧтениеСнимка {
         let данные: Data
-        let правило: (String) throws -> ОпределениеОператора
+        let правило: ПравилаСверки
         let отказ = Отказ("Неполная разметка снимка")
         func результатВызова(_ имя: String, _ вход: [Any]) throws -> Data {
             let пакет = try JSONSerialization.data(withJSONObject: вход)
@@ -719,7 +736,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func проверитьРазметку(_ данные: Data, _ ключ: String, _ ввод: Data,
-        _ правило: @escaping (String) throws -> ОпределениеОператора) throws {
+        _ правило: ПравилаСверки) throws {
         let чтение = ЧтениеСнимка(данные: данные, правило: правило)
         let отказ = чтение.отказ
         let поля = try чтение.сканировать(данные.indices, "объект")
@@ -743,7 +760,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
 
     // Упаковываем проверенные фрагменты без преобразования чисел и логических значений через NSNumber.
     fileprivate static func сверкаАргумента(_ план: Data, _ текст: String,
-                                           _ правило: @escaping (String) throws -> ОпределениеОператора) throws -> Bool? {
+                                           _ правило: ПравилаСверки) throws -> Bool? {
         let поля = try ОпределениеОператора.фрагментыJSON(план)
         guard let контракт = поля["contract"],
               let вход = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
@@ -752,7 +769,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func сверкаАргумента(тип: String, _ текст: String,
-                                       _ правило: (String) throws -> ОпределениеОператора) throws -> Bool? {
+                                       _ правило: ПравилаСверки) throws -> Bool? {
         _ = try ОпределениеОператора.фрагментыJSON(текст.utf8)
         func ответ(_ имя: String, _ запрос: String) throws -> Data {
             let ответ = try AutomationExecutor.выполнить(правило(имя), вход: .текст(запрос))
@@ -767,6 +784,25 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         let выбор = try JSONDecoder().decode(String.self, from: ответ("выбор-сверки-входа", #"{"x":\#(тип)}"#))
         let результат: Data
         switch выбор {
+        case "дерево":
+            guard let дерево = try ОпределениеОператора.фрагментыJSON(тип.utf8)["дерево"]
+            else { throw Отказ("Нет описания дерева") }
+            let поля = try ОпределениеОператора.фрагментыJSON(дерево.utf8)
+            guard поля.count == 3, let формы = поля["0"], let листья = поля["1"], let цель = поля["2"]
+            else { throw Отказ("Нужны формы, листья и цель") }
+            let запрос = #"[ \#(формы),\#(листья),{"x":\#(текст)},\#(цель)]"#
+            let имя = "допуск-значения-формы"
+            let (план, _) = try правило.снимок(имя)
+            guard правило.проверяемые.insert(имя).inserted else { throw Отказ("Цикл проверки контракта") }
+            defer { правило.проверяемые.remove(имя) }
+            guard try сверкаАргумента(план, запрос, правило) == true
+            else { throw Отказ("Не подтверждён формат описания дерева") }
+            let статус = try JSONDecoder().decode(String.self, from: ответ(имя, запрос))
+            switch статус {
+            case "допуск": return true
+            case "форма-корня": return false
+            default: throw Отказ("Ошибка описания дерева — \(статус)")
+            }
         case "точно":
             результат = try ответ("сверка-открытого-объекта", #"[{"x":[\#(текст)]},{"x":\#(тип)}]"#)
         case "вектор":
@@ -915,14 +951,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return try выполнить("bash", ["-uc", "source fuma/выпуск-типизации.sh.inc && emit_rules_after_input_check"], маски, каталог: каталог)
     }
 
-    fileprivate static func сверитьПримеры(_ план: Data, _ правила: @escaping (String) throws -> ОпределениеОператора,
+    fileprivate static func сверитьПримеры(_ план: Data, _ правила: ПравилаСверки,
                                           путь: String) throws {
         var номер = 0
         do { try сверитьПримеры(план, правила, номер: &номер) }
         catch { throw Отказ("\(путь), пример \(номер): \(error)") }
     }
 
-    private static func сверитьПримеры(_ план: Data, _ правила: @escaping (String) throws -> ОпределениеОператора,
+    private static func сверитьПримеры(_ план: Data, _ правила: ПравилаСверки,
                                        номер: inout Int) throws {
         let поля = try ОпределениеОператора.фрагментыJSON(план)
         guard let список = поля["cases"],
