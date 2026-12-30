@@ -1,7 +1,7 @@
 // Отдельный ключ сравнения. Старший байт хранит канонический класс.
 enum { KEY_CAPACITY = 2 * sizeof json_bytes };
 static unsigned json_key_cursor, key_points[KEY_CAPACITY], key_tmp[KEY_CAPACITY];
-static struct { unsigned start, length; } key_span[2 * INPUT_MAX_NODES];
+static struct { unsigned start, length; } key_span[CELL_LIMIT];
 
 static unsigned key_expand(unsigned c, unsigned *out) {
     if (c >= 0xac00 && c <= 0xd7a3) {

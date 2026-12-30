@@ -4,7 +4,6 @@
 enum { GRAPH_DUPLICATE_KEY = 20, GRAPH_INPUT_LIMIT = 21 };
 static unsigned char json_bytes[262144];
 #include "ключи-json.h"
-static Value json_fields[2 * INPUT_MAX_NODES];
 
 static void json_space(BlockLine *line) {
     skip_space(line);
@@ -31,11 +30,7 @@ static Value json_integer(BlockLine *line) {
     return (Value){number, 0, INT};
 }
 
-static Value json_value(BlockLine *line, unsigned depth, unsigned *remaining, unsigned start) {
-    if (depth > INPUT_MAX_DEPTH || !*remaining) return graph_error(GRAPH_STRUCTURE_ERROR);
-    --*remaining;
-    json_space(line);
-    if (line->p == line->end) return graph_error(GRAPH_SCHEMA_ERROR);
+static Value json_scalar(BlockLine *line) {
     unsigned first = *line->p;
     if (first == '"') {
         Value string;
@@ -49,39 +44,10 @@ static Value json_value(BlockLine *line, unsigned depth, unsigned *remaining, un
         }
         return (Value){first == 't', 0, first == 'n' ? NIL : BOOL};
     }
-    if (first != '[' && first != '{') return json_integer(line);
-
-    int object = first == '{';
-    unsigned close = object ? '}' : ']', used = start;
-    ++line->p;
-    json_space(line);
-    if (!take_byte(line, close)) {
-        for (;;) {
-            if (used + 1 + object > 2 * INPUT_MAX_NODES) return graph_error(GRAPH_STRUCTURE_ERROR);
-            if (object) {
-                Value key;
-                if (!block_string(line, &key)) return graph_error(GRAPH_SCHEMA_ERROR);
-                if (!json_key(used, key)) return graph_error(GRAPH_INPUT_LIMIT);
-                for (unsigned i = start; i < used; i += 2)
-                    if (json_same_key(i, used)) return graph_error(GRAPH_DUPLICATE_KEY);
-                json_fields[used++] = key;
-                json_space(line);
-                if (!take_byte(line, ':')) return graph_error(GRAPH_SCHEMA_ERROR);
-            }
-            Value item = json_value(line, depth + 1, remaining, used);
-            if (failed) return item;
-            json_fields[used++] = item;
-            json_space(line);
-            if (take_byte(line, close)) break;
-            if (!take_byte(line, ',')) return graph_error(GRAPH_SCHEMA_ERROR);
-            json_space(line);
-        }
-    }
-    Value result = reserve(object ? OBJECT : ARRAY, (used - start) / (1 + object));
-    if (!failed)
-        for (unsigned i = start; i < used; ++i) cells[result.data + i - start] = json_fields[i];
-    return result;
+    return json_integer(line);
 }
+
+#include "контейнеры-json.h"
 
 static Value graph_json_input(Value source) {
     if (source.kind != TEXT) return graph_error(GRAPH_SCHEMA_ERROR);
@@ -95,9 +61,9 @@ static Value graph_json_input(Value source) {
     if (source.count > sizeof json_bytes) return graph_error(GRAPH_INPUT_LIMIT);
     for (unsigned i = 0; i < source.count; ++i) json_bytes[i] = bytes[i];
     BlockLine line = {json_bytes, json_bytes + source.count};
-    unsigned remaining = INPUT_MAX_NODES, before = cursor;
+    unsigned before = cursor;
     json_key_cursor = 0;
-    Value result = json_value(&line, 0, &remaining, 0);
+    Value result = json_value(&line);
     json_space(&line);
     if (failed || line.p != line.end) {
         cursor = before;

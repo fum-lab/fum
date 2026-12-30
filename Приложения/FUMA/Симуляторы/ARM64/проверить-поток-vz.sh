@@ -1661,13 +1661,9 @@ JSON
          {"вход":.[2][1]."вход","ожидание":functionText([literal("000078")]+[range(15)|apply("в-строку";[.])])},
          ((11,12,15) as $n |
           {"вход":(.[2][1]."вход" | ."результат"=(reduce range($n) as $i ("x";["массив",.]))),
-           "ожидание":functionText([literal("000078")]+[range($n)|apply("массив";[.])])})]' program.json bound.json deep.json > bound-program.json
+           "ожидание":functionText([literal("000078")]+[range($n)|apply("массив";[.])])}),
+         {"вход":.[2][-3]."вход","ожидание":functionText([apply("истина";[])]+[range(15)|apply("не-null";[.])])}]' program.json bound.json deep.json > bound-program.json
     check_graph source.fuma bound-program.json translator-bound-program
-    jq '.[0]."вход" as $g | [
-        {"вход":($g | ."результат"=(reduce range(15) as $i (["истина"]; ["не-null",.]))),"отказ":"предел-структуры"},
-        {"вход":($g | ."результат"="A"),"ожидание":{"определения":[],"последовательность":[{"вид":"строка","номер":0,"значение":"A"}],"результат":0}}
-    ]' deep.json > too-deep.json
-    # Сырой JSON проверяется ниже. Для готового значения глубина 17 входит в translator-deep.
     jq '."определения"=[] | ."шаги"[0]."аргументы"."граф" |=
         (."переменные"=[] | ."результат"=["длина",["путь",["переменная","вход"],"ряд"]])' \
         "$join_dir/разметка.json" > count.fuma
@@ -1675,6 +1671,18 @@ JSON
     jq -n '[8190,8191,8192,0] | map(. as $n | {"вход":{"ряд":[range($n)|0]}} +
         {"ожидание":$n})' > count.json
     check_graph count.fuma count.json translator-node-count
+    # В одном образе проверяем полное заполнение, нехватку и следующий вход.
+    cat > raw-cells.json <<'JSON'
+[
+  {"входJSON":"{\"ряд\":[0,1,2]}","ожидание":3},
+  {"входJSON":"{\"ряд\":[[0,1],2]}","отказ":"нехватка-ячеек"},
+  {"входJSON":"{\"ряд\":[[[[0]]]]}","отказ":"нехватка-ячеек"},
+  {"входJSON":"{\"ряд\":[{\"x\":0}]}","ожидание":1},
+  {"входJSON":"{\"ряд\":[[0],]}","отказ":"схема"},
+  {"входJSON":"{\"ряд\":[]}","ожидание":0}
+]
+JSON
+    (profile=(-DFUMA_GRAPH_CELL_LIMIT=5); check_graph count.fuma raw-cells.json translator-raw-cells)
     # Вход остаётся строкой до разбора байтов в госте.
     jq 'map({"входJSON":(."вход"|tojson),"ожидание"})' bound-program.json > raw-program.json
     check_graph source.fuma raw-program.json translator-raw
@@ -2570,14 +2578,13 @@ FORM_ROWS
         to_entries | map({"входJSON":.value,"отказ":(if .key<4 then "тип-входа" else "схема" end)}) + [{"входJSON":[34,240,159,152,128,34],"ожидание":"😀"}]' > bad-utf8.json
     check_graph identity.fuma bad-utf8.json graph-json-utf8
     jq 'map({"входJSON":(."вход"|tojson)} + (if has("отказ") then {"отказ":."отказ"} else {"ожидание":."ожидание"} end))' \
-        too-deep.json > raw-depth.json
+        deep.json > raw-depth.json
     check_graph "$join_dir/разметка.json" raw-depth.json translator-raw-depth
-    # Прежнее ядро C ограничивает глубину 16. Общий читатель принимает все три обёртки.
     jq --slurpfile cases raw-program.json '
         . as $definition | [range(2;5) as $i |
         ($definition | ."определения"=[] |
          ."шаги"[0]."аргументы"."граф"=($cases[0][$i]."входJSON"|fromjson)) as $full |
-        {"входJSON":($full|tojson)} + (if $i==2 then {"ожидание":$full} else {"отказ":"предел-структуры"} end)]' \
+        {"входJSON":($full|tojson)} + {"ожидание":$full}]' \
         source.fuma > wrapped.json
     check_graph identity.fuma wrapped.json translator-definition-depth
     if [[ -n ${FUMA_MESH_PROBE:-} ]]; then
@@ -2613,10 +2620,9 @@ function sample(name, input, output, status = 0) {
 }
 require('./raw-program.json').forEach((row,i) => sample('swift'+i,row.входJSON,row.ожидание));
 const identity = require('./source.json')[0];
-sample('swift5',JSON.stringify(identity.вход),identity.ожидание);
+sample('swift6',JSON.stringify(identity.вход),identity.ожидание);
 sample('duplicate','{"a":1,"a":2}','',20);
 sample('utf8',[34,192,175,34],'',2);
-sample('depth',require('./raw-depth.json')[0].входJSON,'',19);
 sample('suffix','{}[]','',14);
 for (const offset of [0,5,8,8191]) {
     const bad = page('FJQ1','{}');
@@ -2626,7 +2632,7 @@ for (const offset of [0,5,8,8191]) {
 }
 JS
     # Один запуск на семь запросов, включая повреждённый конверт между ответами.
-    batch=(swift0 duplicate utf8 bad8191 depth suffix swift1)
+    batch=(swift0 duplicate utf8 bad8191 swift5 suffix swift1)
     for part in disk expected; do
         for sample in "${batch[@]}"; do cat "$sample.$part"; done > "batch.$part"
     done
@@ -2639,7 +2645,7 @@ const fs = require('node:fs');
 const {spawn} = require('node:child_process');
 const [vz, dir, mode] = process.argv.slice(2);
 const loop = mode === 'loop';
-const names = loop ? ['swift0','duplicate','swift1','swift1','depth','utf8','suffix','swift0'] : ['swift0','duplicate','swift1'];
+const names = loop ? ['swift0','duplicate','swift1','swift1','swift5','utf8','suffix','swift0'] : ['swift0','duplicate','swift1'];
 const requests = names.map(name => fs.readFileSync(name+'.disk'));
 const expected = names.map(name => fs.readFileSync(name+'.expected'));
 const disk = dir+'/translator-live.disk';
@@ -2745,7 +2751,7 @@ JS
         cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
     cmp mixed-response.disk mixed-response.expected
     echo "PASS translator-disk-mixed-response"
-    for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 depth suffix swift1 swift2 swift3 swift4 swift5 batch; do
+    for sample in bad0 bad5 bad8 bad8191 swift0 duplicate utf8 swift6 suffix swift1 swift2 swift3 swift4 swift5 batch; do
         image=translator
         if [[ $sample == batch ]]; then image=translator-batch; fi
         timeout -s KILL 8 "$vz" --проверить-arm64 "$d/$image.Image" "$d/$sample.disk" --запись |
@@ -2758,7 +2764,7 @@ JS
         compiler="$root/Приложения/FUMA/Операторы/Лингвистика/Транслитерация-строки/скомпилировать.sh"
         printf '%s\n' '["null","0","{\"a\":1}","\"😀\"","[]","{"]' > arguments.json
         jq -s '.[0]+[.[1][0]]' bound-program.json source.json > functions.json
-        for index in 0 1 2 3 4 5; do
+        for index in 0 1 2 3 4 5 6; do
             sample=swift$index
             jq -j --argjson i "$index" '.[$i]."ожидание"' functions.json > expected.txt
             node - "$sample.disk" > guest.txt <<'JS'
