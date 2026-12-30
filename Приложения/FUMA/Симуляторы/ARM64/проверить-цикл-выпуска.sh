@@ -9,6 +9,8 @@ if [[ ! -f ${FUMA_SWIFTC:-} || ! -x ${FUMA_SWIFTC:-} ]]; then
     exit 2
 fi
 begin_cycle_build "${1:?Каталог сборки}"
+# Bash 3.2 при ошибке unset может передать в EXIT ноль. Успех разрешён только в конце.
+trap 'finish_cycle_build "${?/#0/1}"' EXIT
 echo "$output"
 package="$repo/Прототипы/память-структурирующих-операторов"
 swift build --package-path "$package" --scratch-path "$output/modules" --jobs 3 \
@@ -3866,3 +3868,4 @@ for ((mask=0; mask<256; mask++)); do printf '%d\n' "$mask"; done |
     "$output/sub-choice/граф" "$definition/восстановить-вычитание.fuma" графы |
     cmp - "$output/sub-choice.expected"
 echo 'Сверены 256 сочетаний признаков восстановления SUB'
+finish_cycle_build 0
