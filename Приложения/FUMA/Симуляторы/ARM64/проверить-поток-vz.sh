@@ -2571,7 +2571,7 @@ FORM_ROWS
     jq 'map({"входJSON":(."вход"|tojson)} + (if has("отказ") then {"отказ":."отказ"} else {"ожидание":."ожидание"} end))' \
         too-deep.json > raw-depth.json
     check_graph "$join_dir/разметка.json" raw-depth.json translator-raw-depth
-    # Один и тот же документ проверяем как данные в обеих машинах.
+    # Прежнее ядро C ограничивает глубину 16. Общий читатель принимает все три обёртки.
     jq --slurpfile cases raw-program.json '
         . as $definition | [range(2;5) as $i |
         ($definition | ."определения"=[] |
@@ -2586,13 +2586,8 @@ FORM_ROWS
                 jq -j '."результат"."значение"|fromjson' > host-source.txt
             jq -j --argjson i "$index" '.[$i]."ожидание"' raw-program.json | cmp - host-source.txt
             jq -j --argjson i "$index" '.[$i-2]."входJSON"' wrapped.json > full.input
-            if "$FUMA_MESH_PROBE" исполнить --определение identity.fuma --вход текст < full.input > full.out 2> full.err; then
-                [[ $index == 2 ]]
-                jq -e --slurpfile full full.input '(."результат"."значение"|fromjson)==$full[0]' full.out >/dev/null
-            else
-                [[ $index != 2 ]]
-                jq -e '."код"=="предел-структуры"' full.err >/dev/null
-            fi
+            "$FUMA_MESH_PROBE" исполнить --определение identity.fuma --вход текст < full.input > full.out 2> full.err
+            jq -e --slurpfile full full.input '(."результат"."значение"|fromjson)==$full[0]' full.out >/dev/null
             echo "PASS translator-same-input-$index"
         done
     fi
@@ -2780,29 +2775,20 @@ JS
                     (reduce range($n) as $i ("x";[.])|tojson) as $nested |
                     . == ([range(5)|$nested]+["\"схема\""])' compiled.json >/dev/null
             fi
-            if [[ $index == 3 || $index == 4 ]]; then
-                if bash "$compiler" "$modules" "$d/native$index" "$d/$sample.fuma" 2> native.err; then exit 1; fi
-                grep -q '^предел-структуры:' native.err
-                if printf null | "$FUMA_MESH_PROBE" исполнить --определение "$sample.fuma" --вход текст > out.json 2> err.json; then exit 1; fi
-                jq -e '."код"=="предел-структуры"' err.json >/dev/null
-            elif [[ $index == 1 ]]; then
-                # Обёртка определения превышает предел глубины. В готовой функции «в-строку» получает строку.
-                if bash "$compiler" "$modules" "$d/native$index" "$d/$sample.fuma" 2> native.err; then exit 1; fi
-                grep -q '^предел-структуры:' native.err
+            if [[ $index == 1 ]]; then
                 jq -e 'length==6 and all(.[]; .=="\"схема\"")' compiled.json >/dev/null
-            else
-                bash "$compiler" "$modules" "$d/native$index" "$d/$sample.fuma"
-                "$d/native$index/граф" < arguments.json > native.json
-                cmp native.json compiled.json
-                jq -r '.[]' arguments.json | while IFS= read -r input; do
-                    if printf %s "$input" | "$FUMA_MESH_PROBE" исполнить --определение "$sample.fuma" --вход текст > out.json 2> err.json; then
-                        jq -ec '."результат"."значение"' out.json
-                    else
-                        jq -ec '."код"|tojson' err.json
-                    fi
-                done | jq -s '.' > interpreted.json
-                jq -e --slurpfile reference interpreted.json '. == $reference[0]' compiled.json >/dev/null
             fi
+            bash "$compiler" "$modules" "$d/native$index" "$d/$sample.fuma"
+            "$d/native$index/граф" < arguments.json > native.json
+            cmp native.json compiled.json
+            jq -r '.[]' arguments.json | while IFS= read -r input; do
+                if printf %s "$input" | "$FUMA_MESH_PROBE" исполнить --определение "$sample.fuma" --вход текст > out.json 2> err.json; then
+                    jq -ec '."результат"."значение"' out.json
+                else
+                    jq -ec '."код"|tojson' err.json
+                fi
+            done | jq -s '.' > interpreted.json
+            jq -e --slurpfile reference interpreted.json '. == $reference[0]' compiled.json >/dev/null
             echo "PASS translator-compiled-$sample"
         done
     fi
