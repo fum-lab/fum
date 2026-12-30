@@ -3017,6 +3017,11 @@ def measured_cases($arg):
   if (reduce .[] as $p (1; fuma_shape_step([.,($p.shapes|length)])))==0 then [] else . end;
 
 def exact_result($arg):
+  # Адаптер проверенного входа. Общую гарантию всех конечных корней вычисляет FUMA.
+  ($arg | if type=="object" and keys==["дерево"] then
+    fuma_tree_root(fuma_tree_inhabited(."дерево")) |
+    if .=="отказ" then error("Не подтверждён корень дерева") else . end
+  else . end) as $arg |
   validate_literals |
   # Только закрытая форма задаёт весь набор полей. Список требований может быть пустым
   # и для непустого объекта. Связки вычисляются до выбора ветви и сохраняются.
