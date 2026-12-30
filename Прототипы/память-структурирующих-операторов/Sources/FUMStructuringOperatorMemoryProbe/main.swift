@@ -284,6 +284,12 @@ struct FUMStructuringOperatorMemoryProbe {
         try восстановитьВызовы(arguments)
         return
       }
+      if arguments.first == "перевести-вызовы" {
+        guard arguments.count == 2 else { throw CocoaError(.fileReadInvalidFileName) }
+        let текст = try ПереводГрафаВSwift.переводВызовов(КонечныйВвод.определение(arguments[1]), правило: правилоПроверки)
+        try FileHandle.standardOutput.write(contentsOf: Data(текст.utf8))
+        return
+      }
       if arguments.first == "исполнить" {
         if arguments.count == 7, let режим = ПотокВызовов.Режим(rawValue: arguments[5]) {
           let поток = try ПотокВызовов(режим, наблюдатель: КонечныйВвод.определение(arguments[6]))
@@ -396,6 +402,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --версия-вызовов <граф FUMA> 3>версии.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --источники-вызовов <граф FUMA> 3>источники.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --происхождение <граф FUMA> 3>происхождение.jsonl
+            FUMStructuringOperatorMemoryProbe перевести-вызовы <определение> >main.swift
             FUMStructuringOperatorMemoryProbe восстановить-вызовы <граф сверки> <граф чтения> <начало> <эталон> <происхождение.jsonl
             FUMStructuringOperatorMemoryProbe восстановить-вызовы <граф сверки> <граф чтения> <начало с SHA-256 эталона> <эталон.jsonl> --строки-эталона <происхождение.jsonl
               [--граница <граф допуска> <архив> [<доверенный адрес> [--с-байта <смещение хвоста>]]]
