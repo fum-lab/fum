@@ -102,6 +102,24 @@ public actor ПамятьВызововFUMA {
 
 /// Хранит исходные байты запроса до передачи гостю. Каталог задаёт владелец.
 public enum АрхивЗапросовFUMA {
+  public static func сохранить(_ данные: Data, в каталог: URL) throws -> String {
+    guard (1...504).contains(данные.count) else {
+      throw ОшибкаИсполнения("размер", "Запрос должен помещаться в сектор")
+    }
+    return try АрхивЗаписейFUMA.сохранить(данные, в: каталог)
+  }
+
+  public static func прочитать(_ ключ: String, из каталог: URL) throws -> Data {
+    let данные = try АрхивЗаписейFUMA.прочитать(ключ, из: каталог)
+    guard данные.count <= 504 else {
+      throw ОшибкаИсполнения("отпечаток-запроса", "Запрос не соответствует отпечатку")
+    }
+    return данные
+  }
+}
+
+/// Адресация точных байтов. Ограничение сектора применяется только при передаче запроса гостю.
+public enum АрхивЗаписейFUMA {
   private static func файл(_ ключ: String, в каталог: URL) throws -> URL {
     guard ключ.utf8.count == 71, ключ.hasPrefix("sha256:"),
       ключ.utf8.dropFirst(7).allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
@@ -110,8 +128,8 @@ public enum АрхивЗапросовFUMA {
   }
 
   public static func сохранить(_ данные: Data, в каталог: URL) throws -> String {
-    guard (1...504).contains(данные.count) else {
-      throw ОшибкаИсполнения("размер", "Запрос должен помещаться в сектор")
+    guard (1...ПределыИсполнения().байтовВхода).contains(данные.count) else {
+      throw ОшибкаИсполнения("размер", "Запись должна помещаться во вход FUMA")
     }
     let ключ = sha256Digest(данные)
     let путь = try файл(ключ, в: каталог)
@@ -127,7 +145,7 @@ public enum АрхивЗапросовFUMA {
 
   public static func прочитать(_ ключ: String, из каталог: URL) throws -> Data {
     let данные = try ВоспроизводимыйГраф.байтыЗаписи(файл(ключ, в: каталог), ожидается: nil)
-    guard (1...504).contains(данные.count), sha256Digest(данные) == ключ else {
+    guard (1...ПределыИсполнения().байтовВхода).contains(данные.count), sha256Digest(данные) == ключ else {
       throw ОшибкаИсполнения("отпечаток-запроса", "Запрос не соответствует отпечатку")
     }
     return данные

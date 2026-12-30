@@ -401,6 +401,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --происхождение <граф FUMA> 3>происхождение.jsonl
             FUMStructuringOperatorMemoryProbe восстановить-вызовы <граф сверки> <граф чтения> <начало> <эталон> <происхождение.jsonl
             FUMStructuringOperatorMemoryProbe восстановить-вызовы <граф сверки> <граф чтения> <начало с SHA-256 эталона> <эталон.jsonl> --строки-эталона <происхождение.jsonl
+              [--граница <граф допуска> <каталог> [<доверенный адрес> [--с-байта <смещение хвоста>]]]
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
             FUMStructuringOperatorMemoryProbe сравнить-с-доступным-сечением <файл-записи> <граф-кандидат.json>
