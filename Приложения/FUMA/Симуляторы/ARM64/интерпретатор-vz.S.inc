@@ -253,7 +253,12 @@ fuma_call_slots:
 .LstateProgramEnd:
     .text
 #endif
-#ifdef FUMA_CHAIN_SIZE
+#if defined(FUMA_SUITE_WORK_MIB)
+#if !defined(FUMA_VZ_EVALUATOR_SUITE) || defined(FUMA_CYCLE_GRAPH) || defined(FUMA_CYCLE_DISK) || defined(FUMA_VZ_LOAD_PROGRAM) || FUMA_SUITE_WORK_MIB < 1
+#error "FUMA_SUITE_WORK_MIB requires a positive size and an isolated evaluator suite"
+#endif
+#define WORK_MIB FUMA_SUITE_WORK_MIB
+#elif defined(FUMA_CHAIN_SIZE)
 #define WORK_MIB 8
 #else
 #define WORK_MIB 1
@@ -281,9 +286,9 @@ fuma_call_slots:
     add x23, x2, x3
     adrp x4, workspace
     add x4, x4, :lo12:workspace
-    mov x5, #(WORK_MIB << 20)
     adrp x6, eval_buffer
     add x6, x6, :lo12:eval_buffer
+    sub x5, x6, x4
     mov x7, #(1 << 16)
     bl .LevaluateIsolated
     orr x21, x22, x21, lsl #32
