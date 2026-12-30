@@ -401,7 +401,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --граница-вызовов <граф FUMA> 3>ходы.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --версия-вызовов <граф FUMA> 3>версии.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --источники-вызовов <граф FUMA> 3>источники.jsonl
-            FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --происхождение|--дерево-источников <граф FUMA> 3>происхождение.jsonl
+            FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --происхождение|--дерево-источников|--места-вызовов <граф FUMA> 3>происхождение.jsonl
             FUMStructuringOperatorMemoryProbe перевести-вызовы <определение> >main.swift
             FUMStructuringOperatorMemoryProbe восстановить-вызовы <граф сверки> <граф чтения> <начало> <эталон> <происхождение.jsonl
             FUMStructuringOperatorMemoryProbe восстановить-вызовы <граф сверки> <граф чтения> <начало с SHA-256 эталона> <эталон.jsonl> --строки-эталона <происхождение.jsonl

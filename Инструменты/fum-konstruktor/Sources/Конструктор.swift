@@ -1538,7 +1538,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let режим = параметры.count == 4 && параметры[0] == "исполнить-план"
                 ? ПотокВызовов.Режим(rawValue: параметры[2]) : nil
             guard параметры.count == 2 || режим?.сПроисхождением == true else {
-                throw Отказ("fum-konstruktor выпустить-план путь | исполнить-план путь [--происхождение|--дерево-источников граф-границы 3>история]")
+                throw Отказ("fum-konstruktor выпустить-план путь | исполнить-план путь [--происхождение|--дерево-источников|--места-вызовов граф-границы 3>история]")
             }
             let план = URL(fileURLWithPath: параметры[1])
             let имя = план.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
