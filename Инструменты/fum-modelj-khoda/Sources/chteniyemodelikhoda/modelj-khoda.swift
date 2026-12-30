@@ -8,11 +8,20 @@ package enum ModeljKhoda {
     package struct Atributy {
         package let modelj: String
         package let usiliye: String?
+        package let imyaAvtora: String
 
-        package var imyaAvtora: String {
-            let usiliye = usiliye.map { "; effort=\($0)" } ?? ""
-            return "FUM Codex [\(modelj)\(usiliye)]"
+        fileprivate init?(modelj: String, usiliye: String?, режимы: [String] = []) {
+            guard let имя = try? ИмяАвтора.сформировать(modelj, usiliye, режимы) else { return nil }
+            self.modelj = modelj
+            self.usiliye = usiliye
+            self.imyaAvtora = имя
         }
+    }
+
+    private struct Поля {
+        let modelj: String
+        var usiliye: String?
+        var режимы: [String]
     }
 
     private struct Zapisj: Decodable {
@@ -31,11 +40,14 @@ package enum ModeljKhoda {
             let idKhoda: UUID?
             let modelj: String?
             let usiliye: String?
+            let режимы: [String]
 
             enum CodingKeys: String, CodingKey {
                 case idKhoda = "turn_id"
                 case modelj = "model"
                 case usiliye = "effort"
+                case режим = "service_tier"
+                case serviceTier
             }
 
             init(from dekoder: any Decoder) throws {
@@ -43,6 +55,9 @@ package enum ModeljKhoda {
                 idKhoda = try polya.decodeIfPresent(UUID.self, forKey: .idKhoda)
                 modelj = try? polya.decodeIfPresent(String.self, forKey: .modelj)
                 usiliye = try? polya.decodeIfPresent(String.self, forKey: .usiliye)
+                режимы = [CodingKeys.режим, .serviceTier].filter { polya.contains($0) }.map {
+                    (try? polya.decode(String.self, forKey: $0)) ?? ""
+                }
             }
         }
         let soderzhaniye: Soderzhaniye
@@ -97,14 +112,14 @@ package enum ModeljKhoda {
             return nil
         }
 
-        func прочитатьХвост(от nachalo: UInt64, до конец: UInt64) throws -> (сформирован: Bool, атрибуты: Atributy?) {
+        func прочитатьХвост(от nachalo: UInt64, до конец: UInt64) throws -> (сформирован: Bool, атрибуты: Поля?) {
             let dlina = Int(конец - nachalo)
             try fajl.seek(toOffset: nachalo)
             guard let khvost = try fajl.read(upToCount: dlina), khvost.count == dlina,
                   khvost.last == 10 else { diagnostika("tail-incomplete"); return (false, nil) }
 
             let stroki = khvost.split(separator: 10, omittingEmptySubsequences: false)
-            var atributy: Atributy?
+            var atributy: Поля?
             for stroka in stroki.dropLast() {
                 if stroka.isEmpty { continue }
                 let bajtyi = Data(stroka)
@@ -119,9 +134,10 @@ package enum ModeljKhoda {
                 let usiliye = kontekst.usiliye.flatMap { dopustimyjIdentifikator($0) ? $0 : nil }
                 if let predyduschie = atributy {
                     guard predyduschie.modelj == modelj else { return (false, nil) }
-                    atributy = Atributy(modelj: modelj, usiliye: predyduschie.usiliye == usiliye ? usiliye : nil)
+                    if predyduschie.usiliye != usiliye { atributy?.usiliye = nil }
+                    atributy?.режимы.append(contentsOf: kontekst.режимы)
                 } else {
-                    atributy = Atributy(modelj: modelj, usiliye: usiliye)
+                    atributy = Поля(modelj: modelj, usiliye: usiliye, режимы: kontekst.режимы)
                 }
             }
             return (true, atributy)
@@ -131,7 +147,7 @@ package enum ModeljKhoda {
         // в файле до обнаружения её начала и читается целиком один раз.
         var конец = razmer
         var курсор = конец
-        var atributy: Atributy?
+        var atributy: Поля?
         while курсор > 0 {
             let первый = курсор == razmer
             let окно = razmer - курсор == UInt64(predelKhvosta) ? 3 * predelKhvosta : predelKhvosta
@@ -161,6 +177,10 @@ package enum ModeljKhoda {
             конец = начало
         }
 
+        guard var поля = atributy else { diagnostika("turn-context-unavailable-in-tail"); return nil }
+        if сейчас != nil {
+            поля.режимы += РежимХода.изЖурнала(путь: putj, задача: zadacha, ход: khod, модель: поля.modelj)
+        }
         var konechnoye = stat()
         guard fstat(deskriptor, &konechnoye) == 0, nachaljnoye.st_size == konechnoye.st_size,
               nachaljnoye.st_mtimespec.tv_sec == konechnoye.st_mtimespec.tv_sec,
@@ -170,8 +190,9 @@ package enum ModeljKhoda {
             diagnostika("file-changed")
             return nil
         }
-        if atributy == nil { diagnostika("turn-context-unavailable-in-tail") }
-        return atributy
+        let результат = Atributy(modelj: поля.modelj, usiliye: поля.usiliye, режимы: поля.режимы)
+        if результат == nil { diagnostika("author-format-unavailable") }
+        return результат
     }
 
     package static func изМетаданных(модель: String, усилие: String) -> Atributy? {

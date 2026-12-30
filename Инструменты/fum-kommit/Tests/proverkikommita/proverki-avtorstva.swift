@@ -34,9 +34,11 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     let zadacha = UUID()
     let khod = UUID()
     let drugojKhod = UUID()
+    let быстрыйХод = UUID()
     let zadannyjZhurnal = """
     {"type":"session_meta","payload":{"id":"\(zadacha)"}}
     {"type":"turn_context","payload":{"turn_id":"\(khod)","model":"test-model","effort":"high"}}
+    {"type":"turn_context","payload":{"turn_id":"\(быстрыйХод)","model":"test-model","effort":"low","service_tier":"priority"}}
     {"type":"turn_context","payload":{"turn_id":"\(drugojKhod)","model":"other-model"}}
 
     """
@@ -141,6 +143,7 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
     let proverki: [(imya: String, parametry: [String])] = [
         ("FUM Codex [live-model; effort=low]", ["live-model", "low"]),
         ("FUM Codex [test-model; effort=high]", [jsonl.path, zadacha.uuidString, khod.uuidString]),
+        ("FUM Codex [test-model; effort=low] (Fast)", [jsonl.path, zadacha.uuidString, быстрыйХод.uuidString]),
         ("FUM Codex [test-model; effort=high]", [длинныйЖурнал.path, zadacha.uuidString, khod.uuidString]),
         ("FUM Codex [other-model]", [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]),
         ("FUM Codex", [старый.path, zadacha.uuidString, khod.uuidString]),
@@ -171,6 +174,8 @@ private func zapustitj(_ putj: String, _ argumentyi: [String], код: Int32 = 0
                 ["Codex-Turn-Context-Model: test-model", "Codex-Turn-Context-Effort: high"],
             [jsonl.path, zadacha.uuidString, khod.uuidString]:
                 ["Codex-Turn-Context-Model: test-model", "Codex-Turn-Context-Effort: high"],
+            [jsonl.path, zadacha.uuidString, быстрыйХод.uuidString]:
+                ["Codex-Turn-Context-Model: test-model", "Codex-Turn-Context-Effort: low"],
             [jsonl.path, zadacha.uuidString, drugojKhod.uuidString]:
                 ["Codex-Turn-Context-Model: other-model"]
         ]

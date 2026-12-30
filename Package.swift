@@ -135,7 +135,12 @@ let package = Package(
         ),
         .target(
             name: "chteniyemodelikhoda",
+            dependencies: ["FUMStructuringOperatorMemory"],
             path: "Инструменты/fum-modelj-khoda/Sources/chteniyemodelikhoda",
+            resources: [
+                .copy("../../../../fuma/packages/fiksaciya-git/имя-автора.fuma"),
+                .copy("../../../../fuma/packages/типизация/развернуть-правило.fuma")
+            ],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
         ),
         .executableTarget(
