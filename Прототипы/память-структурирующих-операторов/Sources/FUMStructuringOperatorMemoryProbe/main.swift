@@ -138,7 +138,7 @@ private func эталоныГостя(_ путь: String, _ правило: Stri
   let выпуск = try О.развернутьПравило(имя, план, О.разобрать(КонечныйВвод.определение(правило)))
   func поле(_ текст: String, _ ключ: String) throws -> String {
     guard let значение = try О.фрагментыJSON(текст.utf8)[ключ] else { throw CocoaError(.fileReadCorruptFile) }
-    return значение
+    return значение.trimmingCharacters(in: CharacterSet(charactersIn: " \t\r\n"))
   }
   let определение = String(decoding: выпуск, as: UTF8.self)
   let граф = try поле(поле(поле(поле(определение, "шаги"), "0"), "аргументы"), "граф")
@@ -151,7 +151,8 @@ private func эталоныГостя(_ путь: String, _ правило: Stri
   var строки = [строка(определение), строка(граф)]
   for i in 0..<ряд.count {
     guard let пример = ряд[String(i)] else { throw CocoaError(.fileReadCorruptFile) }
-    строки.append(try строка(поле(пример, "вход")) + "\t" + строка(поле(пример, "ожидание")))
+    let ожидание = try О.компактноеЗначениеJSON(Data(поле(пример, "ожидание").utf8))
+    строки.append(try строка(поле(пример, "вход")) + "\t" + String(decoding: ожидание, as: UTF8.self))
   }
   print(строки.joined(separator: "\n"))
 }
