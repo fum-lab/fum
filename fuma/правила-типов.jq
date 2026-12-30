@@ -746,4 +746,10 @@ def fuma_position_bounds($arg):
   ([$v2,true] | if (.[0]|type)=="array" then reduce .[0][] as $item5 (.[1]; . as $state5 | (if (((($item5 | checked_item(1)) | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end) == 0) | checked_condition) then false else ([($item5 | checked_item(1)),$state5] | if (.[0]|type)=="array" then reduce .[0][] as $item7 (.[1]; . as $state7 | (if (([$item7,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then false else $state7 end)) else error("Свёртка требует массив") end) end)) else error("Свёртка требует массив") end) as $v4 |
   ([$v3, $v4] == [true, true]) as $v5 |
   [$v5, (if ($v5 | checked_condition) then $v2 else $v1 end)];
+def fuma_integer_set_kind($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($v1 == ($v1 | checked_array | map(. as $item4 | "целое"))) as $v3 |
+  (if (($v0 == "множество-целых") | checked_condition) then (if (($v2 == "") | checked_condition) then (if ($v3 | checked_condition) then "множество-целых" else "ошибка-аргумента" end) else "ошибка-порядка" end) else (if (($v0 == "упорядочить-множество-целых") | checked_condition) then (if (($v1 == ["множество-целых"]) | checked_condition) then (if (($v2 == "модуль-целого-затем-целое@1") | checked_condition) then "вектор-целых" else "ошибка-порядка" end) else "ошибка-аргумента" end) else "неизвестно" end) end);
 def fuma_fixed_stream: true;
