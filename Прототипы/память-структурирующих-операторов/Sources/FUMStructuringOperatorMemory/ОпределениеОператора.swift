@@ -187,62 +187,8 @@ public struct ПравилоБайтов: Equatable, Sendable {
 }
 
 public struct ОпределениеОператора: Equatable, Sendable {
-  // Упаковка фрагментов JSON для FUMA. Начальный выпуск не загружает прежний типизатор.
-  public static func развернутьПравило(_ имя: String, _ план: Data, _ оператор: ОпределениеОператора) throws -> Data {
-      func фрагмент(_ значение: Any) throws -> String {
-          let данные = try JSONSerialization.data(withJSONObject: значение, options: [.fragmentsAllowed, .sortedKeys, .withoutEscapingSlashes])
-          return String(decoding: данные, as: UTF8.self)
-      }
-      let поля = try ОпределениеОператора.фрагментыJSON(план)
-      guard let создание = поля["create"], let итог = поля["result"] else { throw ОшибкаИсполнения("схема", "Нет плана правила " + имя) }
-      let строки = try ОпределениеОператора.фрагментыJSON(создание.utf8)
-      let связки = try (0..<строки.count).map { номер in
-          guard let строка = строки[String(номер)] else { throw ОшибкаИсполнения("схема", "Нет привязки") }
-          let пара = try ОпределениеОператора.фрагментыJSON(строка.utf8)
-          guard пара.count == 2, let ключ = пара["0"], let значение = пара["1"] else { throw ОшибкаИсполнения("схема", "Нет имени привязки") }
-          return [ключ, значение]
-      }
-      let вход: [Any] = try [фрагмент(имя), поля["definitions"] ?? "[]", связки, итог]
-      let ответ = try AutomationExecutor.выполнить(оператор, вход: .текст(фрагмент(вход)))
-      guard case .текст(let текст) = ответ.результат else { throw ОшибкаИсполнения("схема", "Нет выпуска правила") }
-      let граф = Data(try JSONDecoder().decode(String.self, from: Data(текст.utf8)).utf8)
-      _ = try ОпределениеОператора.разобрать(граф)
-      return граф
-  }
-
   public static func фрагментыJSON(_ данные: some Collection<UInt8>) throws -> [String: String] {
     try РазборОпределения.фрагменты(данные)
-  }
-
-  public static let путьСоставаПереноса = "fuma/packages/типизация/состав-определений-переноса.fuma"
-
-  /// Привязка двух объектов Git к адресам одного снимка для оператора FUMA.
-  public static func планПереноса(_ план: Data, выпуск: Data, правило: () throws -> Data) throws -> Data {
-    var чтение = try РазборОпределения(выпуск)
-    var ссылки = УдержаниеКонтейнеровJSON()
-    defer { ссылки.освободить() }
-    guard case .объект(let граф) = try чтение.разобрать(удержание: &ссылки),
-          case .массив(let внешние) = граф["определения"], !внешние.isEmpty else { return план }
-    // Вложенные примеры плана не являются узлами исполняемого графа.
-    // Для адресации нужны только позиции, содержимое читается при присоединении.
-    struct Заголовок: Decodable {
-      struct Позиция: Decodable {}
-      let definitions: [Позиция]?
-    }
-    let свои = Array((try JSONDecoder().decode(Заголовок.self, from: план).definitions ?? []).indices)
-    let адреса = [свои, Array(свои.count..<(свои.count + внешние.count))]
-    let вход = String(decoding: try JSONEncoder().encode(адреса), as: UTF8.self)
-    let ответ = try AutomationExecutor.выполнить(разобрать(правило()), вход: .текст(вход))
-    guard case .текст(let текст) = ответ.результат else { throw ОшибкаИсполнения("схема", "Нет состава") }
-    let выбор = try JSONDecoder().decode([Int].self, from: Data(текст.utf8))
-    if выбор == свои { return план }
-    var источник = try РазборОпределения(план, входJSON: true)
-    guard свои.isEmpty, выбор == адреса[1],
-          case .объект(var поля) = try источник.разобрать(удержание: &ссылки),
-          (поля["definitions"] ?? .массив([])) == .массив([])
-    else { throw ОшибкаИсполнения("схема", "Подмена состава") }
-    поля["definitions"] = .массив(выбор.map { внешние[$0] })
-    return Data(байтыЗакрытогоJSON(.объект(поля)))
   }
 
   /// Граница обмена с выпуском. Профиль входа допускает отступы большого документа.
