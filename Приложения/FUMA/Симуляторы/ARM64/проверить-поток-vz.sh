@@ -833,17 +833,29 @@ JSON
            "правила":[],"определения":[],"шаги":[{"идентификатор":"ответ","оператор":"вычислить-JSON",
            "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":$tree}}}]}}]' > builder.json
     run_horizon построить-наблюдение builder.json builder
-    # Сохраняем написание имён из каталога, включая разложенные знаки macOS.
-    (cd "$p/горизонты" && printf '%s\n' *.fuma) | LC_ALL=C sort > horizons-all
-    printf '%s\n' "${horizon_graphs[@]}" | LC_ALL=C sort > horizons-checked
-    LC_ALL=C comm -23 horizons-all horizons-checked > horizons-plans
-    horizon_sources=()
-    while IFS= read -r horizon; do
-        horizon_sources+=("fuma/packages/горизонты/$horizon")
-    done < horizons-plans
-    (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" проверить-пакет "${horizon_sources[@]}")
-    (cd "$p/горизонты" && printf '%s\n' *.fuma) | LC_ALL=C sort > horizons-after
-    printf '%s\n' "${horizon_graphs[@]}" "${horizon_sources[@]##*/}" | LC_ALL=C sort | diff -u horizons-after -
+    check_remaining_plans() (
+        local package=$1 name key
+        local -a sources=()
+        # Для сверки приводим имена macOS к общей форме, для открытия сохраняем исходные.
+        (cd "$root/$package" && printf '%s\n' *.fuma) > plan-names
+        iconv -f UTF-8-MAC -t UTF-8 plan-names > plan-keys
+        LC_ALL=C sort plan-keys | uniq -d > plan-collisions
+        [[ ! -s plan-collisions ]] || { cat plan-collisions >&2; exit 1; }
+        iconv -f UTF-8-MAC -t UTF-8 "$2" > plan-checked
+        while IFS= read -r name && IFS= read -r key <&3; do
+            if ! grep -Fxq -- "$key" plan-checked; then
+                sources+=("$package/$name")
+            fi
+        done < plan-names 3< plan-keys
+        if (( ${#sources[@]} )); then
+            (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" проверить-пакет "${sources[@]}")
+            printf '%s\n' "${sources[@]##*/}" | iconv -f UTF-8-MAC -t UTF-8 >> plan-checked
+        fi
+        (cd "$root/$package" && printf '%s\n' *.fuma) | iconv -f UTF-8-MAC -t UTF-8 | LC_ALL=C sort > plan-after
+        LC_ALL=C sort plan-checked | diff -u plan-after -
+    )
+    printf '%s\n' "${horizon_graphs[@]}" > horizons-names
+    check_remaining_plans fuma/packages/горизонты horizons-names
     echo 'PASS horizons'
     # Общие зависимости и примеры внимания.
     (
@@ -1096,11 +1108,8 @@ JSON
             printf '%s\n' "$graph" >> attention-ran
         done
         jq -e '.cases | select(length == 4)' "$attention/пороги-двух-чтений.fuma" > /dev/null
-        (cd "$root" && .build/debug/fum-konstruktor проверить-пакет fuma/packages/внимание/пороги-двух-чтений.fuma)
-        printf '%s\n' пороги-двух-чтений >> attention-ran
-        # macOS может вернуть имя с разложенной «й». Сравниваем в одной форме.
-        (cd "$attention" && printf '%s\n' *.fuma) | sed 's/\.fuma$//' | iconv -f UTF-8-MAC -t UTF-8 | LC_ALL=C sort > attention-all
-        iconv -f UTF-8-MAC -t UTF-8 attention-ran | LC_ALL=C sort | diff -u attention-all -
+        sed 's/$/.fuma/' attention-ran > attention-names
+        check_remaining_plans fuma/packages/внимание attention-names
         [[ ! -s attention.tsv ]]
     )
     echo 'PASS attention'
