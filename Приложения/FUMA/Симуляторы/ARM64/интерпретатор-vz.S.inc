@@ -328,10 +328,16 @@ fuma_call_slots:
     cbnz w0, .LevaluationMismatch
 #ifdef FUMA_GUEST_TRANSFER
     // Длина проверена по тому же эталону, которым задан размер окна.
-    cmp x25, #2
-    b.ne .LafterTransfer
+    cmp x25, #1
+    b.eq .LafterTransfer
     adrp x0, .Ltransfer
     add x0, x0, :lo12:.Ltransfer
+#if FUMA_GUEST_COUNT == 3
+    adrp x9, .LthirdInput
+    add x9, x9, :lo12:.LthirdInput
+    cmp x25, #2
+    csel x0, x9, x0, eq
+#endif
     adrp x1, eval_buffer
     add x1, x1, :lo12:eval_buffer
     mov x2, x22

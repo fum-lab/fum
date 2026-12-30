@@ -274,9 +274,15 @@ _start:
     bnez a0, .Lfail
 #ifdef FUMA_GUEST_TRANSFER
     // Длина проверена по тому же эталону, которым задан размер окна.
-    li t0, 2
-    bne s1, t0, .LafterTransfer
+    li t0, 1
+    beq s1, t0, .LafterTransfer
     lla a0, .Ltransfer
+#if FUMA_GUEST_COUNT == 3
+    li t0, 2
+    bne s1, t0, .LcopyTransfer
+    lla a0, .LthirdInput
+.LcopyTransfer:
+#endif
     li a1, 0x47f00000
     mv a2, s3
     call memcpy

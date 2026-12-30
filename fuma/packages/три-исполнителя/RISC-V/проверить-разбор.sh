@@ -66,8 +66,8 @@ sha="$repo/Зависимости/libgit2/src/util/hash/rfc6234"
 "$llvm/clang" "${clang_flags[@]}" -DFUMA_DIGEST_ONLY -I "$sha" -c "$repo/Приложения/FUMA/Симуляторы/ARM64/отпечаток-программы.c" -o "$output/nfc-digest.o"
 "$llvm/clang" "${clang_flags[@]}" -I "$sha" -c "$sha/sha224-256.c" -o "$output/nfc-sha.o"
 embedded_libraries+=("$output/nfc-digest.o" "$output/nfc-sha.o")
-for tag in nfc exact match; do
-    run_guest_suite "поиск-$tag" 2 "поиск-$tag" 45 -DFUMA_GUEST_TRANSFER
+while read -r tag chain_count <&3; do
+    run_guest_suite "поиск-$tag" "$chain_count" "поиск-$tag" 45 -DFUMA_GUEST_TRANSFER
     printf 'RV64: проверена передача результата поиска %s\n' "$tag"
-done
+done 3< "$output/цепочки-поиска"
 printf 'RV64: прошли разбор, проверка графа и сверка %d графов на %d входах\n' "$graph_index" "$index"

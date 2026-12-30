@@ -121,6 +121,7 @@ for name in глубина-промежуточных-массивов шири�
     case "$name" in
         подготовить-поиск-полей) first=$graph_index ;;
         завершить-поиск-полей) second=$graph_index ;;
+        равенство-пары-ключей) third=$graph_index ;;
     esac
     graph="$output/выпуск-$graph_index"
     {
@@ -141,8 +142,9 @@ for ((i = 0; i < graph_index; i++)); do
 done >> "$output/эталоны.S"
 
 # Связь по точному входу и промежуточному ответу планов, без номеров примеров.
+: > "$output/цепочки-поиска"
 search_fixture() {
-    local tag=$1 request=$2 pair middle
+    local tag=$1 request=$2 pair middle count=${3:-2}
     pair=$(tail -n +3 "$output/план-$first" | grep -F "$request"$'\t')
     [[ $pair != *$'\n'* && $pair == "$request"$'\t'* ]]
     middle=${pair#*$'\t'}
@@ -151,6 +153,12 @@ search_fixture() {
     printf '%s' "$request" > "$output/поиск-$tag-вход"
     printf '%s' "$middle" > "$output/поиск-$tag-окно"
     printf '%s' "${pair#*$'\t'}" > "$output/поиск-$tag-ответ"
+    if [[ $count == 3 ]]; then
+        local index_reply=${pair#*$'\t'}
+        pair=$(tail -n +3 "$output/план-$third" | grep -F "$index_reply"$'\t')
+        [[ $pair != *$'\n'* && $pair == "$index_reply"$'\t'* ]]
+        printf '%s' "${pair#*$'\t'}" > "$output/поиск-$tag-итог"
+    fi
     printf '[' > "$output/поиск-$tag-префикс"
     cat > "$output/поиск-$tag.S" <<EOF
 #define FUMA_FIRST_GRAPH "$output/граф-$first"
@@ -160,11 +168,22 @@ search_fixture() {
 #define FUMA_INPUT_PREFIX "$output/поиск-$tag-префикс"
 #define FUMA_INPUT_SUFFIX "$output/суффикс-nfc"
 #define FUMA_SECOND_OUTPUT "$output/поиск-$tag-ответ"
+#if FUMA_GUEST_COUNT != $count
+#error "Incorrect search chain length"
+#endif
+#if FUMA_GUEST_COUNT == 3
+#define FUMA_THIRD_GRAPH "$output/граф-$third"
+#define FUMA_THIRD_OUTPUT "$output/поиск-$tag-итог"
+#endif
 #include "$own/передача-ключей-nfc.S.inc"
 EOF
+    printf '%s %s\n' "$tag" "$count" >> "$output/цепочки-поиска"
 }
 search_fixture nfc '["NFC/17.0.0",[123,34,209,145,34,58,49,44,34,208,181,204,136,34,58,50,125],[]]'
 search_fixture exact '["точный",[123,34,209,145,34,58,49,44,34,208,181,204,136,34,58,50,125],["ё","е\u0308"]]'
 search_fixture match '["NFC/17.0.0",[123,34,209,145,34,58,49,125],["е\u0308","ё","x"]]'
+search_fixture distinct '["точный",[123,125],["ё","е\u0308"]]' 3
+search_fixture equal '["NFC/17.0.0",[123,125],["ё","е\u0308"]]' 3
 
+[[ -s "$output/цепочки-поиска" ]]
 printf '%s %s\n' "$graph_index" "$index"

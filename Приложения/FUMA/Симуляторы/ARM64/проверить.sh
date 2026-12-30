@@ -1133,13 +1133,13 @@ case "${1:-}" in
         if [[ $1 == --vz-интерпретатор-эталоны ]]; then
             bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             call_flags=(-DFUMA_GUEST_TRANSFER)
-            for tag in nfc exact match; do
+            while read -r tag chain_count <&3; do
                 guest_args=("${base_suite_args[@]}" "${call_flags[@]}" -DFUMA_VZ_EVALUATOR_SUITE
-                    -DFUMA_SUITE_WORK_MIB=8 -DFUMA_GUEST_COUNT=2 "-DFUMA_GUEST_CASES=\"$output/поиск-$tag.S\"")
+                    -DFUMA_SUITE_WORK_MIB=8 "-DFUMA_GUEST_COUNT=$chain_count" "-DFUMA_GUEST_CASES=\"$output/поиск-$tag.S\"")
                 link_evaluator_image
                 bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
                 printf 'Apple VM: проверена передача результата поиска %s\n' "$tag"
-            done
+            done 3< "$output/цепочки-поиска"
             printf 'Apple VM: общий интерпретатор сверил %s графов на %s входах\n' "$graph_count" "$case_count"
             exit 0
         fi
