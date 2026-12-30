@@ -452,7 +452,7 @@ struct Repozitorij {
         else { throw Oshibka.sostoyaniye }
     }
 
-    func snimok(puti: [String]) throws -> Snimok {
+    func snimok(puti: [String], проверенный: Snimok? = nil) throws -> Snimok {
         guard try stroka(git("rev-parse", "--show-toplevel")) == korenj else {
             throw Oshibka.sostoyaniye
         }
@@ -484,7 +484,15 @@ struct Repozitorij {
             catch let ошибка as ПробелТребования { throw ошибка }
             catch { throw ПробелТребования("не удалось проверить подготовленное дерево (\(error))") }
         }
-        if puti.contains("корень/диспетчер/карточки.md") {
+        // Повторная сверка перед update-ref заново получает дерево индекса.
+        // Только неизменное дерево уже прошло проверку указателя в этом вызове.
+        let каталог = "корень/диспетчер/"
+        if проверенный?.derevo != derevo, puti.contains(where: { путь in
+            guard путь.hasPrefix(каталог) else { return false }
+            let имя = путь.dropFirst(каталог.count)
+            return имя == "карточки.md" || имя == "начало.json" || имя == "переходы.jsonl" ||
+                (!имя.contains("/") && имя.hasPrefix("переходы-") && имя.hasSuffix(".jsonl"))
+        }) {
             _ = try сверитьУказатель(derevo)
         }
         try проверитьДиалоги(derevo, база: baza, пути: puti)
@@ -803,7 +811,7 @@ func vypolnitj() throws {
     let подготовка = замеры?.прочитатьПодготовку(tekuschij)
     let началоGit = часы?.сейчас
     let kommit = try repo.stroka(repo.git(параметры: запись, средаВызова: avtorstvo))
-    guard try repo.snimok(puti: puti) == tekuschij else { throw Oshibka.sostoyaniye }
+    guard try repo.snimok(puti: puti, проверенный: tekuschij) == tekuschij else { throw Oshibka.sostoyaniye }
     _ = try repo.git("update-ref", "-m", "fum-kommit", tekuschij.vetka, kommit, tekuschij.baza)
     let git = началоGit.flatMap { часы?.интервал(с: $0) }
     print(kommit)
