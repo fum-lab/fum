@@ -176,6 +176,14 @@ if [[ $# == 0 || $1 == --граница-ячеек ]]; then
             plutil -extract результат.значение raw -o - - > limits.json
         plutil -extract полный json -o exact.json limits.json
         plutil -extract меньший json -o short.json limits.json
+        plutil -extract полный raw -expect array -o - limits.json | cmp - <(printf '4\n')
+        for row in 0 1 2 3; do
+            plutil -extract "$row.ожидание" raw -expect integer -o expected.bytes exact.json
+            plutil -extract "$row.входJSON" raw -expect string -n -o - exact.json |
+                "$probe" исполнить --определение size.fuma --вход текст |
+                plutil -extract результат.значение raw -n -o - - | cmp - expected.bytes
+        done
+        echo 'PASS translator-raw-host'
         # Объект добавляет две ячейки к 8192 связям массива.
         (profile=(-DFUMA_GRAPH_CELL_LIMIT=8194); check_graph size.fuma exact.json translator-raw-exact)
         (profile=(-DFUMA_GRAPH_CELL_LIMIT=8193); check_graph size.fuma short.json translator-raw-short)
