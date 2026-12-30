@@ -281,9 +281,11 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       if arguments.first == "исполнить" {
-        if arguments.count == 7, arguments[5] == "--граница-вызовов" {
-          let граф = try ОпределениеОператора.разобрать(КонечныйВвод.определение(arguments[6]))
-          try исполнить(Array(arguments[1...4]), граница: граф)
+        if arguments.count == 7, ["--граница-вызовов", "--версия-вызовов"].contains(arguments[5]) {
+          let данные = try КонечныйВвод.определение(arguments[6])
+          let граф = try ОпределениеОператора.разобрать(данные)
+          try исполнить(Array(arguments[1...4]), граница: граф,
+            версияГраницы: arguments[5] == "--версия-вызовов" ? sha256Digest(данные) : nil)
           return
         }
         try исполнить(Array(arguments.dropFirst()))
@@ -389,6 +391,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить-блоки|исполнить-серию|исполнить-сеанс <определение> <начало> <конец>
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --граница-вызовов <граф FUMA> 3>ходы.jsonl
+            FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --версия-вызовов <граф FUMA> 3>версии.jsonl
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
             FUMStructuringOperatorMemoryProbe сравнить-с-доступным-сечением <файл-записи> <граф-кандидат.json>
@@ -509,7 +512,8 @@ struct FUMStructuringOperatorMemoryProbe {
     try FileHandle.standardOutput.write(contentsOf: вывод)
   }
 
-  private static func исполнить(_ аргументы: [String], граница: ОпределениеОператора? = nil) throws {
+  private static func исполнить(_ аргументы: [String], граница: ОпределениеОператора? = nil,
+                                версияГраницы: String? = nil) throws {
     let параметры = try ПараметрыИсполнения.разобрать(аргументы)
     let начало = DispatchTime.now().uptimeNanoseconds
     let данные = try КонечныйВвод.определение(параметры.путьОпределения)
@@ -554,6 +558,16 @@ struct FUMStructuringOperatorMemoryProbe {
     if let граница {
       let программа = try ПодготовленныйГрафJSON(граница)
       let канал = FileHandle(fileDescriptor: 3, closeOnDealloc: false)
+      let запуск = версияГраницы.map { _ in UUID().uuidString }
+      if let запуск, let версияГраницы {
+        let шапка = ["схема": "fum.вызовы.1", "запуск": запуск,
+                     "программа": sha256Digest(данные), "наблюдатель": версияГраницы]
+        try канал.write(contentsOf: каноническиеДанные(шапка) + Data("\n".utf8))
+      }
+      func записать(_ запись: String) throws {
+        let строка = запуск.map { "[\"\($0)\",\(запись)]" } ?? запись
+        try канал.write(contentsOf: Data((строка + "\n").utf8))
+      }
       var номер = 0
       var стек = [Int]()
       наблюдение = try AutomationExecutor.выполнитьСобытия(определение, вход: вход) { событие in
@@ -566,12 +580,12 @@ struct FUMStructuringOperatorMemoryProbe {
         let байты = try JSONSerialization.data(withJSONObject: [номер, стек, открыть, ход] as [Any])
         let строка = try ответГрафа(граница, программа, вход: String(decoding: байты, as: UTF8.self))
         let ответ = try JSONDecoder().decode(ОтветГраницы.self, from: Data(строка.utf8))
-        try канал.write(contentsOf: Data("[\(открыть),\(ход),\(строка)]\n".utf8))
+        try записать("[\(открыть),\(ход),\(строка)]")
         номер = ответ.номер
         стек = ответ.стек
       }
       guard стек.isEmpty else { throw CocoaError(.coderInvalidValue) }
-      try канал.write(contentsOf: Data("{\"завершено\":\(номер)}\n".utf8))
+      try записать("{\"завершено\":\(номер)}")
     } else {
       наблюдение = try AutomationExecutor.выполнить(определение, вход: вход) { замеры.append($0) }
     }
