@@ -1229,6 +1229,35 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: срез)
             return
         }
+        if параметры.first == "исполнить-с-ветвями" {
+            guard параметры.count >= 4 else { throw Отказ("исполнить-с-ветвями определение ветвь.fuma ветвь.fuma …") }
+            let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+            let правило = try правилаСверки { try Data(contentsOf: цель(корень, "fuma/packages/типизация/\($0).fuma")) }
+            let выбор = try правило("единственная-ветвь-по-типу")
+            let источник = try ОпределениеОператора.разобрать(Data(contentsOf: URL(fileURLWithPath: параметры[1])))
+            let ветви = try параметры.dropFirst(2).map { путь -> (Data, ОпределениеОператора) in
+                let файл = URL(fileURLWithPath: путь)
+                let снимок = try Data(contentsOf: файл)
+                return (снимок, try выпускПлана(файл.deletingPathExtension().lastPathComponent, снимок).1)
+            }
+            guard let данные = try FileHandle.standardInput.readToEnd().flatMap({ String(data: $0, encoding: .utf8) })
+            else { throw Отказ("Нужен вход UTF-8") }
+            func передать(_ граф: ОпределениеОператора, _ ввод: String) throws -> String {
+                let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(ввод))
+                guard case .текст(let итог) = ответ.результат else { throw Отказ("Нет текстового ответа") }
+                return итог
+            }
+            let результат = try передать(источник, данные)
+            let проверки = try ветви.map { try сверкаАргумента($0.0, результат, правило) }
+            let запрос = String(decoding: try JSONEncoder().encode(проверки), as: UTF8.self)
+            let ответ = try передать(выбор, запрос)
+            let номера = try JSONDecoder().decode([Int].self, from: Data(ответ.utf8))
+            guard номера.count == 1, let номер = номера.first, ветви.indices.contains(номер)
+            else { throw Отказ("Не доказана единственная ветвь результата") }
+            let итог = try передать(ветви[номер].1, результат)
+            try FileHandle.standardOutput.write(contentsOf: Data(итог.utf8))
+            return
+        }
         if параметры.first == "соединить-планы" {
             guard параметры.count == 3 else { throw Отказ("соединить-планы первый.fuma второй.fuma") }
             // В привязке остаются чтение снимков и передача фрагментов JSON без перекодирования ключей.
