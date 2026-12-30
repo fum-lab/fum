@@ -117,31 +117,27 @@ struct Repozitorij {
     }
 
     private func проверенныйВыпуск(_ версия: String, _ путь: String, _ данные: Data) throws -> Data {
-        do {
-            // Оба оператора и входы читаются из одной неизменяемой версии Git.
-            func оператор(_ адрес: String) throws -> ОпределениеОператора {
-                try ОпределениеОператора.разобрать(git("cat-file", "blob", версия + ":" + адрес))
-            }
-            let сборка = try оператор("fuma/packages/типизация/развернуть-правило.fuma")
-            let сверка = try оператор("fuma/packages/сверка-результата-теста/определение.json")
-            let имя = ((путь as NSString).lastPathComponent as NSString).deletingPathExtension
-            let выпуск = try ОпределениеОператора.развернутьПравило(имя, данные, сборка)
-            let граф = try ОпределениеОператора.разобрать(выпуск)
-            guard let список = try ОпределениеОператора.фрагментыJSON(данные)["cases"] else { throw Oshibka.sostoyaniye }
-            let примеры = try ОпределениеОператора.фрагментыJSON(список.utf8)
-            guard !примеры.isEmpty else { throw Oshibka.sostoyaniye }
-            for номер in 0..<примеры.count {
-                guard let запись = примеры[String(номер)] else { throw Oshibka.sostoyaniye }
-                let поля = try ОпределениеОператора.фрагментыJSON(запись.utf8)
-                guard let вход = поля["вход"], let ожидание = поля["ожидание"] else { throw Oshibka.sostoyaniye }
-                let ответ = try исполнить(граф, Data(вход.utf8))
-                let пара = #"{"ожидание":\#(ожидание),"наблюдение":\#(ответ)}"#
-                guard try исполнить(сверка, Data(пара.utf8)) == "1" else { throw Oshibka.sostoyaniye }
-            }
-            return выпуск
-        } catch let ошибка as ОшибкаИсполнения where ошибка.код == "предел-структуры" {
-            return try выпуститьИзGit(путь, данные)
+        // Оба оператора и входы читаются из одной неизменяемой версии Git.
+        func оператор(_ адрес: String) throws -> ОпределениеОператора {
+            try ОпределениеОператора.разобрать(git("cat-file", "blob", версия + ":" + адрес))
         }
+        let сборка = try оператор("fuma/packages/типизация/развернуть-правило.fuma")
+        let сверка = try оператор("fuma/packages/сверка-результата-теста/определение.json")
+        let имя = ((путь as NSString).lastPathComponent as NSString).deletingPathExtension
+        let выпуск = try ОпределениеОператора.развернутьПравило(имя, данные, сборка)
+        let граф = try ОпределениеОператора.разобрать(выпуск)
+        guard let список = try ОпределениеОператора.фрагментыJSON(данные)["cases"] else { throw Oshibka.sostoyaniye }
+        let примеры = try ОпределениеОператора.фрагментыJSON(список.utf8)
+        guard !примеры.isEmpty else { throw Oshibka.sostoyaniye }
+        for номер in 0..<примеры.count {
+            guard let запись = примеры[String(номер)] else { throw Oshibka.sostoyaniye }
+            let поля = try ОпределениеОператора.фрагментыJSON(запись.utf8)
+            guard let вход = поля["вход"], let ожидание = поля["ожидание"] else { throw Oshibka.sostoyaniye }
+            let ответ = try исполнить(граф, Data(вход.utf8))
+            let пара = #"{"ожидание":\#(ожидание),"наблюдение":\#(ответ)}"#
+            guard try исполнить(сверка, Data(пара.utf8)) == "1" else { throw Oshibka.sostoyaniye }
+        }
+        return выпуск
     }
 
     func исполнить(_ граф: ОпределениеОператора, _ вход: Data) throws -> String {
