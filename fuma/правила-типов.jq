@@ -503,15 +503,6 @@ def fuma_result_demand($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   (if (($v0 == "если") | checked_condition) then (if (($v1 == "целое") | checked_condition) then "целое" else (if (($v1 == "строка") | checked_condition) then "строка" else (if (($v1 == "логическое") | checked_condition) then "логическое" else (if (($v1 == "пусто") | checked_condition) then "пусто" else "любое" end) end) end) end) else "любое" end);
-def fuma_exact_specialization($arg):
-  ($arg | checked_item(0)) as $v0 |
-  ($arg | checked_item(1)) as $v1 |
-  ($arg | checked_item(2)) as $v2 |
-  ($arg | checked_item(3)) as $v3 |
-  ($arg | checked_item(4)) as $v4 |
-  ([$v2,$v3] | if all(.[]; type=="array" and all(.[];type=="string")) then (reduce .[1][] as $key ({}; .[$key]+=1)) as $counts | .[0] | map($counts[.] // 0) else error("Нужны массивы имён") end) as $v5 |
-  ([$v2,$v4] | if all(.[]; type=="array" and all(.[];type=="string")) then (reduce .[1][] as $key ({}; .[$key]+=1)) as $counts | .[0] | map($counts[.] // 0) else error("Нужны массивы имён") end) as $v6 |
-  (if (($v0 == $v1) | checked_condition) then (if (([0,($v2 | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end)] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then (if (($v5 == $v6) | checked_condition) then ([$v5,true] | if (.[0]|type)=="array" then reduce .[0][] as $item8 (.[1]; . as $state8 | (if ($state8 | checked_condition) then ([0,$item8] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else false end)) else error("Свёртка требует массив") end) else false end) else false end) else false end);
 def fuma_verify_leaf_shape($arg):
   ["переменная", ($arg | checked_item(0))] as $v0 |
   ["массив", ($arg | checked_item(1))] as $v1 |

@@ -375,10 +375,6 @@
     "name": "fuma_result_demand"
   },
   {
-    "graph": "допуск-точной-специализации",
-    "name": "fuma_exact_specialization"
-  },
-  {
     "graph": "проверка-формы-замены",
     "name": "fuma_verify_leaf_shape"
   },
