@@ -5084,6 +5084,10 @@
     adr x10, .LfetchVectors
     cmp x9, x10
     b.ne .LrejectSubStep
+    // После вызова транслятора x17 по ABI свободен. Как и при публикации,
+    // находим запись по странице восстанавливаемого кода.
+    and x13, x20, #-4096
+    FUMA_CODE_PTE x13
     ldr x9, [x17]
     tbz x9, #53, .LbadBankGrant
     mov w0, #28
