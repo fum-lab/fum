@@ -7,7 +7,7 @@ final class ГраницаВызовов {
   private let начало: String
   private let версии: String
   private let граф: (String) throws -> String
-  private var цепь = sha256Digest(Data("fum.строки-вызовов.1".utf8))
+  private var цепь = ПотокВызовов.началоЦепи
   private var позиция = 0
 
   init(каталог: String, начало: String, версии: [String], граф: @escaping (String) throws -> String) throws {
@@ -19,10 +19,7 @@ final class ГраницаВызовов {
 
   // В каждом звене ровно один предыдущий адрес и одна принятая строка, включая LF.
   func добавить(_ строка: Data) {
-    var данные = Data(цепь.utf8)
-    данные.append(строка)
-    данные.append(10)
-    цепь = sha256Digest(данные)
+    цепь = ПотокВызовов.продолжитьЦепь(цепь, строкаСLF: строка + Data([10]))
     позиция += строка.count + 1
   }
 

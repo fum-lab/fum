@@ -411,9 +411,12 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --источники-вызовов <граф FUMA> 3>источники.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --происхождение|--дерево-источников|--места-вызовов <граф FUMA> 3>происхождение.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --места-с-входом <граф FUMA> 3>история 4>вход
+            FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --места-с-ответом <граф FUMA> 3>история 4>вход 5>ответ
             FUMStructuringOperatorMemoryProbe перевести-вызовы <определение> >main.swift
             FUMStructuringOperatorMemoryProbe материалы-ветви сохранить|сверить <графы> <архив> <владелец> <закрытый каталог>
               При сохранении добавить <начало> <выпуск> <наблюдатель> <эталон> <пример> <диск> <след>
+            FUMStructuringOperatorMemoryProbe материалы-ветви связать-ответ <графы> <архив> <владелец> <закрытый каталог> <ответ запуска>
+            FUMStructuringOperatorMemoryProbe материалы-ветви по-ответу <графы> <архив> <связанный ответ> <закрытый каталог>
             FUMStructuringOperatorMemoryProbe материалы-ветви по-результату <графы> <архив> <ответ ветви> <закрытый каталог>
             FUMStructuringOperatorMemoryProbe материалы-ветви по-метке <графы> <архив> <квитанция> <закрытый каталог> <стенд>
             FUMStructuringOperatorMemoryProbe метка-пути шаг|повтор <графы> <программа> <пример> <начало> <архив> <владелец> <стенд>

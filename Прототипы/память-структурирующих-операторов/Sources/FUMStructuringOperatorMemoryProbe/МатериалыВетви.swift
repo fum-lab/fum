@@ -115,7 +115,9 @@ extension FUMStructuringOperatorMemoryProbe {
     let запись = а.count == 13 && а[1] == "сохранить"
     let поОтвету = а.count == 6 && а[1] == "по-результату"
     let поМетке = а.count == 7 && а[1] == "по-метке"
-    guard запись || поОтвету || поМетке || (а.count == 6 && а[1] == "сверить")
+    let связать = а.count == 7 && а[1] == "связать-ответ"
+    let поЗначению = а.count == 6 && а[1] == "по-ответу"
+    guard запись || поОтвету || поМетке || связать || поЗначению || (а.count == 6 && а[1] == "сверить")
     else { throw CocoaError(.fileReadInvalidFileName) }
     func правило(_ имя: String) throws -> (String, (String) throws -> String) {
       try граф(URL(fileURLWithPath: а[2]).appendingPathComponent(имя).path, имя)
@@ -131,7 +133,11 @@ extension FUMStructuringOperatorMemoryProbe {
     }
     let источник: Data?
     let корень: String
-    if поОтвету || поМетке {
+    let результат = (связать || поЗначению) ? try ОтветВетви(а[связать ? 6 : 4], связан: поЗначению) : nil
+    if поЗначению, let результат {
+      корень = результат.ссылка[1]
+      источник = nil
+    } else if поОтвету || поМетке {
       let данные = try ВоспроизводимыйГраф.байтыЗаписи(URL(fileURLWithPath: а[4]), ожидается: nil)
       let текст = String(decoding: данные, as: UTF8.self)
       let адрес = try поОтвету ? поле(текст, "0") : поле(текст, "1", "0", "0")
@@ -154,6 +160,7 @@ extension FUMStructuringOperatorMemoryProbe {
     let опись = try поле(решение, "1")
     let поля = try JSONDecoder().decode([String].self, from: Data(опись.utf8))
     guard поля.count == 10, поля[0] == "fum.материалы-ветви.1" else { throw CocoaError(.fileReadCorruptFile) }
+    var ожидание: String?
     for (номер, ключ) in поля.dropFirst(4).enumerated() {
       let имя = try АрхивЗаписейFUMA.файл(ключ, в: каталог)
       let след = номер == 5
@@ -170,13 +177,23 @@ extension FUMStructuringOperatorMemoryProbe {
           if номер == 3, let запись = ветвь.записьВхода {
             try поток.seek(toOffset: 0)
             let данные = try КонечныйВвод.прочитать(поток, предел: ПределыИсполнения().байтовВхода)
-            try сверитьВход(запись, ключ: поле(ветвь.ответ, "2", "0"), вход: поле(одинПример(данные), "вход"),
+            let пример = try одинПример(данные)
+            try сверитьВход(запись, ключ: поле(ветвь.ответ, "2", "0"), вход: поле(пример, "вход"),
               правило: правило("сверить-вход-запуска").1)
+            if результат != nil { ожидание = sha256Digest(Data(try поле(пример, "ожидание").utf8)) }
           }
         }
       }
     }
 
+    if let результат {
+      let данные = try результат.сверить(а[1], опись: поля, ожидание: ожидание,
+        правило: правило("связать-ответ").1)
+      if связать {
+        try FileHandle.standardOutput.write(contentsOf: данные)
+        return
+      }
+    }
     if let источник {
       let эталон: String
       let состояние: String
