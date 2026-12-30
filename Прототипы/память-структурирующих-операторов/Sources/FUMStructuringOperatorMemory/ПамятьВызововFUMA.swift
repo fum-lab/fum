@@ -120,7 +120,7 @@ public enum АрхивЗапросовFUMA {
 
 /// Адресация точных байтов. Ограничение сектора применяется только при передаче запроса гостю.
 public enum АрхивЗаписейFUMA {
-  private static func файл(_ ключ: String, в каталог: URL) throws -> URL {
+  package static func файл(_ ключ: String, в каталог: URL) throws -> URL {
     guard ключ.utf8.count == 71, ключ.hasPrefix("sha256:"),
       ключ.utf8.dropFirst(7).allSatisfy({ (48...57).contains($0) || (97...102).contains($0) })
     else { throw ОшибкаИсполнения("адрес", "Неверный отпечаток запроса") }

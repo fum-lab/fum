@@ -280,6 +280,10 @@ struct FUMStructuringOperatorMemoryProbe {
         }
         return
       }
+      if arguments.first == "материалы-ветви" {
+        try материалыВетви(arguments)
+        return
+      }
       if arguments.first == "метка-пути" {
         try меткаПути(arguments)
         return
@@ -407,6 +411,8 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --источники-вызовов <граф FUMA> 3>источники.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --происхождение|--дерево-источников|--места-вызовов <граф FUMA> 3>происхождение.jsonl
             FUMStructuringOperatorMemoryProbe перевести-вызовы <определение> >main.swift
+            FUMStructuringOperatorMemoryProbe материалы-ветви сохранить|сверить <графы> <архив> <владелец> <закрытый каталог>
+              При сохранении добавить <начало> <выпуск> <наблюдатель> <эталон> <пример> <диск> <след>
             FUMStructuringOperatorMemoryProbe метка-пути шаг|повтор <графы> <программа> <пример> <начало> <архив> <владелец> <стенд>
             FUMStructuringOperatorMemoryProbe восстановить-вызовы <граф сверки> <граф чтения> <начало> <эталон> <происхождение.jsonl
             FUMStructuringOperatorMemoryProbe восстановить-вызовы <граф сверки> <граф чтения> <начало с SHA-256 эталона> <эталон.jsonl> --строки-эталона <происхождение.jsonl

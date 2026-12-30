@@ -11,18 +11,8 @@ import Glibc
 private struct СтендМетки {
   let каталог: URL
 
-  private func открыть(_ путь: URL) throws -> FileHandle {
-    let fd = open(путь.path, O_RDONLY | O_CLOEXEC | O_DIRECTORY | O_NOFOLLOW)
-    guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-    let файл = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-    var свойства = stat()
-    guard fstat(fd, &свойства) == 0, свойства.st_uid == getuid(), свойства.st_mode & 0o077 == 0
-    else { throw OperatorMemoryError.invalidFixture("Нужен закрытый каталог стенда") }
-    return файл
-  }
-
   func обмен(_ режим: String, ключ: String, пакет: String, граф: (String) throws -> String) throws -> Data {
-    let замок = try открыть(каталог)
+    let замок = try FUMStructuringOperatorMemoryProbe.закрытыйКаталог(каталог)
     defer { try? замок.close() }
     guard flock(замок.fileDescriptor, LOCK_EX) == 0 else {
       throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
@@ -30,7 +20,7 @@ private struct СтендМетки {
     let каналы = [("намерения", "заявить"), ("приёмник", "применить"), ("квитанции", "подтвердить")]
     let файлы = try каналы.map { канал, _ in
       let путь = каталог.appendingPathComponent(канал, isDirectory: true)
-      try открыть(путь).close()
+      try FUMStructuringOperatorMemoryProbe.закрытыйКаталог(путь).close()
       return путь.appendingPathComponent(ключ)
     }
     let сообщения = каналы.map { _, имя in Data("[\"\(имя)\",\(пакет)]".utf8) }
@@ -62,7 +52,7 @@ private struct СтендМетки {
   }
 }
 
-private func строкаJSON<T: Encodable>(_ значение: T) throws -> String {
+func строкаJSON<T: Encodable>(_ значение: T) throws -> String {
   String(decoding: try каноническиеДанные(значение), as: UTF8.self)
 }
 
@@ -78,28 +68,8 @@ extension FUMStructuringOperatorMemoryProbe {
       defer { try? файл.close() }
       return try КонечныйВвод.прочитать(файл, предел: ПределыИсполнения().байтовВхода)
     }
-    func поле(_ запись: String, _ индексы: String...) throws -> String {
-      try индексы.reduce(запись) { текст, индекс in
-        guard let часть = try ОпределениеОператора.фрагментыJSON(текст.utf8)[индекс]
-        else { throw CocoaError(.fileReadCorruptFile) }
-        return часть
-      }
-    }
-
-    let архив = URL(fileURLWithPath: а[6], isDirectory: true)
-    let (версия, выбор) = try правило("выбор-границы-вызовов")
-    let владелец = try ВыборГраницы(путь: а[7], начать: false, архив: архив, версия: версия, граф: выбор)
-    guard let корень = try владелец.прочитать() else { throw CocoaError(.fileReadCorruptFile) }
-    let (допуск, проверка) = try правило("допуск-границы-вызовов")
-    let версии = try [правило("продолжить-вызовы").0, правило("граница-чтения-вызовов").0, допуск]
-    let начало = try прочитать(а[5])
-    _ = try ОпределениеОператора.фрагментыJSON(начало)
-    let хост = try ГраницаВызовов(каталог: а[6], начало: String(decoding: начало, as: UTF8.self),
-      версии: версии, граф: проверка)
-    let связь = try ГраницаГостя(архив: архив, хост: хост, проверка: правило("связать-границу-гостя"))
-    let адрес = try связь.прочитать(корень)
-    guard let гость = связь.свидетельство else { throw CocoaError(.fileReadCorruptFile) }
-    let ответ = try хост.прочитать(адрес).ответ
+    let ветвь = try принятаяВетвь(а[6], владелец: а[7], правило: правило) { _ in try прочитать(а[5]) }
+    let (корень, гость, ответ) = (ветвь.корень, ветвь.гость, ветвь.ответ)
     let основание = try [строкаJSON(корень), поле(гость, "0"), поле(ответ, "0"),
       поле(ответ, "2", "0", "1"), поле(гость, "1", "1")].joined(separator: ",")
 
