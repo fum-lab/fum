@@ -15,7 +15,8 @@ public func пробаРазбора(_ вход: UnsafePointer<UInt8>, _ раз�
 public func пробаГрафа(_ вход: UnsafePointer<UInt8>, _ размер: Int) -> Int {
   do {
     var разбор = try РазборОпределения(UnsafeBufferPointer(start: вход, count: размер))
-    _ = try ГрафJSON(разбор.разобрать())
+    let владелец = try ВладелецВложенияJSON(чтение: &разбор)
+    _ = try ГрафJSON(владелец.корень, владелец: владелец)
     return 0
   } catch {
     return error.код == "граф" ? -1 : -2
