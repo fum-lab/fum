@@ -129,11 +129,42 @@ func записатьPNG(_ изображение: CGImage, _ выход: String
 }
 #endif
 
+// Привязка плана FUMA к стенду. Первые две строки — определение хоста
+// и граф гостя, далее пары входа и ожидания без преобразования чисел.
+private func эталоныГостя(_ путь: String, _ правило: String) throws {
+  typealias О = ОпределениеОператора
+  let план = try КонечныйВвод.определение(путь)
+  let имя = URL(fileURLWithPath: путь).deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+  let выпуск = try О.развернутьПравило(имя, план, О.разобрать(КонечныйВвод.определение(правило)))
+  func поле(_ текст: String, _ ключ: String) throws -> String {
+    guard let значение = try О.фрагментыJSON(текст.utf8)[ключ] else { throw CocoaError(.fileReadCorruptFile) }
+    return значение
+  }
+  let определение = String(decoding: выпуск, as: UTF8.self)
+  let граф = try поле(поле(поле(поле(определение, "шаги"), "0"), "аргументы"), "граф")
+  let примеры = try поле(String(decoding: план, as: UTF8.self), "cases")
+  let ряд = try О.фрагментыJSON(примеры.utf8)
+  guard примеры.first == "[", !ряд.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+  func строка(_ json: String) -> String {
+    String(decoding: json.utf8.filter { $0 != 9 && $0 != 10 && $0 != 13 }, as: UTF8.self)
+  }
+  var строки = [строка(определение), строка(граф)]
+  for i in 0..<ряд.count {
+    guard let пример = ряд[String(i)] else { throw CocoaError(.fileReadCorruptFile) }
+    строки.append(try строка(поле(пример, "вход")) + "\t" + строка(поле(пример, "ожидание")))
+  }
+  print(строки.joined(separator: "\n"))
+}
+
 @main
 struct FUMStructuringOperatorMemoryProbe {
   static func main() async {
     do {
       let arguments = Array(CommandLine.arguments.dropFirst())
+      if arguments.first == "эталоны-гостя", arguments.count == 3 {
+        try эталоныГостя(arguments[1], arguments[2])
+        return
+      }
       if arguments.first == "открыть-страницу-образа" {
         try ПереносимаяСтраница.выполнить(arguments)
         return
@@ -396,6 +427,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe fixture <scenario-id>
             FUMStructuringOperatorMemoryProbe --help
             FUMStructuringOperatorMemoryProbe операции-json
+            FUMStructuringOperatorMemoryProbe эталоны-гостя <план.fuma> <развернуть-правило.fuma>
             FUMStructuringOperatorMemoryProbe экспорт-ttf <графы> <sha256:снимок> <sha256:графы> <новый.ttf> < снимок.json
             FUMStructuringOperatorMemoryProbe экспорт-редакции-ttf <графы> <sha256:архив> <sha256:графы> <новый.ttf> <sha256:редакция> < архив.json
             FUMStructuringOperatorMemoryProbe происхождение-sfnt < шрифт.ttf

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-[[ $# == 2 && $1 == /* && -x $1 && $2 == /* && -d $2 ]]
+[[ $# == 2 && $1 == /* && -x $1 && $2 == /* && -d $2 ]] || exit 2
 own=$(cd "$(dirname "$0")" && pwd -P)
 probe=$1
 output=$2
@@ -19,12 +19,12 @@ record() {
     if answer=$(printf '%s' "$input" | "$probe" исполнить --определение "$graph" --вход текст 2>&1); then
         expected=$(jq -er '."результат"."значение" | strings' <<< "$answer")
     else
-        [[ $? == 1 ]]
+        [[ $? == 1 ]] || exit 1
         status=1
         expected=$(jq -er '."код" | strings' <<< "$answer")
     fi
     if [[ $# == 2 ]]; then
-        [[ "$status" == 0 && "$expected" == "$2" ]]
+        [[ "$status" == 0 && "$expected" == "$2" ]] || exit 1
     fi
     printf '%s' "$input" > "$output/вход-$index"
     printf '%s' "$expected" > "$output/ответ-$index"
@@ -103,7 +103,7 @@ original='{"версия":1,"тело":["сложить",["умножить",["?
 address=$(printf '%s' "$original" | "$probe" сохранить-вызов "$graph" "$stored/record")
 pair=$(printf '%s' "$address" | "$probe" прочитать-вызов "$graph" "$stored/record")
 expected_pair='[["сложить",["умножить",["?",0],2],["?",0]],[7]]'
-[[ "$pair" == "$expected_pair" ]]
+[[ "$pair" == "$expected_pair" ]] || exit 1
 input=$(jq -cn --argjson pair "$pair" --argjson call "$original" \
     '{"эталон":{"версия":1,"тело":$pair[0],"входы":$pair[1]},"вызов":$call}')
 {
@@ -112,7 +112,24 @@ input=$(jq -cn --argjson pair "$pair" --argjson call "$original" \
     record "$(jq -c '."эталон"."тело"[1][1][1]=1 | ."вызов"=."эталон"' <<< "$input")" null
 } >> "$output/эталоны.S"
 graph_index=$((graph_index + 1))
-[[ $index -gt 0 ]]
+# План и примеры читаются из одного снимка. Граф FUMA выпускается
+# самим стендом без зависимости от установленного конструктора.
+for name in глубина-промежуточных-массивов ширина-промежуточных-скаляров ширина-вложенных-массивов; do
+    "$probe" эталоны-гостя "$own/../типизация/$name.fuma" "$own/../типизация/развернуть-правило.fuma" > "$output/план-$graph_index"
+    graph="$output/выпуск-$graph_index"
+    {
+        IFS= read -r definition
+        IFS= read -r body
+        printf '%s' "$definition" > "$graph"
+        printf '%s' "$body" > "$output/граф-$graph_index"
+        graph_size=$(wc -c < "$output/граф-$graph_index")
+        while IFS=$'\t' read -r input expected; do
+            record "$input" "$expected"
+        done
+    } < "$output/план-$graph_index" >> "$output/эталоны.S"
+    graph_index=$((graph_index + 1))
+done
+[[ $index -gt 0 ]] || exit 1
 for ((i = 0; i < graph_index; i++)); do
     printf '.Lgraph_fixture_%d:\n    .incbin "%s"\n' "$i" "$output/граф-$i"
 done >> "$output/эталоны.S"
