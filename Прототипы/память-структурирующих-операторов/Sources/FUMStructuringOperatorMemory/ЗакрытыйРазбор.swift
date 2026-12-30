@@ -9,6 +9,26 @@ enum УзелОпределения: Equatable, Sendable {
   case логическое(Bool)
   case пусто
 
+  // Привязка Equatable: форма и ключи однозначно задают границы поддеревьев
+  // при синхронном прямом обходе. Строки сохраняют семантику Swift.
+  static func == (левый: Self, правый: Self) -> Bool {
+    var слева = КадрОбходаJSON.Обход(левый)
+    var справа = КадрОбходаJSON.Обход(правый)
+    while let а = слева.следующий() {
+      guard let б = справа.следующий() else { return false }
+      switch (а, б) {
+      case (.пусто, .пусто): break
+      case (.строка(let x), .строка(let y)) where x == y: break
+      case (.целое(let x), .целое(let y)) where x == y: break
+      case (.логическое(let x), .логическое(let y)) where x == y: break
+      case (.массив(let x), .массив(let y)) where x.count == y.count: break
+      case (.объект(let x), .объект(let y)) where x.keys == y.keys: break
+      default: return false
+      }
+    }
+    return справа.следующий() == nil
+  }
+
   func объект(_ ключи: Set<String>) throws(ОшибкаИсполнения) -> [String: УзелОпределения] {
     guard case .объект(let поля) = self, Set(поля.keys) == ключи else {
       throw ОшибкаИсполнения("схема", "Неизвестные, отсутствующие поля или неверный тип объекта")
