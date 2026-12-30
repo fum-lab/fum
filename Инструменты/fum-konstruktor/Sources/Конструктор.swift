@@ -1229,14 +1229,17 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: срез)
             return
         }
-        if параметры == ["вход-nfc"] || параметры.first == "поиск-полей" {
-            let поиск = параметры.first == "поиск-полей"
-            guard !поиск || параметры.count == 3 else { throw Отказ("поиск-полей режим массив-имён-JSON < документ") }
+        let сравнение = параметры.first == "сравнить-ключи"
+        if параметры == ["вход-nfc"] || параметры.first == "поиск-полей" || сравнение {
+            let поиск = параметры.first == "поиск-полей" || сравнение
+            guard !поиск || параметры.count == 3 else {
+                throw Отказ(сравнение ? "сравнить-ключи режим пара-имён-JSON" : "поиск-полей режим массив-имён-JSON < документ")
+            }
             // Адаптер UTF-8 и закреплённого файла. Все преобразования Unicode выполняет граф FUMA.
             let файл = URL(fileURLWithPath: "fuma/packages/правила-unicode/таблицы.json")
             let снимок = try Data(contentsOf: файл)
             let (версия, суффикс) = try ПрофильГрафемFUMA.разделыNFC(снимок)
-            let ввод = try FileHandle.standardInput.readToEnd() ?? Data()
+            let ввод = try сравнение ? Data("{}".utf8) : FileHandle.standardInput.readToEnd() ?? Data()
             if поиск {
                 guard ввод.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
                 // На границе хоста документ остаётся байтами. Массив сохраняет порядок и повторы запросов.
@@ -1250,6 +1253,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 func план(_ имя: String) throws -> Data {
                     try Data(contentsOf: цель(корень, "fuma/packages/типизация/\(имя).fuma"))
                 }
+                let проекция = "равенство-пары-ключей"
                 let первый = "подготовить-поиск-полей"
                 let второй = "завершить-поиск-полей"
                 let начало = try план(первый)
@@ -1258,7 +1262,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 let пакет = "[\(String(decoding: срезы, as: UTF8.self))\(суффикс)"
                 guard пакет.utf8.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
                 let результат = try исполнитьВвод(второй, конец, Data(пакет.utf8))
-                try FileHandle.standardOutput.write(contentsOf: результат)
+                let ответ = try сравнение ? исполнитьВвод(проекция, план(проекция), результат) : результат
+                try FileHandle.standardOutput.write(contentsOf: ответ)
                 return
             }
             // Начальный U+FEFF принадлежит ключу. Обратная сверка исключает замену ошибочных байтов.
