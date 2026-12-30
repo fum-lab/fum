@@ -541,23 +541,7 @@ struct Repozitorij {
     private func строкиУказателя(_ дерево: String) throws -> [[String]] {
         let каталог = "корень/диспетчер/"
         let текст = try stroka(файлУказателя(дерево, каталог + "карточки.md"))
-        let границы = текст.components(separatedBy: "<!-- карточки -->")
-        guard границы.count == 3 else { throw Oshibka.sostoyaniye }
-        let строки = границы[1].split(separator: "\n")
-        guard строки.first == "| Номер процесса | Русское название | Имя карточки |",
-              строки.dropFirst().first == "| --- | --- | --- |" else { throw Oshibka.sostoyaniye }
-        return try строки.dropFirst(2).map { строка in
-            let поля = строка.split(separator: "|", omittingEmptySubsequences: false)
-            guard поля.count == 5, поля[0].isEmpty, поля[4].isEmpty else { throw Oshibka.sostoyaniye }
-            let номер = поля[1].trimmingCharacters(in: .whitespaces)
-            let имя = поля[3].trimmingCharacters(in: .whitespaces)
-            if имя.wholeMatch(of: #/[a-z0-9-]+/#) != nil { return [номер, ""] }
-            guard let ссылка = имя.wholeMatch(of: #/\[[^\]]+\]\(([^()]+\.json)\)(?:[, ·]+\[[^\]]+\]\([^()]+\.md(?:#[^()]*)?\))?/#)
-            else { throw Oshibka.sostoyaniye }
-            let адрес = ссылка.1
-            if адрес.hasPrefix("../../") { return [номер, String(адрес.dropFirst(6))] }
-            return [номер, каталог + String(адрес.hasPrefix("./") ? адрес.dropFirst(2) : адрес)]
-        }
+        return try СтрокаУказателя.разобрать(текст).map { [$0.номер, $0.путь] }
     }
 
     func проверитьДиалоги(_ дерево: String, база: String, пути: [String]) throws {

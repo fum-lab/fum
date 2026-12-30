@@ -143,7 +143,12 @@ private func текущаяВетка() throws -> String {
 do {
     let аргументы = Array(CommandLine.arguments.dropFirst())
     let результат: any Encodable
-    if аргументы.count == 4, аргументы[0] == "--история", аргументы[2] == "работа-сеанса" {
+    if (1...2).contains(аргументы.count), аргументы.first == "сверить-указатель" {
+        результат = try УказательКарточек.сверить(
+            FileHandle.standardInput.readToEnd() ?? Data(),
+            корень: URL(fileURLWithPath: FileManager.default.currentDirectoryPath),
+            запрос: аргументы.dropFirst().first ?? "")
+    } else if аргументы.count == 4, аргументы[0] == "--история", аргументы[2] == "работа-сеанса" {
         guard let чат = UUID(uuidString: аргументы[3]) else { throw Отказ.невернаяКоманда }
         let снимок = try ИсторияДиспетчера.выполнить(аргументы[1])
         результат = try снимок.работаСеанса(.init(ветка: текущаяВетка(), чат: чат))

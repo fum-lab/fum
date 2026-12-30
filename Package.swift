@@ -79,6 +79,8 @@ let package = Package(
             path: "Инструменты/fum-dispetcher-processov/Sources/ПланировщикПроцессов",
             resources: [
                 .copy("../../../../fuma/packages/машина/продолжить-журнал.fuma"),
+                .copy("../../../../fuma/packages/машина/сверка-состава.fuma"),
+                .copy("../../../../fuma/packages/машина/имя-карточки.fuma"),
                 .copy("../../../../fuma/packages/типизация/развернуть-правило.fuma")
             ],
             swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]
