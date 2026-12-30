@@ -166,6 +166,22 @@ if [[ $# == 0 || $1 == --сверить-заголовки ]]; then
     )
     if [[ $# != 0 ]]; then exit 0; fi
 fi
+if [[ $# == 0 || $1 == --граница-ячеек ]]; then
+    (
+        probe=${FUMA_MESH_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
+        (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" развернуть-исходник fuma/packages/типизация/граница-ячеек-чтения.fuma --без-вм) > limits.fuma
+        (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" развернуть-исходник fuma/packages/типизация/чтение-вложенного-определения.fuma --без-вм) > size.fuma
+        printf '[[1,2,3,4,5,6,7,8,9,10,11,12,13],16391]' |
+            "$probe" исполнить --определение limits.fuma --вход текст |
+            plutil -extract результат.значение raw -o - - > limits.json
+        plutil -extract полный json -o exact.json limits.json
+        plutil -extract меньший json -o short.json limits.json
+        # Объект добавляет две ячейки к 8192 связям массива.
+        (profile=(-DFUMA_GRAPH_CELL_LIMIT=8194); check_graph size.fuma exact.json translator-raw-exact)
+        (profile=(-DFUMA_GRAPH_CELL_LIMIT=8193); check_graph size.fuma short.json translator-raw-short)
+    )
+    if [[ $# != 0 ]]; then exit 0; fi
+fi
 graph() {
     node "$here/выпустить-граф-json-a64.mjs" "${3:-$gesture}" "$1.json" "$2" > graph.c || return 1
     compile_graph
