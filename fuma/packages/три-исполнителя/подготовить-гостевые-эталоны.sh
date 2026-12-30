@@ -115,14 +115,14 @@ graph_index=$((graph_index + 1))
 # План и примеры читаются из одного снимка. Граф FUMA выпускается
 # самим стендом без зависимости от установленного конструктора.
 for name in глубина-промежуточных-массивов ширина-промежуточных-скаляров ширина-вложенных-массивов \
-    равенство-значений-json глубина-подсчёта-байтов граница-ячеек-чтения; do
+    равенство-значений-json глубина-подсчёта-байтов граница-ячеек-чтения подготовить-поиск-полей завершить-поиск-полей; do
     "$probe" эталоны-гостя "$own/../типизация/$name.fuma" "$own/../типизация/развернуть-правило.fuma" > "$output/план-$graph_index"
     graph="$output/выпуск-$graph_index"
     {
         IFS= read -r definition
         IFS= read -r body
         printf '%s' "$definition" > "$graph"
-        printf '%s' "$body" > "$output/граф-$graph_index"
+        printf '%s' "$definition" > "$output/граф-$graph_index"
         graph_size=$(wc -c < "$output/граф-$graph_index")
         while IFS=$'\t' read -r input expected; do
             record "$input" "$expected"
