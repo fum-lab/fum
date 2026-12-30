@@ -2,6 +2,8 @@ import Foundation
 import CryptoKit
 import FUMStructuringOperatorMemory
 
+private func адресБайтов(_ данные: Data) -> String { Data(SHA256.hash(data: данные)).base64EncodedString() }
+
 // Process на macOS меняет UTF-8 аргументов. Для Git значимы точные байты пути.
 func запускБезНормализации(_ программа: URL, _ аргументы: [String]) throws -> Bool {
     var argv: [UnsafeMutablePointer<CChar>?] = []
@@ -1230,16 +1232,19 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             return
         }
         let сравнение = параметры.first == "сравнить-ключи"
-        if параметры == ["вход-nfc"] || параметры.first == "поиск-полей" || сравнение {
-            let поиск = параметры.first == "поиск-полей" || сравнение
-            guard !поиск || параметры.count == 3 else {
+        let сохранитьИндекс = параметры.first == "сохранить-индекс-полей"
+        let повторитьИндекс = параметры.first == "повторить-индекс-полей"
+        let поиск = параметры.first == "поиск-полей" || сравнение || сохранитьИндекс || повторитьИндекс
+        if параметры == ["вход-nfc"] || поиск {
+            guard !поиск || параметры.count == (повторитьИндекс ? 5 : сохранитьИндекс ? 4 : 3) else {
+                if сохранитьИндекс || повторитьИндекс { throw Отказ("Нужны режим, имена JSON, файл и при повторе адрес") }
                 throw Отказ(сравнение ? "сравнить-ключи режим пара-имён-JSON" : "поиск-полей режим массив-имён-JSON < документ")
             }
             // Адаптер UTF-8 и закреплённого файла. Все преобразования Unicode выполняет граф FUMA.
             let файл = URL(fileURLWithPath: "fuma/packages/правила-unicode/таблицы.json")
             let снимок = try Data(contentsOf: файл)
             let (версия, суффикс) = try ПрофильГрафемFUMA.разделыNFC(снимок)
-            let ввод = try сравнение ? Data("{}".utf8) : FileHandle.standardInput.readToEnd() ?? Data()
+            let ввод = try сравнение ? Data("{}".utf8) : КонечныйВвод.прочитать(.standardInput, предел: ПределыИсполнения().байтовВхода)
             if поиск {
                 guard ввод.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
                 // На границе хоста документ остаётся байтами. Массив сохраняет порядок и повторы запросов.
@@ -1258,10 +1263,35 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 let второй = "завершить-поиск-полей"
                 let начало = try план(первый)
                 let конец = try план(второй)
+                let повтор = "повтор-индекса-полей"
+                let привязка = try (сохранитьИндекс || повторитьИндекс) ? план(повтор) : Data()
+                let основание = try (сохранитьИндекс || повторитьИндекс)
+                    ? json([параметры[1]] + [Data(запрос.utf8), начало, конец, снимок, привязка].map(адресБайтов)) : ""
+                if повторитьИндекс {
+                    let поток = try FileHandle(forReadingFrom: URL(fileURLWithPath: параметры[3]))
+                    defer { try? поток.close() }
+                    let запись = try КонечныйВвод.прочитать(поток, предел: ПределыИсполнения().байтовВхода - основание.utf8.count - 3)
+                    guard адресБайтов(запись) == параметры[4] else { throw Отказ("Адрес индекса не совпал") }
+                    let вход = Data("[\(основание),\(String(decoding: запись, as: UTF8.self))]".utf8)
+                    let ответ = try исполнитьВвод(повтор, привязка, вход)
+                    try FileHandle.standardOutput.write(contentsOf: ответ)
+                    return
+                }
                 let срезы = try исполнитьВвод(первый, начало, Data(запрос.utf8))
                 let пакет = "[\(String(decoding: срезы, as: UTF8.self))\(суффикс)"
                 guard пакет.utf8.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
                 let результат = try исполнитьВвод(второй, конец, Data(пакет.utf8))
+                if сохранитьИндекс {
+                    let запись = Data("[\(основание),\(String(decoding: результат, as: UTF8.self))]".utf8)
+                    guard запись.count + основание.utf8.count + 3 <= ПределыИсполнения().байтовВхода else {
+                        throw Отказ("Снимок не помещается во вход повторного обращения")
+                    }
+                    let место = URL(fileURLWithPath: параметры[3])
+                    try запись.write(to: место, options: .withoutOverwriting)
+                    guard try Data(contentsOf: место) == запись else { throw Отказ("Снимок не подтверждён") }
+                    print(адресБайтов(запись))
+                    return
+                }
                 let ответ = try сравнение ? исполнитьВвод(проекция, план(проекция), результат) : результат
                 try FileHandle.standardOutput.write(contentsOf: ответ)
                 return
@@ -1597,7 +1627,6 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 try снимок.write(to: копия, options: .atomic)
                 _ = try выпуск(имя, копия)
             }
-            func адресБайтов(_ данные: Data) -> String { Data(SHA256.hash(data: данные)).base64EncodedString() }
             let вход = try JSONSerialization.data(withJSONObject: [имя, адресБайтов(снимок),
                 адресБайтов(Data(contentsOf: цель(корень, путь))), адресБайтов(кандидат),
                 имя, адресБайтов(проверено), true, примеры.count, примеры.count] as [Any])
