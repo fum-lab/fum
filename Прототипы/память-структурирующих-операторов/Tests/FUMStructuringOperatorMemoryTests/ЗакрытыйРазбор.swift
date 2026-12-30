@@ -2,6 +2,13 @@ import Foundation
 import Testing
 @testable import FUMStructuringOperatorMemory
 
+// Только для старых тестов с ограниченными по глубине образцами.
+extension ВводТекстаFUMA {
+    static func узел(_ данные: Data) throws -> УзелОпределения {
+        try прочитатьВход(данные).корень
+    }
+}
+
 @Suite struct ПроверкиЗакрытогоРазбора {
   @Test func границаКодировщикаFoundation() throws {
     let глубина = 513
