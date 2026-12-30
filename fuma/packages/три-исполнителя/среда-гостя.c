@@ -1,19 +1,25 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Привязка однопоточного стенда. Все выделения живут до завершения одного запроса.
+// ABI Embedded Swift до запуска FUMA. Рабочая область принадлежит одному запросу.
 static uintptr_t cursor;
 static uintptr_t limit;
+static uintptr_t arena_start;
+// Размер хранится перед данными. Связь занимает сами данные только после free.
+typedef struct FreeBlock {
+    struct FreeBlock *next;
+} FreeBlock;
+static FreeBlock *available;
 #ifdef FUMA_MEASURE_ARENA
 volatile uintptr_t fuma_arena_report[3];
-static uintptr_t arena_start;
 #endif
 uintptr_t __stack_chk_guard = UINT64_C(0x46554d415f525636);
 
 void fuma_guest_workspace(void *start, size_t size) {
     cursor = (uintptr_t)start;
-#ifdef FUMA_MEASURE_ARENA
     arena_start = cursor;
+    available = NULL;
+#ifdef FUMA_MEASURE_ARENA
     for (int i = 0; i < 3; ++i) fuma_arena_report[i] = 0;
 #endif
     limit = size <= UINTPTR_MAX - cursor ? cursor + size : cursor;
@@ -22,7 +28,16 @@ void fuma_guest_workspace(void *start, size_t size) {
 int posix_memalign(void **result, size_t align, size_t size) {
     if (align < sizeof(void *) || (align & (align - 1)) != 0)
         return 22;
-    size_t padding = (-cursor) & (align - 1);
+    if (size < sizeof(FreeBlock)) size = sizeof(FreeBlock);
+    for (FreeBlock **link = &available; *link; link = &(*link)->next) {
+        FreeBlock *block = *link;
+        if (((uintptr_t)block & (align - 1)) == 0 && ((size_t *)block)[-1] == size) {
+            *link = block->next;
+            *result = block;
+            return 0;
+        }
+    }
+    size_t padding = sizeof(size_t) + (-(cursor + sizeof(size_t)) & (align - 1));
     if (cursor > limit || padding > limit - cursor || size > limit - cursor - padding) {
 #ifdef FUMA_MEASURE_ARENA
         if (!fuma_arena_report[1]) {
@@ -33,6 +48,7 @@ int posix_memalign(void **result, size_t align, size_t size) {
         return 12;
     }
     cursor += padding;
+    ((size_t *)cursor)[-1] = size;
     *result = (void *)cursor;
     cursor += size;
 #ifdef FUMA_MEASURE_ARENA
@@ -42,7 +58,12 @@ int posix_memalign(void **result, size_t align, size_t size) {
 }
 
 void free(void *pointer) {
-    (void)pointer;
+    uintptr_t address = (uintptr_t)pointer;
+    if (!pointer || address < arena_start || address - arena_start < sizeof(size_t)
+        || address > cursor || cursor - address < sizeof(FreeBlock)) return;
+    FreeBlock *block = pointer;
+    block->next = available;
+    available = block;
 }
 
 void *memcpy(void *destination, const void *source, size_t size) {
