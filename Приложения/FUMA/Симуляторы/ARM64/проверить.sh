@@ -1108,8 +1108,8 @@ case "${1:-}" in
         elf="$output/vz-evaluator.elf"
         image="$output/vz-evaluator.Image"
         if [[ ${call_flags[0]:-} == -DFUMA_GUEST_TRANSFER ]]; then
-            elf="$output/vz-nfc.elf"
-            image="$output/vz-nfc.Image"
+            elf="$output/vz-$tag.elf"
+            image="$output/vz-$tag.Image"
         fi
         embedded_libraries=()
         # При отдельной линковке аргументы вызывающей функции уже другие.
@@ -1133,11 +1133,13 @@ case "${1:-}" in
         if [[ $1 == --vz-интерпретатор-эталоны ]]; then
             bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
             call_flags=(-DFUMA_GUEST_TRANSFER)
-            guest_args=("${base_suite_args[@]}" "${call_flags[@]}" -DFUMA_VZ_EVALUATOR_SUITE
-                -DFUMA_SUITE_WORK_MIB=8 -DFUMA_GUEST_COUNT=2 "-DFUMA_GUEST_CASES=\"$output/поиск-nfc.S\"")
-            link_evaluator_image
-            bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
-            printf 'Apple VM: проверена передача результата поиска NFC\n'
+            for tag in nfc exact match; do
+                guest_args=("${base_suite_args[@]}" "${call_flags[@]}" -DFUMA_VZ_EVALUATOR_SUITE
+                    -DFUMA_SUITE_WORK_MIB=8 -DFUMA_GUEST_COUNT=2 "-DFUMA_GUEST_CASES=\"$output/поиск-$tag.S\"")
+                link_evaluator_image
+                bounded "$output/vz" --проверить-arm64 "$image" | cmp <(printf 'FUMA:VZ:PSCI:OFF\n') -
+                printf 'Apple VM: проверена передача результата поиска %s\n' "$tag"
+            done
             printf 'Apple VM: общий интерпретатор сверил %s графов на %s входах\n' "$graph_count" "$case_count"
             exit 0
         fi

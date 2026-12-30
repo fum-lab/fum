@@ -141,25 +141,30 @@ for ((i = 0; i < graph_index; i++)); do
 done >> "$output/эталоны.S"
 
 # Связь по точному входу и промежуточному ответу планов, без номеров примеров.
-request='["NFC/17.0.0",[123,34,209,145,34,58,49,44,34,208,181,204,136,34,58,50,125],[]]'
-pair=$(tail -n +3 "$output/план-$first" | grep -F "$request"$'\t')
-[[ $pair != *$'\n'* && $pair == "$request"$'\t'* ]]
-middle=${pair#*$'\t'}
-pair=$(tail -n +3 "$output/план-$second" | grep -F "[$middle,")
-[[ $pair != *$'\n'* && $pair == "[$middle,"*$'\t'* ]]
-printf '%s' "$request" > "$output/поиск-вход"
-printf '%s' "$middle" > "$output/поиск-окно"
-printf '%s' "${pair#*$'\t'}" > "$output/поиск-ответ"
-printf '[' > "$output/поиск-префикс"
-cat > "$output/поиск-nfc.S" <<EOF
+search_fixture() {
+    local tag=$1 request=$2 pair middle
+    pair=$(tail -n +3 "$output/план-$first" | grep -F "$request"$'\t')
+    [[ $pair != *$'\n'* && $pair == "$request"$'\t'* ]]
+    middle=${pair#*$'\t'}
+    pair=$(tail -n +3 "$output/план-$second" | grep -F "[$middle,")
+    [[ $pair != *$'\n'* && $pair == "[$middle,"*$'\t'* ]]
+    printf '%s' "$request" > "$output/поиск-$tag-вход"
+    printf '%s' "$middle" > "$output/поиск-$tag-окно"
+    printf '%s' "${pair#*$'\t'}" > "$output/поиск-$tag-ответ"
+    printf '[' > "$output/поиск-$tag-префикс"
+    cat > "$output/поиск-$tag.S" <<EOF
 #define FUMA_FIRST_GRAPH "$output/граф-$first"
 #define FUMA_SECOND_GRAPH "$output/граф-$second"
-#define FUMA_FIRST_INPUT "$output/поиск-вход"
-#define FUMA_FIRST_OUTPUT "$output/поиск-окно"
-#define FUMA_INPUT_PREFIX "$output/поиск-префикс"
+#define FUMA_FIRST_INPUT "$output/поиск-$tag-вход"
+#define FUMA_FIRST_OUTPUT "$output/поиск-$tag-окно"
+#define FUMA_INPUT_PREFIX "$output/поиск-$tag-префикс"
 #define FUMA_INPUT_SUFFIX "$output/суффикс-nfc"
-#define FUMA_SECOND_OUTPUT "$output/поиск-ответ"
+#define FUMA_SECOND_OUTPUT "$output/поиск-$tag-ответ"
 #include "$own/передача-ключей-nfc.S.inc"
 EOF
+}
+search_fixture nfc '["NFC/17.0.0",[123,34,209,145,34,58,49,44,34,208,181,204,136,34,58,50,125],[]]'
+search_fixture exact '["точный",[123,34,209,145,34,58,49,44,34,208,181,204,136,34,58,50,125],["ё","е\u0308"]]'
+search_fixture match '["NFC/17.0.0",[123,34,209,145,34,58,49,125],["е\u0308","ё","x"]]'
 
 printf '%s %s\n' "$graph_index" "$index"
