@@ -411,8 +411,7 @@ def accepts_result($actual):
     elif .==$actual then true
     elif ($actual|type=="array" and .[0]=="варианты-массива") then ($actual[1]|length>0) and (. as $expected | all($actual[1][]; . as $row | $expected | matches(["массив",$row])))
     elif result_vector and ($actual|result_vector) then
-      vector_layers($actual;.) | .leaf as $item |
-      fuma_vector_fits([(.required|matches($item)),.pairs])
+      (vector_layers($actual;.) | .pairs | map(select(all(.[]; .>=0)))) as $pairs | [$pairs[] | "element"] as $path | fuma_vector_fits([(getpath($path)|matches($actual|getpath($path))),$pairs])
     elif result_vector and ($actual|type)=="array" and $actual[0]=="массив" then
       .element as $kind | .minimum as $n | ($actual[1]|length|covers_length($n)) and
       all($actual[1][]; . as $item | $kind|matches($item))

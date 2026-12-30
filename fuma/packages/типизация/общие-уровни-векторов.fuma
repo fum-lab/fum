@@ -1,0 +1,20 @@
+{
+  "contract":{"вход":{"minimum":0,"positions":{},"element":["массив",["целое","целое"]]},"выход":["массив",[{"minimum":0,"positions":{},"element":["массив",["целое","целое"]]},"строка"]]},
+  "create":[
+    ["пусто",["отобразить",["скаляры-строки",""],"н",["массив",0,0]]],
+    ["общие",["свернуть-массив",["переменная","вход"],["переменная","пусто"],"пара","до",
+      ["если",["свернуть-массив",["переменная","пара"],["истина"],"длина","есть",
+        ["если",["меньше",["переменная","длина"],0],["ложь"],["переменная","есть"]]],
+        ["соединить-массивы",["переменная","до"],["массив",["переменная","пара"]]],["переменная","до"]]]],
+    ["отбор","(vector_layers($actual;.) | .pairs | map(select(all(.[]; .>=0)))) as $pairs"],
+    ["путь","[$pairs[] | \"element\"] as $path"],
+    ["проверка","fuma_vector_fits([(getpath($path)|matches($actual|getpath($path))),$pairs])"]
+  ],
+  "result":["массив",["переменная","общие"],["соединить-строки"," | ",["массив",["переменная","отбор"],["переменная","путь"],["переменная","проверка"]]]],
+  "cases":[
+    {"вход":[[0,0],[-1,0]],"ожидание":[[[0,0]],"(vector_layers($actual;.) | .pairs | map(select(all(.[]; .>=0)))) as $pairs | [$pairs[] | \"element\"] as $path | fuma_vector_fits([(getpath($path)|matches($actual|getpath($path))),$pairs])"]},
+    {"вход":[[1,0],[0,2],[0,-1]],"ожидание":[[[1,0],[0,2]],"(vector_layers($actual;.) | .pairs | map(select(all(.[]; .>=0)))) as $pairs | [$pairs[] | \"element\"] as $path | fuma_vector_fits([(getpath($path)|matches($actual|getpath($path))),$pairs])"]},
+    {"вход":[[0,0],[0,0]],"ожидание":[[[0,0],[0,0]],"(vector_layers($actual;.) | .pairs | map(select(all(.[]; .>=0)))) as $pairs | [$pairs[] | \"element\"] as $path | fuma_vector_fits([(getpath($path)|matches($actual|getpath($path))),$pairs])"]},
+    {"вход":[],"ожидание":[[],"(vector_layers($actual;.) | .pairs | map(select(all(.[]; .>=0)))) as $pairs | [$pairs[] | \"element\"] as $path | fuma_vector_fits([(getpath($path)|matches($actual|getpath($path))),$pairs])"]}
+  ]
+}
