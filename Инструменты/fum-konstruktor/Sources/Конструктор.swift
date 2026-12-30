@@ -1112,6 +1112,50 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return try разобратьВыпуск(данные)
     }
 
+    // Привязка FUMA к снимку Foundation. Нумерация массивов та же, что у
+    // свернуть-массивы-дерева. Относительные адреса определяет граф.
+    private static func сАдресамиМест(_ данные: Data) throws -> Data {
+        let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+        let правило = try правилаСверки { имя in
+            let пакет = имя == "развернуть-правило" ? "типизация" : "внимание"
+            return try Data(contentsOf: цель(корень, "fuma/packages/\(пакет)/\(имя).fuma"))
+        }("различить-места")
+        let версия = Data(SHA256.hash(data: данные)).base64EncodedString()
+        // Лишний контейнер вокруг программы изменил бы глубину допустимого входа.
+        let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: данные, as: UTF8.self)))
+        let отказ = Отказ("Адрес места расходится с выпуском")
+        guard case let .текст(итог) = ответ.результат,
+              let правки = try JSONSerialization.jsonObject(with: Data(итог.utf8)) as? [[Any]]
+        else { throw отказ }
+        guard !правки.isEmpty else { return данные }
+        var номер = 0, позиция = 0
+        func записать(_ узел: Any) throws -> Any {
+            if var поля = узел as? [String: Any] {
+                for ключ in поля.keys.sorted() { поля[ключ] = try записать(поля[ключ]!) }
+                return поля
+            }
+            guard var ряд = узел as? [Any] else { return узел }
+            if позиция < правки.count {
+                let запись = правки[позиция]
+                guard запись.count == 3, let адрес = запись[0] as? Int, адрес >= номер else { throw отказ }
+                if адрес == номер {
+                    guard let поле = запись[1] as? Int, поле == 1, ряд.count == 5,
+                          ряд[0] as? String == "вызвать", ряд[поле] is String,
+                          let суффикс = запись[2] as? String else { throw отказ }
+                    ряд[поле] = версия + суффикс
+                    позиция += 1
+                }
+            }
+            номер += 1
+            return try ряд.map(записать)
+        }
+        let снимок = try записать(JSONSerialization.jsonObject(with: данные))
+        guard позиция == правки.count else { throw отказ }
+        let выпуск = try JSONSerialization.data(withJSONObject: снимок, options: [.sortedKeys, .withoutEscapingSlashes])
+        _ = try ОпределениеОператора.разобрать(выпуск)
+        return выпуск
+    }
+
     private static func разобратьВыпуск(_ данные: Data) throws -> (Data, ОпределениеОператора) {
         guard !данные.isEmpty else { throw Отказ("Пустой выпуск") }
         if let граф = try? ОпределениеОператора.разобрать(данные) { return (данные, граф) }
@@ -1508,7 +1552,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: выпускТипизации())
             return
         }
-        func исполнитьВвод(_ имя: String, _ снимок: Data, _ ввод: Data?, поток: ПотокВызовов? = nil) throws -> Data {
+        func исполнитьВвод(_ имя: String, _ снимок: Data, _ ввод: Data?, поток: ПотокВызовов? = nil,
+                           адресовать: Bool = false) throws -> Data {
             guard let ввод,
                   let текст = String(data: ввод, encoding: .utf8), !текст.isEmpty
             else { throw Отказ("Нужен вход UTF-8") }
@@ -1516,7 +1561,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let (данные, граф) = try выпускСнимка(имя, снимок)
             let ответ: НаблюдениеОператора
             if let поток {
-                ответ = try поток.выполнить(данные, вход: .текст(текст),
+                ответ = try поток.выполнить(адресовать ? сАдресамиМест(данные) : данные, вход: .текст(текст),
                     канал: FileHandle(fileDescriptor: 3, closeOnDealloc: false)) { правило in
                     try КонечныйВвод.определение(путьПравилаОперандов(правило))
                 }
@@ -1535,21 +1580,24 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             return
         }
         if параметры.first == "выпустить-план" || параметры.first == "исполнить-план" {
+            let адресовать = параметры.count > 2 && параметры[2] == "--адреса-мест"
             let режим = параметры.count == 4 && параметры[0] == "исполнить-план"
-                ? ПотокВызовов.Режим(rawValue: параметры[2]) : nil
-            guard параметры.count == 2 || режим?.сПроисхождением == true else {
-                throw Отказ("fum-konstruktor выпустить-план путь | исполнить-план путь [--происхождение|--дерево-источников|--места-вызовов граф-границы 3>история]")
+                ? (адресовать ? .места : ПотокВызовов.Режим(rawValue: параметры[2])) : nil
+            guard параметры.count == 2 || режим?.сПроисхождением == true ||
+                  (параметры[0] == "выпустить-план" && параметры.count == 3 && адресовать) else {
+                throw Отказ("fum-konstruktor выпустить-план путь [--адреса-мест] | исполнить-план путь [--происхождение|--дерево-источников|--места-вызовов|--адреса-мест граф-границы 3>история]")
             }
             let план = URL(fileURLWithPath: параметры[1])
             let имя = план.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
             if параметры[0] == "выпустить-план" {
                 let (данные, _) = try выпуск(имя, план)
-                try FileHandle.standardOutput.write(contentsOf: данные)
+                try FileHandle.standardOutput.write(contentsOf: адресовать ? сАдресамиМест(данные) : данные)
                 return
             }
             let снимок = try Data(contentsOf: план)
             let поток = try режим.map { try ПотокВызовов($0, наблюдатель: КонечныйВвод.определение(параметры[3])) }
-            try FileHandle.standardOutput.write(contentsOf: исполнитьВвод(имя, снимок, FileHandle.standardInput.readToEnd(), поток: поток))
+            try FileHandle.standardOutput.write(contentsOf: исполнитьВвод(имя, снимок, FileHandle.standardInput.readToEnd(),
+                                                                        поток: поток, адресовать: адресовать))
             return
         }
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
