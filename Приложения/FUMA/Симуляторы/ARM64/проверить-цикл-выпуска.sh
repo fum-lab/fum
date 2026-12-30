@@ -1947,7 +1947,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             if [[ "$phase" == child || "$phase" == result || "$phase" == stable ]]; then
                 cp "$output/continuous-reference.raw" "$output/two-reference.raw"
                 grant_banks "$output/two-reference.raw" 2
-                "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/two.raw" --запись > "$output/two-$phase.out"
+                "$output/vz" --проверить-arm64 "$output/автономный.Image" "$output/two.raw" --запись-цикла > "$output/two-$phase.out"
                 printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$output/two-$phase.out"
                 cmp "$output/two-reference.raw" "$output/two.raw"
             fi
