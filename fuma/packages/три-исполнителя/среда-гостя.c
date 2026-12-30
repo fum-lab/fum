@@ -12,6 +12,15 @@ typedef struct FreeBlock {
 static FreeBlock *available;
 #ifdef FUMA_MEASURE_ARENA
 volatile uintptr_t fuma_arena_report[3];
+#ifdef FUMA_ARENA_TRACE_COUNT
+// Только запросы к непрерывному остатку до первого отказа включительно.
+// Число записей ограничивает окно наблюдения, а не число выделений.
+_Static_assert(FUMA_ARENA_TRACE_COUNT > 0, "Empty arena trace");
+volatile struct {
+    uintptr_t count;
+    struct { uintptr_t used, size, padding; } requests[FUMA_ARENA_TRACE_COUNT];
+} fuma_arena_trace;
+#endif
 #endif
 uintptr_t __stack_chk_guard = UINT64_C(0x46554d415f525636);
 
@@ -21,6 +30,9 @@ void fuma_guest_workspace(void *start, size_t size) {
     available = NULL;
 #ifdef FUMA_MEASURE_ARENA
     for (int i = 0; i < 3; ++i) fuma_arena_report[i] = 0;
+#ifdef FUMA_ARENA_TRACE_COUNT
+    fuma_arena_trace.count = 0;
+#endif
 #endif
     limit = size <= UINTPTR_MAX - cursor ? cursor + size : cursor;
 }
@@ -38,6 +50,15 @@ int posix_memalign(void **result, size_t align, size_t size) {
         }
     }
     size_t padding = sizeof(size_t) + (-(cursor + sizeof(size_t)) & (align - 1));
+#if defined(FUMA_MEASURE_ARENA) && defined(FUMA_ARENA_TRACE_COUNT)
+    if (!fuma_arena_report[1]) {
+        size_t index = fuma_arena_trace.count % FUMA_ARENA_TRACE_COUNT;
+        fuma_arena_trace.requests[index].used = cursor - arena_start;
+        fuma_arena_trace.requests[index].size = size;
+        fuma_arena_trace.requests[index].padding = padding;
+        ++fuma_arena_trace.count;
+    }
+#endif
     if (cursor > limit || padding > limit - cursor || size > limit - cursor - padding) {
 #ifdef FUMA_MEASURE_ARENA
         if (!fuma_arena_report[1]) {
