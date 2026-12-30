@@ -3017,20 +3017,6 @@ def measured_cases($arg):
   if (reduce .[] as $p (1; fuma_shape_step([.,($p.shapes|length)])))==0 then [] else . end;
 
 def exact_result($arg):
-  # Адаптер проверенного входа. Общую гарантию всех конечных корней вычисляет FUMA.
-  ($arg | if type=="object" and keys==["дерево"] then
-    ."дерево" as $tree | fuma_tree_root(fuma_tree_inhabited($tree)) |
-    if .=="отказ" then error("Не подтверждён корень дерева")
-    elif .=="массив" then
-      [$tree[0][] | select(.[0]==$tree[2]) | .[1]] as $rows |
-      ([$rows[][]] | unique | map(. as $id |
-        {key:$id,value:fuma_tree_root(fuma_tree_inhabited([$tree[0],$tree[1],$id]))}) | from_entries) as $types |
-      fuma_tree_positions($rows | map(map($types[.]))) as $slots |
-      if $slots[0] then
-        {minimum:$slots[1],positions:($slots[2][:$slots[1]]|to_entries|map(.key|=tostring)|from_entries)}
-      else error("Не подтверждены позиции дерева") end
-    else . end
-  else . end) as $arg |
   validate_literals |
   # Только закрытая форма задаёт весь набор полей. Список требований может быть пустым
   # и для непустого объекта. Связки вычисляются до выбора ветви и сохраняются.
@@ -3044,6 +3030,28 @@ def exact_result($arg):
     check_input(graph_requirements(false;$verified;$input_type);$input_type) | closed_result({"вход":$input_type});
   . as $doc | local_signatures(true) as $known |
   definition_context($known) as $context |
+  # Передаём FUMA пути чтения из требований тела и связываем ответы с адресами позиций.
+  ($arg | if type=="object" and keys==["дерево"] then
+    ."дерево" as $tree | fuma_tree_root(fuma_tree_inhabited($tree)) |
+    if .=="отказ" then error("Не подтверждён корень дерева")
+    elif .=="массив" then
+      ([$tree[0][] | .[1][]] | unique | map(. as $id |
+        {key:$id,value:fuma_tree_root(fuma_tree_inhabited([$tree[0],$tree[1],$id]))}) | from_entries) as $types |
+      ($tree[0] | map([.[0],.[1],(.[1]|map($types[.]))])) as $rows |
+      ([$doc | graph_requirements(false;$context)[] | select(.kind=="массив") | .path |
+        select(all(.[];type=="number"))] + [[]] | unique) as $paths |
+      reduce $paths[] as $path (.;
+        fuma_tree_path([$rows,$tree[2],$path]) as $mask |
+        [$rows | to_entries[] | select($mask[.key]) | .value[2]] as $choices |
+        if $choices==[] then .
+        else fuma_tree_positions($choices) as $slots |
+          if $slots[0] then
+            setpath([$path[] | "positions",tostring];
+              {minimum:$slots[1],positions:($slots[2][:$slots[1]]|to_entries|map(.key|=tostring)|from_entries)})
+          else error("Не подтверждены позиции дерева") end
+        end)
+    else . end
+  else . end) as $arg |
   ."шаги"[0]."аргументы"."граф" as $body |
   # Передаём FUMA места каждого тела отдельно, сохраняя кратность.
   if fuma_specialization_sites([(."определения"|length),($context|length),

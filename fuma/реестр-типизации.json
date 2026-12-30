@@ -541,5 +541,9 @@
   {
     "graph": "обязательные-позиции-дерева",
     "name": "fuma_tree_positions"
+  },
+  {
+    "graph": "ветви-пути-дерева",
+    "name": "fuma_tree_path"
   }
 ]
