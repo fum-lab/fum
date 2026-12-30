@@ -280,6 +280,10 @@ struct FUMStructuringOperatorMemoryProbe {
         }
         return
       }
+      if arguments.first == "восстановить-вызовы" {
+        try восстановитьВызовы(arguments)
+        return
+      }
       if arguments.first == "исполнить" {
         if arguments.count == 7, ["--граница-вызовов", "--версия-вызовов", "--источники-вызовов", "--происхождение"].contains(arguments[5]) {
           let данные = try КонечныйВвод.определение(arguments[6])
@@ -395,6 +399,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --версия-вызовов <граф FUMA> 3>версии.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --источники-вызовов <граф FUMA> 3>источники.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --происхождение <граф FUMA> 3>происхождение.jsonl
+            FUMStructuringOperatorMemoryProbe восстановить-вызовы <граф сверки> <граф чтения> <начало> <эталон> <происхождение.jsonl
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
             FUMStructuringOperatorMemoryProbe сравнить-с-доступным-сечением <файл-записи> <граф-кандидат.json>
@@ -465,7 +470,7 @@ struct FUMStructuringOperatorMemoryProbe {
     guard буфер.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
   }
 
-  private static func ответГрафа(_ граф: ОпределениеОператора, _ программа: ПодготовленныйГрафJSON?,
+  static func ответГрафа(_ граф: ОпределениеОператора, _ программа: ПодготовленныйГрафJSON?,
       вход: String) throws -> String {
     if let программа { return try программа.ответ(вход) }
     let шаг = try AutomationExecutor.выполнить(граф, вход: .текст(вход))
@@ -515,6 +520,20 @@ struct FUMStructuringOperatorMemoryProbe {
     try FileHandle.standardOutput.write(contentsOf: вывод)
   }
 
+  static func проверенноеОпределение(_ данные: Data) throws -> ОпределениеОператора {
+    let определение = try ОпределениеОператора.разобрать(данные)
+    func правило(_ имя: String) throws -> Data {
+      guard let url = Bundle.module.resourceURL?.appendingPathComponent(имя + ".fuma") else {
+        throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: имя])
+      }
+      return try Data(contentsOf: url)
+    }
+    try определение.проверитьОперанды(
+      бинарная: правило("тип-бинарной-операции"), допуск: правило("допуск-операндов"),
+      ветви: правило("тип-ветвей"))
+    return определение
+  }
+
   private static func исполнить(_ аргументы: [String], граница: ОпределениеОператора? = nil,
                                 версияГраницы: String? = nil, сИсточниками: Bool = false,
                                 происхождение: Bool = false) throws {
@@ -531,16 +550,7 @@ struct FUMStructuringOperatorMemoryProbe {
       FileHandle.standardError.write(try каноническиеДанные(запись) + Data("\n".utf8))
     }
     let началоРазбора = DispatchTime.now().uptimeNanoseconds
-    let определение = try ОпределениеОператора.разобрать(данные)
-    func правило(_ имя: String) throws -> Data {
-      guard let url = Bundle.module.resourceURL?.appendingPathComponent(имя + ".fuma") else {
-        throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: имя])
-      }
-      return try Data(contentsOf: url)
-    }
-    try определение.проверитьОперанды(
-      бинарная: правило("тип-бинарной-операции"), допуск: правило("допуск-операндов"),
-      ветви: правило("тип-ветвей"))
+    let определение = try проверенноеОпределение(данные)
     let вход = try параметры.значение(входныеДанные)
     if параметры.профиль {
       let запись = ЗамерИсполнения(
