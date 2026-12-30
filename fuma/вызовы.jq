@@ -3019,8 +3019,17 @@ def measured_cases($arg):
 def exact_result($arg):
   # Адаптер проверенного входа. Общую гарантию всех конечных корней вычисляет FUMA.
   ($arg | if type=="object" and keys==["дерево"] then
-    fuma_tree_root(fuma_tree_inhabited(."дерево")) |
-    if .=="отказ" then error("Не подтверждён корень дерева") else . end
+    ."дерево" as $tree | fuma_tree_root(fuma_tree_inhabited($tree)) |
+    if .=="отказ" then error("Не подтверждён корень дерева")
+    elif .=="массив" then
+      [$tree[0][] | select(.[0]==$tree[2]) | .[1]] as $rows |
+      ([$rows[][]] | unique | map(. as $id |
+        {key:$id,value:fuma_tree_root(fuma_tree_inhabited([$tree[0],$tree[1],$id]))}) | from_entries) as $types |
+      fuma_tree_positions($rows | map(map($types[.]))) as $slots |
+      if $slots[0] then
+        {minimum:$slots[1],positions:($slots[2][:$slots[1]]|to_entries|map(.key|=tostring)|from_entries)}
+      else error("Не подтверждены позиции дерева") end
+    else . end
   else . end) as $arg |
   validate_literals |
   # Только закрытая форма задаёт весь набор полей. Список требований может быть пустым

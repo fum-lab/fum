@@ -537,5 +537,9 @@
   {
     "graph": "гарантия-корня-дерева",
     "name": "fuma_tree_root"
+  },
+  {
+    "graph": "обязательные-позиции-дерева",
+    "name": "fuma_tree_positions"
   }
 ]
