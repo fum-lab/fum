@@ -1048,7 +1048,7 @@ case "${1:-}" in
 
         # Этот профиль также подключается вне функции при сборке цикла Apple VM.
         declare -a call_flags=()
-        if [[ $1 == --vz-память-вызовов ]]; then call_flags=(-DFUMA_CALL_STORE); fi
+        if [[ ${1:-} == --vz-память-вызовов ]]; then call_flags=(-DFUMA_CALL_STORE); fi
         "$swiftc" ${call_flags[@]+"${call_flags[@]}"} -enable-experimental-feature Embedded -enable-experimental-feature Extern -wmo \
             -target "$target" -parse-as-library -package-name FUM -Osize -emit-object \
             "$core/ЗакрытыйРазбор.swift" "$core/ПределыИсполнения.swift" "$core/ГрафJSON.swift" \
@@ -1104,7 +1104,8 @@ case "${1:-}" in
         elf="$output/vz-evaluator.elf"
         image="$output/vz-evaluator.Image"
         embedded_libraries=()
-        if [[ $1 == --vz-память-вызовов ]]; then embedded_libraries+=("$output/call-digest.o" "$output/call-sha.o"); fi
+        # При отдельной линковке аргументы вызывающей функции уже другие.
+        if [[ -n ${call_flags[0]:-} ]]; then embedded_libraries+=("$output/call-digest.o" "$output/call-sha.o"); fi
         if [[ -f "$lib/libswiftCore.a" ]]; then
             embedded_libraries+=("$lib/libswiftCore.a")
         fi
