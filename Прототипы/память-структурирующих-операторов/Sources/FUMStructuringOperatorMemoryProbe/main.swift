@@ -281,12 +281,12 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       if arguments.first == "исполнить" {
-        if arguments.count == 7, ["--граница-вызовов", "--версия-вызовов", "--источники-вызовов"].contains(arguments[5]) {
+        if arguments.count == 7, ["--граница-вызовов", "--версия-вызовов", "--источники-вызовов", "--происхождение"].contains(arguments[5]) {
           let данные = try КонечныйВвод.определение(arguments[6])
           let граф = try ОпределениеОператора.разобрать(данные)
           try исполнить(Array(arguments[1...4]), граница: граф,
             версияГраницы: arguments[5] == "--граница-вызовов" ? nil : sha256Digest(данные),
-            сИсточниками: arguments[5] == "--источники-вызовов")
+            сИсточниками: arguments[5] == "--источники-вызовов", происхождение: arguments[5] == "--происхождение")
           return
         }
         try исполнить(Array(arguments.dropFirst()))
@@ -394,6 +394,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --граница-вызовов <граф FUMA> 3>ходы.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --версия-вызовов <граф FUMA> 3>версии.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --источники-вызовов <граф FUMA> 3>источники.jsonl
+            FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --происхождение <граф FUMA> 3>происхождение.jsonl
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
             FUMStructuringOperatorMemoryProbe сравнить-с-доступным-сечением <файл-записи> <граф-кандидат.json>
@@ -515,7 +516,8 @@ struct FUMStructuringOperatorMemoryProbe {
   }
 
   private static func исполнить(_ аргументы: [String], граница: ОпределениеОператора? = nil,
-                                версияГраницы: String? = nil, сИсточниками: Bool = false) throws {
+                                версияГраницы: String? = nil, сИсточниками: Bool = false,
+                                происхождение: Bool = false) throws {
     let параметры = try ПараметрыИсполнения.разобрать(аргументы)
     let начало = DispatchTime.now().uptimeNanoseconds
     let данные = try КонечныйВвод.определение(параметры.путьОпределения)
@@ -562,7 +564,8 @@ struct FUMStructuringOperatorMemoryProbe {
       let канал = FileHandle(fileDescriptor: 3, closeOnDealloc: false)
       let запуск = версияГраницы.map { _ in UUID().uuidString }
       if let запуск, let версияГраницы {
-        let шапка = ["схема": сИсточниками ? "fum.вызовы.2" : "fum.вызовы.1", "запуск": запуск,
+        let схема = происхождение ? "fum.вызовы.3" : (сИсточниками ? "fum.вызовы.2" : "fum.вызовы.1")
+        let шапка = ["схема": схема, "запуск": запуск,
                      "программа": sha256Digest(данные), "наблюдатель": версияГраницы]
         try канал.write(contentsOf: каноническиеДанные(шапка) + Data("\n".utf8))
       }
@@ -572,12 +575,11 @@ struct FUMStructuringOperatorMemoryProbe {
       }
       var номер = 0
       var стек = [Int]()
-      func передать(_ вызов: Int, _ источник: Int?, _ части: [Int?]?) throws {
+      func передать<T>(_ вызов: Int, _ источник: T?, _ части: [T?]?) throws {
         let поля: [String: Any] = ["вызов": вызов, "источник": источник as Any, "части": части as Any]
         try записать(String(decoding: JSONSerialization.data(withJSONObject: поля, options: .sortedKeys), as: UTF8.self))
       }
-      наблюдение = try AutomationExecutor.выполнитьСобытия(определение, вход: вход,
-        источники: сИсточниками ? передать : nil) { событие in
+      func принять(_ событие: AutomationExecutor.СобытиеВызова) throws {
         let открыть: Bool
         let ход: Int
         switch событие {
@@ -590,6 +592,21 @@ struct FUMStructuringOperatorMemoryProbe {
         try записать("[\(открыть),\(ход),\(строка)]")
         номер = ответ.номер
         стек = ответ.стек
+      }
+      if происхождение {
+        func метка(_ источник: ИсточникГрафа) -> Any {
+          switch источник {
+          case .вход: return "вход"
+          case .вызов(let номер): return номер
+          }
+        }
+        наблюдение = try AutomationExecutor.выполнитьПроисхождение(определение, вход: вход,
+          источники: { n, источник, части in
+            try передать(n, источник.map(метка), части?.map { $0.map(метка) })
+          }, события: принять)
+      } else {
+        наблюдение = try AutomationExecutor.выполнитьСобытия(определение, вход: вход,
+          источники: сИсточниками ? передать : nil, события: принять)
       }
       guard стек.isEmpty else { throw CocoaError(.coderInvalidValue) }
       try записать("{\"завершено\":\(номер)}")
