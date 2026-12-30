@@ -53,6 +53,22 @@ void *memcpy(void *destination, const void *source, size_t size) {
     return destination;
 }
 
+// ABI гостя без libc. При сдвиге вправо читаем хвост до его перезаписи.
+void *memmove(void *destination, const void *source, size_t size) {
+    unsigned char *out = destination;
+    const unsigned char *in = source;
+    if ((uintptr_t)out > (uintptr_t)in) {
+        while (size != 0) {
+            --size;
+            out[size] = in[size];
+        }
+    } else {
+        for (size_t i = 0; i < size; ++i)
+            out[i] = in[i];
+    }
+    return destination;
+}
+
 int memcmp(const void *left, const void *right, size_t size) {
     const unsigned char *a = left;
     const unsigned char *b = right;
