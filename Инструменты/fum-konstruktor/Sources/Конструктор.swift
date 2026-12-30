@@ -218,6 +218,10 @@ private func сверитьВыпускПослеДопуска(_ копия: UR
         #"include "вызовы"; verify_creation_plan_after_input_check($plan[0])"#, выпуск.path])
 }
 
+private func путьПравилаОперандов(_ имя: String) -> String {
+    "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/" + имя + ".fuma"
+}
+
 private func диагнозЧтения(_ корень: URL, _ путь: String, _ имя: String, _ журнал: URL, индексВектора: Int?) throws -> Data {
     let git = ["-C", корень.path, "--no-replace-objects", "--literal-pathspecs"]
     func объект(_ ссылка: String) throws -> String {
@@ -272,7 +276,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return имя
     }
     func правило(_ имя: String) throws -> Data {
-        let (_, данные) = try файл("Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/" + имя + ".fuma")
+        let (_, данные) = try файл(путьПравилаОперандов(имя))
         return данные
     }
     let бинарная = try правило("тип-бинарной-операции")
@@ -1504,13 +1508,21 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: выпускТипизации())
             return
         }
-        func исполнитьВвод(_ имя: String, _ снимок: Data, _ ввод: Data?) throws -> Data {
+        func исполнитьВвод(_ имя: String, _ снимок: Data, _ ввод: Data?, поток: ПотокВызовов? = nil) throws -> Data {
             guard let ввод,
                   let текст = String(data: ввод, encoding: .utf8), !текст.isEmpty
             else { throw Отказ("Нужен вход UTF-8") }
             try проверитьАргумент(снимок, текст)
-            let (_, граф) = try выпускСнимка(имя, снимок)
-            let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(текст))
+            let (данные, граф) = try выпускСнимка(имя, снимок)
+            let ответ: НаблюдениеОператора
+            if let поток {
+                ответ = try поток.выполнить(данные, вход: .текст(текст),
+                    канал: FileHandle(fileDescriptor: 3, closeOnDealloc: false)) { правило in
+                    try КонечныйВвод.определение(путьПравилаОперандов(правило))
+                }
+            } else {
+                ответ = try AutomationExecutor.выполнить(граф, вход: .текст(текст))
+            }
             guard case let .текст(итог) = ответ.результат else { throw Отказ("Нет текстового результата плана") }
             return Data(итог.utf8)
         }
@@ -1523,7 +1535,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             return
         }
         if параметры.first == "выпустить-план" || параметры.first == "исполнить-план" {
-            guard параметры.count == 2 else { throw Отказ("fum-konstruktor выпустить-план|исполнить-план путь") }
+            let сПотоком = параметры.count == 4 && параметры[0] == "исполнить-план"
+                && параметры[2] == ПотокВызовов.Режим.происхождение.rawValue
+            guard параметры.count == 2 || сПотоком else {
+                throw Отказ("fum-konstruktor выпустить-план путь | исполнить-план путь [--происхождение граф-границы 3>история]")
+            }
             let план = URL(fileURLWithPath: параметры[1])
             let имя = план.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
             if параметры[0] == "выпустить-план" {
@@ -1532,7 +1548,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 return
             }
             let снимок = try Data(contentsOf: план)
-            try FileHandle.standardOutput.write(contentsOf: исполнитьВвод(имя, снимок, FileHandle.standardInput.readToEnd()))
+            let поток = сПотоком ? try ПотокВызовов(.происхождение, наблюдатель: КонечныйВвод.определение(параметры[3])) : nil
+            try FileHandle.standardOutput.write(contentsOf: исполнитьВвод(имя, снимок, FileHandle.standardInput.readToEnd(), поток: поток))
             return
         }
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))

@@ -106,7 +106,7 @@ extension FUMStructuringOperatorMemoryProbe {
         throw OperatorMemoryError.invalidFixture("Ожидается чистый граф «\(имя)» версии 1")
       }
       let программа = try ПодготовленныйГрафJSON(описание)
-      return (sha256Digest(данные), { try ответГрафа(описание, программа, вход: $0) })
+      return (sha256Digest(данные), { try описание.ответГрафа(программа, вход: $0) })
     }
     func фрагмент(_ данные: Data) throws -> String {
       // Проверка одного целого значения до вставки в составной ввод.
