@@ -344,10 +344,10 @@ fuma_call_slots:
     and x19, x19, #-8
     subs x25, x25, #1
     b.ne .LnextEvaluation
-#ifdef FUMA_CHAIN_SIZE
 #if defined(FUMA_PROBE_graph) || defined(FUMA_PROBE_bytes) || defined(FUMA_PROBE_result)
     b .Lfailure
 #endif
+#ifdef FUMA_CHAIN_SIZE
     cmp x26, x27
     b.ne .Lfailure
 #endif
