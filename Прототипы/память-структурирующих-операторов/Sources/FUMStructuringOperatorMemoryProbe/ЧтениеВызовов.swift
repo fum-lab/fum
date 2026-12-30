@@ -1,10 +1,86 @@
 import Foundation
 import FUMStructuringOperatorMemory
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
+
+// Привязка последовательного файла. Позицию для чтения возвращает граф.
+private final class СтрокиЭталона {
+  let версия: String
+  private let файл: FileHandle
+  private var блок = Data()
+  private var позиция = 0
+  private var текущая: String?
+  private var конец = false
+  #if canImport(CryptoKit)
+  private var хеш = SHA256()
+  #endif
+
+  init(_ путь: String, версия: String) throws {
+    #if canImport(CryptoKit)
+    self.версия = версия
+    файл = try FileHandle(forReadingFrom: URL(fileURLWithPath: путь))
+    #else
+    throw OperatorMemoryError.invalidFixture("Для потоковой сверки требуется CryptoKit")
+    #endif
+  }
+
+  deinit { try? файл.close() }
+
+  private func следующая() throws -> String? {
+    var строка = Data()
+    let предел = ПределыИсполнения().байтовВхода
+    while !конец {
+      if блок.isEmpty {
+        guard let данные = try файл.read(upToCount: 8192), !данные.isEmpty else {
+          guard строка.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+          конец = true
+          break
+        }
+        #if canImport(CryptoKit)
+        хеш.update(data: данные)
+        #endif
+        блок = данные
+      }
+      let lf = блок.firstIndex(of: 10) ?? блок.endIndex
+      let часть = блок[..<lf]
+      guard часть.count <= предел - строка.count else { throw CocoaError(.fileReadTooLarge) }
+      строка.append(часть)
+      if lf < блок.endIndex {
+        блок = блок[блок.index(after: lf)...]
+        _ = try ОпределениеОператора.фрагментыJSON(строка)
+        return String(decoding: строка, as: UTF8.self)
+      }
+      блок = Data()
+    }
+    return nil
+  }
+
+  func окно(_ номер: Int) throws -> String {
+    if номер != позиция {
+      guard номер == позиция + 1, текущая != nil else { throw CocoaError(.fileReadCorruptFile) }
+      позиция = номер
+      текущая = nil
+    }
+    if текущая == nil { текущая = try следующая() }
+    return текущая.map { "[\($0)]" } ?? "[]"
+  }
+
+  func сверитьФайл() throws {
+    // Даже при обрыве журнала подтверждаем версию до выдачи границы.
+    while try следующая() != nil {}
+    #if canImport(CryptoKit)
+    let факт = "sha256:" + хеш.finalize().map { String(format: "%02x", $0) }.joined()
+    guard факт == версия else { throw OperatorMemoryError.invalidFixture("Не совпала версия эталона") }
+    #endif
+  }
+}
 
 extension FUMStructuringOperatorMemoryProbe {
   // Один физический кадр на порцию. Обе границы и решение о продолжении задают графы FUMA.
   static func восстановитьВызовы(_ аргументы: [String]) throws {
-    guard аргументы.count == 5 else { throw CocoaError(.fileReadInvalidFileName) }
+    guard аргументы.count == 5 || (аргументы.count == 6 && аргументы[5] == "--строки-эталона")
+    else { throw CocoaError(.fileReadInvalidFileName) }
     let предел = ПределыИсполнения().байтовВхода
     func граф(_ путь: String, _ имя: String) throws -> (String) throws -> String {
       let описание = try проверенноеОпределение(КонечныйВвод.определение(путь))
@@ -29,7 +105,20 @@ extension FUMStructuringOperatorMemoryProbe {
     let сверить = try граф(аргументы[1], "продолжить-вызовы")
     let чтение = try граф(аргументы[2], "граница-чтения-вызовов")
     var состояние = try прочитать(аргументы[3])
-    let эталон = try прочитать(аргументы[4])
+    guard let ключ = try ОпределениеОператора.фрагментыJSON(состояние.utf8)["0"]
+    else { throw CocoaError(.fileReadCorruptFile) }
+    let части = try JSONDecoder().decode([String].self, from: Data(ключ.utf8))
+    let строки: СтрокиЭталона?
+    let эталон: String
+    if аргументы.count == 6 {
+      guard части.count == 4 else { throw CocoaError(.fileReadCorruptFile) }
+      строки = try СтрокиЭталона(аргументы[4], версия: части[3])
+      эталон = String(decoding: try JSONEncoder().encode(части[3]), as: UTF8.self)
+    } else {
+      guard части.count == 3 else { throw CocoaError(.fileReadCorruptFile) }
+      строки = nil
+      эталон = try прочитать(аргументы[4])
+    }
     var заголовок: String?
     var байт = 0, записей = 0
     var строка = Data()
@@ -39,13 +128,19 @@ extension FUMStructuringOperatorMemoryProbe {
       let значение = lf ? try? фрагмент(строка) : nil
       var проба = состояние
       if let значение {
-        if let заголовок {
-          проба = try сверить("[\(состояние),\(заголовок),\(эталон),\(записей),[{\"кадр\":\(значение)}]]")
-          записей += 1
-        } else {
-          заголовок = значение
-          проба = try сверить("[\(состояние),\(значение),\(эталон),0,[]]")
+        let первый = заголовок == nil
+        let кадры = первый ? "[]" : "[{\"кадр\":\(значение)}]"
+        var шапка = заголовок ?? значение
+        var строкиВвода = эталон
+        if let строки {
+          guard let шаг = try ОпределениеОператора.фрагментыJSON(состояние.utf8)["1"],
+                let номер = try ОпределениеОператора.фрагментыJSON(шаг.utf8)["2"].flatMap(Int.init)
+          else { throw CocoaError(.fileReadCorruptFile) }
+          шапка = "{\"заголовок\":\(шапка),\"эталон\":\(эталон),\"прочитано\":\(номер)}"
+          строкиВвода = try строки.окно(номер)
         }
+        проба = try сверить("[\(состояние),\(шапка),\(строкиВвода),\(записей),\(кадры)]")
+        if первый { заголовок = значение } else { записей += 1 }
       }
       let ответ = try чтение("[\(байт),\(размер),\(lf),\(значение != nil),\(состояние),\(проба)]")
       let поля = try ОпределениеОператора.фрагментыJSON(ответ.utf8)
@@ -58,6 +153,7 @@ extension FUMStructuringOperatorMemoryProbe {
         состояние = перенос
         return true
       case "\"отказ\"", "\"обрыв\"", "\"завершено\"", "\"продолжение\"":
+        try строки?.сверитьФайл()
         try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
         if команда == "\"отказ\"" { exit(EXIT_FAILURE) }
         return false
