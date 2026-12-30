@@ -171,24 +171,45 @@ if [[ $# == 0 || $1 == --сверить-заголовки ]]; then
 fi
 if [[ $# == 0 || $1 == --граница-ячеек ]]; then
     (
-        (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" развернуть-исходник fuma/packages/типизация/граница-ячеек-чтения.fuma --без-вм) > limits.fuma
-        (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" развернуть-исходник fuma/packages/типизация/чтение-вложенного-определения.fuma --без-вм) > size.fuma
-        printf '[[1,2,3,4,5,6,7,8,9,10,11,12,13],16391]' |
-            "$FUMA_MESH_PROBE" исполнить --определение limits.fuma --вход текст |
-            plutil -extract результат.значение raw -o - - > limits.json
-        plutil -extract полный json -o exact.json limits.json
-        plutil -extract меньший json -o short.json limits.json
-        plutil -extract полный raw -expect array -o - limits.json | cmp - <(printf '4\n')
-        for row in 0 1 2 3; do
-            plutil -extract "$row.ожидание" raw -expect integer -o expected.bytes exact.json
-            plutil -extract "$row.входJSON" raw -expect string -n -o - exact.json |
+        expand_limit() {
+            (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" развернуть-исходник "fuma/packages/типизация/$1.fuma" --без-вм)
+        }
+        expand_limit чтение-вложенного-определения > size.fuma
+        limit_cases() {
+            expand_limit "$1" > limits.fuma
+            printf '[[1,2,3,4,5,6,7,8,9,10,11,12,13],%s]' "$2" |
+                "$FUMA_MESH_PROBE" исполнить --определение limits.fuma --вход текст |
+                plutil -extract результат.значение raw -o - - > limits.json
+            plutil -extract полный json -o exact.json limits.json
+            plutil -extract меньший json -o short.json limits.json
+            plutil -extract полный raw -expect array -o - limits.json | cmp - <(printf '%s\n' "$3")
+        }
+        host_bytes() {
+            plutil -extract "$2.ожидание" raw -expect integer -o expected.bytes "$1"
+            plutil -extract "$2.входJSON" raw -expect string -n -o - "$1" |
                 "$FUMA_MESH_PROBE" исполнить --определение size.fuma --вход текст |
                 plutil -extract результат.значение raw -n -o - - | cmp - expected.bytes
-        done
+        }
+        limit_cases граница-ячеек-чтения 16391 4
+        for row in 0 1 2 3; do host_bytes exact.json "$row"; done
         echo 'PASS translator-raw-host'
         # Объект добавляет две ячейки к 8192 связям массива.
         (profile=(-DFUMA_GRAPH_CELL_LIMIT=8194); check_graph size.fuma exact.json translator-raw-exact)
         (profile=(-DFUMA_GRAPH_CELL_LIMIT=8193); check_graph size.fuma short.json translator-raw-short)
+        limit_cases граница-полей-чтения 49147 3
+        for row in 0 1 2; do host_bytes exact.json "$row"; done
+        plutil -extract ключи json -o fields.json limits.json
+        plutil -extract 0.входJSON raw -expect string -n -o duplicate.input fields.json
+        status=0
+        "$FUMA_MESH_PROBE" исполнить --определение size.fuma --вход текст < duplicate.input > duplicate.out 2> duplicate.err || status=$?
+        [[ $status == 1 && ! -s duplicate.out ]] || exit 1
+        plutil -extract 0.отказ raw -expect string -o expected.code fields.json
+        plutil -extract код raw -expect string -n -o - duplicate.err | cmp - expected.code
+        for row in 1 2; do host_bytes fields.json "$row"; done
+        echo 'PASS translator-fields-host'
+        (profile=(-DFUMA_GRAPH_CELL_LIMIT=16384); check_graph size.fuma exact.json translator-fields-exact)
+        (profile=(-DFUMA_GRAPH_CELL_LIMIT=16383); check_graph size.fuma short.json translator-fields-short)
+        (profile=(-DFUMA_GRAPH_CELL_LIMIT=16386); check_graph size.fuma fields.json translator-fields-keys)
     )
     if [[ $# != 0 ]]; then exit 0; fi
 fi
