@@ -1229,6 +1229,41 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: срез)
             return
         }
+        if параметры.first == "соединить-планы" {
+            guard параметры.count == 3 else { throw Отказ("соединить-планы первый.fuma второй.fuma") }
+            // В привязке остаются чтение снимков и передача фрагментов JSON без перекодирования ключей.
+            func часть(_ путь: String, _ конец: String) throws -> (тип: String, шаг: String, определения: [String]) {
+                let файл = URL(fileURLWithPath: путь)
+                let снимок = try Data(contentsOf: файл)
+                let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+                let (данные, выпуск) = try выпускПлана(имя, снимок)
+                let поля = try ОпределениеОператора.фрагментыJSON(данные)
+                guard выпуск.правила.isEmpty, выпуск.шаги.count == 1,
+                      let контракт = try ОпределениеОператора.фрагментыJSON(снимок)["contract"],
+                      let тип = try ОпределениеОператора.фрагментыJSON(контракт.utf8)[конец],
+                      let шаги = поля["шаги"], let шаг = try ОпределениеОператора.фрагментыJSON(шаги.utf8)["0"],
+                      let вложенные = поля["определения"] else { throw Отказ("Нужен выпуск одного шага с контрактом") }
+                let части = try ОпределениеОператора.фрагментыJSON(вложенные.utf8)
+                return (тип, шаг, try (0..<части.count).map {
+                    guard let запись = части[String($0)] else { throw Отказ("Нарушена нумерация определений") }
+                    return запись
+                })
+            }
+            let а = try часть(параметры[1], "выход")
+            let б = try часть(параметры[2], "вход")
+            let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+            let правило = try правилаСверки { try Data(contentsOf: цель(корень, "fuma/packages/типизация/\($0).fuma")) }
+            func строка(_ текст: String) throws -> String { String(decoding: try JSONEncoder().encode(текст), as: UTF8.self) }
+            let список = (а.определения + б.определения).joined(separator: ",")
+            let вход = try "[[\(а.тип)],[\(б.тип)],\(строка(список)),\(строка(а.шаг)),\(строка(б.шаг))]"
+            let ответ = try AutomationExecutor.выполнить(правило("соединить-выпуски-планов"), вход: .текст(вход))
+            guard case .текст(let json) = ответ.результат else { throw Отказ("Нет ответа сборщика") }
+            let текст = try JSONDecoder().decode(String.self, from: Data(json.utf8))
+            guard !текст.isEmpty else { throw Отказ("Не совпадают выход первого плана и вход второго") }
+            let (связь, _) = try разобратьВыпуск(Data(текст.utf8))
+            try FileHandle.standardOutput.write(contentsOf: связь)
+            return
+        }
         if параметры.first == "выпустить-план" || параметры.first == "исполнить-план" {
             let флаг = параметры.count > 2 ? параметры[2] : ""
             let разметка: ПотокВызовов.Режим? = switch флаг {
