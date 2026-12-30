@@ -1,5 +1,12 @@
 // Изолированное вычисление после инициализации постоянной памяти.
 .LevaluateIsolated:
+#ifdef FUMA_BRANCH_FOLD
+    mov x8, #0
+    b .LenterRequest
+.LmeasureIsolated:
+    mov x8, #1
+.LenterRequest:
+#endif
 #ifdef fuma_guest_evaluate
     // Подменённые точки входа используют собственный протокол.
     b fuma_guest_evaluate
@@ -38,6 +45,13 @@
 #endif
     mov x8, #0
 #else
+#ifdef FUMA_BRANCH_FOLD
+    str x8, [sp, #104]
+    cbz x8, 2f
+    bl fuma_guest_measure
+    b .LrequestDone
+2:
+#endif
     bl fuma_guest_evaluate
 #endif
     b .LrequestDone
@@ -48,6 +62,14 @@
 #ifdef FUMA_VZ_STATE_PROGRAM
     mov x8, #1
 #else
+#ifdef FUMA_BRANCH_FOLD
+    // Для измерения ноль означает недоступную стоимость, без байтов ответа.
+    ldr x8, [sp, #104]
+    cbz x8, 2f
+    mov x0, #0
+    b .LrequestDone
+2:
+#endif
     // Вместимость проверена до установки обработчика. Swift больше не вызываем.
     ldr x6, [sp, #56]
     adr x10, .LmemoryError

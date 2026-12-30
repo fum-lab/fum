@@ -4906,7 +4906,7 @@
     adrp x4, workspace
     add x4, x4, :lo12:workspace
     mov x5, #(1 << 20)
-    b fuma_guest_evaluate
+    b .LevaluateIsolated
 #ifdef FUMA_BRANCH_FOLD
 .LmeasureTrial:
     mov x2, x20
@@ -4915,7 +4915,7 @@
     adrp x4, workspace
     add x4, x4, :lo12:workspace
     mov x5, #(1 << 20)
-    b fuma_guest_measure
+    b .LmeasureIsolated
 #endif
 
 .Lcompare:
