@@ -127,8 +127,7 @@ static inline uint32_t utf8_scalar_width(const unsigned char *bytes, uint32_t le
 }
 
 // Считаем байты закрытого JSON без выделения буфера для результата.
-static int graph_count_json(Value v, unsigned depth, uint32_t *remaining) {
-    if (depth > 128) return 0;
+static inline int graph_count_leaf(Value v, uint32_t *remaining) {
     uint32_t n = 0;
     switch (v.kind) {
     case NIL: n = 4; break;
@@ -151,15 +150,6 @@ static int graph_count_json(Value v, unsigned depth, uint32_t *remaining) {
         }
         break;
     }
-    case ARRAY: case OBJECT: {
-        uint32_t width = v.kind == OBJECT ? 2 : 1;
-        if (v.data < 0 || v.data > cursor || v.count > (cursor - v.data) / width) return 0;
-        uint32_t count = v.count * width;
-        n = 2 + (count ? count - 1 : 0);
-        for (uint32_t i = 0; i < count; ++i)
-            if (!graph_count_json(cells[v.data + i], depth + 1, remaining)) return 0;
-        break;
-    }
     default: return 0;
     }
     if (n > *remaining) return 0;
@@ -167,10 +157,12 @@ static int graph_count_json(Value v, unsigned depth, uint32_t *remaining) {
     return 1;
 }
 
+#include "обход-ячеек.h"
+
 static inline Value graph_json_bytes(Value v) {
     const uint32_t limit = 1048576;
     uint32_t remaining = limit;
-    if (!graph_count_json(v, 0, &remaining)) return invalid();
+    if (!graph_walk_json(v, &remaining)) return invalid();
     return graph_value(limit - remaining, 0, INT);
 }
 
