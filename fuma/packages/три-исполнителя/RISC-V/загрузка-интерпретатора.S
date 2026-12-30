@@ -188,6 +188,22 @@ _start:
     call memcmp
     bnez a0, .Lfail
 
+#ifdef FUMA_GUEST_TRANSFER
+    // Образ ограничен разметкой RV64 и помещается в 32-разрядную длину.
+    addi sp, sp, -32
+    lla a0, .Lsuffix
+    lla a1, .Lfinal
+    sub a1, a1, a0
+    mv a2, sp
+    call fuma_program_digest
+    bnez a0, .Lfail
+    mv a0, sp
+    lla a1, .LsuffixDigest
+    li a2, 32
+    call memcmp
+    addi sp, sp, 32
+    bnez a0, .Lfail
+#endif
     lla s0, .Lcases
     li s1, FUMA_GUEST_COUNT
 .Levaluate:

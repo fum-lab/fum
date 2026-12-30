@@ -17,6 +17,7 @@
     .incbin FUMA_INPUT_PREFIX
 .Ltransfer:
     .space .LmiddleEnd - .Lmiddle, 0xff
+.Lsuffix:
     .incbin FUMA_INPUT_SUFFIX
 .Lfinal:
     .incbin FUMA_SECOND_OUTPUT
@@ -28,3 +29,10 @@
 .LsecondGraph:
     .incbin FUMA_SECOND_GRAPH
 .LsecondGraphEnd:
+    .pushsection .rodata,"a"
+.LsuffixDigest:
+    .byte FUMA_SUFFIX_SHA256
+.if (. - .LsuffixDigest) != 32
+.error "Expected a 32-byte suffix digest"
+.endif
+    .popsection

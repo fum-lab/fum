@@ -269,6 +269,32 @@ fuma_call_slots:
 #include "цикл-выпуска.S.inc"
 #else
     bl .LprepareEvaluator
+#ifdef FUMA_GUEST_TRANSFER
+    // Проверяем весь неизменный суффикс до первого вызова.
+    sub sp, sp, #32
+    adrp x0, .Lsuffix
+    add x0, x0, :lo12:.Lsuffix
+    adrp x1, .Lfinal
+    add x1, x1, :lo12:.Lfinal
+    sub x1, x1, x0
+    lsr x3, x1, #32
+    cbnz x3, .Lfailure
+    mov x2, sp
+    bl fuma_program_digest
+    cbnz w0, .Lfailure
+    mov x0, sp
+    adrp x1, .LsuffixDigest
+    add x1, x1, :lo12:.LsuffixDigest
+    mov x2, #32
+    bl memcmp
+    add sp, sp, #32
+#ifdef FUMA_PROBE_SUFFIX_MISMATCH
+    cbnz w0, .Lstop
+    b .Lfailure
+#else
+    cbnz w0, .Lfailure
+#endif
+#endif
     adrp x19, .Lcases
     add x19, x19, :lo12:.Lcases
     mov x25, #FUMA_GUEST_COUNT
