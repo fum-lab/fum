@@ -5,6 +5,7 @@ set -euo pipefail
 own=$(cd "$(dirname "$0")" && pwd -P)
 probe=$1
 output=$2
+"$probe" суффикс-nfc "$own/../правила-unicode/таблицы.json" > "$output/суффикс-nfc"
 catalog="$own/ARM64/эталоны.json"
 names=$(jq -er '
     if type == "array" and length > 0

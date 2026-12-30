@@ -1235,12 +1235,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             // Адаптер UTF-8 и закреплённого файла. Все преобразования Unicode выполняет граф FUMA.
             let файл = URL(fileURLWithPath: "fuma/packages/правила-unicode/таблицы.json")
             let снимок = try Data(contentsOf: файл)
-            try ПрофильГрафемFUMA.проверитьТаблицы(снимок)
-            let поля = try ОпределениеОператора.фрагментыJSON(снимок)
-            guard let версия = поля["ucd"], let раскрытия = поля["decomposition"],
-                  let интервалы = поля["ranges"], let пары = поля["composition"],
-                  let классы = try ОпределениеОператора.фрагментыJSON(интервалы.utf8)["CCC"]
-            else { throw Отказ("Нет разделов Unicode для NFC") }
+            let (версия, суффикс) = try ПрофильГрафемFUMA.разделыNFC(снимок)
             let ввод = try FileHandle.standardInput.readToEnd() ?? Data()
             if поиск {
                 guard ввод.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
@@ -1260,7 +1255,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 let начало = try план(первый)
                 let конец = try план(второй)
                 let срезы = try исполнитьВвод(первый, начало, Data(запрос.utf8))
-                let пакет = "[\(String(decoding: срезы, as: UTF8.self)),\(раскрытия),\(классы),\(пары)]"
+                let пакет = "[\(String(decoding: срезы, as: UTF8.self))\(суффикс)"
                 guard пакет.utf8.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
                 let результат = try исполнитьВвод(второй, конец, Data(пакет.utf8))
                 try FileHandle.standardOutput.write(contentsOf: результат)
@@ -1270,7 +1265,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let строка = String(decoding: ввод, as: UTF8.self)
             guard строка.utf8.elementsEqual(ввод) else { throw Отказ("Нужен корректный UTF-8") }
             let коды = try JSONEncoder().encode(строка.unicodeScalars.map(\.value))
-            let данные = Data("[\(версия),\(String(decoding: коды, as: UTF8.self)),\(раскрытия),\(классы),\(пары)]".utf8)
+            let данные = Data("[\(версия),\(String(decoding: коды, as: UTF8.self))\(суффикс)".utf8)
             guard данные.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
             try FileHandle.standardOutput.write(contentsOf: данные)
             return

@@ -162,6 +162,12 @@ struct FUMStructuringOperatorMemoryProbe {
   static func main() async {
     do {
       let arguments = Array(CommandLine.arguments.dropFirst())
+      if arguments.first == "суффикс-nfc", arguments.count == 2 {
+        let снимок = try Data(contentsOf: URL(fileURLWithPath: arguments[1]))
+        let разделы = try ПрофильГрафемFUMA.разделыNFC(снимок)
+        try FileHandle.standardOutput.write(contentsOf: Data(разделы.суффикс.utf8))
+        return
+      }
       if arguments.first == "эталоны-гостя", arguments.count == 3 {
         try эталоныГостя(arguments[1], arguments[2])
         return
@@ -428,6 +434,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe fixture <scenario-id>
             FUMStructuringOperatorMemoryProbe --help
             FUMStructuringOperatorMemoryProbe операции-json
+            FUMStructuringOperatorMemoryProbe суффикс-nfc <таблицы.json>
             FUMStructuringOperatorMemoryProbe эталоны-гостя <план.fuma> <развернуть-правило.fuma>
             FUMStructuringOperatorMemoryProbe экспорт-ttf <графы> <sha256:снимок> <sha256:графы> <новый.ttf> < снимок.json
             FUMStructuringOperatorMemoryProbe экспорт-редакции-ttf <графы> <sha256:архив> <sha256:графы> <новый.ttf> <sha256:редакция> < архив.json
