@@ -281,11 +281,12 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       if arguments.first == "исполнить" {
-        if arguments.count == 7, ["--граница-вызовов", "--версия-вызовов"].contains(arguments[5]) {
+        if arguments.count == 7, ["--граница-вызовов", "--версия-вызовов", "--источники-вызовов"].contains(arguments[5]) {
           let данные = try КонечныйВвод.определение(arguments[6])
           let граф = try ОпределениеОператора.разобрать(данные)
           try исполнить(Array(arguments[1...4]), граница: граф,
-            версияГраницы: arguments[5] == "--версия-вызовов" ? sha256Digest(данные) : nil)
+            версияГраницы: arguments[5] == "--граница-вызовов" ? nil : sha256Digest(данные),
+            сИсточниками: arguments[5] == "--источники-вызовов")
           return
         }
         try исполнить(Array(arguments.dropFirst()))
@@ -392,6 +393,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --граница-вызовов <граф FUMA> 3>ходы.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --версия-вызовов <граф FUMA> 3>версии.jsonl
+            FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --источники-вызовов <граф FUMA> 3>источники.jsonl
             FUMStructuringOperatorMemoryProbe повторить-параллельно <файл-записи>
             FUMStructuringOperatorMemoryProbe сравнить-графы <файл-записи> <граф-кандидат.json>
             FUMStructuringOperatorMemoryProbe сравнить-с-доступным-сечением <файл-записи> <граф-кандидат.json>
@@ -513,7 +515,7 @@ struct FUMStructuringOperatorMemoryProbe {
   }
 
   private static func исполнить(_ аргументы: [String], граница: ОпределениеОператора? = nil,
-                                версияГраницы: String? = nil) throws {
+                                версияГраницы: String? = nil, сИсточниками: Bool = false) throws {
     let параметры = try ПараметрыИсполнения.разобрать(аргументы)
     let начало = DispatchTime.now().uptimeNanoseconds
     let данные = try КонечныйВвод.определение(параметры.путьОпределения)
@@ -560,7 +562,7 @@ struct FUMStructuringOperatorMemoryProbe {
       let канал = FileHandle(fileDescriptor: 3, closeOnDealloc: false)
       let запуск = версияГраницы.map { _ in UUID().uuidString }
       if let запуск, let версияГраницы {
-        let шапка = ["схема": "fum.вызовы.1", "запуск": запуск,
+        let шапка = ["схема": сИсточниками ? "fum.вызовы.2" : "fum.вызовы.1", "запуск": запуск,
                      "программа": sha256Digest(данные), "наблюдатель": версияГраницы]
         try канал.write(contentsOf: каноническиеДанные(шапка) + Data("\n".utf8))
       }
@@ -570,7 +572,12 @@ struct FUMStructuringOperatorMemoryProbe {
       }
       var номер = 0
       var стек = [Int]()
-      наблюдение = try AutomationExecutor.выполнитьСобытия(определение, вход: вход) { событие in
+      func передать(_ вызов: Int, _ источник: Int?, _ части: [Int?]?) throws {
+        let поля: [String: Any] = ["вызов": вызов, "источник": источник as Any, "части": части as Any]
+        try записать(String(decoding: JSONSerialization.data(withJSONObject: поля, options: .sortedKeys), as: UTF8.self))
+      }
+      наблюдение = try AutomationExecutor.выполнитьСобытия(определение, вход: вход,
+        источники: сИсточниками ? передать : nil) { событие in
         let открыть: Bool
         let ход: Int
         switch событие {
