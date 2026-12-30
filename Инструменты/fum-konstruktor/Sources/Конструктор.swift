@@ -1249,7 +1249,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 func json<T: Encodable>(_ значение: T) throws -> String {
                     String(decoding: try JSONEncoder().encode(значение), as: UTF8.self)
                 }
-                let запрос = try "[\(json(параметры[1])),\(json(Array(ввод))),\(json(имена)),\(раскрытия),\(классы),\(пары)]"
+                let запрос = try "[\(json(параметры[1])),\(json(Array(ввод))),\(json(имена))]"
                 guard запрос.utf8.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
                 let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
                 func план(_ имя: String) throws -> Data {
@@ -1260,7 +1260,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 let начало = try план(первый)
                 let конец = try план(второй)
                 let срезы = try исполнитьВвод(первый, начало, Data(запрос.utf8))
-                let результат = try исполнитьВвод(второй, конец, срезы)
+                let пакет = "[\(String(decoding: срезы, as: UTF8.self)),\(раскрытия),\(классы),\(пары)]"
+                guard пакет.utf8.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
+                let результат = try исполнитьВвод(второй, конец, Data(пакет.utf8))
                 try FileHandle.standardOutput.write(contentsOf: результат)
                 return
             }
