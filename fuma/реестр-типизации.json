@@ -545,5 +545,9 @@
   {
     "graph": "ветви-пути-дерева",
     "name": "fuma_tree_path"
+  },
+  {
+    "graph": "исходы-сравнения-метки",
+    "name": "fuma_tree_label_outcomes"
   }
 ]

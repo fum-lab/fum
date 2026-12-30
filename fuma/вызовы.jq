@@ -3017,6 +3017,7 @@ def measured_cases($arg):
   if (reduce .[] as $p (1; fuma_shape_step([.,($p.shapes|length)])))==0 then [] else . end;
 
 def exact_result($arg):
+  def check($filter):
   validate_literals |
   # Только закрытая форма задаёт весь набор полей. Список требований может быть пустым
   # и для непустого объекта. Связки вычисляются до выбора ветви и сохраняются.
@@ -3037,7 +3038,8 @@ def exact_result($arg):
     elif .=="массив" then
       ([$tree[0][] | .[1][]] | unique | map(. as $id |
         {key:$id,value:fuma_tree_root(fuma_tree_inhabited([$tree[0],$tree[1],$id]))}) | from_entries) as $types |
-      ($tree[0] | map([.[0],.[1],(.[1]|map($types[.]))])) as $rows |
+      ($tree[0] | to_entries | map(.key as $i | .value |
+        [.[0],.[1],(.[1]|map($types[.])),($filter==null or $filter[$i])])) as $rows |
       ([$doc | graph_requirements(false;$context)[] | select(.kind=="массив") | .path |
         select(all(.[];type=="number"))] + [[]] | unique) as $paths |
       reduce $paths[] as $path (.;
@@ -3079,6 +3081,29 @@ def exact_result($arg):
       elif all(.[];type=="array" and (.[0]|IN("массив","варианты-массива"))) then join_arrays
       else error($reason) end
     end) end;
+
+  . as $original |
+  try check(null) catch (
+    . as $failure | $original |
+    ."шаги"[0]."аргументы"."граф" as $g | $g."результат" as $r |
+    if ($arg|type=="object" and keys==["дерево"]) and
+       ($r|type=="array" and length==4 and .[0]=="если") and
+       ($r[1]|type=="array" and length==3 and .[0]=="равно") and
+       all($g."переменные"[]; ."имя"!="вход")
+    then
+      ($r[1] | if (.[1]|type)=="string" then [.[2],.[1]] else .[1:] end) as [$read,$label] |
+      $arg."дерево" as $tree |
+      if ($label|type)=="string" and
+         ($read|type=="array" and length==3 and .[0]=="путь" and .[1]==["переменная","вход"] and (.[2]|exact_safe_integer and .>=0)) and
+         fuma_tree_root(fuma_tree_inhabited($tree))=="массив"
+      then
+        (object_branch(1)|check(null)) as $condition |
+        fuma_tree_label_outcomes([($tree[0]|map(.[1])),$tree[1],($tree[0]|map(.[0])),$read[2],$label]) as $outcomes |
+        (object_branch(2)|check($outcomes|map(.[0]))) as $yes |
+        (object_branch(3)|check($outcomes|map(.[1]))) as $no |
+        if $condition=="логическое" and $yes==$no then $yes else error($failure) end
+      else error($failure) end
+    else error($failure) end);
 
 def check_admission($cases):
   inferred_signature as $sig |
