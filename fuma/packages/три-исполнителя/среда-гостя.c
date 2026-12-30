@@ -37,6 +37,13 @@ void fuma_guest_workspace(void *start, size_t size) {
     limit = size <= UINTPTR_MAX - cursor ? cursor + size : cursor;
 }
 
+// Непрерывный остаток в байтах до учёта заголовка и выравнивания.
+// Снимок действителен до следующего выделения или смены рабочей области.
+// Блоки в списке available не увеличивают эту гарантию.
+size_t fuma_guest_contiguous_bytes(void) {
+    return cursor <= limit ? limit - cursor : 0;
+}
+
 int posix_memalign(void **result, size_t align, size_t size) {
     if (align < sizeof(void *) || (align & (align - 1)) != 0)
         return 22;
@@ -59,7 +66,8 @@ int posix_memalign(void **result, size_t align, size_t size) {
         ++fuma_arena_trace.count;
     }
 #endif
-    if (cursor > limit || padding > limit - cursor || size > limit - cursor - padding) {
+    size_t remaining = fuma_guest_contiguous_bytes();
+    if (padding > remaining || size > remaining - padding) {
 #ifdef FUMA_MEASURE_ARENA
         if (!fuma_arena_report[1]) {
             fuma_arena_report[1] = size;
