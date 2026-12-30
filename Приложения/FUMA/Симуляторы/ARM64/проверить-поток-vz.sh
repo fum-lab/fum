@@ -833,14 +833,17 @@ JSON
            "правила":[],"определения":[],"шаги":[{"идентификатор":"ответ","оператор":"вычислить-JSON",
            "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей","переменные":[],"результат":$tree}}}]}}]' > builder.json
     run_horizon построить-наблюдение builder.json builder
-    horizon_sources=()
-    for horizon in восстановить-по-окну горизонт-забывания подключить-окно проверить-окно свидетельство-различия; do
-        horizon_sources+=("fuma/packages/горизонты/$horizon.fuma")
-        horizon_graphs+=("$horizon.fuma")
-    done
-    (cd "$root" && .build/debug/fum-konstruktor проверить-пакет "${horizon_sources[@]}")
+    # Сохраняем написание имён из каталога, включая разложенные знаки macOS.
     (cd "$p/горизонты" && printf '%s\n' *.fuma) | LC_ALL=C sort > horizons-all
-    printf '%s\n' "${horizon_graphs[@]}" | LC_ALL=C sort | diff -u horizons-all -
+    printf '%s\n' "${horizon_graphs[@]}" | LC_ALL=C sort > horizons-checked
+    LC_ALL=C comm -23 horizons-all horizons-checked > horizons-plans
+    horizon_sources=()
+    while IFS= read -r horizon; do
+        horizon_sources+=("fuma/packages/горизонты/$horizon")
+    done < horizons-plans
+    (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" проверить-пакет "${horizon_sources[@]}")
+    (cd "$p/горизонты" && printf '%s\n' *.fuma) | LC_ALL=C sort > horizons-after
+    printf '%s\n' "${horizon_graphs[@]}" "${horizon_sources[@]##*/}" | LC_ALL=C sort | diff -u horizons-after -
     echo 'PASS horizons'
     # Общие зависимости и примеры внимания.
     (
