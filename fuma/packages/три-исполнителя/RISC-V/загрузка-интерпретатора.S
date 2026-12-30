@@ -117,7 +117,7 @@ _start:
     call fuma_check_graph
     tail fuma_guest_report
 #else
-    li a0, 0x47d00000            // Живёт отдельно от сбрасываемой арены запросов
+    lla a0, fuma_workspace_end            // Живёт отдельно от сбрасываемой арены запросов
     li a1, 0x100000
     call fuma_guest_initialize
     beqz a0, .Lfail
@@ -198,8 +198,9 @@ _start:
     lwu s3, 20(s0)
     addi a2, s0, 24
     add s4, a2, a3
-    li a4, 0x47e00000
-    li a5, 0x100000
+    lla a4, fuma_workspace_begin
+    lla a5, fuma_workspace_end
+    sub a5, a5, a4
     li a6, 0x47f00000
     li a7, 0x10000
     // Вне Swift живут только позиция, счётчик и границы эталона.
