@@ -148,6 +148,24 @@ if [[ ${1-} == --ответ-http || ${1-} == --запрос-http ]]; then
     node "$root/fuma/packages/браузер/канал-ответа.mjs" "$vz" "$d/http.Image" "$@"
     exit
 fi
+if [[ $# == 0 || $1 == --сверить-заголовки ]]; then
+    (
+        probe=${FUMA_MESH_PROBE:-"$root/Прототипы/память-структурирующих-операторов/.build/debug/FUMStructuringOperatorMemoryProbe"}
+        check_header() {
+            local src="fuma/packages/типизация/$1.fuma"
+            (cd "$root" && "${FUMA_CONSTRUCTOR:-.build/debug/fum-konstruktor}" развернуть-исходник "$src" --без-вм) > header.fuma
+            printf '%s' "$2" | "$probe" исполнить --определение header.fuma --вход текст > header.result
+            { printf '['; plutil -extract результат.значение raw -o - header.result; printf ']'; } |
+                plutil -extract 0 raw -n -o - - | cmp - "$here/$3.h"
+            echo "PASS header-$3"
+        }
+        check_header выпустить-обход-ячеек '"input"' обход-входа
+        check_header выпустить-обход-ячеек '"json"' обход-ячеек
+        check_header выпустить-сравнение-ячеек '[1,2]' сравнение-ячеек
+        check_header выпустить-чтение-контейнеров '[1,2]' контейнеры-json
+    )
+    if [[ $# != 0 ]]; then exit 0; fi
+fi
 graph() {
     node "$here/выпустить-граф-json-a64.mjs" "${3:-$gesture}" "$1.json" "$2" > graph.c || return 1
     compile_graph
