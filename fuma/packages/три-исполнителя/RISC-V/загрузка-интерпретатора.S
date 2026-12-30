@@ -202,7 +202,49 @@ _start:
     li a5, 0x100000
     li a6, 0x47f00000
     li a7, 0x10000
+    // Вне Swift живут только позиция, счётчик и границы эталона.
+    addi sp, sp, -48
+    sd s0, 0(sp)
+    sd s1, 8(sp)
+    sd s2, 16(sp)
+    sd s3, 24(sp)
+    sd s4, 32(sp)
+    sd a6, 40(sp)
+    lla t0, .LrequestStack
+    sd sp, 0(t0)
+    lla t0, fuma_guest_exhausted
+    lla t1, .Lexhausted
+    sd t1, 0(t0)
     call fuma_guest_evaluate
+    j .Lreturned
+.Lexhausted:
+    lla t0, .LrequestStack
+    ld sp, 0(t0)
+    ld s0, 0(sp)
+    ld s1, 8(sp)
+    ld s2, 16(sp)
+    ld s3, 24(sp)
+    ld s4, 32(sp)
+    ld t0, 40(sp)
+    lla t1, .LmemoryError
+    lla t2, .LmemoryErrorEnd
+.LcopyError:
+    lbu t3, 0(t1)
+    sb t3, 0(t0)
+    addi t1, t1, 1
+    addi t0, t0, 1
+    bne t1, t2, .LcopyError
+    li a0, 1
+    slli a0, a0, 32
+    ld t1, 40(sp)
+    sub t0, t0, t1
+    or a0, a0, t0
+.Lreturned:
+    lla t0, fuma_guest_exhausted
+    sd zero, 0(t0)
+    lla t0, .LrequestStack
+    sd zero, 0(t0)
+    addi sp, sp, 48
     srli t0, a0, 32
     bne t0, s2, .Lfail
     slli t0, a0, 32
@@ -225,6 +267,13 @@ _start:
     tail fuma_guest_report
 
 .section .rodata
+.LmemoryError:
+    .ascii "предел-памяти"
+.LmemoryErrorEnd:
+    .pushsection .bss,"aw",@nobits
+    .balign 8
+.LrequestStack: .space 8
+    .popsection
 .Lvalid:
     .ascii "{\"значение\":42,\"текст\":\"\\uD83C\\uDF28\"}"
 .Lvalid_end:
