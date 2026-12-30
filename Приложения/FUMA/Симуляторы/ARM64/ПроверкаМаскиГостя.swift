@@ -28,7 +28,9 @@ public func проверитьМаску(
     // До сброса арены следующей операцией переносим только координаты.
     do {
       var parser = try РазборОпределения(UnsafeBufferPointer(start: output, count: Int(result)), входJSON: true)
-      guard case .объект(let fields) = try parser.разобрать(),
+      var удержание = УдержаниеКонтейнеровJSON()
+      defer { удержание.освободить() }
+      guard case .объект(let fields) = try parser.разобрать(удержание: &удержание),
             case .массив(let xs)? = fields["позиции"], xs.count == count + 1 else { return failure }
       for i in 0..<count {
         guard case .целое(let x) = xs[i], x >= 4, x <= 1564 else { return failure }
