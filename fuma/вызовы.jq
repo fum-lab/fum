@@ -1451,7 +1451,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
       # Проверяем инвариант для каждого возможного типа элемента, включая поздние позиции.
       reduce .[] as $kind ($initial;
         ($step|infer_kind($env+{($item):$kind,($state):$initial};true)) as $next |
-        if $next==$initial or (($initial|result_vector) and ($next|result_vector) and $initial.element==$next.element and $initial.minimum<=$next.minimum) then . else error("Шаг свёртки меняет тип накопителя") end)
+        if $next==$initial or ($initial|accepts_result($next)) then . else error("Шаг свёртки меняет тип накопителя") end)
     end
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)|iteration_source) as $source |
