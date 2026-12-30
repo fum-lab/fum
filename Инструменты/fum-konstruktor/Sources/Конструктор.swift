@@ -1229,6 +1229,26 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: срез)
             return
         }
+        if параметры == ["вход-nfc"] {
+            // Адаптер UTF-8 и закреплённого файла. Все преобразования Unicode выполняет граф FUMA.
+            let файл = URL(fileURLWithPath: "fuma/packages/правила-unicode/таблицы.json")
+            let снимок = try Data(contentsOf: файл)
+            try ПрофильГрафемFUMA.проверитьТаблицы(снимок)
+            let поля = try ОпределениеОператора.фрагментыJSON(снимок)
+            guard let версия = поля["ucd"], let раскрытия = поля["decomposition"],
+                  let интервалы = поля["ranges"], let пары = поля["composition"],
+                  let классы = try ОпределениеОператора.фрагментыJSON(интервалы.utf8)["CCC"]
+            else { throw Отказ("Нет разделов Unicode для NFC") }
+            let ввод = try FileHandle.standardInput.readToEnd() ?? Data()
+            // Начальный U+FEFF принадлежит ключу. Обратная сверка исключает замену ошибочных байтов.
+            let строка = String(decoding: ввод, as: UTF8.self)
+            guard строка.utf8.elementsEqual(ввод) else { throw Отказ("Нужен корректный UTF-8") }
+            let коды = try JSONEncoder().encode(строка.unicodeScalars.map(\.value))
+            let данные = Data("[\(версия),\(String(decoding: коды, as: UTF8.self)),\(раскрытия),\(классы),\(пары)]".utf8)
+            guard данные.count <= ПределыИсполнения().байтовВхода else { throw Отказ("Превышен размер входа FUMA") }
+            try FileHandle.standardOutput.write(contentsOf: данные)
+            return
+        }
         if параметры.first == "исполнить-с-ветвями" {
             guard параметры.count >= 4 else { throw Отказ("исполнить-с-ветвями определение ветвь.fuma ветвь.fuma …") }
             let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
