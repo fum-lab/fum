@@ -665,8 +665,7 @@ function emitProgram(program, entry, nestedOnly = false) {
   if (checkInput && Array.isArray(cases) && cases.some(row => Object.hasOwn(row, 'входJSON')))
     source.push('#include "вход-json.h"');
   if (!nestedOnly) source.push('static ' + (page ? '' : '__attribute__((noinline)) ') + 'Value ' + entry + '(Value input) {\n'
-    + (checkInput ? '    unsigned remaining = INPUT_MAX_NODES;\n'
-      + '    if (!graph_input_fits(input, 0, &remaining)) return graph_error(GRAPH_STRUCTURE_ERROR);\n' : '')
+    + (checkInput ? '    if (!graph_walk_input(input)) return graph_error(GRAPH_STRUCTURE_ERROR);\n' : '')
     + new Emitter().graph(program.шаги[0].аргументы.граф, null, first ? 'fuma.граф-JSON.1' : 'fuma.граф-JSON.2') + '\n}');
 }
 

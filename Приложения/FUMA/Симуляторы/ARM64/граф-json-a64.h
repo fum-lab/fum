@@ -284,32 +284,7 @@ static inline Value optional_path(Value value, const Value *keys, uint32_t count
     return value;
 }
 
-static int equal(Value left, Value right) {
-    if (left.kind != right.kind || left.count != right.count)
-        return 0;
-    if (left.kind == OBJECT) {
-        for (uint32_t i = 0; i < left.count; ++i) {
-            uint32_t index = (uint32_t)left.data + 2 * i;
-            uint32_t j = 0;
-            while (j < right.count && !same_text(cells[right.data + 2 * j], cells[index]))
-                ++j;
-            if (j == right.count)
-                return 0;
-            Value found = cells[right.data + 2 * j + 1];
-            if (!equal(cells[index + 1], found))
-                return 0;
-        }
-    } else if (left.kind == ARRAY) {
-        for (uint32_t i = 0; i < left.count; ++i)
-            if (!equal(cells[left.data + i], cells[right.data + i]))
-                return 0;
-    } else if (left.kind == TEXT) {
-        return same_text(left, right);
-    } else {
-        return left.kind != INVALID && left.data == right.data;
-    }
-    return 1;
-}
+#include "сравнение-ячеек.h"
 
 static inline int dependency_before(Value a, Value b) {
     const uint8_t *x = (const uint8_t *)(intptr_t)a.data;
