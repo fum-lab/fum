@@ -3094,15 +3094,20 @@ def exact_result($arg):
        all($g."переменные"[]; ."имя"!="вход")
     then
       # FUMA получает связки от места использования к началу графа.
-      (if ($r[1]|type=="array" and length==2 and .[0]=="переменная") then
-         ($g."переменные"|reverse) as $rows |
-         fuma_binding_source([$r[1][1],($rows|map(."значение" as $e |
+      def binding_source($bindings):
+       . as $expr |
+       if (type=="array" and length==2 and .[0]=="переменная") then
+         ($bindings|reverse) as $rows |
+         fuma_binding_source([$expr[1],($rows|map(."значение" as $e |
            if ($e|type=="array" and length==2 and .[0]=="переменная")
            then [."имя",true,$e[1]] else [."имя",false,""] end))]) as [$found,$i] |
          if $found then [$rows[$i]."значение",($rows[$i+1:]|reverse)] else error($failure) end
-       else [$r[1],$g."переменные"] end) as [$test,$scope] |
+       else [$expr,$bindings] end;
+      ($r[1] | binding_source($g."переменные")) as [$test,$scope] |
       if ($test|type=="array" and length==3 and .[0]=="равно") then . else error($failure) end |
-      ($test | if (.[1]|type)=="string" then [.[2],.[1]] else .[1:] end) as [$read,$label] |
+      ($test[1:] | map(. as $operand | binding_source($scope)[0] |
+        if type=="string" then . else $operand end) |
+        if (.[0]|type)=="string" then reverse else . end) as [$read,$label] |
       ({"переменные":$scope} | binding_origins) as $env |
       [$read | reference_origin($env) | origin_options] as $paths |
       $arg."дерево" as $tree |
