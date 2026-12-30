@@ -33,6 +33,8 @@
 .LrequestDone:
     adrp x9, fuma_guest_exhausted
     str xzr, [x9, :lo12:fuma_guest_exhausted]
+    adrp x10, .LrequestStack
+    str xzr, [x10, :lo12:.LrequestStack]
     ldp x21, x22, [sp, #16]
     ldp x23, x26, [sp, #32]
     ldr x27, [sp, #48]
