@@ -29,7 +29,8 @@ const unixJournal = process.argv[3] === "--журнал-unix";
 const httpInput = process.argv[3] === '--ответ-http';
 const translatorDisk = process.argv[3] === '--диск-транслятора';
 // Привязка к выходным страницам VirtIO. Отпечатки вычисляем по тем же байтам, которые переводим.
-const siteSources = process.argv[4] === '--источники-мест';
+const sitePages = process.argv[4] === '--порции-мест';
+const siteSources = sitePages || process.argv[4] === '--источники-мест';
 const valueRecord = fields => siteSources ? 'graph_value(' + fields + ')' : '(Value){' + fields + '}';
 const siteBytes = siteSources || process.argv[4] === '--поток-мест' ? readFileSync(process.argv[3]) : null;
 const siteTable = [];
@@ -536,11 +537,13 @@ class Emitter {
         require(!siteTable.includes(key), 'Неоднозначное место. Выпустите граф с --адреса-мест');
         this.line('FUMA_SITE("[' + siteTable.length + ']\\n");');
         if (siteSources) this.line('uint32_t ' + call + ' = site_argument(' + actual + ');');
+        if (sitePages) this.line('site_event_written();');
         siteTable.push(key);
       }
       const result = this.value(functionName + '(' + actual + ')');
       if (siteSources) this.line(result + '.origin = ' + call + ';');
       if (siteBytes) this.line('FUMA_SITE("[]\\n");');
+      if (sitePages) this.line('site_event_written();');
       return result;
     }
     default:
@@ -591,6 +594,7 @@ if (translatorDisk || cases?.some?.(row => row?.входJSON !== undefined)) {
 let emittedLineTurn = false;
 if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
 if (siteSources) source.push('#define FUMA_SITE_SOURCES');
+if (sitePages) source.push('#define FUMA_SITE_PAGES');
 source.push('#include "граф-json-a64.h"');
 if (siteBytes) {
   require(Array.isArray(cases) && cases.length === 1 && cases[0] && Object.keys(cases[0]).length === 2 &&
@@ -1345,7 +1349,8 @@ const capacity = guestPage ? cases.length * 4096 : cases?.[0]?.снимокСв�
 if (siteBytes) {
   const header = JSON.stringify([siteDigest(programBytes), siteDigest(siteBytes), siteTable]) + '\n';
   source.push('static int fuma_site_run(void) {\n' + test.lines.join('\n') + '\n    return 0;\n}');
-  source.push('int fuma_check_graph_write(volatile int64_t *saved, uint32_t capacity) {\n' +
+  const entry = sitePages ? 'fuma_check_graph_pages' : 'fuma_check_graph_write';
+  source.push('int ' + entry + '(volatile int64_t *saved, uint32_t capacity) {\n' +
     '    return fuma_site_page((volatile uint8_t *)saved, capacity, ' + JSON.stringify(header) +
     ', ' + header.length + ', fuma_site_run);\n}');
 } else

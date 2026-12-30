@@ -126,6 +126,9 @@ _start:
 #else
 #ifdef FUMA_VZ_STREAM
 #define FUMA_VZ_STATE_CAPACITY
+#if defined(FUMA_VZ_SITE_PAGES) && (!defined(FUMA_VZ_WRITE) || defined(FUMA_VZ_WRITE_PAGE) || defined(FUMA_VZ_SELECT_PAGE) || defined(FUMA_VZ_INPUT_PAGE) || defined(FUMA_VZ_REPORT_REJECTION) || defined(FUMA_VZ_INBOX) || defined(FUMA_GRAPH_REJECTION))
+#error "Site pages require a dedicated writable stream"
+#endif
 #ifndef FUMA_VZ_STREAM_PAGES
 #define FUMA_VZ_STREAM_PAGES 1
 #endif
@@ -363,6 +366,13 @@ _start:
 #error "Replay output requires the last page"
 #endif
     bl fuma_replay_output
+#elif defined(FUMA_VZ_SITE_PAGES)
+    // Внутри графа x27 и x28 могут быть заняты вызывающей функцией.
+    adr x10, .LsiteNotify
+    stp x27, x28, [x10]
+    bl fuma_check_graph_pages
+    cbnz w0, .Lfailure
+    b .LsiteOutputDone
 #elif defined(FUMA_VZ_STREAM) && defined(FUMA_VZ_WRITE)
     bl fuma_check_graph_write
 #else
@@ -556,6 +566,9 @@ _start:
     b .LinboxNext
 .LinboxDone:
 #endif
+#ifdef FUMA_VZ_SITE_PAGES
+.LsiteOutputDone:
+#endif
 #ifdef FUMA_VZ_EXPECT_REQUESTS
     adr x10, .Lused
     ldrh w11, [x10, #2]
@@ -577,6 +590,45 @@ _start:
 .Lwait:
     wfe
     b .Lwait
+#ifdef FUMA_VZ_SITE_PAGES
+    .balign 8
+.LsiteNotify:
+    .quad 0, 0
+    .global fuma_site_write
+// w0 — номер страницы. w1 — 1 для тела, 0 для сектора подтверждения.
+fuma_site_write:
+    cmp w0, #FUMA_VZ_STREAM_PAGES
+    b.hs .LblockError
+    cmp w1, #1
+    b.hi .LblockError
+    stp x23, x30, [sp, #-32]!
+    stp x27, x28, [sp, #16]
+    adr x10, .LsiteNotify
+    ldp x27, x28, [x10]
+    lsl w0, w0, #3
+    add w0, w0, w1
+    adr x10, .Ldesc
+    adr x11, .Lsector
+    add x11, x11, x0, lsl #9
+    str x11, [x10, #16]
+    mov w11, #512
+    mov w12, #3584
+    cmp w1, #0
+    csel w11, w11, w12, eq
+    str w11, [x10, #24]
+    bl .LwriteSnapshotSector
+    ldp x27, x28, [sp, #16]
+    ldp x23, x30, [sp], #32
+#ifdef FUMA_VZ_SITE_STOP
+    // Стенд прерывания. Дождаться остановки машины хостом после заданного FLUSH.
+    cbnz w0, .Lfailure
+    adr x10, .Lused
+    ldrh w11, [x10, #2]
+    cmp w11, #(1 + 2 * FUMA_VZ_SITE_STOP)
+    b.eq .Lwait
+#endif
+    ret
+#endif
 #ifdef FUMA_VZ_STREAM
 #ifdef FUMA_OBS_INPUT
     .balign 8

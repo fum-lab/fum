@@ -26,6 +26,9 @@ static void site_put(const char *bytes, uint32_t count) {
 #define FUMA_SITE_VERSION '1'
 #endif
 
+#ifdef FUMA_SITE_PAGES
+#include "порции-мест.h"
+#else
 static int fuma_site_page(volatile uint8_t *page, uint32_t capacity,
                           const char *header, uint32_t length, int (*run)(void)) {
 #ifndef FUMA_SITE_SOURCES
@@ -53,3 +56,4 @@ static int fuma_site_page(volatile uint8_t *page, uint32_t capacity,
     page[2] = 'R';
     return 0;
 }
+#endif
