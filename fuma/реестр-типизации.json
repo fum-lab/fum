@@ -641,5 +641,9 @@
   {
     "graph": "формы-записей-по-метке",
     "name": "fuma_tagged_rows"
+  },
+  {
+    "graph": "варианты-по-пути-меток",
+    "name": "fuma_tagged_path"
   }
 ]

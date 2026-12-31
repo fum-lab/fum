@@ -999,4 +999,11 @@ def fuma_tagged_rows($arg):
   ($v7 | checked_array | map(. as $item10 | ([$item10,[true, true, "", $v4]] | if (.[0]|type)=="array" then reduce .[0][] as $item11 (.[1]; . as $state11 | [false, (if (($state11 | checked_item(1)) | checked_condition) then (if ((($item11 | checked_item(0)) == 1) | checked_condition) then (if (($state11 | checked_item(0)) | checked_condition) then (($item11 | checked_item(1)) == "литерал") else (if (($item11 == [1, "строка", ""]) | checked_condition) then true else ($item11 == [1, "целое", ""]) end) end) else false end) else false end), (if (($state11 | checked_item(0)) | checked_condition) then ($item11 | checked_item(2)) else ($state11 | checked_item(2)) end), (if (($state11 | checked_item(0)) | checked_condition) then $v4 else ([($state11 | checked_item(3)), [($item11 | checked_item(1))]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) end)]) else error("Свёртка требует массив") end))) as $v9 |
   ([$v9,$v8] | if (.[0]|type)=="array" then reduce .[0][] as $item11 (.[1]; . as $state11 | (if (($item11 | checked_item(1)) | checked_condition) then $state11 else false end)) else error("Свёртка требует массив") end) as $v10 |
   [$v10, (if ($v10 | checked_condition) then ($v9 | checked_array | map(. as $item12 | [($item12 | checked_item(2)), ($item12 | checked_item(3))])) else $v5 end)];
+def fuma_tagged_path($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ([""] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) as $v2 |
+  ($v2 | checked_array | map(. as $item4 | "")) as $v3 |
+  ($v2 | checked_array | map(. as $item5 | ["", $v3])) as $v4 |
+  ([$v0,$v4] | if (.[0]|type)=="array" then reduce .[0][] as $item6 (.[1]; . as $state6 | (if (([$v1,true] | if (.[0]|type)=="array" then reduce .[0][] as $item8 (.[1]; . as $state8 | (if ($state8 | checked_condition) then ((($item6 | checked_item(0)) == ($item8 | checked_item(0))) == ($item8 | checked_item(1))) else false end)) else error("Свёртка требует массив") end) | checked_condition) then ([$state6, [$item6]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) else $state6 end)) else error("Свёртка требует массив") end);
 def fuma_fixed_stream: true;
