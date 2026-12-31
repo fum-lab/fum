@@ -3,15 +3,18 @@ import AVFoundation
 
 @MainActor
 public final class ПроигрывательАрхива {
-    private typealias Показ = @MainActor (NSImageView) throws -> Void
-    private let кадры: [Показ]
+    private final class Запрос {}
+    private var запрос: Запрос?
+    private typealias Показ = @MainActor () async throws -> (@MainActor (NSImageView) throws -> Void)
+    private var кадры: [Показ]
 
     private var чтение: Чтение?
-    var чтенийПриПоказе: Int { чтение?.число ?? 0 }
+    var чтенийПриПоказе: Int { get async { await чтение?.число ?? 0 } }
+    var чтенийНаГлавном: Int { get async { await чтение?.наГлавном ?? 0 } }
 
-    @MainActor
-    private final class Чтение {
+    private actor Чтение {
         var число = 0
+        var наГлавном = 0
         private struct Версия: Equatable {
             let путь: URL
             let устройство: dev_t
@@ -37,11 +40,12 @@ public final class ПроигрывательАрхива {
         private var текущая: (Версия, АрхивРепетиции)?
         func очистить() { текущая = nil }
 
-        func получить(_ путь: URL, _ открыть: () throws -> АрхивРепетиции) throws -> АрхивРепетиции {
+        func получить(_ путь: URL, _ открыть: @Sendable () throws -> АрхивРепетиции) throws -> АрхивРепетиции {
             let до = try Версия(путь)
             if let текущая, текущая.0 == до { return текущая.1 }
             очистить()
             число += 1
+            if Thread.isMainThread { наГлавном += 1 }
             let архив = try открыть()
             guard try Версия(путь) == до else { throw CocoaError(.fileReadCorruptFile) }
             текущая = (до, архив)
@@ -93,17 +97,17 @@ public final class ПроигрывательАрхива {
         let метка, длительность: CMTime
         let показ: Показ
 
-        init(_ пакет: АрхивРепетиции.Пакет, _ открыть: @escaping @MainActor () throws -> АрхивРепетиции) {
+        init(_ пакет: АрхивРепетиции.Пакет, _ открыть: @escaping @MainActor () async throws -> АрхивРепетиции) {
             метка = пакет.метка
             длительность = пакет.длительность
             let диапазон = пакет.кадр.indices
-            показ = { [метка, длительность] холст in
-                let архив = try открыть()
+            показ = { [метка, длительность] in
+                let архив = try await открыть()
                 guard диапазон.lowerBound >= архив.пакеты.startIndex,
                       диапазон.upperBound <= архив.пакеты.endIndex else { throw CocoaError(.fileReadCorruptFile) }
                 let кадр = АрхивРепетиции.Пакет(метка: метка, длительность: длительность,
                                                 кадр: архив.пакеты[диапазон], звук: Data())
-                try архив.показать(кадр, на: холст)
+                return { холст in try архив.показать(кадр, на: холст) }
             }
         }
     }
@@ -143,7 +147,7 @@ public final class ПроигрывательАрхива {
         let чтение = Чтение()
         try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, путь, открыть in
             try звук.добавить(пакет)
-            блоки.append(Задание(пакет) { try чтение.получить(путь, открыть) })
+            блоки.append(Задание(пакет) { try await чтение.получить(путь, открыть) })
         }
         try self.init(блоки: блоки, двигатель: двигатель, выбор: выбор, файл: звук.завершить())
         self.чтение = чтение
@@ -171,7 +175,9 @@ public final class ПроигрывательАрхива {
         узел.stop()
         узел.engine?.detach(узел)
         дорожка = nil
-        чтение?.очистить()
+        запрос = nil
+        кадры.removeAll()
+        чтение = nil
         холсте.image = nil
     }
 
@@ -187,7 +193,13 @@ public final class ПроигрывательАрхива {
     }
 
     @discardableResult
-    public func обновить(на холсте: NSImageView) throws -> Int? {
+    public func обновить(на холсте: NSImageView) async throws -> Int? {
+        try await обновить(на: холсте, передПоказом: {})
+    }
+
+    func обновить(на холсте: NSImageView, передПоказом: () -> Void) async throws -> Int? {
+        let текущий = Запрос()
+        запрос = текущий
         guard узел.isPlaying, let время = узел.lastRenderTime,
               let позиция = узел.playerTime(forNodeTime: время),
               позиция.isSampleTimeValid, позиция.sampleRate == формат.sampleRate else {
@@ -201,9 +213,13 @@ public final class ПроигрывательАрхива {
                 холсте.image = nil
                 return nil
             }
-            try кадры[ответ.индекс](холсте)
+            let показать = try await кадры[ответ.индекс]()
+            передПоказом()
+            guard запрос === текущий, узел.isPlaying, !Task.isCancelled else { return nil }
+            try показать(холсте)
             return ответ.индекс
         } catch {
+            guard запрос === текущий else { return nil }
             остановить(на: холсте)
             throw error
         }

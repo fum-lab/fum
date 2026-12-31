@@ -635,7 +635,7 @@ private func проверитьХолст(_ архив: АрхивРепетиц
 }
 
 @MainActor
-private func проверитьЧасы(_ архив: АрхивРепетиции, _ ожидание: [Int16], каталог: URL? = nil) throws {
+private func проверитьЧасы(_ архив: АрхивРепетиции, _ ожидание: [Int16], каталог: URL? = nil) async throws {
     let двигатель = AVAudioEngine()
     let формат = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
     try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 4096)
@@ -661,7 +661,7 @@ private func проверитьЧасы(_ архив: АрхивРепетици
         for i in 0..<Int(выход.frameLength) {
             данные.append(Int16((канал[i] * 32768).rounded()))
         }
-        let выбран = try плеер.обновить(на: холст)
+        let выбран = try await плеер.обновить(на: холст)
         print("clock", двигатель.manualRenderingSampleTime, выбран as Any)
         #expect(выбран == номер)
         #expect((холст.image == nil) == (номер == nil))
@@ -669,8 +669,10 @@ private func проверитьЧасы(_ архив: АрхивРепетици
     #expect(данные.elementsEqual(ожидание))
 }
 
+enum ИсходПоказа: CaseIterable, Sendable { case удаление, замена, остановка }
+
 @MainActor
-@Test(.serialized, arguments: [false, true]) func памятьПроигрывателя(замена: Bool) throws {
+@Test(.serialized, arguments: ИсходПоказа.allCases) func памятьПроигрывателя(исход: ИсходПоказа) async throws {
     func пик() throws -> Int64 {
         var учёт = rusage()
         try #require(getrusage(RUSAGE_SELF, &учёт) == 0)
@@ -719,17 +721,31 @@ private func проверитьЧасы(_ архив: АрхивРепетици
         let эталон = Float(((i - 1) % 8 + 1) * 257) / 32768
         let блок = UnsafeBufferPointer(start: канал, count: Int(выход.frameLength))
         try #require(блок.count == 6000 && блок.allSatisfy { $0 == эталон })
-        try autoreleasepool {
-            let индекс = try плеер.обновить(на: холст)
-            #expect(индекс == i)
-        }
+        let индекс = try await плеер.обновить(на: холст)
+        #expect(индекс == i)
     }
     print("peak display", начало.duration(to: .now))
-    print("peak reads", плеер.чтенийПриПоказе)
-    #expect(плеер.чтенийПриПоказе == 16)
+    let чтения = await плеер.чтенийПриПоказе
+    print("peak reads", чтения)
+    #expect(чтения == 16)
+    let наГлавном = await плеер.чтенийНаГлавном
+    print("peak main", наГлавном)
+    #expect(наГлавном == 0)
     print("peak bytes", байтов * 16, до, после, try пик())
     let последний = каталог.appendingPathComponent("15.plist")
-    if замена {
+    if исход == .остановка {
+        var остановлен = false
+        let итог = try await плеер.обновить(на: холст) {
+            плеер.остановить(на: холст)
+            остановлен = true
+        }
+        #expect(остановлен)
+        #expect(итог == nil)
+        #expect(холст.image == nil)
+        #expect(плеер.адресЗвука == nil)
+        return
+    }
+    if исход == .замена {
         var файл = try Data(contentsOf: последний)
         файл[файл.count / 2] ^= 1
         try файл.write(to: последний, options: .atomic)
@@ -737,7 +753,7 @@ private func проверитьЧасы(_ архив: АрхивРепетици
         try FileManager.default.removeItem(at: последний)
     }
     try #require(try двигатель.renderOffline(6000, to: выход) == .success)
-    #expect(throws: (any Error).self) { _ = try плеер.обновить(на: холст) }
+    await #expect(throws: (any Error).self) { _ = try await плеер.обновить(на: холст) }
     #expect(холст.image == nil)
     #expect(плеер.адресЗвука == nil)
 }
