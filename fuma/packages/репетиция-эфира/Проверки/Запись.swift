@@ -1263,12 +1263,14 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
 }
 
 @available(macOS 26, *)
-@Test func записьБезСрока() async throws {
+@Test(.serialized, arguments: [false, true]) func записьБезСрока(fullHD: Bool) async throws {
+    let ширина = fullHD ? 1920 : 64
+    let высота = fullHD ? 1080 : 64
     let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
     defer { try? FileManager.default.removeItem(at: адрес) }
-    let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
+    let запись = try ЗаписьЭфира(адрес: адрес, ширина: ширина, высота: высота, частота: 48000, каналы: 1)
     let источник = try JSONDecoder().decode(ИсточникЭфира.self,
-        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+        from: JSONSerialization.data(withJSONObject: [true,31,42,"A","fixture",ширина,высота,30] as [Any]))
     let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: 2) { _ in }
     let индекс = OSAllocatedUnfairLock(initialState: 0)
     let число = 300
@@ -1278,7 +1280,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         let t = CMTime(value: Int64(i / 2 + 2), timescale: 30)
         do {
             if i.isMultiple(of: 2) {
-                return try растр(UInt8(truncatingIfNeeded: i / 2 + 1), t, срок: .invalid).withUnsafeSampleBuffer { s in
+                return try растр(UInt8(truncatingIfNeeded: i / 2 + 1), t, ширина: ширина, высота: высота, срок: .invalid).withUnsafeSampleBuffer { s in
                     отметитьКадр(s)
                     return приём.событие(s, .screen)
                 }
@@ -1297,13 +1299,52 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             let пара = try await запись.принять(из: приём, события: &поток, снимок: снимок,
                                                сцена: "диалог", графы: графы)
             try #require(i < число)
-            let копия = try пара.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
+            let копия = try пара.копияДляАрхива(ширина: ширина, высота: высота, частота: 48000)
             #expect(копия.данные.first == UInt8(truncatingIfNeeded: i + 1))
             #expect(копия.метка == CMTime(value: Int64(i), timescale: 30))
         } catch БуферыЭфира.Ошибка.нетБуфера where i == число {}
     }
     let конец = try await запись.завершить()
-    print("peak 300 frames", старт.duration(to: .now))
+    print("peak 300 frames", ширина, высота, старт.duration(to: .now))
     #expect(конец == CMTime(value: 10, timescale: 1))
-    _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), конец)
+    let файл = AVURLAsset(url: адрес)
+    let (видео, аудио, _, _) = try await дорожкиЗаписи(файл, конец)
+    let чтение = try AVAssetReader(asset: файл)
+    let кадры = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: видео[0],
+        outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]))
+    let звук = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: аудио[0], outputSettings: nil))
+    try чтение.start()
+    var номер = 0
+    while let кадр = try await кадры.next() {
+        try кадр.withUnsafeSampleBuffer { s in
+            let пиксели = try #require(s.imageBuffer)
+            try #require(CVPixelBufferGetWidth(пиксели) == ширина && CVPixelBufferGetHeight(пиксели) == высота)
+            try #require(s.presentationTimeStamp == CMTime(value: Int64(номер), timescale: 30))
+            try #require(CVPixelBufferLockBaseAddress(пиксели, .readOnly) == 0)
+            defer { CVPixelBufferUnlockBaseAddress(пиксели, .readOnly) }
+            let база = try #require(CVPixelBufferGetBaseAddress(пиксели))
+            let уровень = Int(база.load(as: UInt8.self))
+            try #require(abs(уровень - Int(UInt8(truncatingIfNeeded: номер + 1))) <= 3)
+            номер += 1
+        }
+    }
+    var отсчёты = 0
+    while let часть = try await звук.next() {
+        try часть.withUnsafeSampleBuffer { s in
+            if s.numSamples == 0 {
+                #expect(s.dataBuffer == nil && s.duration == .zero)
+                return
+            }
+            try #require(s.presentationTimeStamp == CMTime(value: Int64(отсчёты), timescale: 48000))
+            let данные = try #require(s.dataBuffer)
+            var pcm = [Int16](repeating: 0, count: s.numSamples)
+            try pcm.withUnsafeMutableBytes { try данные.copyDataBytes(to: $0) }
+            let совпало = pcm.enumerated().allSatisfy { Int($0.element) == (отсчёты + $0.offset) / 1600 + 1 }
+            try #require(совпало)
+            отсчёты += s.numSamples
+        }
+    }
+    #expect(отсчёты == 480000)
+    #expect(чтение.status == .completed)
+    #expect(номер == число)
 }
