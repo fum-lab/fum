@@ -629,5 +629,17 @@
   {
     "graph": "объединить-цели-дерева",
     "name": "fuma_tree_union_goals"
+  },
+  {
+    "graph": "ожидание-ветвей",
+    "name": "fuma_branch_expectation"
+  },
+  {
+    "graph": "ожидание-выражения-по-метке",
+    "name": "fuma_tagged_expression"
+  },
+  {
+    "graph": "формы-записей-по-метке",
+    "name": "fuma_tagged_rows"
   }
 ]
