@@ -2096,6 +2096,33 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         case изображениеНеПредъявлено
     }
 
+
+    private func пиксельРисунка(вОкне точка: NSPoint) throws -> NSPoint? {
+        guard let ячейка = результатХолста.cell, результатХолста.image != nil,
+              !результатХолста.isFlipped, результатХолста.window != nil else { return nil }
+        let рамка = результатХолста.convert(ячейка.imageRect(forBounds: результатХолста.bounds), to: nil)
+        // Ось окна направлена вверх. Сохраняем дробные координаты AppKit в общей сетке.
+        let вход = try [точка.x, -точка.y, рамка.minX, -рамка.maxY, рамка.width, рамка.height].map {
+            guard let значение = Int32(exactly: ($0 * 1024).rounded()) else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            return Int(значение)
+        }
+        let имя = "точка-рисунка"
+        let ответ = try Self.контекстАгента(вход, граф: Self.графПоказа(имя), имя: имя)
+        let части = try JSONDecoder().decode(ПиксельРисунка.self, from: Data(ответ.utf8))
+        return части.точка
+    }
+
+    private struct ПиксельРисунка: Decodable {
+        let точка: NSPoint?
+        init(from decoder: Decoder) throws {
+            var поля = try decoder.unkeyedContainer()
+            let внутри = try поля.decode(Bool.self)
+            let x = try поля.decode(Int.self)
+            let y = try поля.decode(Int.self)
+            guard поля.isAtEnd else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            точка = внутри ? NSPoint(x: x, y: y) : nil
+        }
+    }
     func проверитьИсториюРисунка(подготовка: Bool) async throws {
         if подготовка || редакцияХолста == 2 {
             guard редакцияХолста == (подготовка ? 1 : 2) else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
@@ -2120,6 +2147,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
               карта[90 * кадр.bytesPerRow + 34 * 4] == 255,
               карта[240 * кадр.bytesPerRow + 360 * 4] == 255
         else { throw ОтказПробыРисунка.контрольныеПиксели }
+        guard let ячейка = результатХолста.cell else { throw ОтказПробыРисунка.изображениеНеПредъявлено }
+        let рамка = ячейка.imageRect(forBounds: результатХолста.bounds)
+        for (x, y) in [(34, 30), (34, 90), (360, 240)] {
+            let центр = NSPoint(x: рамка.minX + (CGFloat(x) + 0.5) * рамка.width / CGFloat(кадр.width),
+                                 y: рамка.maxY - (CGFloat(y) + 0.5) * рамка.height / CGFloat(кадр.height))
+            let указание = результатХолста.convert(центр, to: nil)
+            guard try пиксельРисунка(вОкне: указание) == NSPoint(x: x, y: y)
+            else { throw ОтказПробыРисунка.контрольныеПиксели }
+        }
     }
 
     func проверитьРисунокАгента(живой: Bool, предъявление: Bool = false) async throws {
