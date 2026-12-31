@@ -507,3 +507,59 @@ extension ГрафыЗаписи {
         return try пара.часть(ширина: ширина, высота: высота, частота: частота)
     }
 }
+
+@available(macOS 26, *)
+final class СегментыЭфира {
+    private final class Получатель: NSObject, AVAssetWriterDelegate, Sendable {
+        let принять: @Sendable (Data) -> Void
+        init(_ принять: @escaping @Sendable (Data) -> Void) { self.принять = принять }
+        func assetWriter(_ writer: AVAssetWriter, didOutputSegmentData segmentData: Data,
+                         segmentType: AVAssetSegmentType) {
+            принять(segmentData)
+        }
+    }
+
+    private let файл: AVAssetWriter
+    private let получатель: Получатель
+    private let видео, звук: AVAssetWriterInput.SampleBufferReceiver
+
+    init(ширина: Int, высота: Int, частота: Int, принять: @escaping @Sendable (Data) -> Void) throws {
+        guard ширина > 0, высота > 0, частота == 48000 else { throw ЗаписьЭфира.Ошибка.формат }
+        let файл = AVAssetWriter(contentType: .mpeg4Movie)
+        self.файл = файл
+        получатель = Получатель(принять)
+        файл.delegate = получатель
+        файл.outputFileTypeProfile = .mpeg4AppleHLS
+        файл.preferredOutputSegmentInterval = CMTime(value: 1, timescale: 2)
+        файл.initialSegmentStartTime = .zero
+        let v = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: ширина, AVVideoHeightKey: высота,
+            AVVideoCompressionPropertiesKey: [AVVideoAllowFrameReorderingKey: false,
+                                             AVVideoMaxKeyFrameIntervalKey: 15]])
+        let a = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+            AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: частота, AVNumberOfChannelsKey: 1])
+        v.expectsMediaDataInRealTime = true
+        a.expectsMediaDataInRealTime = true
+        guard файл.canAdd(v), файл.canAdd(a) else { throw ЗаписьЭфира.Ошибка.формат }
+        видео = файл.inputReceiver(for: v)
+        звук = файл.inputReceiver(for: a)
+        try файл.start()
+        файл.startSession(atSourceTime: .zero)
+    }
+
+    func добавить(_ кадр: ЗаписьЭфира.Порция, _ блок: ЗаписьЭфира.Порция) async throws {
+        try await видео.append(кадр)
+        try await звук.append(блок)
+    }
+
+    func завершить() async throws {
+        видео.finish()
+        звук.finish()
+        await файл.finishWriting()
+        guard файл.status == .completed else { throw файл.error ?? ЗаписьЭфира.Ошибка.запись }
+    }
+
+    func отменить() {
+        if файл.status == .writing { файл.cancelWriting() }
+    }
+}

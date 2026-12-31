@@ -2236,3 +2236,78 @@ private let планСтенда = Result {
     #expect(число == 1)
     #expect(try приём.открытьСтенд(граф, запрос: ключ, разрешение: ключ) == nil)
 }
+
+@available(macOS 26, *)
+@Test func сегментДоЗавершения() async throws {
+    let данные = OSAllocatedUnfairLock(initialState: [Data]())
+    let поток = try СегментыЭфира(ширина: 64, высота: 64, частота: 48000) { часть in
+        данные.withLock { $0.append(часть) }
+    }
+    defer { поток.отменить() }
+    for i in 0..<90 {
+        let t = CMTime(value: Int64(i), timescale: 30)
+        try await поток.добавить(растр(77, t), блок(i == 6 || i == 89 ? 16000 : 0, t))
+    }
+    let снимок = данные.withLock { $0 }
+    print("fMP4", снимок.map(\.count))
+    try #require(снимок.count >= 2)
+    try await проверитьСегменты(снимок[0] + снимок[1], кадров: 15)
+    try await поток.завершить()
+    let весь = данные.withLock { $0 }
+    try #require(весь.count > снимок.count)
+    try await проверитьСегменты(весь.reduce(into: Data()) { $0.append($1) }, кадров: 90)
+}
+
+@available(macOS 26, *)
+private func проверитьСегменты(_ пакет: Data, кадров ожидается: Int) async throws {
+    let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
+    defer { try? FileManager.default.removeItem(at: адрес) }
+    try пакет.write(to: адрес, options: .withoutOverwriting)
+    let файл = AVURLAsset(url: адрес)
+    let видео = try await файл.loadTracks(withMediaType: .video)
+    let аудио = try await файл.loadTracks(withMediaType: .audio)
+    try #require(видео.count == 1 && аудио.count == 1)
+    let v = try await видео[0].load(.formatDescriptions)
+    let a = try await аудио[0].load(.formatDescriptions)
+    #expect(v.first?.mediaSubType.rawValue == kCMVideoCodecType_H264)
+    #expect(a.first?.mediaSubType.rawValue == kAudioFormatMPEG4AAC)
+    let чтение = try AVAssetReader(asset: файл)
+    let кадры = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: видео[0],
+        outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]))
+    let звук = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: аудио[0],
+        outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 16,
+                         AVLinearPCMIsFloatKey: false, AVLinearPCMIsNonInterleaved: false]))
+    try чтение.start()
+    var число = 0
+    while let кадр = try await кадры.next() {
+        try кадр.withUnsafeSampleBuffer { s in
+            try #require(s.presentationTimeStamp == CMTime(value: Int64(число), timescale: 30))
+            let b = try #require(s.imageBuffer)
+            try #require(CVPixelBufferLockBaseAddress(b, .readOnly) == 0)
+            defer { CVPixelBufferUnlockBaseAddress(b, .readOnly) }
+            let p = try #require(CVPixelBufferGetBaseAddress(b))
+            try #require(abs(Int(p.load(as: UInt8.self)) - 77) <= 3)
+            число += 1
+        }
+    }
+    var pcm = Data()
+    while let часть = try await звук.next() {
+        try часть.withUnsafeSampleBuffer { s in
+            guard let b = s.dataBuffer else { return }
+            try #require(s.presentationTimeStamp == CMTime(value: Int64(pcm.count / 2), timescale: 48000))
+            var блок = Data(count: b.dataLength)
+            try блок.withUnsafeMutableBytes { try b.copyDataBytes(to: $0) }
+            pcm.append(блок)
+        }
+    }
+    let пик = pcm.withUnsafeBytes { p in p.bindMemory(to: Int16.self).firstIndex { $0 > 8000 } }
+    print("fMP4 decoded", число, pcm.count / 2, пик ?? -1)
+    #expect(чтение.status == .completed)
+    #expect(число == ожидается)
+    #expect(пик == 9600)
+    if ожидается == 90 {
+        let конец = pcm.withUnsafeBytes { p in p.bindMemory(to: Int16.self).lastIndex { $0 > 8000 } }
+        print("fMP4 last", конец as Any)
+        #expect(конец == 143999)
+    }
+}
