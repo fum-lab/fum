@@ -1,5 +1,6 @@
 import AVFoundation
 import Darwin
+import os
 
 final class ФайлРепетиции {
     let черновик: URL
@@ -137,6 +138,7 @@ public final class ЗаписьЭфира {
               начало.сцена == сцена.rawValue else { throw Ошибка.формат }
         let файл = try ЗаписьЭфира(адрес: адрес, ширина: ширина, высота: высота,
                                   частота: Double(приём.шкала), каналы: 1)
+        файл.наблюдение = приём
         var поток = события.makeAsyncIterator()
         var ошибкаАрхива: Error?
         do {
@@ -192,6 +194,25 @@ public final class ЗаписьЭфира {
     }
     private var очередь: Очередь?
     private var прочитано: [ПриёмЭфира.Событие] = []
+    private var наблюдение: ПриёмЭфира?
+
+    private func дождаться(_ события: inout AsyncStream<ПриёмЭфира.Событие>.Iterator) async -> ПриёмЭфира.Событие? {
+        guard let наблюдение else { return await события.next() }
+        let ожидание = OSAllocatedUnfairLock(initialState: true)
+        let срок = ContinuousClock.now.advanced(by: наблюдение.срокОжидания)
+        let таймер = Task {
+            try await Task.sleep(until: срок, clock: .continuous)
+            ожидание.withLock { активно in
+                if активно { наблюдение.остановка(POSIXError(.ETIMEDOUT)) }
+            }
+        }
+        defer {
+            ожидание.withLock { $0 = false }
+            таймер.cancel()
+        }
+        return await события.next()
+    }
+
 
     func следующий(из приём: ПриёмЭфира, события: inout AsyncStream<ПриёмЭфира.Событие>.Iterator,
                    сцена: String, графы: ГрафыЗаписи,
@@ -201,7 +222,7 @@ public final class ЗаписьЭфира {
         while метки.count < 2 {
             try Task.checkCancellation()
             if индекс == прочитано.count {
-                guard let новое = await события.next() else {
+                guard let новое = await дождаться(&события) else {
                     try Task.checkCancellation()
                     return nil
                 }
@@ -231,7 +252,7 @@ public final class ЗаписьЭфира {
             case .ожидание:
                 let событие: ПриёмЭфира.Событие
                 if прочитано.isEmpty {
-                    guard let новое = await события.next() else { throw БуферыЭфира.Ошибка.нетБуфера }
+                    guard let новое = await дождаться(&события) else { throw БуферыЭфира.Ошибка.нетБуфера }
                     событие = новое
                 } else {
                     событие = прочитано.removeFirst()

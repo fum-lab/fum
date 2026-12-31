@@ -66,12 +66,14 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     private let открытие: Int64
     let шкала: CMTimeScale
     private let принять: @Sendable (Событие) -> Void
+    let срокОжидания: Duration
 
     init(источник: ИсточникЭфира, открытие: Int64, шкала: CMTimeScale,
          глубина: Int = SCStreamConfiguration().queueDepth,
          принять: @escaping @Sendable (Событие) -> Void) throws {
         guard открытие > 0, шкала > 0 else { throw ИсточникЭфира.Ошибка.отказ }
         буферы = try БуферыЭфира(глубина: глубина)
+        срокОжидания = .seconds(Double(глубина) / Double(источник.частота))
         self.экземпляр = источник.экземпляр
         self.открытие = открытие
         self.шкала = шкала
