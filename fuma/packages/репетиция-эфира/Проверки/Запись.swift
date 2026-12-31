@@ -275,22 +275,8 @@ private func прогон(_ вариант: СценарийЗвука, _ адр
     let (v, a, длительностьВидео, длительностьЗвука) = try await дорожкиЗаписи(файл, конецЗаписи)
     #expect(конецЗаписи == CMTime(value: 8, timescale: 30))
     if сценарий == .пауза {
-        let поток = try AVAssetReader(asset: файл)
-        let пакеты = поток.outputProvider(for: AVAssetReaderTrackOutput(track: v[0], outputSettings: nil))
-        try поток.start()
-        var длительности = [CMTime]()
-        while let пакет = try await пакеты.next() {
-            пакет.withUnsafeSampleBuffer { s in
-                if s.numSamples == 0 {
-                    #expect(s.dataBuffer == nil && s.duration == .zero)
-                } else {
-                    длительности.append(s.duration)
-                }
-            }
-        }
         let сроки: [Int64] = [733,867,1600,1600,1600,1600,1600,1600,1600]
-        #expect(поток.status == .completed)
-        #expect(длительности == сроки.map { CMTime(value: $0, timescale: 48000) })
+        try await проверитьДлительности(файл, v[0], сроки)
     }
     let чтение = try AVAssetReader(asset: файл)
     let кадры = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: v[0],
@@ -312,20 +298,7 @@ private func прогон(_ вариант: СценарийЗвука, _ адр
             #expect(s.presentationTimeStamp == CMTime(value: Int64(временаВидео[яркость.count]), timescale: 48000))
             try измерить(s.presentationTimeStamp, временаВидео[яркость.count])
             let p = try #require(s.imageBuffer)
-            try #require(CVPixelBufferLockBaseAddress(p, .readOnly) == 0)
-            defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
-            let база = try #require(CVPixelBufferGetBaseAddress(p))
-            let значение = Int(база.load(as: UInt8.self))
-            var разброс = 0
-            for y in 0..<CVPixelBufferGetHeight(p) {
-                let строка = база.advanced(by: y * CVPixelBufferGetBytesPerRow(p))
-                for x in 0..<CVPixelBufferGetWidth(p) {
-                    for канал in 0..<3 {
-                        let цвет = строка.load(fromByteOffset: x * 4 + канал, as: UInt8.self)
-                        разброс = max(разброс, abs(Int(цвет) - значение))
-                    }
-                }
-            }
+            let (значение, разброс) = try измеритьЦвет(p)
             if [733,1600,3200,8000,9600].contains(временаВидео[яркость.count]) || (яркость.isEmpty && закрыто) {
                 #expect(значение == 0 && разброс == 0)
             }
@@ -1330,8 +1303,14 @@ private func проверитьПару(_ сначалаЗвук: Bool, _ сдв
     #expect(конец == CMTime(value: 2, timescale: 30))
     let файл = AVURLAsset(url: адрес)
     let (_, дорожки, _, _) = try await дорожкиЗаписи(файл, конец)
+    let данные = try await прочитатьPCM(файл, дорожки[0])
+    #expect(данные == копия.данные.suffix(3200) + следующая.данные.suffix(3200))
+}
+
+@available(macOS 26, *)
+private func прочитатьPCM(_ файл: AVURLAsset, _ дорожка: AVAssetTrack) async throws -> Data {
     let чтение = try AVAssetReader(asset: файл)
-    let канал = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: дорожки[0], outputSettings: nil))
+    let канал = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: дорожка, outputSettings: nil))
     try чтение.start()
     var данные = Data()
     while let часть = try await канал.next() {
@@ -1348,7 +1327,34 @@ private func проверитьПару(_ сначалаЗвук: Bool, _ сдв
         }
     }
     #expect(чтение.status == .completed)
-    #expect(данные == копия.данные.suffix(3200) + следующая.данные.suffix(3200))
+    return данные
+}
+
+@available(macOS 26, *)
+private func проверитьКонецОкна(_ файл: AVURLAsset, _ дорожка: AVAssetTrack) async throws {
+    try await проверитьДлительности(файл, дорожка, [1600, 1600])
+    let чтение = try AVAssetReader(asset: файл)
+    let кадры = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: дорожка,
+        outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]))
+    try чтение.start()
+    var номер = 0
+    while let кадр = try await кадры.next() {
+        try кадр.withUnsafeSampleBuffer { s in
+            try #require(номер < 2)
+            #expect(s.presentationTimeStamp == CMTime(value: Int64(номер), timescale: 30))
+            if s.duration.isValid { #expect(s.duration == CMTime(value: 1, timescale: 30)) }
+            let p = try #require(s.imageBuffer)
+            #expect(CVPixelBufferGetWidth(p) == 64 && CVPixelBufferGetHeight(p) == 64)
+            let (уровень, разброс) = try измеритьЦвет(p)
+            if номер == 0 {
+                #expect(abs(уровень - 77) <= 3 && разброс <= 1)
+            } else {
+                #expect(уровень == 0 && разброс == 0)
+            }
+            номер += 1
+        }
+    }
+    #expect(номер == 2 && чтение.status == .completed)
 }
 
 @available(macOS 26, *)
@@ -1729,7 +1735,15 @@ enum ОстановкаПотока: CaseIterable { case безАрхива, с�
         #expect(метки == (двеЧасти ? [0,1600,2400] : потеря != nil ? [0,1600] : [0]))
     }
     for адрес in файлы {
-        _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: (режим == .сбойАрхива || потеря != nil) ? 2 : 1, timescale: 30))
+        let файл = AVURLAsset(url: адрес)
+        let срок = CMTime(value: (режим == .сбойАрхива || потеря != nil) ? 2 : 1, timescale: 30)
+        let (видео, звук, _, _) = try await дорожкиЗаписи(файл, срок)
+        if потеря != nil {
+            try await проверитьКонецОкна(файл, видео[0])
+            let pcm = try await прочитатьPCM(файл, звук[0])
+            let речь = [Int16](repeating: 11, count: 1600).withUnsafeBytes { Data($0) }
+            #expect(pcm == речь + Data(count: 3200))
+        }
     }
 }
 
@@ -1932,4 +1946,42 @@ enum ОстановкаПотока: CaseIterable { case безАрхива, с�
         итог.append(пакет.звук)
     }
     #expect(итог == часть.пакеты)
+}
+
+@available(macOS 26, *)
+private func измеритьЦвет(_ p: CVPixelBuffer) throws -> (Int, Int) {
+    try #require(CVPixelBufferLockBaseAddress(p, .readOnly) == 0)
+    defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
+    let база = try #require(CVPixelBufferGetBaseAddress(p))
+    let значение = Int(база.load(as: UInt8.self))
+    var разброс = 0
+    for y in 0..<CVPixelBufferGetHeight(p) {
+        let строка = база.advanced(by: y * CVPixelBufferGetBytesPerRow(p))
+        for x in 0..<CVPixelBufferGetWidth(p) {
+            for канал in 0..<3 {
+                let цвет = строка.load(fromByteOffset: x * 4 + канал, as: UInt8.self)
+                разброс = max(разброс, abs(Int(цвет) - значение))
+            }
+        }
+    }
+    return (значение, разброс)
+}
+
+@available(macOS 26, *)
+private func проверитьДлительности(_ файл: AVURLAsset, _ дорожка: AVAssetTrack, _ сроки: [Int64]) async throws {
+    let поток = try AVAssetReader(asset: файл)
+    let пакеты = поток.outputProvider(for: AVAssetReaderTrackOutput(track: дорожка, outputSettings: nil))
+    try поток.start()
+    var длительности = [CMTime]()
+    while let пакет = try await пакеты.next() {
+        пакет.withUnsafeSampleBuffer { s in
+            if s.numSamples == 0 {
+                #expect(s.dataBuffer == nil && s.duration == .zero)
+            } else {
+                длительности.append(s.duration)
+            }
+        }
+    }
+    #expect(поток.status == .completed)
+    #expect(длительности == сроки.map { CMTime(value: $0, timescale: 48000) })
 }
