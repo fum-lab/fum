@@ -178,6 +178,19 @@ final class ЖурналВводаFUMOS {
         return имена.count
     }
 
+    private func файлПоказа(_ редакция: Int) -> URL {
+        каталог.appending(path: String(format: "показ-%020lld.json", Int64(редакция)))
+    }
+
+    func сохранитьПоказ(_ данные: Data, редакция: Int) throws {
+        try Self.опубликовать(данные, в: файлПоказа(редакция))
+    }
+
+    func показ(_ редакция: Int) throws -> Data? {
+        do { return try Self.прочитатьБайты(файлПоказа(редакция), предел: 4096) }
+        catch let ошибка as POSIXError where ошибка.code == .ENOENT { return nil }
+    }
+
     func сохранитьРезультатХолста(_ данные: Data, редакция: Int) throws {
         let файл = каталог.appending(path: Self.имяРезультата(редакция))
         try Self.опубликовать(данные, в: файл)
