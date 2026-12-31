@@ -745,5 +745,9 @@
   {
     "graph": "общие-размеры-вызовов",
     "name": "fuma_common_dimensions"
+  },
+  {
+    "graph": "сохранение-открытого-накопителя",
+    "name": "fuma_accumulator_shape"
   }
 ]

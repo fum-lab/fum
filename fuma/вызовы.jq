@@ -1477,9 +1477,11 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
     (arity(5)|.[1]|infer_kind($env;true)|iteration_source) as $source |
     (.[2]|infer_kind($env;true)) as $initial |
     .[3] as $item | .[4] as $state | .[5] as $step |
+    ($initial|closed_kind) as $closed |
+    (if $closed then true else ($initial|valid_shape(scalar_kind or scalar_union or result_vector or .=="любое")) end) as $leaves |
     if $item==$state or any(($item,$state); type!="string" or .=="" or (. as $key|$env|has($key)))
     then error("Нужны два свободных имени свёртки")
-    elif ($initial|closed_kind|not) then error("Не определена форма накопителя")
+    elif (fuma_accumulator_shape([$closed,($initial|type=="array"),$leaves,true])|not) then error("Не определена форма накопителя")
     else
       # Собираем надмножество форм всех посещаемых массивов.
       def visits:
@@ -1502,13 +1504,15 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
          ]]) as [$found,$element] |
          if $found and ($element|fromjson|closed_kind) then {minimum:0,positions:{},element:($element|fromjson)} else $initial end
        else $initial end) as $initial |
-      (if $expr[0]=="свернуть-массив" and ($initial|type)=="array" and $initial[0]=="массив"
+      (if $closed and $expr[0]=="свернуть-массив" and ($initial|type)=="array" and $initial[0]=="массив"
        then first($expr|fold_binding($initial)) // null else null end) as $binding |
       ($binding.foldKind // $initial) as $initial |
       # Проверяем инвариант для каждого возможного типа элемента, включая поздние позиции.
       reduce .[] as $kind ($initial;
         ($step|infer_kind($env+{($item):$kind,($state):($binding // $initial)};true)) as $next |
-        if $next==$initial or ($initial|accepts_result($next)) then . else error("Шаг свёртки меняет тип накопителя") end)
+        if fuma_accumulator_shape([$closed,($initial|type=="array"),$leaves,$next==$initial]) and
+           (($closed|not) or $next==$initial or ($initial|accepts_result($next))) then .
+        else error("Шаг свёртки меняет тип накопителя") end)
     end
   elif $strict and .[0]=="отобразить" then
     (arity(3)|.[1]|infer_kind($env;true)|iteration_source) as $source |
