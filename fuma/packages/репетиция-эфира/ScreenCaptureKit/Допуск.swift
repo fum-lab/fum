@@ -127,3 +127,55 @@ struct ГотовностьКадра: Sendable {
         return try граф.исполнить(JSONSerialization.data(withJSONObject: поля))
     }
 }
+
+@available(macOS 15, *)
+struct ДоставкаКадра: Sendable {
+    enum Ошибка: Error { case разрыв }
+    enum Событие: Sendable {
+        case данные(Range<Int64>), пропуск(Range<Int64>)
+
+        fileprivate var поля: [Any] {
+            switch self {
+            case .данные(let r): [r.lowerBound, r.upperBound, "данные"]
+            case .пропуск(let r): [r.lowerBound, r.upperBound, "пропуск"]
+            }
+        }
+    }
+
+    private struct Граница: Decodable {
+        let конец: Int64
+        init(from decoder: Decoder) throws {
+            var поля = try decoder.unkeyedContainer()
+            guard try поля.decode(Bool.self) else { throw Ошибка.разрыв }
+            конец = try поля.decode(Int64.self)
+            guard поля.isAtEnd else { throw Ошибка.разрыв }
+        }
+    }
+
+    private let граф: ВыпускЭфира
+    private let началоИстории: Int64
+    private var границы: (окно: Int64, звук: Int64)
+
+    init(выпуск: Data, начало: Int64) throws {
+        guard начало >= 0 else { throw Ошибка.разрыв }
+        граф = try ВыпускЭфира(выпуск: выпуск)
+        началоИстории = начало
+        границы = (начало, начало)
+    }
+
+    private func проверить(_ начало: Int64, _ события: [Событие]) throws -> Int64 {
+        let поля: [Any] = [начало, события.map(\.поля)]
+        let результат: Граница = try граф.исполнить(JSONSerialization.data(withJSONObject: поля))
+        return результат.конец
+    }
+
+    mutating func принять(окно: [Событие], звук: [Событие]) throws {
+        границы = try (проверить(границы.окно, окно), проверить(границы.звук, звук))
+    }
+
+    func решить(_ готовность: ГотовностьКадра, _ снимок: СнимокУправления,
+                _ память: БуферыЭфира) throws -> ГотовностьКадра.Решение {
+        guard снимок.начало >= началоИстории else { return .ошибка }
+        return try готовность.решить(снимок, память, окноДо: границы.окно, звукДо: границы.звук)
+    }
+}
