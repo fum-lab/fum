@@ -1496,6 +1496,7 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     окно.подключить(в: меню, русский: true)
     let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     окно.кодСтыков = { try кодСтыков.get() }
+    let сАрхивом = режим == .смена || режим == .приОжидании
     var каталогМеню: URL?
     defer { if let каталогМеню { try? FileManager.default.removeItem(at: каталогМеню) } }
     let архив = режим == .сбойАрхива ? try СборкаРепетиции(каталог: каталог) : nil
@@ -1509,8 +1510,8 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     var остановок = 0
     окно.добавитьЗапись(в: меню, русский: true) { адрес, стоп in
         файлы.append(адрес)
-        #expect((окно.архивЗаписи != nil) == (режим == .смена))
-        if файлы.count == 1, режим == .смена { каталогМеню = адрес.deletingPathExtension() }
+        #expect((окно.архивЗаписи != nil) == сАрхивом)
+        if файлы.count == 1, сАрхивом { каталогМеню = адрес.deletingPathExtension() }
         сцены.append(окно.сценаЗаписи)
         let источник = try JSONDecoder().decode(ИсточникЭфира.self,
             from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
@@ -1562,7 +1563,7 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     меню.performActionForItem(at: меню.indexOfItem(withTitle: "Папка для записи…"))
     let включатель = try #require(меню.item(withTitle: "Сохранять архив без потерь"))
     #expect(окно.validateMenuItem(включатель) && включатель.state == .off)
-    if режим == .смена {
+    if сАрхивом {
         меню.performActionForItem(at: меню.index(of: включатель))
         #expect(окно.validateMenuItem(включатель) && включатель.state == .on)
     }
@@ -1589,12 +1590,12 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     if режим == .смена { #expect(сцены == [.диалог, .холст]) }
     if режим == .отменаСмены { #expect(сцены == [.диалог]) }
     #expect(Set(файлы).count == остановок)
-    if режим == .смена {
+    if сАрхивом {
         let каталог = try #require(файлы.first?.deletingPathExtension())
         var метки = [Int64]()
         try ЧастиРепетиции.воспроизвести(из: каталог, стыки: кодСтыков.get(), шкала: кодШкалы.get(),
             размер: кодРазмера.get(), переходы: { смены in
-                #expect(смены.map(\.сцена) == ["диалог", "пауза", "холст"])
+                #expect(смены.map(\.сцена) == (режим == .смена ? ["диалог", "пауза", "холст"] : ["диалог"]))
             }) { пакет in
                 метки.append(пакет.метка.value)
                 if пакет.метка.value == 1600 {
@@ -1603,7 +1604,7 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
                     #expect(пакет.кадр.first == 77 && пакет.звук.first == 11)
                 }
             }
-        #expect(метки == [0,1600,2400])
+        #expect(метки == (режим == .смена ? [0,1600,2400] : [0]))
     }
     for адрес in файлы {
         _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: режим == .сбойАрхива ? 2 : 1, timescale: 30))

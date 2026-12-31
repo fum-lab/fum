@@ -196,6 +196,8 @@ actor СборкаРепетиции {
         конец = до
     }
 
+    var естьЗапись: Bool { конец != nil }
+
     func завершить(_ выпуск: Data) throws {
         guard let ноль, let конец else { throw CocoaError(.coderInvalidValue) }
         try части.завершить(конец: конец - ноль, выпуск: выпуск)

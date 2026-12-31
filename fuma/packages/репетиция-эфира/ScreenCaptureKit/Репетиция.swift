@@ -283,6 +283,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
                 архивЗаписи = nil
                 запись = nil
             }
+            var причина: Error?
             do {
                 var поток = сигнал.stream
                 while true {
@@ -303,11 +304,23 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
                     остановка = новый.continuation
                     поток = новый.stream
                 }
-                if let архивЗаписи { try await архивЗаписи.завершить(кодСтыков()) }
             } catch {
                 остановить()
-                if !(error is CancellationError) { ошибкаЗаписи(error) }
-                throw error
+                причина = error
+            }
+            if let архивЗаписи {
+                do {
+                    let непустой = await архивЗаписи.естьЗапись
+                    if причина == nil || непустой { try await архивЗаписи.завершить(кодСтыков()) }
+                } catch {
+                    остановить()
+                    if причина == nil { причина = error }
+                    else { ошибкаЗаписи(error) }
+                }
+            }
+            if let причина {
+                if !(причина is CancellationError) { ошибкаЗаписи(причина) }
+                throw причина
             }
         }
     }
