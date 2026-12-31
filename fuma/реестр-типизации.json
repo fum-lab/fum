@@ -829,5 +829,29 @@
   {
     "graph": "длина-поля-из-привязки",
     "name": "fuma_field_length_from_binding"
+  },
+  {
+    "graph": "поле-из-равенства-пар",
+    "name": "fuma_field_from_pair"
+  },
+  {
+    "graph": "поле-входа-из-равенства",
+    "name": "fuma_input_field_from_pair"
+  },
+  {
+    "graph": "поле-аргумента-из-равенства",
+    "name": "fuma_argument_field_from_pair"
+  },
+  {
+    "graph": "вложенное-поле-аргумента",
+    "name": "fuma_nested_argument_field"
+  },
+  {
+    "graph": "вложенное-поле-по-метке",
+    "name": "fuma_nested_field_by_tag"
+  },
+  {
+    "graph": "вложенное-поле-по-меткам",
+    "name": "fuma_nested_field_by_tags"
   }
 ]

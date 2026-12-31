@@ -2713,7 +2713,7 @@ def dependent_signature:
   then {requirements:$rules,result:$result}
   else error("Не установлено происхождение формы результата") end end end;
 
-# Привязка двух графов FUMA к одному снимку. Свидетельство не меняет допуск.
+# Привязка трёх графов FUMA к одному снимку. Свидетельство не меняет допуск.
 def conditional_field_trace($doc):
   if .branchesByResultCondition==null then {}
   else $doc."определения" as $catalog |
@@ -2723,8 +2723,13 @@ def conditional_field_trace($doc):
     fuma_conditional_read_route([($body."переменные" // []),$catalog,.binding])
     as [$route,$answer,$alias] |
     if $route[0] then
-      fuma_input_field_by_tags([$catalog,$route,$answer,$alias]) as $field |
-      if $field[0] then {conditionalFieldLength:{route:$route,field:$field}} else {} end
+      [$catalog,$route,$answer,$alias] as $args |
+      fuma_input_field_by_tags($args) as $field |
+      if $field[0] then
+        fuma_nested_field_by_tags($args) as $nested |
+        {conditionalFieldLength:({route:$route,field:$field} +
+          (if $nested[0] then {nested:$nested} else {} end))}
+      else {} end
     else {} end
   end;
 
