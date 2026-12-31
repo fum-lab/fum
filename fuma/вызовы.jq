@@ -612,6 +612,18 @@ def branch_environment($env;$yes):
   . as $test |
   ($env | with_entries(.key as $name | .value |= ((strings | fuma_single_kind([.,
     fuma_kind_branches([$name,{"условие":$test},$yes,[true,true,true,true,true,true]])])) // .))) as $env |
+  # Передаём правилу FUMA точную ссылку и привязываем ответ к существующей позиции.
+  (if $yes and ($test|type)=="array" then
+    reduce ([$test[1],(try $test[1][1] catch null),(try $test[2][1] catch null)][] |
+      select(static_path and (.[1]|type)=="array" and .[1][0]=="переменная" and
+             (.[1]|length)==2 and (.[1][1]|type)=="string" and all(.[2:][];type=="number"))) as $path
+      ($env; . as $scope | ([$path[1][1]]+[$path[2:][] | 1,.]) as $at |
+       if (try getpath($at) catch null)=="любое" and all(range(1;$at|length;2); . as $end |
+            $scope|getpath($at[:$end])|type=="array" and .[0]=="массив") then
+         setpath($at;fuma_single_kind(["любое",fuma_kind_branches([$path[1][1],
+           {"условие":$test,"ссылка":$path},$yes,[true,true,true,true,true,true]])]))
+       else . end)
+   else $env end) as $env |
   # Фиксированная позиция получает ту же гипотезу, что и именованный вектор.
   if type=="array" and length==3 and .[0]=="равно" and (.[2]|exact_safe_integer) and
      (.[1]|type)=="array" and .[1][0]=="длина" and (.[1][1]|static_path) and

@@ -688,11 +688,15 @@ def fuma_kind_branches($arg):
   ([$arg, 1, "условие"] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)) as $v1 |
   ($arg | checked_item(2)) as $v2 |
   ($arg | checked_item(3)) as $v3 |
-  ["код-вида", ["переменная", $v0]] as $v4 |
-  [0, 1, 2, 3, 4, 5] as $v5 |
-  ($v5 | checked_array | map(. as $item7 | (if (($v1 == ["это-целое", ["переменная", $v0]]) | checked_condition) then ($item7 == ([0] | .[0] | type as $kind | ["null","boolean","number","string","array","object"] | index($kind))) else (if (($v1 == ["равно", $v4, $item7]) | checked_condition) then true else ($v1 == ["равно", $item7, $v4]) end) end))) as $v6 |
-  ([$v6,false] | if (.[0]|type)=="array" then reduce .[0][] as $item8 (.[1]; . as $state8 | (if ($item8 | checked_condition) then true else $state8 end)) else error("Свёртка требует массив") end) as $v7 |
-  (if ($v7 | checked_condition) then ($v5 | checked_array | map(. as $item9 | (if (((($v6 | checked_array) as $array | ($item9) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) == $v2) | checked_condition) then (($v3 | checked_array) as $array | ($item9) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) else false end))) else $v3 end);
+  ([$arg, 1, "ссылка"] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)) as $v4 |
+  (if (($v4 == null) | checked_condition) then ([[["переменная", $v0]], 0] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)) else $v4 end) as $v5 |
+  ["код-вида", $v5] as $v6 |
+  [0, 1, 2, 3, 4, 5] as $v7 |
+  ["код-вида", ["массив"]] as $v8 |
+  (if (($v1 == ["равно", $v6, $v8]) | checked_condition) then true else ($v1 == ["равно", $v8, $v6]) end) as $v9 |
+  ($v7 | checked_array | map(. as $item11 | (if ($v9 | checked_condition) then ($item11 == ([[]] | .[0] | type as $kind | ["null","boolean","number","string","array","object"] | index($kind))) else (if (($v1 == ["это-целое", $v5]) | checked_condition) then ($item11 == ([0] | .[0] | type as $kind | ["null","boolean","number","string","array","object"] | index($kind))) else (if (($v1 == ["равно", $v6, $item11]) | checked_condition) then true else ($v1 == ["равно", $item11, $v6]) end) end) end))) as $v10 |
+  ([$v10,false] | if (.[0]|type)=="array" then reduce .[0][] as $item12 (.[1]; . as $state12 | (if ($item12 | checked_condition) then true else $state12 end)) else error("Свёртка требует массив") end) as $v11 |
+  (if ($v11 | checked_condition) then ($v7 | checked_array | map(. as $item13 | (if (((($v10 | checked_array) as $array | ($item13) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) == $v2) | checked_condition) then (($v3 | checked_array) as $array | ($item13) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error("Нужен целый индекс") end) else false end))) else $v3 end);
 def fuma_single_kind($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
