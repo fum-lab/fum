@@ -966,3 +966,34 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
                              начало: 0, длина: 1600, ноль: .zero, пауза: край)
     }
 }
+
+@available(macOS 26, *)
+@Test func звукПриёмника() throws {
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",640,360,30]"#.utf8))
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1, шкала: 1_000_000_000) { _ in }
+    let граф = try СтыкМикрофона(выпуск: кодМикрофона.get())
+    let формат = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 48000, channels: 1, interleaved: true))
+    let ноль = CMTime(value: 1_000_000_001, timescale: 1_000_000_000)
+    func получить(_ число: Int16, _ нс: Int64) throws -> ПорцияЭфира.Ссылка {
+        let b = try блок(число, CMTime(value: нс, timescale: 1_000_000_000), дробный: число == 25)
+        return try b.withUnsafeSampleBuffer { s in
+            guard case .данные(.микрофон, let ключ, 1600) = приём.событие(s, .microphone)
+            else { throw ЗаписьЭфира.Ошибка.формат }
+            return ключ
+        }
+    }
+    let a = try получить(11, 1_000_000_001), b = try получить(25, 1_033_333_334)
+    func кадр(_ ключи: [ПорцияЭфира.Ссылка]) throws -> [Int16] {
+        let звук = try приём.буферы.собратьМикрофон(ключи, граф: граф, формат: формат,
+            начало: 1598, длина: 6, ноль: ноль, пауза: CMTime(value: 1_033_375_001, timescale: 1_000_000_000))
+        return Array(UnsafeBufferPointer(start: try #require(звук.int16ChannelData)[0], count: 6))
+    }
+    let подмена = ПорцияЭфира.Ссылка(время: b.время + 1, открытие: b.открытие, экземпляр: b.экземпляр, номер: b.номер)
+    #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try кадр([a, подмена]) }
+    #expect(try кадр([a, b]) == [11,11,25,25,0,0])
+    приём.буферы.освободить(a)
+    #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try кадр([a]) }
+    приём.остановка(CocoaError(.userCancelled))
+    #expect(throws: БуферыЭфира.Ошибка.закрыто) { _ = try кадр([b]) }
+}

@@ -68,6 +68,19 @@ public struct СрезЗвука: Decodable, Sendable {
         return try упаковать(Array(repeating: Data(), count: плоскости), параметры, позиция)
     }
 
+    static func преобразовать(_ b: AVAudioPCMBuffer, в выход: AVAudioFormat?) throws -> AVAudioPCMBuffer {
+        let формат = b.format
+        guard let выход, !формат.isEqual(выход) else { return b }
+        guard формат.sampleRate == выход.sampleRate, формат.channelCount == выход.channelCount,
+              let конвертер = AVAudioConverter(from: формат, to: выход),
+              let новое = AVAudioPCMBuffer(pcmFormat: выход, frameCapacity: b.frameLength)
+        else { throw ЗаписьЭфира.Ошибка.формат }
+        конвертер.dither = false
+        try конвертер.convert(to: новое, from: b)
+        guard новое.frameLength == b.frameLength else { throw ЗаписьЭфира.Ошибка.формат }
+        return новое
+    }
+
     private func упаковать(_ копии: [Data], _ описание: AudioStreamBasicDescription, _ позиция: CMTime, выход: AVAudioFormat? = nil) throws
         -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
         var параметры = описание
@@ -83,19 +96,7 @@ public struct СрезЗвука: Decodable, Sendable {
             memset(данные, 0, Int(канал.mDataByteSize))
             копия.copyBytes(to: данные.assumingMemoryBound(to: UInt8.self), count: копия.count)
         }
-        let итог: AVAudioPCMBuffer
-        if let выход, !формат.isEqual(выход) {
-            guard формат.sampleRate == выход.sampleRate, формат.channelCount == выход.channelCount,
-                  let конвертер = AVAudioConverter(from: формат, to: выход),
-                  let новое = AVAudioPCMBuffer(pcmFormat: выход, frameCapacity: b.frameLength)
-            else { throw ЗаписьЭфира.Ошибка.формат }
-            конвертер.dither = false
-            try конвертер.convert(to: новое, from: b)
-            guard новое.frameLength == b.frameLength else { throw ЗаписьЭфира.Ошибка.формат }
-            итог = новое
-        } else {
-            итог = b
-        }
+        let итог = try Self.преобразовать(b, в: выход)
         var результат: CMSampleBuffer?
         guard CMAudioSampleBufferCreateWithPacketDescriptions(allocator: nil, dataBuffer: nil,
             dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: итог.format.formatDescription,

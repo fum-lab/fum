@@ -108,4 +108,36 @@ public final class БуферыЭфира: Sendable {
         }
         return try кадр ?? СрезПотока.кадр(nil, ширина: ширина, высота: высота, позиция: позиция, длительность: длительность)
     }
+
+    @available(macOS 26, *)
+    func собратьМикрофон(_ ключи: [ПорцияЭфира.Ссылка], граф: СтыкМикрофона, формат: AVAudioFormat,
+                         начало: Int64, длина: AVAudioFrameCount, ноль: CMTime, пауза: CMTime) throws -> AVAudioPCMBuffer {
+        guard ключи.count <= глубина else { throw Ошибка.переполнение }
+        let блоки = try ключи.map { ключ -> (CMTime, AVAudioPCMBuffer) in
+            let (время, копия) = try память.withLockUnchecked { состояние -> (CMTime, AVAudioPCMBuffer) in
+                guard !состояние.закрыто else { throw Ошибка.закрыто }
+                guard let p = состояние.порции[ключ.номер], p.канал == .микрофон,
+                      совпадает(ключ, с: p) else { throw Ошибка.нетБуфера }
+                let s = p.буфер
+                guard s.isValid, s.dataReadiness == .ready, s.presentationTimeStamp == p.время,
+                      let описание = s.formatDescription, описание.mediaSubType == .linearPCM,
+                      let размер = AVAudioFrameCount(exactly: s.numSamples), размер > 0
+                else { throw ЗаписьЭфира.Ошибка.формат }
+                let вход = AVAudioFormat(cmAudioFormatDescription: описание)
+                guard вход.channelCount == формат.channelCount, вход.sampleRate == формат.sampleRate,
+                      let b = AVAudioPCMBuffer(pcmFormat: вход, frameCapacity: размер)
+                else { throw ЗаписьЭфира.Ошибка.формат }
+                b.frameLength = размер
+                try s.copyPCMData(fromRange: 0..<s.numSamples, into: b.mutableAudioBufferList)
+                return (p.время, b)
+            }
+            return (время, try СрезЗвука.преобразовать(копия, в: формат))
+        }
+        let итог = try граф.собрать(блоки, формат: формат, начало: начало, длина: длина, ноль: ноль, пауза: пауза)
+        try память.withLockUnchecked { состояние in
+            guard !состояние.закрыто else { throw Ошибка.закрыто }
+            guard ключи.allSatisfy({ состояние.порции[$0.номер] != nil }) else { throw Ошибка.нетБуфера }
+        }
+        return итог
+    }
 }
