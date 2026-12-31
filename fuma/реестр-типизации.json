@@ -757,5 +757,25 @@
   {
     "graph": "повтор-условия-в-области",
     "name": "fuma_scoped_condition"
+  },
+  {
+    "graph": "условие-непустого-результата",
+    "name": "fuma_nonempty_route"
+  },
+  {
+    "graph": "непустота-из-равенства",
+    "name": "fuma_positive_length"
+  },
+  {
+    "graph": "непустота-по-метке-ответа",
+    "name": "fuma_nonempty_by_tag"
+  },
+  {
+    "graph": "вход-при-выборе-меток",
+    "name": "fuma_input_by_tags"
+  },
+  {
+    "graph": "маршрут-проверки-меток",
+    "name": "fuma_tags_route"
   }
 ]
