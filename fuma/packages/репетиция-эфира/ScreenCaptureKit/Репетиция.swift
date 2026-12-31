@@ -54,6 +54,10 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private(set) var запись: Task<Void, Error>?
     private var остановка: AsyncStream<Void>.Continuation?
     private var активныйСеанс: СеансЭфира?
+    private var естьПара = false
+    private var следующаяСцена: ЗаписьЭфира.Сцена?
+    private var прошлыйИнтервал: ГрафыЗаписи.Интервал?
+    func принятьПару() { естьПара = true }
     private var нужныИсточники = false
     private(set) var сценаЗаписи = ЗаписьЭфира.Сцена.диалог
     private var записать: (@MainActor (URL, AsyncStream<Void>) async throws -> Void)?
@@ -114,12 +118,8 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         команда.подключить(в: меню, русский: русский)
         команда.нужныИсточники = true
         команда.добавитьЗапись(в: меню, русский: русский) { адрес, стоп in
-            do {
-                try await команда.захватить(адрес, стоп)
-                NSWorkspace.shared.activateFileViewerSelecting([адрес])
-            } catch {
-                NSAlert(error: error).runModal()
-            }
+            try await команда.захватить(адрес, стоп)
+            if команда.следующаяСцена == nil { NSWorkspace.shared.activateFileViewerSelecting([адрес]) }
         }
     }
 
@@ -179,8 +179,15 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     }
 
     @objc private func выбратьСцену(_ пункт: NSMenuItem) {
-        guard запись == nil, let имя = пункт.representedObject as? String,
+        guard let имя = пункт.representedObject as? String,
               let сцена = ЗаписьЭфира.Сцена(rawValue: имя) else { return }
+        if запись != nil {
+            guard естьПара, остановка != nil, следующаяСцена == nil, сцена != сценаЗаписи else { return }
+            следующаяСцена = сцена
+            активныйСеанс?.буферы.закрыть()
+            остановка?.finish()
+            return
+        }
         сценаЗаписи = сцена
     }
 
@@ -194,9 +201,15 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         let (сеанс, графы) = try await подготовитьЗапись(ширина: 1920, высота: 1080, частота: 30,
             открытие: момент.value, шкала: шкала) { канал.continuation.yield($0) }
         guard остановка != nil else { throw CancellationError() }
+        let интервал = try графы.перейти(из: прошлыйИнтервал, время: момент.value,
+            команды: [сценаЗаписи.rawValue], окно: сеанс.выбор.1)
+        guard интервал.открытие == момент.value, интервал.сцена == сценаЗаписи.rawValue else {
+            throw ИсточникЭфира.Ошибка.отказ
+        }
+        прошлыйИнтервал = интервал
         активныйСеанс = сеанс
         defer { активныйСеанс = nil }
-        try await сеанс.записать(адрес, ширина: 1920, высота: 1080, графы: графы, канал: канал, стоп: стоп, сцена: сценаЗаписи)
+        try await сеанс.записать(адрес, ширина: 1920, высота: 1080, графы: графы, канал: канал, стоп: стоп, сцена: сценаЗаписи) { self.принятьПару() }
     }
 
     @objc private func начать() {
@@ -206,10 +219,21 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         запись = Task {
             defer {
                 остановить()
+                прошлыйИнтервал = nil
                 запись = nil
             }
             do {
-                try await записать(новаяЗапись(), сигнал.stream)
+                var поток = сигнал.stream
+                while true {
+                    естьПара = false
+                    try await записать(новаяЗапись(), поток)
+                    guard let далее = следующаяСцена, остановка != nil else { break }
+                    следующаяСцена = nil
+                    сценаЗаписи = далее
+                    let новый = AsyncStream<Void>.makeStream()
+                    остановка = новый.continuation
+                    поток = новый.stream
+                }
             } catch {
                 остановить()
                 if !(error is CancellationError) { ошибкаЗаписи(error) }
@@ -219,6 +243,8 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     }
 
     @objc private func остановить() {
+        следующаяСцена = nil
+        естьПара = false
         активныйСеанс?.буферы.закрыть()
         остановка?.finish()
         остановка = nil
@@ -261,7 +287,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(выбратьСцену(_:)) {
             item.state = (item.representedObject as? String) == сценаЗаписи.rawValue ? .on : .off
-            return запись == nil
+            return запись == nil || (естьПара && остановка != nil && следующаяСцена == nil && item.state == .off)
         }
         if item.action == #selector(остановить) { return остановка != nil }
         if item.action == #selector(начать) {

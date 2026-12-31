@@ -119,6 +119,7 @@ public final class СеансЭфира {
     }
 
     public var буферы: БуферыЭфира { приём.буферы }
+    var выбор: СнимокУправления.Открытие { приём.выбор }
     public nonisolated var команды: КомандыЭфира { приём.команды }
     private var запуск: Task<Void, Error>?
     private var остановка: Task<Void, Error>?

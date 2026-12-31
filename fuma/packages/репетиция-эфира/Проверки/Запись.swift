@@ -1448,7 +1448,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     #expect(метки == [CMTime.zero, CMTime(value: 1439, timescale: 48000), CMTime(value: 1, timescale: 15)])
 }
 
-enum ОстановкаПотока: CaseIterable { case меню, сразу, приОжидании }
+enum ОстановкаПотока: CaseIterable { case меню, сразу, приОжидании, смена, отменаСмены }
 
 @available(macOS 26, *)
 @MainActor @Test(arguments: ОстановкаПотока.allCases) func сеансИзМеню(_ режим: ОстановкаПотока) async throws {
@@ -1459,15 +1459,17 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     окно.ошибкаЗаписи = { ошибки.append(($0 as NSError).code) }
     let меню = NSMenu()
     окно.подключить(в: меню, русский: true)
-    var файл: URL?
-    defer { if let файл { try? FileManager.default.removeItem(at: файл) } }
+    var файлы: [URL] = []
+    var сцены: [ЗаписьЭфира.Сцена] = []
+    defer { for файл in файлы { try? FileManager.default.removeItem(at: файл) } }
     var остановок = 0
     окно.добавитьЗапись(в: меню, русский: true) { адрес, стоп in
-        файл = адрес
+        файлы.append(адрес)
+        сцены.append(окно.сценаЗаписи)
         let источник = try JSONDecoder().decode(ИсточникЭфира.self,
             from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
         let канал = AsyncStream<ПриёмЭфира.Событие>.makeStream()
-        let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) {
+        let приём = try ПриёмЭфира(источник: источник, открытие: Int64(сцены.count * 1600), шкала: 48000) {
             канал.continuation.yield($0)
         }
         let сеанс = СеансЭфира(приём: приём, пуск: {
@@ -1482,6 +1484,19 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
         }, стоп: { остановок += 1 })
         try await сеанс.записать(адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп, сцена: окно.сценаЗаписи) {
             switch режим {
+            case .смена, .отменаСмены:
+                окно.принятьПару()
+                if сцены.count == 1 {
+                    let пункт = меню.item(withTitle: "Сцена «Холст»")!
+                    let доступно = окно.validateMenuItem(пункт)
+                    #expect(доступно)
+                    меню.performActionForItem(at: доступно ? меню.index(of: пункт) : меню.indexOfItem(withTitle: "Остановить запись"))
+                    if режим == .отменаСмены {
+                        меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
+                    }
+                } else {
+                    меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
+                }
             case .меню: меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
             case .сразу: приём.остановка(CocoaError(.fileReadUnknown))
             case .приОжидании:
@@ -1499,16 +1514,20 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     }
     меню.performActionForItem(at: меню.indexOfItem(withTitle: "Начать запись"))
     let задача = try #require(окно.запись)
-    if режим == .меню {
+    if режим == .меню || режим == .смена || режим == .отменаСмены {
         try await задача.value
         #expect(ошибки.isEmpty)
     } else {
         await #expect(throws: CocoaError.self) { try await задача.value }
         #expect(ошибки == [CocoaError.fileReadUnknown.rawValue])
     }
-    #expect(остановок == 1)
-    let адрес = try #require(файл)
-    _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: 1, timescale: 30))
+    #expect(остановок == (режим == .смена ? 2 : 1))
+    if режим == .смена { #expect(сцены == [.диалог, .холст]) }
+    if режим == .отменаСмены { #expect(сцены == [.диалог]) }
+    #expect(Set(файлы).count == остановок)
+    for адрес in файлы {
+        _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: 1, timescale: 30))
+    }
 }
 
 @available(macOS 26, *)
