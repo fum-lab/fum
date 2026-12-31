@@ -89,11 +89,16 @@ private let дорожкаРепетиции = Result {
 
 @available(macOS 26, *)
 @Test(.serialized, arguments: СценарийЗвука.allCases) func записьЭфира(вариант: СценарийЗвука) async throws {
+    let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+    try await прогон(вариант, адрес, nil)
+}
+
+@available(macOS 26, *)
+private func прогон(_ вариант: СценарийЗвука, _ адрес: URL, _ стоп: AsyncStream<Void>?) async throws {
     let сценарий: СценарийЗвука = вариант == .дробнаяПауза ? .пауза : вариант
     let (исходные, данные) = try дорожкаРепетиции.get()
     let входы = (try JSONSerialization.jsonObject(with: исходные) as! [Any])[1] as! [[Any]]
     let шаги = (try JSONSerialization.jsonObject(with: данные) as! [Any])[1] as! [[Any]]
-    let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
     let архив = адрес.appendingPathExtension("plist")
     defer { try? FileManager.default.removeItem(at: архив) }
     var пакеты = Data()
@@ -260,6 +265,9 @@ private let дорожкаРепетиции = Result {
     }
     шкалаАрхива = ШкалаАрхива()
     пакеты.removeAll()
+    if let стоп {
+        for await _ in стоп {}
+    }
     let конецЗаписи = try await запись.завершить()
     #expect(конецЗаписи == CMTime(value: 12800, timescale: 48000))
     await #expect(throws: ЗаписьЭфира.Ошибка.запись) { try await запись.завершить() }
@@ -1120,4 +1128,32 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
     #expect(try Data(contentsOf: адрес) == Data([2]))
     #expect(try FileManager.default.contentsOfDirectory(atPath: папка.path) == [адрес.lastPathComponent])
     #expect(throws: CocoaError.self) { _ = try ФайлРепетиции(адрес) }
+}
+
+@available(macOS 26, *)
+@MainActor @Test func записьИзМеню() async throws {
+    _ = NSApplication.shared
+    let окно = ОкноРепетиции(выбрать: { nil }, показать: { _ in }, папка: { FileManager.default.temporaryDirectory })
+    let меню = NSMenu()
+    окно.подключить(в: меню, русский: true)
+    var запусков = 0
+    окно.добавитьЗапись(в: меню, русский: true) { адрес, стоп in
+        запусков += 1
+        try await прогон(.пауза, адрес, стоп)
+    }
+    let старт = меню.indexOfItem(withTitle: "Начать запись")
+    let конец = меню.indexOfItem(withTitle: "Остановить запись")
+    try #require(старт >= 0 && конец >= 0)
+    #expect(!окно.validateMenuItem(меню.items[старт]))
+    меню.performActionForItem(at: меню.indexOfItem(withTitle: "Папка для записи…"))
+    меню.performActionForItem(at: старт)
+    let задача = try #require(окно.запись)
+    меню.performActionForItem(at: старт)
+    #expect(окно.validateMenuItem(меню.items[конец]))
+    меню.performActionForItem(at: конец)
+    #expect(!окно.validateMenuItem(меню.items[конец]))
+    #expect(!окно.validateMenuItem(меню.items[старт]))
+    try await задача.value
+    #expect(запусков == 1)
+    #expect(окно.validateMenuItem(меню.items[старт]))
 }

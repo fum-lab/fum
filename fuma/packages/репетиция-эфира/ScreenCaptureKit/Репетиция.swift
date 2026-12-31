@@ -10,6 +10,9 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private let выбрать: () -> URL?
     private let папка: () -> URL?
     private var каталогЗаписи: URL?
+    private(set) var запись: Task<Void, Error>?
+    private var остановка: AsyncStream<Void>.Continuation?
+    private var записать: (@MainActor (URL, AsyncStream<Void>) async throws -> Void)?
     private let показать: (NSWindow) -> Void
 
     private(set) var проверкаЗаписи: Task<Void, Never>?
@@ -107,6 +110,33 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         if !найден { выбранныйID = nil }
     }
 
+    func добавитьЗапись(в меню: NSMenu, русский: Bool,
+                        исполнитель: @escaping @MainActor (URL, AsyncStream<Void>) async throws -> Void) {
+        записать = исполнитель
+        меню.addItem(withTitle: русский ? "Начать запись" : "Start Recording",
+                     action: #selector(начать), keyEquivalent: "").target = self
+        меню.addItem(withTitle: русский ? "Остановить запись" : "Stop Recording",
+                     action: #selector(остановить), keyEquivalent: "").target = self
+    }
+
+    @objc private func начать() {
+        guard запись == nil, проверкаЗаписи == nil, запрос == nil, let записать, каталогЗаписи != nil else { return }
+        let сигнал = AsyncStream<Void>.makeStream()
+        остановка = сигнал.continuation
+        запись = Task {
+            defer {
+                остановить()
+                запись = nil
+            }
+            try await записать(новаяЗапись(), сигнал.stream)
+        }
+    }
+
+    @objc private func остановить() {
+        остановка?.finish()
+        остановка = nil
+    }
+
     @objc private func выбратьПапку() {
         if let адрес = папка(), адрес.isFileURL { каталогЗаписи = адрес }
     }
@@ -142,6 +172,11 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     }
 
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(остановить) { return остановка != nil }
+        if item.action == #selector(начать) {
+            return запись == nil && каталогЗаписи != nil && проверкаЗаписи == nil && запрос == nil
+        }
+        if запись != nil { return false }
         if item.action == #selector(выбратьПапку) {
             item.state = каталогЗаписи == nil ? .off : .on
             item.toolTip = каталогЗаписи?.path
