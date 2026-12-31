@@ -1483,7 +1483,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     #expect(метки == [CMTime.zero, CMTime(value: 1439, timescale: 48000), CMTime(value: 1, timescale: 15)])
 }
 
-enum ОстановкаПотока: CaseIterable { case меню, сразу, приОжидании, смена, отменаСмены, сбойАрхива }
+enum ОстановкаПотока: CaseIterable { case меню, пауза, сразу, приОжидании, смена, отменаСмены, сбойАрхива }
 
 @available(macOS 26, *)
 @MainActor @Test(arguments: ОстановкаПотока.allCases) func сеансИзМеню(_ режим: ОстановкаПотока) async throws {
@@ -1496,7 +1496,8 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     окно.подключить(в: меню, русский: true)
     let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     окно.кодСтыков = { try кодСтыков.get() }
-    let сАрхивом = режим == .смена || режим == .приОжидании
+    let двеЧасти = режим == .смена || режим == .пауза
+    let сАрхивом = двеЧасти || режим == .приОжидании
     var каталогМеню: URL?
     defer { if let каталогМеню { try? FileManager.default.removeItem(at: каталогМеню) } }
     let архив = режим == .сбойАрхива ? try СборкаРепетиции(каталог: каталог) : nil
@@ -1520,25 +1521,39 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
             канал.continuation.yield($0)
         }
         let сдвиг: Int64 = сцены.count == 2 ? 50_000_000 : 0
+        let новый = режим == .пауза && сцены.count == 2
         let сеанс = СеансЭфира(приём: приём, пуск: {
             var времена: [Int64] = [1_000_000_001,1_033_333_334]
             if режим == .сбойАрхива { времена.append(1_066_666_667) }
             for t in времена {
                 let время = CMTime(value: t + сдвиг, timescale: 1_000_000_000)
-                try растр(77, время, срок: .invalid).withUnsafeSampleBuffer { s in
+                try растр(новый ? 99 : 77, время, срок: .invalid).withUnsafeSampleBuffer { s in
                     отметитьКадр(s)
                     приём.доставить(s, .screen)
                 }
-                try блок(11, время).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
+                try блок(новый ? 22 : 11, время).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
             }
         }, стоп: { остановок += 1 })
-        try await сеанс.записать(адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп, сцена: окно.сценаЗаписи, архив: окно.архивЗаписи ?? архив) {
+        try await окно.вести(сеанс, адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп, архив: архив) {
             switch режим {
+            case .пауза:
+                if сцены.count == 1 {
+                    let пункт = меню.item(withTitle: "Приостановить запись")!
+                    let действие = пункт.action!
+                    let начало = ContinuousClock.now
+                    let отправлено = NSApp.sendAction(действие, to: пункт.target, from: пункт)
+                    let закрыто = приём.буферы.закрыто
+                    print("пауза меню", начало.duration(to: .now), закрыто)
+                    #expect(отправлено)
+                    #expect(закрыто)
+                    меню.performActionForItem(at: меню.indexOfItem(withTitle: "Продолжить запись"))
+                } else {
+                    меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
+                }
             case .сбойАрхива:
                 принято += 1
                 if принято == 2 { меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись")) }
             case .смена, .отменаСмены:
-                окно.принятьПару()
                 if сцены.count == 1 {
                     let пункт = меню.item(withTitle: "Сцена «Холст»")!
                     let доступно = окно.validateMenuItem(пункт)
@@ -1573,7 +1588,7 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     }
     меню.performActionForItem(at: меню.indexOfItem(withTitle: "Начать запись"))
     let задача = try #require(окно.запись)
-    if режим == .меню || режим == .смена || режим == .отменаСмены {
+    if режим == .меню || двеЧасти || режим == .отменаСмены {
         try await задача.value
         #expect(ошибки.isEmpty)
     } else if режим == .сбойАрхива {
@@ -1586,7 +1601,7 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
         await #expect(throws: CocoaError.self) { try await задача.value }
         #expect(ошибки == [CocoaError.fileReadUnknown.rawValue])
     }
-    #expect(остановок == (режим == .смена ? 2 : 1))
+    #expect(остановок == (двеЧасти ? 2 : 1))
     if режим == .смена { #expect(сцены == [.диалог, .холст]) }
     if режим == .отменаСмены { #expect(сцены == [.диалог]) }
     #expect(Set(файлы).count == остановок)
@@ -1595,16 +1610,20 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
         var метки = [Int64]()
         try ЧастиРепетиции.воспроизвести(из: каталог, стыки: кодСтыков.get(), шкала: кодШкалы.get(),
             размер: кодРазмера.get(), переходы: { смены in
-                #expect(смены.map(\.сцена) == (режим == .смена ? ["диалог", "пауза", "холст"] : ["диалог"]))
+                let конец = режим == .смена ? "холст" : "диалог"
+                #expect(смены.map(\.сцена) == (двеЧасти ? ["диалог", "пауза", конец] : ["диалог"]))
             }) { пакет in
                 метки.append(пакет.метка.value)
                 if пакет.метка.value == 1600 {
+                    #expect(пакет.кадр == Data(Array(repeating: [UInt8(0),0,0,255], count: 4096).joined()))
                     #expect(пакет.звук == Data(count: 1600))
                 } else {
-                    #expect(пакет.кадр.first == 77 && пакет.звук.first == 11)
+                    let после = режим == .пауза && пакет.метка.value == 2400
+                    #expect(пакет.кадр.first == (после ? 99 : 77))
+                    #expect(пакет.звук.first == (после ? 22 : 11))
                 }
             }
-        #expect(метки == (режим == .смена ? [0,1600,2400] : [0]))
+        #expect(метки == (двеЧасти ? [0,1600,2400] : [0]))
     }
     for адрес in файлы {
         _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: режим == .сбойАрхива ? 2 : 1, timescale: 30))
