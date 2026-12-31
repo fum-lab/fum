@@ -184,6 +184,7 @@ proc checkBacklog {} {
     set busy 0
 }
 proc queueKeys {} {
+    set ::arrowStart [clock milliseconds]
     # Оба события повтора идут подряд через Tk. Отдельное нажатие через 1 мс.
     foreach {phase time} {
         KeyPress 100 KeyRelease 600 KeyPress 600 KeyRelease 700 KeyPress 701 KeyRelease 800
@@ -531,10 +532,15 @@ if {$visible} {
     }
     wm title . "FUMA — проверка сдвига · $guest"
     wm geometry . $sizeName
-    wm deiconify .
-    raise .
+    showWindow
 }
 update idletasks
 winfo id .screen
 if {[bind . <TouchpadScroll>] eq ""} {fail "Нет обработчика трекпада"}
-after 20000 {fail "Нет ответа при проверке свайпа, этап $::stage"}
+set ::probeStart [clock milliseconds]
+after 20000 {
+    if {$::stage eq "arrows"} {
+        fail "Нет ответа при проверке свайпа, этап arrows start=[expr {$::arrowStart-$::probeStart}]ms focus=[focus] remaining=[llength $::arrowFrames] busy=$::busy queued=[llength $::queue] pending=[llength $::pendingRelease]"
+    }
+    fail "Нет ответа при проверке свайпа, этап $::stage"
+}
