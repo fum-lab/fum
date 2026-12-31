@@ -1809,6 +1809,30 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             if !связанный { try показатьСверку(корень, путь, граф) }
             guard case .текст("true") = ответ.результат, кандидат == проверено
             else { throw Отказ("Нет допуска составной правки") }
+            // Передаём исходные фрагменты без перекодирования значений через Foundation.
+            func входПлана(_ данные: Data) throws -> String? {
+                guard let контракт = try ОпределениеОператора.фрагментыJSON(данные)["contract"]
+                else { return nil }
+                return try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
+            }
+            if let до = try входПлана(снимок), let после = try входПлана(кандидат),
+               !до.utf8.elementsEqual(после.utf8) {
+                let чтение = try правилаСверки { название in
+                    try выполнить("git", git + ["HEAD:fuma/packages/типизация/" + название + ".fuma"])
+                }
+                func описание(_ тип: String) throws -> String? {
+                    let вид = try AutomationExecutor.выполнить(чтение("выбор-сверки-входа"), вход: .текст(#"{"x":\#(тип)}"#))
+                    guard case .текст(#""дерево""#) = вид.результат else { return nil }
+                    return try ОпределениеОператора.фрагментыJSON(тип.utf8)["дерево"]
+                }
+                if let левое = try описание(до), let правое = try описание(после) {
+                    let запрос = "[\(левое),\(правое)]"
+                    let итог = try AutomationExecutor.выполнить(чтение("включение-контрактов-дерева"), вход: .текст(запрос))
+                    guard case .текст(let статус) = итог.результат else { throw Отказ("Нет ответа о включении") }
+                    let запись = try JSONEncoder().encode([путь, "сохранение прежних входов", JSONDecoder().decode(String.self, from: Data(статус.utf8))])
+                    FileHandle.standardError.write(запись + Data([10]))
+                }
+            }
             return граф
         }
         if связанный {
