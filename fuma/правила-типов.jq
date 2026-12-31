@@ -1137,4 +1137,17 @@ def fuma_fold_index_roles($arg):
   ($v17 | checked_item(1)) as $v18 |
   ([([$arg, 1, 1] | . as $args | reduce $args[1:][] as $i ($args[0]; if ($i|exact_safe_integer) then checked_array | checked_item($i) else error("Нужен целый индекс") end)),$v11] | if (.[0]|type)=="array" then reduce .[0][] as $item20 (.[1]; . as $state20 | (if ((([($item20 | checked_item(0)),0] | if (.[0]|type)=="array" then reduce .[0][] as $item22 (.[1]; . as $state22 | $item22) else error("Свёртка требует массив") end) == ($v8 | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end)) | checked_condition) then ([$state20, ([fuma_step_growth([$v2, $v8, ($item20 | checked_item(1))])] | checked_array | map(. as $item22 | (if (($item22 == "добавление") | checked_condition) then (if (fuma_append_by_width([$v2, $v7, $v8, $v9, ($v15 | checked_item(1)), ($item20 | checked_item(1))]) | checked_condition) then "добавление" else "неизвестно" end) else $item22 end)))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) else $state20 end)) else error("Свёртка требует массив") end) as $v19 |
   (if (($v17 | checked_item(0)) | checked_condition) then (if (fuma_fold_growth([$v18, $v19]) | checked_condition) then $v18 else $v11 end) else $v11 end);
+def fuma_fold_read_fields($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  ($arg | checked_item(4)) as $v4 |
+  ($v4 | checked_item(1)) as $v5 |
+  (($v5 | checked_item(2)) | checked_item(2)) as $v6 |
+  (($v5 | checked_item(1)) | checked_item(2)) as $v7 |
+  ($v4 | checked_item(2)) as $v8 |
+  [$v0, $v6, $v7, $v8] as $v9 |
+  fuma_accumulator_origin([$v0, $v6, $v7, $v8, [$v4]]) as $v10 |
+  (([(if (([$v10, $v3, ([$v6,$v1] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end), ([$v7,$v1] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end), ([$v8,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end)] == [["ссылка", $v0], $v6, true, true, true]) | checked_condition) then "." else "" end)] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | checked_array | map(. as $item12 | $v9));
 def fuma_fixed_stream: true;

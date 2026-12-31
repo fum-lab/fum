@@ -713,5 +713,9 @@
   {
     "graph": "роль-индекса-в-свёртке",
     "name": "fuma_fold_index_roles"
+  },
+  {
+    "graph": "поля-по-чтению-накопителя",
+    "name": "fuma_fold_read_fields"
   }
 ]

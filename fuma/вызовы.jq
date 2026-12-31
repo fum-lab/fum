@@ -800,6 +800,9 @@ def matches_vector($v):
 
 def accepts_elements($element):
   if $element==null then true
+  elif ($element|type)=="array" and $element[0]=="массив" and ($element|closed_kind) then
+    all((if type=="array" then .[1][] else (.element,.positions[]) end);
+      . as $row | $element|accepts_result($row))
   elif ($element|result_vector) then
     all((if type=="array" then .[1][] else (.element,.positions[]) end);
       matches_vector($element))
@@ -1248,6 +1251,27 @@ def bind_field($name;$key):
     else . end
   end;
 
+# Привязка графов FUMA к адресам выражений и представлению типов хоста.
+def fold_binding($initial):
+  . as $fold | .[4] as $name | .[5] as $step |
+  [{"начало":.[2]},{"шаг":$step}] as $pair |
+  fuma_step_fields($pair) as [$ok,$paths] | select($ok) |
+  [$paths[] as $p | [$p,{"поле":[($step|getpath($p))]}]] as $samples |
+  $samples[] as [$path,$box] | $box."поле"[0] as $read |
+  (try (
+    $read[1][1][2] as $slot |
+    select(all(($slot,$read[1][2][2],$read[2]); exact_safe_integer and .>=0)) |
+    $initial[1][$slot][1][0] as $record |
+    select($record[0]=="массив") |
+    fuma_fold_read_fields([$name,($initial[1]|length),($record[1]|length),($path[-1]-1),$read])[] |
+    {fields:.,record:$record}
+  ) catch empty) as $candidate |
+  $candidate.fields as [$state,$index,$memory,$back] |
+  fuma_fold_index_roles([{"свёртка":$fold},[$pair,$samples],$state,$index,$memory,$back]) |
+  select(length>0) |
+  ($initial | .[1][$memory]={minimum:0,positions:{},element:$candidate.record}) as $shape |
+  select($shape|accepts_result($initial)) |
+  {foldKind:$shape,foldRead:$read[1]};
 def fuma_predict_shape($source): $source | walk(if .=="логическое" then ["массив",["строка"]] else . end);
 def infer_with($env;$strict;$functions;$lengths;$tree):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{};$tree);
@@ -1265,7 +1289,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
     error(fuma_literal_failure([.==null,.==true]))
   elif $strict and type=="object" then ["объект",map_values(infer_kind($env;true))]
   elif type!="array" then null
-  elif .[0]=="переменная" then arity(1)|$env[.[1]]|if bounded_integer or (type=="object" and (has("tailOf") or has("tagOf") or has("indexTargets"))) then "целое" else . end
+  elif .[0]=="переменная" then arity(1)|$env[.[1]]|if type=="object" and has("foldKind") then .foldKind elif bounded_integer or (type=="object" and (has("tailOf") or has("tagOf") or has("indexTargets"))) then "целое" else . end
   elif .[0]=="ложь" or .[0]=="истина" then arity(0)|"логическое"
   elif .[0]=="null" then arity(0)|"пусто"
   # FUMA: выпустить-связь-множества
@@ -1320,6 +1344,9 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
         (if (try (($i[1][1]|type)=="string" and fuma_tail_offset($i)) catch false) then $env[$i[1][1]] else null end) as $tail |
         open_read($kind=="целое") as $open |
         if $open!="" then $open
+        elif type=="object" and has("minimum") and
+          $kind=="целое" and any($env[]; type=="object" and .foldRead==$expr)
+        then checked_element
         elif ($tail|type)=="object" and $tail.checkedLengthOf!=null and
            ($expr|length)==3 and $expr[1]==["переменная",$tail.checkedLengthOf] and
            type=="object" and has("minimum") and $i[2]<9007199254740991 and
@@ -1467,9 +1494,12 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
          ]]) as [$found,$element] |
          if $found and ($element|fromjson|closed_kind) then {minimum:0,positions:{},element:($element|fromjson)} else $initial end
        else $initial end) as $initial |
+      (if $expr[0]=="свернуть-массив" and ($initial|type)=="array" and $initial[0]=="массив"
+       then first($expr|fold_binding($initial)) // null else null end) as $binding |
+      ($binding.foldKind // $initial) as $initial |
       # Проверяем инвариант для каждого возможного типа элемента, включая поздние позиции.
       reduce .[] as $kind ($initial;
-        ($step|infer_kind($env+{($item):$kind,($state):$initial};true)) as $next |
+        ($step|infer_kind($env+{($item):$kind,($state):($binding // $initial)};true)) as $next |
         if $next==$initial or ($initial|accepts_result($next)) then . else error("Шаг свёртки меняет тип накопителя") end)
     end
   elif $strict and .[0]=="отобразить" then
