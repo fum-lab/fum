@@ -1306,19 +1306,19 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     var поток = события.makeAsyncIterator()
     let графы = try графыПары.get()
     let старт = ContinuousClock.now
-    for i in 0...число {
-        let t = Int64(i + 2) * 1600
-        let снимок = СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: t, конец: t + 1600,
-            подтверждено: t + 1600, учтено: 1, издано: 1, изменения: [])
-        do {
-            let пара = try await запись.принять(из: приём, события: &поток, снимок: снимок,
-                                               сцена: "диалог", графы: графы)
-            try #require(i < число)
-            let копия = try пара.копияДляАрхива(ширина: ширина, высота: высота, частота: 48000)
-            #expect(копия.данные.first == UInt8(truncatingIfNeeded: i + 1))
-            #expect(копия.метка == CMTime(value: Int64(i), timescale: 30))
-        } catch БуферыЭфира.Ошибка.нетБуфера where i == число {}
+    var i = 0
+    while let пара = try await запись.следующий(из: приём, события: &поток, сцена: "диалог", графы: графы,
+        управление: { от, до in
+            СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: от, конец: до,
+                подтверждено: до, учтено: 1, издано: 1, изменения: [])
+        }) {
+        try #require(i < число)
+        let копия = try пара.копияДляАрхива(ширина: ширина, высота: высота, частота: 48000)
+        #expect(копия.данные.first == UInt8(truncatingIfNeeded: i + 1))
+        #expect(копия.метка == CMTime(value: Int64(i), timescale: 30))
+        i += 1
     }
+    #expect(i == число)
     let конец = try await запись.завершить()
     print("peak 300 frames", ширина, высота, старт.duration(to: .now))
     #expect(конец == CMTime(value: 10, timescale: 1))
@@ -1374,4 +1374,49 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         try история.принять(окно: [], звук: [.данные(4464..<4800)])
     }
     try история.принять(окно: [], звук: [.данные(4224..<4800)])
+}
+
+@available(macOS 26, *)
+@Test func переменныйШагОкна() async throws {
+    let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+    defer { try? FileManager.default.removeItem(at: адрес) }
+    let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let (события, подача) = AsyncStream<ПриёмЭфира.Событие>.makeStream()
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: 4) { подача.yield($0) }
+    for t: Int64 in [3200, 4800, 6400] {
+        try блок(11, CMTime(value: t, timescale: 48000)).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
+    }
+    for t: Int64 in [3200, 4639, 6400, 8000] {
+        try растр(77, CMTime(value: t, timescale: 48000), срок: .invalid).withUnsafeSampleBuffer { s in
+            отметитьКадр(s)
+            приём.доставить(s, .screen)
+        }
+    }
+    подача.finish()
+    var поток = события.makeAsyncIterator()
+    let графы = try графыПары.get()
+    var начала: [Int64] = []
+    while let пара = try await запись.следующий(из: приём, события: &поток, сцена: "диалог", графы: графы,
+        управление: { от, до in
+            СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: от, конец: до,
+                подтверждено: до, учтено: 1, издано: 1, изменения: [])
+        }) {
+        let копия = try пара.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
+        начала.append(копия.метка.convertScale(48000, method: .default).value)
+    }
+    #expect(начала == [0,1439,3200])
+    let конец = try await запись.завершить()
+    #expect(конец == CMTime(value: 1, timescale: 10))
+    let файл = AVURLAsset(url: адрес)
+    let (видео, _, _, _) = try await дорожкиЗаписи(файл, конец)
+    let чтение = try AVAssetReader(asset: файл)
+    let кадры = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: видео[0],
+        outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]))
+    try чтение.start()
+    var метки: [CMTime] = []
+    while let кадр = try await кадры.next() { метки.append(кадр.presentationTimeStamp) }
+    #expect(чтение.status == .completed)
+    #expect(метки == [CMTime.zero, CMTime(value: 1439, timescale: 48000), CMTime(value: 1, timescale: 15)])
 }

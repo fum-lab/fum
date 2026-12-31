@@ -71,6 +71,8 @@ public final class ЗаписьЭфира {
             AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: частота, AVNumberOfChannelsKey: каналы,
             AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
             AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false])
+        файл.movieTimeScale = шкала
+        v.mediaTimeScale = шкала
         v.expectsMediaDataInRealTime = true
         a.expectsMediaDataInRealTime = true
         guard файл.canAdd(v), файл.canAdd(a) else { throw Ошибка.формат }
@@ -130,6 +132,33 @@ public final class ЗаписьЭфира {
         var звук: [ПорцияЭфира.Ссылка] = []
     }
     private var очередь: Очередь?
+    private var прочитано: [ПриёмЭфира.Событие] = []
+
+    func следующий(из приём: ПриёмЭфира, события: inout AsyncStream<ПриёмЭфира.Событие>.Iterator,
+                   сцена: String, графы: ГрафыЗаписи,
+                   управление: (Int64, Int64) throws -> СнимокУправления) async throws -> Принято? {
+        var метки = очередь?.кадры.prefix(2).map(\.время) ?? []
+        var индекс = 0
+        while метки.count < 2 {
+            try Task.checkCancellation()
+            if индекс == прочитано.count {
+                guard let новое = await события.next() else {
+                    try Task.checkCancellation()
+                    return nil
+                }
+                прочитано.append(новое)
+            }
+            let событие = прочитано[индекс]
+            индекс += 1
+            if case .остановка(let ошибка) = событие { throw ошибка }
+            guard case .данные(let канал, let ключ, _) = событие else { throw БуферыЭфира.Ошибка.нетБуфера }
+            if канал == .кадр { метки.append(ключ.время) }
+        }
+        guard метки[0] < метки[1] else { throw Ошибка.формат }
+        let снимок = try управление(метки[0], метки[1])
+        guard снимок.начало == метки[0], снимок.конец == метки[1] else { throw Ошибка.формат }
+        return try await принять(из: приём, события: &события, снимок: снимок, сцена: сцена, графы: графы)
+    }
 
     func принять(из приём: ПриёмЭфира, события: inout AsyncStream<ПриёмЭфира.Событие>.Iterator,
                  снимок: СнимокУправления, сцена: String, графы: ГрафыЗаписи) async throws -> Принято {
@@ -141,7 +170,13 @@ public final class ЗаписьЭфира {
             try Task.checkCancellation()
             switch try вход.доставка.решить(графы.готовность, снимок, память) {
             case .ожидание:
-                guard let событие = await события.next() else { throw БуферыЭфира.Ошибка.нетБуфера }
+                let событие: ПриёмЭфира.Событие
+                if прочитано.isEmpty {
+                    guard let новое = await события.next() else { throw БуферыЭфира.Ошибка.нетБуфера }
+                    событие = новое
+                } else {
+                    событие = прочитано.removeFirst()
+                }
                 if case .остановка(let ошибка) = событие { throw ошибка }
                 guard case .данные(let канал, let ключ, _) = событие else { throw БуферыЭфира.Ошибка.нетБуфера }
                 if канал == .кадр {
