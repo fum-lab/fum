@@ -1515,3 +1515,27 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     }
     #expect(принято == [false, true, true, true, false, false])
 }
+
+@available(macOS 26, *)
+@MainActor @Test func ошибкаЗаписиИзМеню() async throws {
+    _ = NSApplication.shared
+    var ошибки: [Int] = []
+    let окно = ОкноРепетиции(выбрать: { nil }, показать: { _ in },
+        папка: { FileManager.default.temporaryDirectory })
+    окно.ошибкаЗаписи = { ошибки.append(($0 as NSError).code) }
+    let меню = NSMenu()
+    окно.подключить(в: меню, русский: true)
+    окно.добавитьЗапись(в: меню, русский: true) { _, _ in throw CocoaError(.fileWriteOutOfSpace) }
+    меню.performActionForItem(at: меню.indexOfItem(withTitle: "Папка для записи…"))
+    let пуск = меню.indexOfItem(withTitle: "Начать запись")
+    меню.performActionForItem(at: пуск)
+    let задача = try #require(окно.запись)
+    await #expect(throws: CocoaError.self) { try await задача.value }
+    #expect(ошибки == [CocoaError.fileWriteOutOfSpace.rawValue])
+    #expect(окно.validateMenuItem(меню.items[пуск]))
+    окно.добавитьЗапись(в: меню, русский: true) { _, _ in throw CancellationError() }
+    меню.performActionForItem(at: пуск)
+    let отмена = try #require(окно.запись)
+    await #expect(throws: CancellationError.self) { try await отмена.value }
+    #expect(ошибки.count == 1)
+}

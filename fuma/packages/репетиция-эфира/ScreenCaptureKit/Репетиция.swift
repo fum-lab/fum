@@ -29,6 +29,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private let выбрать: () -> URL?
     private let папка: () -> URL?
     private var каталогЗаписи: URL?
+    var ошибкаЗаписи: @MainActor (Error) -> Void = { NSAlert(error: $0).runModal() }
     private(set) var запись: Task<Void, Error>?
     private var остановка: AsyncStream<Void>.Continuation?
     private var активныйСеанс: СеансЭфира?
@@ -173,7 +174,13 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
                 остановить()
                 запись = nil
             }
-            try await записать(новаяЗапись(), сигнал.stream)
+            do {
+                try await записать(новаяЗапись(), сигнал.stream)
+            } catch {
+                остановить()
+                if !(error is CancellationError) { ошибкаЗаписи(error) }
+                throw error
+            }
         }
     }
 
