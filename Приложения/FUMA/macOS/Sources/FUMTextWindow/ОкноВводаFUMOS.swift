@@ -1093,6 +1093,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
     }
 
+    private func удержатьПоказ() {
+        неполныйПоказ = true
+        задачаМодели?.cancel()
+        модельХолста = nil
+        изменениеFUMA = nil
+        показатьСостояниеCodex(nil)
+    }
+
     func восстановитьХолст() async throws {
         guard let журнал else { return }
         let число = try журнал.редакцииХолста()
@@ -1127,8 +1135,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 switch try Self.решениеПоказа("граница-показа", JSONEncoder().encode(признаки)) {
                 case "префикс":
                     рисунок = прежнийРисунок
-                    неполныйПоказ = true
-                    показатьСостояниеCodex("Показ последнего рисунка не подтверждён. Только чтение.")
+                    удержатьПоказ()
                 case "сверить": break
                 default: throw ПотокВводаFUMOS.Отказ.неверныйОтвет
                 }
@@ -1167,6 +1174,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 ответ = КвитанцияРезультата(отказ: "формат-не-предъявляется")
             } else if let байты = try? содержимоеРезультата(пакет) {
                 if let кадр = try? await кадрРезультатаMetal(формат: ресурс.формат, байты: байты) {
+                    guard !неполныйПоказ else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
                     let повтор = try Self.принять(пакет.предложение, редакция: редакцияХолста,
                         запрос: редакцияЗапроса, граф: граф)
                     if повтор.редакция == редакция {
@@ -1179,10 +1187,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                         предъявитьРезультат(кадр, редакция: редакция, формат: ресурс.формат)
                         запросХолста = пакет.предложение.запрос
                         if let журнал, ресурс.формат == "image/png" {
-                            guard результатХолста.image === кадр.изображение else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-                            let показ: [Any] = [редакцияРисунка, запросХолста, ЖурналВводаFUMOS.адресРесурса(байты),
-                                                квитанцияМодели?.адресСцены ?? ""]
-                            try журнал.сохранитьПоказ(JSONSerialization.data(withJSONObject: показ), редакция: редакцияРисунка)
+                            do {
+                                guard результатХолста.image === кадр.изображение else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                                let показ: [Any] = [редакцияРисунка, запросХолста, ЖурналВводаFUMOS.адресРесурса(байты),
+                                                    квитанцияМодели?.адресСцены ?? ""]
+                                try журнал.сохранитьПоказ(JSONSerialization.data(withJSONObject: показ), редакция: редакцияРисунка)
+                            } catch {
+                                удержатьПоказ()
+                                throw error
+                            }
                         }
                     }
                     ответ = повтор
@@ -1209,6 +1222,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             состояниеCodex.isHidden = false
             повторCodex.title = "Повторить запись"
             повторCodex.isHidden = false
+            return
+        }
+        if неполныйПоказ {
+            состояниеCodex.stringValue = "Показ последнего рисунка не подтверждён. Только чтение."
+            состояниеCodex.isHidden = false
+            повторCodex.isHidden = true
             return
         }
         повторCodex.title = "Повторить запрос"
@@ -1376,6 +1395,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private func обновитьМодель(_ текст: String, повтор: Bool = false) {
+        guard !неполныйПоказ else { return }
         задачаМодели?.cancel()
         показатьСостояниеCodex(nil)
         guard задачаИзменения == nil, let модельХолста, повтор || редакцияЗапроса != запросХолста,
@@ -1595,7 +1615,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 let пакет = try декодировщик.decode(ПакетРезультата.self, from: строка)
                 ответ = try await принятьПакетХолста(пакет)
             } catch {
-                ответ = КвитанцияРезультата(отказ: "неверный-пакет")
+                ответ = КвитанцияРезультата(отказ: неполныйПоказ ? "показ-не-подтверждён" : "неверный-пакет")
             }
             строка.removeAll(keepingCapacity: true)
             let квитанция = try кодировщик.encode(ответ) + Data([10])
@@ -2006,6 +2026,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     private enum ОтказПробыРисунка: Error {
         case нетЗаписиХолста
+        case показНеПодтверждён
         case ожидалосьИзображение720x480
         case контрольныеПиксели
         case изображениеНеПредъявлено
@@ -2024,6 +2045,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 return
             }
         }
+        guard !неполныйПоказ else { throw ОтказПробыРисунка.показНеПодтверждён }
         guard редакцияХолста == 3, редакцияРисунка == 3, текстРезультатаХолста == nil,
               запросХолста == редакцияЗапроса,
               let кадр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
@@ -2077,6 +2099,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 основание: 0, запрос: редакцияЗапроса, квитанцияМодели: вызов)
             guard ответ.отказ == nil else { throw отказ }
         }
+        guard !неполныйПоказ else { throw ОтказПробыРисунка.показНеПодтверждён }
         guard редакцияХолста == 1 else { throw ОтказПробыРисунка.нетЗаписиХолста }
         guard текстРезультатаХолста == nil,
               let кадр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
