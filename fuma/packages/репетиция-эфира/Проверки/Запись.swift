@@ -41,7 +41,7 @@ private func блок(_ уровень: Int16, _ время: CMTime) throws -> C
 }
 
 @available(macOS 26, *)
-@Test func записьЭфира() async throws {
+@Test(arguments: [false, true]) func записьЭфира(пауза: Bool) async throws {
     let путь = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     let граф = try JSONSerialization.jsonObject(with: Data(contentsOf: путь.appendingPathComponent("дорожка.fuma"))) as! [String: Any]
     let пример = (граф["cases"] as! [[String: Any]])[0]
@@ -53,7 +53,26 @@ private func блок(_ уровень: Int16, _ время: CMTime) throws -> C
     for (i, шаг) in шаги.enumerated() {
         let t = CMTime(value: Int64(i), timescale: 30)
         try await запись.кадр(растр(шаг[1] as! UInt8, t))
-        try await запись.аудио(блок(шаг[2] as! Int16, t))
+        if пауза && i == 0 {
+            let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+                from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+            let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) { _ in }
+            let вход = try блок(шаг[2] as! Int16, CMTime(value: 3200, timescale: 48000))
+            let часть = try вход.withUnsafeSampleBuffer { s in
+                let p = try #require(приём.порция(s, .microphone))
+                let ссылка = try JSONSerialization.jsonObject(with: JSONEncoder().encode(p.ссылка(12)))
+                let запрос: [Any] = [ссылка, 12, s.numSamples, 3933]
+                let ответ = try выполнитьГраф("граница-звука.fuma", входные: JSONSerialization.data(withJSONObject: запрос))
+                let срез = try JSONDecoder().decode(СрезЗвука.self, from: ответ)
+                #expect(throws: ЗаписьЭфира.Ошибка.формат) {
+                    _ = try срез.подготовить(p, адрес: 13, позиция: t)
+                }
+                return try срез.подготовить(p, адрес: 12, позиция: t)
+            }
+            try await запись.аудио(часть)
+        } else {
+            try await запись.аудио(блок(шаг[2] as! Int16, t))
+        }
     }
     try await запись.завершить(до: CMTime(value: 8, timescale: 30))
     let файл = AVURLAsset(url: адрес)
@@ -113,7 +132,9 @@ private func блок(_ уровень: Int16, _ время: CMTime) throws -> C
     for (x,y) in zip(яркость,[211,0,0,51,52,0,0,55]) { #expect(abs(x-y) <= 3) }
     let эталон: [Int16] = [77,0,0,0,81,0,0,84]
     #expect(pcm.count == 12800)
-    #expect(pcm.elementsEqual(эталон.flatMap { Array(repeating: $0, count: 1600) }))
+    var ожидание = эталон.flatMap { Array(repeating: $0, count: 1600) }
+    if пауза { ожидание.replaceSubrange(733..<1600, with: repeatElement(Int16(0), count: 867)) }
+    #expect(pcm.elementsEqual(ожидание))
     print("MOV", try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize!, яркость, pcm.count)
 }
 
