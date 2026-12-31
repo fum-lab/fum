@@ -161,4 +161,39 @@ public final class БуферыЭфира: Sendable {
         }
         return порция
     }
+
+    func подтвердить(_ событие: ПриёмЭфира.Событие, в история: inout ДоставкаКадра,
+                     шкала: CMTimeScale) throws {
+        guard case .данные(let канал, let ключ, let число) = событие else { throw Ошибка.нетБуфера }
+        let интервал = try память.withLockUnchecked { состояние -> Range<Int64> in
+            guard !состояние.закрыто else { throw Ошибка.закрыто }
+            guard let p = состояние.порции[ключ.номер], p.канал == канал, совпадает(ключ, с: p),
+                  шкала > 0, p.шкала == шкала, p.буфер.isValid, p.буфер.dataReadiness == .ready,
+                  p.буфер.presentationTimeStamp == p.время, число > 0, p.буфер.numSamples == число
+            else { throw Ошибка.нетБуфера }
+            let срок = p.буфер.duration
+            guard срок.isNumeric, срок.epoch == 0, !срок.hasBeenRounded, срок > .zero
+            else { throw Ошибка.нетБуфера }
+            let шаг = срок.convertScale(шкала, method: .default)
+            let (конец, сбой) = ключ.время.addingReportingOverflow(шаг.value)
+            guard шаг.isNumeric, !шаг.hasBeenRounded, шаг.timescale == шкала, шаг == срок, !сбой
+            else { throw Ошибка.нетБуфера }
+            if канал == .микрофон {
+                guard let f = p.буфер.formatDescription?.audioStreamBasicDescription,
+                      let частота = CMTimeScale(exactly: f.mSampleRate), частота > 0,
+                      CMTime(value: Int64(число), timescale: частота) == срок else { throw Ошибка.нетБуфера }
+            }
+            return ключ.время..<конец
+        }
+        var новая = история
+        switch канал {
+        case .кадр: try новая.принять(окно: [.данные(интервал)], звук: [])
+        case .микрофон: try новая.принять(окно: [], звук: [.данные(интервал)])
+        }
+        try память.withLockUnchecked { состояние in
+            guard !состояние.закрыто else { throw Ошибка.закрыто }
+            guard состояние.порции[ключ.номер] != nil else { throw Ошибка.нетБуфера }
+            история = новая
+        }
+    }
 }
