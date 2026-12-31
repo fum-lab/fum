@@ -172,9 +172,21 @@ extension ЧастиРепетиции {
             throw CocoaError(.coderInvalidValue)
         }
         let стык = try графы.совместить(ноль: ноль, было: было, от: от, до: до)
-        if !стык.пауза.isEmpty {
-            let заставка = try графы.заставка(стык.пауза, ширина: архив.ширина, высота: архив.высота, частота: частота)
-            try записать(заставка, от: стык.пауза.lowerBound, до: стык.пауза.upperBound, место: графы.место)
+        var отступ = стык.пауза.lowerBound
+        while отступ < стык.пауза.upperBound {
+            try Task.checkCancellation()
+            guard архив.ширина > 0, архив.высота > 0,
+                  архив.ширина <= архив.пакеты.count / 4 / архив.высота else { throw CocoaError(.coderInvalidValue) }
+            let байты = архив.ширина * архив.высота * 4
+            let ёмкость = min(max(Int64(частота), Int64(байты / MemoryLayout<Int16>.stride)), Int64(UInt32.max))
+            let вход = [отступ, стык.пауза.upperBound, ёмкость]
+            let край: Int64 = try графы.порцияПаузы.исполнить(JSONEncoder().encode(вход))
+            guard край > отступ, край <= стык.пауза.upperBound else { throw CocoaError(.coderInvalidValue) }
+            try autoreleasepool {
+                let заставка = try графы.заставка(отступ..<край, ширина: архив.ширина, высота: архив.высота, частота: частота)
+                try записать(заставка, от: отступ, до: край, место: графы.место)
+            }
+            отступ = край
         }
         try записать(архив, от: стык.часть.lowerBound, до: стык.часть.upperBound, место: графы.место)
         началоШкалы = ноль

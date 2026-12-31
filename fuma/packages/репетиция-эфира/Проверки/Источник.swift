@@ -408,13 +408,14 @@ let выпускСреза = Result {
 @Test func ресурсыЗаписи() throws {
     let каталог = ProcessInfo.processInfo.environment["FUMA_REHEARSAL_RESOURCES"]
     var ресурсы: [String] = []
-    let пакет = try ГрафыЗаписи(открытие: 1600) { имя in
+    func загрузить(_ имя: String) throws -> Data {
         ресурсы.append(имя)
         if let каталог {
             return try Data(contentsOf: URL(fileURLWithPath: каталог).appendingPathComponent(имя + ".json"))
         }
         return try вызватьКонструктор("выпустить-план", имя + ".fuma", Data())
     }
+    let пакет = try ГрафыЗаписи(открытие: 1600, читать: загрузить)
     let снимок = СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: 3200, конец: 4800,
         подтверждено: 4800, учтено: 1, издано: 1, изменения: [])
     #expect(try пакет.допуск.проверить(снимок))
@@ -434,11 +435,22 @@ let выпускСреза = Result {
     try записьЧастей.добавитьСцену(пауза, ноль: 0, от: 0, до: 733, графы: пакет)
     #expect(try FileManager.default.contentsOfDirectory(atPath: папка.path) == ["0.plist"])
     let стык = try пакет.совместить(ноль: 3200, было: 4800, от: 5533, до: 7133)
+    #expect(ресурсы.contains("порция-паузы"))
+    try записьЧастей.добавитьСцену(пауза, ноль: 0, от: 48734, до: 49467, графы: пакет)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: папка.path).sorted() ==
+        ["0.plist", "1.plist", "2.plist", "3.plist"])
+    let стыкиЧастей = try загрузить("стыки-архива")
+    try записьЧастей.завершить(конец: 49467, выпуск: стыкиЧастей)
+    var начала = [Int64]()
+    try ЧастиРепетиции.воспроизвести(из: папка, стыки: стыкиЧастей,
+        шкала: загрузить("шкала-повтора"), размер: загрузить("размер-архива")) { часть in
+        начала.append(часть.метка.value)
+        #expect(часть.звук == Data(count: часть.звук.count))
+    }
+    #expect(начала == [0, 733, 48733, 48734])
     #expect(стык.пауза == 1600..<2333 && стык.часть == 2333..<3933)
     #expect(throws: CocoaError.self) { _ = try пакет.совместить(ноль: 3200, было: 4800, от: 4799, до: 6400) }
-    let архив = try ВыпускЭфира(выпуск: каталог.map {
-        try Data(contentsOf: URL(fileURLWithPath: $0).appendingPathComponent("стыки-архива.json"))
-    } ?? вызватьКонструктор("выпустить-план", "стыки-архива.fuma", Data()))
+    let архив = try ВыпускЭфира(выпуск: стыкиЧастей)
     let части = [0..<1600, стык.пауза, стык.часть].map { [$0.lowerBound, $0.upperBound] }
     let непрерывно: Bool = try архив.исполнить(JSONSerialization.data(withJSONObject: [3933, части] as [Any]))
     #expect(непрерывно)
