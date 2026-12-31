@@ -28,15 +28,21 @@ public final class ЗаписьЭфира {
     public typealias Порция = CMReadySampleBuffer<CMSampleBuffer.DynamicContent>
 
     public func записать(кадр: Порция, звук: Порция, заставка: Порция, тишина: Порция,
-                         допуск: ДопускЭфира, снимок: () throws -> СнимокУправления) async throws {
+                         допуск: ДопускЭфира, журнал: ЖурналВыдачи, послеКадра: () -> Void = {}) async throws {
         guard кадр.presentationTimeStamp == заставка.presentationTimeStamp,
               звук.presentationTimeStamp == тишина.presentationTimeStamp,
               кадр.duration == заставка.duration, звук.duration == тишина.duration
         else { throw Ошибка.формат }
-        let разрешено = try допуск.проверить(снимок())
-        try await видео.append(разрешено ? кадр : заставка)
-        let продолжить = try разрешено && допуск.проверить(снимок())
-        try await self.звук.append(продолжить ? звук : тишина)
+        let принят = try await журнал.передать(допуск) { try принять(кадр, в: видео) }
+        if !принят { try await видео.append(заставка) }
+        послеКадра()
+        if принят, try await журнал.передать(допуск, приём: { try принять(звук, в: self.звук) }) { return }
+        try await self.звук.append(тишина)
+    }
+
+    private func принять(_ порция: Порция, в канал: AVAssetWriterInput.SampleBufferReceiver) throws -> Bool {
+        guard файл.status == .writing else { throw файл.error ?? Ошибка.запись }
+        return try канал.appendImmediately(порция)
     }
 
     public func завершить(до конец: CMTime) async throws {

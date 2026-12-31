@@ -1,11 +1,14 @@
 import Foundation
+import Synchronization
 import FUMStructuringOperatorMemory
 
 public struct СнимокУправления: Sendable {
     public typealias Открытие = (Int64, String)
-    let выбор, сейчас: Открытие
-    let начало, конец, подтверждено, учтено, издано: Int64
-    let изменения: [(Int64, Int64)]
+    let выбор: Открытие
+    fileprivate(set) var сейчас: Открытие
+    let начало, конец, подтверждено, учтено: Int64
+    fileprivate(set) var издано: Int64
+    fileprivate(set) var изменения: [(Int64, Int64)]
 
     public init(выбор: Открытие, сейчас: Открытие, начало: Int64, конец: Int64,
                 подтверждено: Int64, учтено: Int64, издано: Int64, изменения: [(Int64, Int64)]) {
@@ -40,5 +43,37 @@ public struct ДопускЭфира: Sendable {
         let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: данные, as: UTF8.self)))
         guard case let .текст(итог) = ответ.результат else { throw CocoaError(.coderInvalidValue) }
         return try JSONDecoder().decode(Bool.self, from: Data(итог.utf8))
+    }
+}
+
+
+@available(macOS 15, *)
+public final class ЖурналВыдачи: Sendable {
+    private let снимок: Mutex<СнимокУправления>
+
+    public init(_ исходный: СнимокУправления) {
+        снимок = Mutex(исходный)
+    }
+
+    public func опубликовать(номер: Int64, время: Int64, сейчас: СнимокУправления.Открытие) {
+        снимок.withLock { s in
+            s.сейчас = сейчас
+            s.издано = номер
+            s.изменения.append((номер, время))
+        }
+    }
+
+    func передать(_ граф: ДопускЭфира,
+                   ожидание: () async throws -> Void = { try await Task.sleep(for: .milliseconds(1)) },
+                   приём: () throws -> Bool) async throws -> Bool {
+        while true {
+            try Task.checkCancellation()
+            let исход = try снимок.withLock { s -> Bool? in
+                guard try граф.проверить(s) else { return false }
+                return try приём() ? true : nil
+            }
+            if let исход { return исход }
+            try await ожидание()
+        }
     }
 }
