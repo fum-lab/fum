@@ -61,6 +61,11 @@ final class ПетляЭфира: Sendable {
 
     func подготовить(_ части: Фрагменты, данные: Data, начало: Int64) throws -> Data {
         let блок = try части.кодировать(данные, начало)
+        return try подготовитьБлок(части, блок)
+    }
+
+    func подготовитьБлок(_ части: Фрагменты, _ блок: Data) throws -> Data {
+        guard !блок.isEmpty, части.ёмкость > 24 else { throw POSIXError(.EINVAL) }
         let число = (блок.count - 1) / части.ёмкость + 1
         let адреса = число * MemoryLayout<sockaddr_storage>.stride
         guard var нужно = Int32(exactly: блок.count + адреса) else { throw POSIXError(.EMSGSIZE) }
@@ -137,8 +142,12 @@ extension ПетляЭфира {
         let пределБлока: Int64
 
         func кодировать(_ данные: Data, _ начало: Int64) throws -> Data {
+            try упаковать(ПетляЭфира.кодировать(данные, начало))
+        }
+
+        func упаковать(_ пакет: Data) throws -> Data {
             var блок = Data()
-            for часть in try разделить(ПетляЭфира.кодировать(данные, начало)) {
+            for часть in try разделить(пакет) {
                 блок.append(часть)
             }
             return блок
@@ -181,7 +190,12 @@ extension ПетляЭфира {
     }
 
     func собрать(_ графы: Фрагменты, метка: Int64, байтов: Int, ожиданиеМС: Int32) throws -> Data {
-        guard байтов > 0, ожиданиеМС > 0 else { throw POSIXError(.EINVAL) }
+        guard байтов > 0 else { throw POSIXError(.EINVAL) }
+        return try Self.раскрыть(собратьПакет(графы, метка: метка, ожиданиеМС: ожиданиеМС), байтов: байтов).данные
+    }
+
+    func собратьПакет(_ графы: Фрагменты, метка: Int64, ожиданиеМС: Int32) throws -> Data {
+        guard ожиданиеМС > 0 else { throw POSIXError(.EINVAL) }
         let срок = ContinuousClock.now + .milliseconds(ожиданиеМС)
         var пакет = withUnsafeBytes(of: метка.bigEndian) { Data($0) }
         var размер: Int64?
@@ -204,6 +218,6 @@ extension ПетляЭфира {
             размер = всего
             пакет.append(часть.dropFirst(24))
         } while Int64(пакет.count - 8) != размер
-        return try Self.раскрыть(пакет, байтов: байтов).данные
+        return пакет
     }
 }

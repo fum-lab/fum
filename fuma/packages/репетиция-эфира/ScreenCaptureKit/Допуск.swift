@@ -324,7 +324,12 @@ extension ПриёмЭфира {
         private let петля: ПетляЭфира
         private let состояние = Mutex((число: 0, ошибка: Optional<POSIXError>.none))
 
-        fileprivate init(_ приём: ПриёмЭфира, _ петля: ПетляЭфира) {
+        private let части: ПетляЭфира.Фрагменты
+        private let отправка = Mutex(())
+        private let чтение = Mutex(Int64(0))
+
+        fileprivate init(_ приём: ПриёмЭфира, _ петля: ПетляЭфира, _ части: ПетляЭфира.Фрагменты) {
+            self.части = части
             self.приём = приём
             self.петля = петля
         }
@@ -337,29 +342,37 @@ extension ПриёмЭфира {
 
         func прочитать(ожиданиеМС: Int32 = 1000) throws -> Data {
             try проверить()
-            return try петля.датаграмма(ожиданиеМС)
+            return try чтение.withLock { номер in
+                let пакет = try петля.собратьПакет(части, метка: номер, ожиданиеМС: ожиданиеМС)
+                номер += 1
+                return Data(пакет.dropFirst(8))
+            }
         }
 
         func отправить(_ данные: Data) {
-            приём.команды.память.withLock { поток in
-                guard поток.открытСтенд, поток.изменения.isEmpty else { return }
-                _ = приём.буферы.покаОткрыто {
-                    состояние.withLock { s in
-                        guard s.ошибка == nil else { return }
-                        do {
-                            guard try петля.отправить(данные) == .принято else { throw POSIXError(.EIO) }
-                            s.число += 1
-                        } catch { s.ошибка = error as? POSIXError ?? POSIXError(.EIO) }
+            отправка.withLock { _ in
+                do {
+                    try проверить()
+                    var пакет = withUnsafeBytes(of: Int64(число).bigEndian) { Data($0) }
+                    пакет.append(данные)
+                    let блок = try петля.подготовитьБлок(части, части.упаковать(пакет))
+                    try приём.команды.память.withLock { поток in
+                        guard поток.открытСтенд, поток.изменения.isEmpty else { return }
+                        _ = try приём.буферы.покаОткрыто {
+                            guard try петля.отправитьЧасти(блок, ёмкость: части.ёмкость) == .принято
+                            else { throw POSIXError(.EIO) }
+                            состояние.withLock { $0.число += 1 }
+                            return true
+                        }
                     }
-                    return true
-                }
+                } catch { состояние.withLock { $0.ошибка = error as? POSIXError ?? POSIXError(.EIO) } }
             }
         }
     }
 
     @available(macOS 26, *)
-    func открытьСегменты(_ план: ВыпускЭфира, запрос: КлючСтенда, разрешение: КлючСтенда) throws -> СтендСегментов? {
+    func открытьСегменты(_ план: ВыпускЭфира, части: ПетляЭфира.Фрагменты, запрос: КлючСтенда, разрешение: КлючСтенда) throws -> СтендСегментов? {
         guard запрос.профиль == 2 else { return nil }
-        return try открытьСтенд(план, запрос: запрос, разрешение: разрешение).map { СтендСегментов(self, $0) }
+        return try открытьСтенд(план, запрос: запрос, разрешение: разрешение).map { СтендСегментов(self, $0, части) }
     }
 }
