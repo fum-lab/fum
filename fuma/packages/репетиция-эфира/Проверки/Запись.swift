@@ -1158,7 +1158,17 @@ private let графыПары = Result {
 }
 
 @available(macOS 26, *)
-@Test(arguments: [true, false], [true, false]) func параИзПотока(сначалаЗвук: Bool, полный: Bool) async throws {
+@Test(arguments: [true, false], [-240, 0, 240]) func параИзПотока(сначалаЗвук: Bool, сдвиг: Int) async throws {
+    try await проверитьПару(сначалаЗвук, сдвиг, полный: true)
+}
+
+@available(macOS 26, *)
+@Test(arguments: [true, false]) func обрывПары(сначалаЗвук: Bool) async throws {
+    try await проверитьПару(сначалаЗвук, 0, полный: false)
+}
+
+@available(macOS 26, *)
+private func проверитьПару(_ сначалаЗвук: Bool, _ сдвиг: Int, полный: Bool) async throws {
     let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
     defer { try? FileManager.default.removeItem(at: адрес) }
     let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
@@ -1180,7 +1190,10 @@ private let графыПары = Result {
         }
     }
     if !сначалаЗвук { try изображение() }
-    try блок(11, время, размер: 1024).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
+    let старт = CMTime(value: Int64(3200 + сдвиг), timescale: 48000)
+    try блок(11, старт, размер: AVAudioFrameCount(1024 - сдвиг)).withUnsafeSampleBuffer {
+        приём.доставить($0, .microphone)
+    }
     if полный {
         try блок(25, CMTime(value: 4224, timescale: 48000), размер: 1024).withUnsafeSampleBuffer {
             приём.доставить($0, .microphone)
@@ -1210,7 +1223,9 @@ private let графыПары = Result {
     let копия = try пара.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
     #expect(копия.данные.first == 77)
     let pcm = копия.данные.suffix(3200).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
-    #expect(pcm == Array(repeating: Int16(11), count: 1024) + Array(repeating: Int16(25), count: 576))
+    let нули = [Int16](repeating: 0, count: max(0, сдвиг))
+    let первый = [Int16](repeating: 11, count: 1024 - нули.count)
+    #expect(pcm == нули + первый + [Int16](repeating: 25, count: 576))
     do {
         _ = try await запись.принять(из: приём, события: &поток, снимок: снимок,
                                      сцена: "диалог", графы: графы)
@@ -1347,4 +1362,16 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     #expect(отсчёты == 480000)
     #expect(чтение.status == .completed)
     #expect(номер == число)
+}
+
+@available(macOS 26, *)
+@Test func единственноеНачалоМикрофона() throws {
+    var история = try ДоставкаКадра(выпуск: кодДоставки.get(), начало: 3200)
+    try история.началоМикрофона(3440)
+    try история.принять(окно: [], звук: [.данные(3440..<4224)])
+    #expect(throws: ДоставкаКадра.Ошибка.разрыв) { try история.началоМикрофона(4464) }
+    #expect(throws: ДоставкаКадра.Ошибка.разрыв) {
+        try история.принять(окно: [], звук: [.данные(4464..<4800)])
+    }
+    try история.принять(окно: [], звук: [.данные(4224..<4800)])
 }
