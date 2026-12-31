@@ -1158,7 +1158,7 @@ private let графыПары = Result {
 }
 
 @available(macOS 26, *)
-@Test(arguments: [true, false], [-240, 0, 240]) func параИзПотока(сначалаЗвук: Bool, сдвиг: Int) async throws {
+@Test(.serialized, arguments: [true, false], [-240, 0, 240]) func параИзПотока(сначалаЗвук: Bool, сдвиг: Int) async throws {
     try await проверитьПару(сначалаЗвук, сдвиг, полный: true)
 }
 
