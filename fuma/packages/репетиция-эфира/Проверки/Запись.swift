@@ -1286,7 +1286,8 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     let запись = try ЗаписьЭфира(адрес: адрес, ширина: ширина, высота: высота, частота: 48000, каналы: 1)
     let источник = try JSONDecoder().decode(ИсточникЭфира.self,
         from: JSONSerialization.data(withJSONObject: [true,31,42,"A","fixture",ширина,высота,30] as [Any]))
-    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: 2) { _ in }
+    let поЧасам = fullHD && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_CLOCK"] == "1"
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: поЧасам ? SCStreamConfiguration().queueDepth : 2) { _ in }
     let индекс = OSAllocatedUnfairLock(initialState: 0)
     let секунд = fullHD && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_LONG"] == "1" ? 180 : 10
     let число = секунд * 30
@@ -1304,9 +1305,21 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             return try блок(Int16(i / 2 + 1), t).withUnsafeSampleBuffer { приём.событие($0, .microphone) }
         } catch { return .остановка(error) }
     })
-    var поток = события.makeAsyncIterator()
     let графы = try графыПары.get()
     let старт = ContinuousClock.now
+    let канал = AsyncStream<ПриёмЭфира.Событие>.makeStream()
+    let источникПоЧасам: Task<Void, Error>? = поЧасам ? Task.detached {
+        defer { канал.continuation.finish() }
+        var вход = события.makeAsyncIterator()
+        for номер in 0...число {
+            try await Task.sleep(until: старт + .nanoseconds(Int64(номер) * 1_000_000_000 / 30), clock: .continuous)
+            guard let кадр = await вход.next(), let звук = await вход.next() else { return }
+            канал.continuation.yield(кадр)
+            канал.continuation.yield(звук)
+        }
+    } : nil
+    defer { источникПоЧасам?.cancel() }
+    var поток = (поЧасам ? канал.stream : события).makeAsyncIterator()
     var i = 0
     while let пара = try await запись.следующий(из: приём, события: &поток, сцена: "диалог", графы: графы,
         управление: { от, до in
@@ -1319,9 +1332,14 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         #expect(копия.метка == CMTime(value: Int64(i), timescale: 30))
         i += 1
     }
+    try await источникПоЧасам?.value
     #expect(i == число)
     let конец = try await запись.завершить()
     print("peak", число, "frames", ширина, высота, старт.duration(to: .now))
+    if поЧасам {
+        let размер = try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize
+        print("peak MOV bytes", try #require(размер))
+    }
     #expect(конец == CMTime(value: Int64(секунд), timescale: 1))
     let файл = AVURLAsset(url: адрес)
     let (видео, аудио, _, _) = try await дорожкиЗаписи(файл, конец)
