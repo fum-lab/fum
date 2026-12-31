@@ -1452,6 +1452,16 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
        elif ($source|type)=="array" then [$source|array_shapes[]]
        elif ($source|type)=="object" and ($source|has("minimum")) then [$source|checked_element]
        else error("Свёртка требует массив") end) | unique |
+      # Привязка к графу выбора элемента. Повторный вывод ниже проверяет его как инвариант.
+      . as $kinds |
+      (if $initial==["массив",[]] then
+         fuma_empty_accumulator([$initial==["массив",[]],[
+           $kinds[] as $kind |
+           $step|infer_kind($env+{($item):$kind,($state):$initial};true) |
+           (if result_vector then .element elif type=="array" then array_shapes[] else empty end) | tojson
+         ]]) as [$found,$element] |
+         if $found and ($element|fromjson|closed_kind) then {minimum:0,positions:{},element:($element|fromjson)} else $initial end
+       else $initial end) as $initial |
       # Проверяем инвариант для каждого возможного типа элемента, включая поздние позиции.
       reduce .[] as $kind ($initial;
         ($step|infer_kind($env+{($item):$kind,($state):$initial};true)) as $next |

@@ -9,6 +9,14 @@ def checked_prefixes:
     .items+=[if .unknown then null else .sum end]) | .items;
 def checked_item($i): if type=="array" and $i>=0 and $i<length then .[$i] else error("Индекс вне массива правила типов") end;
 def checked_condition: if type=="boolean" then . else error("Условие графа должно быть логическим") end;
+def fuma_empty_accumulator($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ([$v1,""] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | $item3) else error("Свёртка требует массив") end) as $v2 |
+  ([$v1,false] | if (.[0]|type)=="array" then reduce .[0][] as $item4 (.[1]; . as $state4 | true) else error("Свёртка требует массив") end) as $v3 |
+  ([$v1,$v3] | if (.[0]|type)=="array" then reduce .[0][] as $item5 (.[1]; . as $state5 | (if (($item5 == $v2) | checked_condition) then $state5 else false end)) else error("Свёртка требует массив") end) as $v4 |
+  (if ($v0 | checked_condition) then $v4 else false end) as $v5 |
+  [$v5, (if ($v5 | checked_condition) then $v2 else "" end)];
 def fuma_branch($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |

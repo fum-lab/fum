@@ -1,5 +1,9 @@
 [
   {
+    "graph": "элемент-пустого-накопителя",
+    "name": "fuma_empty_accumulator"
+  },
+  {
     "graph": "тип-ветвей",
     "name": "fuma_branch",
     "custom": true
