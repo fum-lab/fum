@@ -261,6 +261,7 @@ extension ПросмотрСравнения {
                                 action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
         экран.keyEquivalentModifierMask = [.control, .command]
         экран.target = окно
+        if #available(macOS 26, *) { ОкноРепетиции.добавить(в: вид, русский: ru) }
         guard let команды else { return (главное, nil) }
         let справка = NSMenu(title: ru ? "Справка" : "Help")
         главное.addItem(withTitle: справка.title, action: nil, keyEquivalent: "").submenu = справка

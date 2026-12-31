@@ -1641,6 +1641,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         let пункт = NSMenuItem()
         let работа = NSMenu(title: "Агент")
+        if #available(macOS 26, *) { ОкноРепетиции.добавить(в: работа, русский: true) }
         if модельХолста != nil {
             работа.addItem(withTitle: "Обновить холст", action: #selector(обновитьХолст), keyEquivalent: "").target = self
         }
