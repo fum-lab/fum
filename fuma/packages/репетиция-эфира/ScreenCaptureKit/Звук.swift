@@ -20,7 +20,7 @@ public struct СрезЗвука: Decodable, Sendable {
         else { throw ЗаписьЭфира.Ошибка.формат }
     }
 
-    func подготовить(_ порция: ПорцияЭфира, адрес: Int64, позиция: CMTime) throws
+    func подготовить(_ порция: ПорцияЭфира, адрес: Int64, позиция: CMTime, выход: AVAudioFormat? = nil) throws
         -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
         let ключ = try порция.ссылка(адрес)
         let s = порция.буфер
@@ -42,7 +42,7 @@ public struct СрезЗвука: Decodable, Sendable {
                 return Data(bytes: данные, count: байты)
             }
         }
-        return try упаковать(копии, параметры, позиция)
+        return try упаковать(копии, параметры, позиция, выход: выход)
     }
 
     public var ссылка: ПорцияЭфира.Ссылка {
@@ -67,7 +67,7 @@ public struct СрезЗвука: Decodable, Sendable {
         return try упаковать(Array(repeating: Data(), count: плоскости), параметры, позиция)
     }
 
-    private func упаковать(_ копии: [Data], _ описание: AudioStreamBasicDescription, _ позиция: CMTime) throws
+    private func упаковать(_ копии: [Data], _ описание: AudioStreamBasicDescription, _ позиция: CMTime, выход: AVAudioFormat? = nil) throws
         -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
         var параметры = описание
         guard let формат = AVAudioFormat(streamDescription: &параметры),
@@ -82,13 +82,26 @@ public struct СрезЗвука: Decodable, Sendable {
             memset(данные, 0, Int(канал.mDataByteSize))
             копия.copyBytes(to: данные.assumingMemoryBound(to: UInt8.self), count: копия.count)
         }
+        let итог: AVAudioPCMBuffer
+        if let выход, !формат.isEqual(выход) {
+            guard формат.sampleRate == выход.sampleRate, формат.channelCount == выход.channelCount,
+                  let конвертер = AVAudioConverter(from: формат, to: выход),
+                  let новое = AVAudioPCMBuffer(pcmFormat: выход, frameCapacity: b.frameLength)
+            else { throw ЗаписьЭфира.Ошибка.формат }
+            конвертер.dither = false
+            try конвертер.convert(to: новое, from: b)
+            guard новое.frameLength == b.frameLength else { throw ЗаписьЭфира.Ошибка.формат }
+            итог = новое
+        } else {
+            итог = b
+        }
         var результат: CMSampleBuffer?
         guard CMAudioSampleBufferCreateWithPacketDescriptions(allocator: nil, dataBuffer: nil,
-            dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: формат.formatDescription,
+            dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: итог.format.formatDescription,
             sampleCount: длина, presentationTimeStamp: позиция, packetDescriptions: nil,
             sampleBufferOut: &результат) == noErr, let готов = результат
         else { throw ЗаписьЭфира.Ошибка.формат }
-        try готов.setDataBuffer(fromAudioBufferList: b.audioBufferList)
+        try готов.setDataBuffer(fromAudioBufferList: итог.audioBufferList)
         try готов.makeDataReady()
         return .init(unsafeBuffer: готов)
     }

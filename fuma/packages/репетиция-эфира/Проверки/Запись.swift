@@ -27,11 +27,15 @@ private func растр(_ цвет: UInt8, _ время: CMTime, ширина: I
 }
 
 @available(macOS 26, *)
-private func блок(_ уровень: Int16, _ время: CMTime) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
-    let f = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 48000, channels: 1, interleaved: true))
+private func блок(_ уровень: Int16, _ время: CMTime, дробный: Bool = false) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
+    let f = try #require(AVAudioFormat(commonFormat: дробный ? .pcmFormatFloat32 : .pcmFormatInt16, sampleRate: 48000, channels: 1, interleaved: true))
     let b = try #require(AVAudioPCMBuffer(pcmFormat: f, frameCapacity: 1600))
     b.frameLength = 1600
-    b.int16ChannelData![0].update(repeating: уровень, count: 1600)
+    if дробный {
+        try #require(b.floatChannelData)[0].update(repeating: Float(уровень) / 32768, count: 1600)
+    } else {
+        try #require(b.int16ChannelData)[0].update(repeating: уровень, count: 1600)
+    }
     var s: CMSampleBuffer?
     try #require(CMAudioSampleBufferCreateWithPacketDescriptions(allocator: nil, dataBuffer: nil,
         dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: f.formatDescription,
@@ -71,7 +75,7 @@ private func получить(_ приём: ПриёмЭфира, _ s: CMSampleB
 }
 
 @available(macOS 26, *)
-enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый, подмена, нетКадра, нетЗвука, отзыв, разрыв, между, остановка, остановкаПослеКадра, послеСреза, междуКопиями }
+enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, дробнаяПауза, запоздалый, подмена, нетКадра, нетЗвука, отзыв, разрыв, между, остановка, остановкаПослеКадра, послеСреза, междуКопиями }
 
 @available(macOS 26, *)
 private let дорожкаРепетиции = Result {
@@ -84,7 +88,8 @@ private let дорожкаРепетиции = Result {
 
 
 @available(macOS 26, *)
-@Test(.serialized, arguments: СценарийЗвука.allCases) func записьЭфира(сценарий: СценарийЗвука) async throws {
+@Test(.serialized, arguments: СценарийЗвука.allCases) func записьЭфира(вариант: СценарийЗвука) async throws {
+    let сценарий: СценарийЗвука = вариант == .дробнаяПауза ? .пауза : вариант
     let (исходные, данные) = try дорожкаРепетиции.get()
     let входы = (try JSONSerialization.jsonObject(with: исходные) as! [Any])[1] as! [[Any]]
     let шаги = (try JSONSerialization.jsonObject(with: данные) as! [Any])[1] as! [[Any]]
@@ -150,7 +155,7 @@ private let дорожкаРепетиции = Result {
             return try получить(экран, s, .screen, перегрузка: сценарий == .нетКадра)
         }
         defer { экран.буферы.освободить(ключКадра) }
-        let вход = try блок(звукВхода[3] as! Int16, время)
+        let вход = try блок(звукВхода[3] as! Int16, время, дробный: вариант == .дробнаяПауза)
         let часть = try вход.withUnsafeSampleBuffer { s in
             let p = try #require(приём.порция(s, .microphone))
             let память = приём.буферы
