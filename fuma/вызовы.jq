@@ -3306,7 +3306,15 @@ def create_source_after_input_check($name):
      "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
        "переменные":($p.create|map({"имя":.[0],"значение":.[1]})),"результат":$p.result}}}]} |
   graph_order as $order |
-  if $tree then
+  if $tree and ($composite|not) and $p.create==[] and ($p.result|type=="array" and .[0]=="если") then
+    # Привязка двух дескрипторов и скалярных полей выражения к контракту FUMA.
+    fuma_tagged_rows($p.contract."вход"|tree_descriptor) as [$ready,$rows] |
+    fuma_tagged_rows($p.contract."выход"|tree_descriptor) as [$wanted,$targets] |
+    if $ready and $wanted and ($p.result[1][2]|type=="string") and
+       all($p.result[2,3]; (.[1]|type=="string") and (.[2][2]|exact_safe_integer and .>=0)) and
+       fuma_tagged_expression([$p.result,$rows,true,$targets])[0]
+    then . else error("Не доказано ожидание ветвей дерева") end
+  elif $tree then
     ($p.create|map([.[0],(.[1]|tree_reference)])) as $bindings |
     ($p.result|type=="array" and .[0]=="массив") as $node |
     ($p.result|if $node then .[1:]|map(tree_reference) else [tree_reference] end) as $refs |
