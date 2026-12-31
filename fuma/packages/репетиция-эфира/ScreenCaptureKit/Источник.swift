@@ -69,6 +69,7 @@ public final class СеансЭфира {
     }
 
     public var буферы: БуферыЭфира { приём.буферы }
+    public nonisolated var команды: КомандыЭфира { приём.команды }
     private var использован = false
 
     public func журнал(_ снимок: СнимокУправления) throws -> ЖурналВыдачи {

@@ -48,22 +48,31 @@ public struct ДопускЭфира: Sendable {
 
 
 @available(macOS 15, *)
-public final class ЖурналВыдачи: Sendable {
-    private let снимок: Mutex<СнимокУправления>
-
-    private let буферы: БуферыЭфира
-
-    init(_ исходный: СнимокУправления, буферы: БуферыЭфира) {
-        self.буферы = буферы
-        снимок = Mutex(исходный)
+public final class КомандыЭфира: Sendable {
+    fileprivate struct Поток: Sendable {
+        var сейчас: СнимокУправления.Открытие?
+        var изменения: [(Int64, Int64)] = []
     }
+    fileprivate let память = Mutex(Поток())
 
     public func опубликовать(номер: Int64, время: Int64, сейчас: СнимокУправления.Открытие) {
-        снимок.withLock { s in
-            s.сейчас = сейчас
-            s.издано = номер
-            s.изменения.append((номер, время))
+        память.withLock { поток in
+            поток.сейчас = сейчас
+            поток.изменения.append((номер, время))
         }
+    }
+}
+
+@available(macOS 15, *)
+public final class ЖурналВыдачи: Sendable {
+    private let снимок: СнимокУправления
+    private let буферы: БуферыЭфира
+    let команды: КомандыЭфира
+
+    init(_ исходный: СнимокУправления, буферы: БуферыЭфира, команды: КомандыЭфира) {
+        self.буферы = буферы
+        self.команды = команды
+        снимок = исходный
     }
 
     func передать(_ граф: ДопускЭфира,
@@ -71,7 +80,14 @@ public final class ЖурналВыдачи: Sendable {
                    приём: () throws -> Bool) async throws -> Bool {
         while true {
             try Task.checkCancellation()
-            let исход = try снимок.withLock { s -> Bool? in
+            let исход = try команды.память.withLock { поток -> Bool? in
+                var s = снимок
+                if let сейчас = поток.сейчас, let последнее = поток.изменения.last {
+                    guard try граф.проверить(s) else { return false }
+                    s.сейчас = сейчас
+                    s.издано = последнее.0
+                    s.изменения.append(contentsOf: поток.изменения)
+                }
                 guard try граф.проверить(s) else { return false }
                 return try буферы.покаОткрыто(приём)
             }
