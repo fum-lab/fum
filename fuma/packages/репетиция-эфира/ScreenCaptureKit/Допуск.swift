@@ -75,7 +75,7 @@ public final class КомандыЭфира: Sendable {
 
 @available(macOS 15, *)
 public final class ЖурналВыдачи: Sendable {
-    private let снимок: СнимокУправления
+    fileprivate let снимок: СнимокУправления
     private let буферы: БуферыЭфира
     let команды: КомандыЭфира
 
@@ -197,5 +197,73 @@ struct ДоставкаКадра: Sendable {
                 _ память: БуферыЭфира) throws -> ГотовностьКадра.Решение {
         guard снимок.начало >= началоИстории else { return .ошибка }
         return try готовность.решить(снимок, память, окноДо: границы.окно, звукДо: границы.звук)
+    }
+}
+
+struct ГрафыВыдачи: Sendable {
+    let источник: ДопускЭфира
+    let пара, право: ВыпускЭфира
+}
+
+@available(macOS 15, *)
+final class ГоловаЭфира: Sendable {
+    enum Ответ: String { case принято, отказ = "отказ-без-передачи", частично }
+    private struct Состояние: Decodable, Sendable {
+        let право: String
+        let номер: Int64
+        let вызов: Bool
+        init() { право = "свободно"; номер = 0; вызов = false }
+        init(from decoder: Decoder) throws {
+            var поля = try decoder.unkeyedContainer()
+            право = try поля.decode(String.self)
+            номер = try поля.decode(Int64.self)
+            вызов = try поля.decode(Bool.self)
+            guard поля.isAtEnd else { throw CocoaError(.coderInvalidValue) }
+        }
+    }
+
+    private let журнал: ЖурналВыдачи
+    private let графы: ГрафыВыдачи
+    private let ключ: [Int64]
+    private let данные: Data
+    private let живойЭфир: Bool
+    private let состояние: Mutex<(переход: Состояние, разрешено: Bool)>
+
+    func отозватьВыход() {
+        состояние.withLock { $0.разрешено = false }
+    }
+
+    init(журнал: ЖурналВыдачи, графы: ГрафыВыдачи, сцена: Int64, подключение: Int64, номер: Int64, данные: Data, живойЭфир: Bool, разрешено: Bool) {
+        self.журнал = журнал
+        self.графы = графы
+        self.живойЭфир = живойЭфир
+        состояние = Mutex((Состояние(), разрешено))
+        self.данные = данные
+        let s = журнал.снимок
+        ключ = [s.выбор.0, сцена, подключение, номер, s.начало, s.конец]
+    }
+
+    func передать(_ пара: [Int64], попытка: Int64, приём: (Data) throws -> Ответ) async throws {
+        _ = try await журнал.передать(графы.источник) {
+            try состояние.withLock { запись in
+                let вход: [Any] = [пара, ключ, true, живойЭфир, запись.разрешено, запись.переход.право]
+                let допуск: Bool = try графы.пара.исполнить(JSONSerialization.data(withJSONObject: вход))
+                func переход(_ s: Состояние, _ событие: String) throws -> Состояние {
+                    let поля: [Any] = [[s.право, s.номер] as [Any], событие, попытка, допуск]
+                    return try графы.право.исполнить(JSONSerialization.data(withJSONObject: поля))
+                }
+                let резерв = try переход(запись.переход, "резерв")
+                guard резерв.вызов else { return true }
+                запись.переход = резерв
+                do {
+                    let ответ = try приём(данные)
+                    запись.переход = try переход(резерв, ответ.rawValue)
+                } catch {
+                    запись.переход = try переход(резерв, "обрыв")
+                    throw error
+                }
+                return true
+            }
+        }
     }
 }
