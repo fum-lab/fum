@@ -86,6 +86,9 @@ private let дорожкаРепетиции = Result {
     let входы = (try JSONSerialization.jsonObject(with: исходные) as! [Any])[1] as! [[Any]]
     let шаги = (try JSONSerialization.jsonObject(with: данные) as! [Any])[1] as! [[Any]]
     let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+    let архив = адрес.appendingPathExtension("raw")
+    defer { try? FileManager.default.removeItem(at: архив) }
+    var пакеты = Data()
     defer { try? FileManager.default.removeItem(at: адрес) }
     let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
     let закрыто = [СценарийЗвука.подмена, .нетКадра, .отзыв, .разрыв, .остановка, .послеСреза, .междуКопиями].contains(сценарий)
@@ -197,12 +200,33 @@ private let дорожкаРепетиции = Result {
         let журнал = try (сценарий == .подмена ? приём : экран).журнал(снимок)
         if сценарий == .остановка { экран.остановка(CocoaError(.userCancelled)) }
         if сценарий == .отзыв { журнал.команды.опубликовать(номер: 4, время: 3500, сейчас: выбор) }
-        try await запись.записать(кадр: часть.0, звук: часть.1,
+        let принято = try await запись.записать(кадр: часть.0, звук: часть.1,
                                   заставка: растр(0, t), тишина: блок(0, t), допуск: допуск, журнал: журнал) {
             if сценарий == .остановкаПослеКадра { экран.остановка(CocoaError(.userCancelled)) }
             if сценарий == .между { журнал.команды.опубликовать(номер: 4, время: 3500, сейчас: выбор) }
         }
+        try принято.кадр.withUnsafeSampleBuffer { s in
+            try #require(s.presentationTimeStamp == t)
+            let p = try #require(s.imageBuffer)
+            try #require(CVPixelBufferGetWidth(p) == 64 && CVPixelBufferGetHeight(p) == 64)
+            try #require(CVPixelBufferGetPixelFormatType(p) == kCVPixelFormatType_32BGRA)
+            try #require(CVPixelBufferLockBaseAddress(p, .readOnly) == 0)
+            defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
+            let база = try #require(CVPixelBufferGetBaseAddress(p))
+            for y in 0..<64 {
+                пакеты.append(база.advanced(by: y * CVPixelBufferGetBytesPerRow(p)).assumingMemoryBound(to: UInt8.self), count: 256)
+            }
+        }
+        try принято.звук.withUnsafeSampleBuffer { s in
+            try #require(s.presentationTimeStamp == t && s.numSamples == 1600)
+            let b = try #require(s.dataBuffer)
+            var pcm = Data(count: 3200)
+            try pcm.withUnsafeMutableBytes { try b.copyDataBytes(to: $0) }
+            пакеты.append(pcm)
+        }
     }
+    try пакеты.write(to: архив, options: .withoutOverwriting)
+    пакеты.removeAll()
     try await запись.завершить(до: CMTime(value: 8, timescale: 30))
     let файл = AVURLAsset(url: адрес)
     let v = try await файл.loadTracks(withMediaType: .video)
@@ -268,13 +292,23 @@ private let дорожкаРепетиции = Result {
     }
     #expect(чтение.status == .completed)
     #expect(яркость.count == 8)
-    for (x,y) in zip(яркость,[закрыто ? 0 : 211,0,0,51,52,0,0,55]) { #expect(abs(x-y) <= 3) }
+    let цвета = [закрыто ? 0 : 211,0,0,51,52,0,0,55]
+    for (x,y) in zip(яркость,цвета) { #expect(abs(x-y) <= 3) }
     let эталон: [Int16] = [77,0,0,0,81,0,0,84]
     #expect(pcm.count == 12800)
     var ожидание = эталон.flatMap { Array(repeating: $0, count: 1600) }
     if сценарий == .пауза { ожидание.replaceSubrange(733..<1600, with: repeatElement(Int16(0), count: 867)) }
     if закрыто || сценарий == .остановкаПослеКадра || сценарий == .между || сценарий == .запоздалый || сценарий == .подмена || сценарий == .нетКадра || сценарий == .нетЗвука { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
     #expect(pcm.elementsEqual(ожидание))
+    let повтор = try Data(contentsOf: архив)
+    let эталонЗвука = ожидание.withUnsafeBytes { Data($0) }
+    var контроль = Data()
+    for (i, цвет) in цвета.enumerated() {
+        let c = UInt8(цвет)
+        for _ in 0..<4096 { контроль.append(contentsOf: [c,c,c,255]) }
+        контроль.append(эталонЗвука[(3200*i)..<(3200*(i+1))])
+    }
+    #expect(повтор.elementsEqual(контроль))
     let отчёт: [Int64] = try выпускМеток.get().исполнить(JSONEncoder().encode(метки))
     #expect(отчёт == [0, 0])
     print("MOV timeline", сценарий, метки.count, отчёт)

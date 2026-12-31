@@ -27,8 +27,9 @@ public final class ЗаписьЭфира {
 
     public typealias Порция = CMReadySampleBuffer<CMSampleBuffer.DynamicContent>
 
+    @discardableResult
     public func записать(кадр: Порция, звук: Порция, заставка: Порция, тишина: Порция,
-                         допуск: ДопускЭфира, журнал: ЖурналВыдачи, послеКадра: () -> Void = {}) async throws {
+                         допуск: ДопускЭфира, журнал: ЖурналВыдачи, послеКадра: () -> Void = {}) async throws -> (кадр: Порция, звук: Порция) {
         guard кадр.presentationTimeStamp == заставка.presentationTimeStamp,
               звук.presentationTimeStamp == тишина.presentationTimeStamp,
               кадр.duration == заставка.duration, звук.duration == тишина.duration
@@ -36,8 +37,9 @@ public final class ЗаписьЭфира {
         let принят = try await журнал.передать(допуск) { try принять(кадр, в: видео) }
         if !принят { try await видео.append(заставка) }
         послеКадра()
-        if принят, try await журнал.передать(допуск, приём: { try принять(звук, в: self.звук) }) { return }
+        if принят, try await журнал.передать(допуск, приём: { try принять(звук, в: self.звук) }) { return (кадр, звук) }
         try await self.звук.append(тишина)
+        return (принят ? кадр : заставка, тишина)
     }
 
     private func принять(_ порция: Порция, в канал: AVAssetWriterInput.SampleBufferReceiver) throws -> Bool {
