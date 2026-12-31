@@ -234,3 +234,23 @@ let выпускСреза = Result {
     запрос.завершить(.failure(ИсточникЭфира.Ошибка.подмена))
     #expect(отмены == 1)
 }
+
+@available(macOS 26, *)
+@MainActor @Test func менюВыбораОкна() throws {
+    _ = NSApplication.shared
+    var запросы = [ВыборОкна]()
+    let команда = ОкноРепетиции(выбрать: { Issue.record("Открыт архив"); return nil },
+        показать: { _ in Issue.record("Запущен повтор") }, предложить: { запросы.append($0) })
+    let меню = NSMenu()
+    команда.подключить(в: меню, русский: true)
+    let индекс = меню.indexOfItem(withTitle: "Выбрать окно для репетиции…")
+    try #require(индекс >= 0)
+    меню.performActionForItem(at: индекс)
+    меню.performActionForItem(at: индекс)
+    try #require(запросы.count == 1)
+    запросы[0].завершить(.success(nil))
+    меню.performActionForItem(at: индекс)
+    try #require(запросы.count == 2)
+    запросы[1].завершить(.success(nil))
+    #expect(команда.источник == nil && команда.показ == nil)
+}

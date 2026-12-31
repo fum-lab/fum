@@ -3,14 +3,20 @@ import AVFoundation
 
 @available(macOS 26, *)
 @MainActor
-public final class ОкноРепетиции: NSObject, NSWindowDelegate {
+public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMenuItemValidation {
     private static let команда = ОкноРепетиции(выбрать: { панель() }, показать: { $0.makeKeyAndOrderFront(nil) })
     private(set) var окно: NSWindow?
     private(set) var показ: Task<Void, Never>?
     private let выбрать: () -> URL?
     private let показать: (NSWindow) -> Void
 
-    init(выбрать: @escaping () -> URL?, показать: @escaping (NSWindow) -> Void) {
+    private let предложить: @MainActor (ВыборОкна) throws -> Void
+    private var запрос: ВыборОкна?
+    private(set) var источник: ВыборОкна.Источник?
+
+    init(выбрать: @escaping () -> URL?, показать: @escaping (NSWindow) -> Void,
+         предложить: @escaping @MainActor (ВыборОкна) throws -> Void = { try $0.показать() }) {
+        self.предложить = предложить
         self.выбрать = выбрать
         self.показать = показать
     }
@@ -22,6 +28,40 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate {
     func подключить(в меню: NSMenu, русский: Bool) {
         меню.addItem(withTitle: русский ? "Открыть репетицию…" : "Open Rehearsal…",
                      action: #selector(открыть), keyEquivalent: "").target = self
+        меню.addItem(withTitle: русский ? "Выбрать окно для репетиции…" : "Choose Rehearsal Window…",
+                     action: #selector(выбратьОкно), keyEquivalent: "").target = self
+        меню.addItem(withTitle: русский ? "Сбросить выбор окна" : "Clear Rehearsal Window",
+                     action: #selector(сброситьОкно), keyEquivalent: "").target = self
+    }
+
+    public func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(сброситьОкно) { return источник != nil && запрос == nil }
+        if item.action == #selector(выбратьОкно) {
+            item.state = источник == nil ? .off : .on
+            return запрос == nil
+        }
+        return true
+    }
+
+    @objc private func сброситьОкно() {
+        источник = nil
+    }
+
+    @objc private func выбратьОкно() {
+        guard запрос == nil else { return }
+        let новый = ВыборОкна { [weak self] результат in
+            guard let self else { return }
+            self.запрос = nil
+            switch результат {
+            case .success(let выбор):
+                if let выбор { self.источник = выбор }
+            case .failure(let ошибка):
+                NSAlert(error: ошибка).runModal()
+            }
+        }
+        запрос = новый
+        do { try предложить(новый) }
+        catch { новый.завершить(.failure(error)) }
     }
 
     private static func панель() -> URL? {
