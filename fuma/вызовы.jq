@@ -1308,6 +1308,56 @@ def fold_binding($initial):
   select($shape|accepts_result($initial)) |
   {foldKind:$shape,foldRead:$read[1]};
 def fuma_predict_shape($source): $source | walk(if .=="логическое" then ["массив",["строка"]] else . end);
+# Привязка путей FUMA к позициям существующей среды.
+# Маску даёт распознать-скаляр, разрешение на замену — скаляр-при-точной-длине.
+def bind_exact_shape_scalars($n):
+  reduce (.shapes[]? | . as $shape | map(scalar_kind) as $mask |
+          to_entries[] | [.key,.value,$mask]) as [$i,$kind,$mask] (.;
+    ($i|tostring) as $key |
+    if fuma_exact_shape_scalar([$n,$mask,$i,{"тип":(.positions[$key] // .element // "любое")}])
+    then .positions[$key]=$kind else . end);
+def bind_field_lengths($steps):
+  reduce $steps[] as $step (.;
+    (["вход"]+[$step[0][] | "positions",tostring]) as $at |
+    getpath($at) as $source |
+    (["равно",["длина",["переменная","вход"]],$step[1]] |
+       branch_environment({"вход":$source};true)."вход" | bind_exact_shape_scalars($step[1])) as $refined |
+    if $source==null then . else setpath($at;$refined) end);
+def evaluate_with_fields($rows;$catalog; evaluate):
+    .env as $scope |
+    .lengths as $lengths | .binding as $name | .repeatRead as $repeat | .expr |
+    . as $expr | try ({expr:$expr,env:$scope,lengths:$lengths} | evaluate) catch (
+      . as $failure |
+      if ($catalog|length)>0 and ($repeat[0] or
+          (($failure|type)=="object" and $failure.operation=="если" and $name!=null)) then
+        (if $repeat[0] then $repeat[1] else $name end) as $binding |
+        (if $repeat[0] then $rows[3]."значение" else $expr end) as $read |
+        fuma_conditional_read_route([$rows,$catalog,$binding]) as [$route,$answer,$alias] |
+        if $route[0] then
+          [$catalog,$route,$answer,$alias] as $args |
+          fuma_input_field_by_tags($args) as $field |
+          fuma_nested_field_by_tags($args) as $nested |
+          fuma_branch_field_lengths([$rows,{"выражение":$read},true,$field,$nested]) as $plan |
+          if $plan[0] then
+            fuma_neighbor_field_by_tags($args + [$field]) as $neighbor |
+            fuma_branch_field_lengths([$rows,{"выражение":$read},true,$field,$neighbor]) as $extra |
+            fuma_field_minimum_by_tags([{"результат":$catalog[$route[1]]."граф"."результат"},$route,$field]) as $minimum |
+            ($scope | bind_field_lengths($plan[1:] + (if $extra[0] then [$extra[3]] else [] end)) |
+              .[$rows[0]."имя"] |=
+                (if $minimum>0 and type=="array" and .[0]=="варианты-массива" then
+                   [array_shapes | select(fuma_index([0,$minimum-1,length]))] as $kept |
+                   if ($kept|length)==0 then .
+                   elif ($kept|length)==1 then ["массив",$kept[0]]
+                   else ["варианты-массива",$kept] end
+                 else . end)) as $yes |
+            (if $repeat[0] then $yes + {($binding):({expr:$read[2],env:$yes,lengths:$lengths} | evaluate)}
+             else $yes end) as $active |
+            try ({expr:$expr,env:$scope,active:$active,lengths:$lengths} | evaluate)
+            catch error((if type=="object" then . else {reason:.} end) +
+              {conditionalFieldLength:{route:$route,field:$field,nested:$nested,neighbor:$neighbor,minimum:$minimum,binding:$binding,repeated:($repeat[0] // false)}})
+          else error($failure) end
+        else error($failure) end
+      else error($failure) end);
 def infer_with($env;$strict;$functions;$lengths;$tree;$yesScope):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{};$tree;null);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
@@ -1460,8 +1510,12 @@ def infer_with($env;$strict;$functions;$lengths;$tree;$yesScope):
             map(select(.>=0) | $fn.arms[.])
           else [$fn.arms[fuma_choose_arm([$sizes,($fn.arms|map(.sizes))])[-1]]] end
         end) as $possible |
+        def specialize_body($inputKind):
+          ."переменные" as $rows |
+          body_kind({"вход":$inputKind}; evaluate_with_fields($rows;($fn.catalog // []);
+            . as $ctx | .expr | infer_with($ctx.env;true;$functions;$ctx.lengths;$tree;$ctx.active)));
         def specialize:
-          body_kind({"вход":$actual}; .env as $scope | .expr | infer_kind($scope;true)) |
+          specialize_body($actual) |
           if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end;
         if $fn.deferred==true then
           if ($actual|closed_kind) then $fn.body | specialize
@@ -1485,7 +1539,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree;$yesScope):
           ["варианты-массива",([$possible[] as $arm |
             (reduce $arm.guards[] as $guard ($actual;
               narrow($guard.path;$guard.shape;$arm.sizes[$arm.paths|index([$guard.path])]))) as $arg |
-            $arm.body | body_kind({"вход":$arg}; .env as $scope | .expr | infer_kind($scope;true)) |
+            $arm.body | specialize_body($arg) |
             array_shapes] | unique)]
         elif $fn.body!=null and ($actual|refinement_flags|fuma_refine(.)) then
           $fn.body | specialize
@@ -2281,21 +2335,6 @@ def canonical_vector_result:
     then .positions={} else . end
   else . end;
 
-# Привязка путей FUMA к позициям существующей среды.
-# Маску даёт распознать-скаляр, разрешение на замену — скаляр-при-точной-длине.
-def bind_exact_shape_scalars($n):
-  reduce (.shapes[]? | . as $shape | map(scalar_kind) as $mask |
-          to_entries[] | [.key,.value,$mask]) as [$i,$kind,$mask] (.;
-    ($i|tostring) as $key |
-    if fuma_exact_shape_scalar([$n,$mask,$i,{"тип":(.positions[$key] // .element // "любое")}])
-    then .positions[$key]=$kind else . end);
-def bind_field_lengths($steps):
-  reduce $steps[] as $step (.;
-    (["вход"]+[$step[0][] | "positions",tostring]) as $at |
-    getpath($at) as $source |
-    (["равно",["длина",["переменная","вход"]],$step[1]] |
-       branch_environment({"вход":$source};true)."вход" | bind_exact_shape_scalars($step[1])) as $refined |
-    if $source==null then . else setpath($at;$refined) end);
 def graph_kind($initial;$functions;$catalog):
   # Только у результата с пустой ветвью отказа оба чтения требуют ненулевой маски.
   # Имена берём из связей графа. Незнакомая форма оставляет обычный вывод.
@@ -2338,39 +2377,8 @@ def graph_kind($initial;$functions;$catalog):
     .env as $base |
     (if .final and all($ranges|keys[]; . as $k | ($initial|has($k)|not) and $base[$k]=="целое")
      then $base+$ranges else $base end) as $scope |
-    .lengths as $lengths | .binding as $name | .repeatRead as $repeat | .expr |
-    . as $expr | try infer_with($scope;true;$functions;$lengths) catch (
-      . as $failure |
-      if ($catalog|length)>0 and ($repeat[0] or
-          (($failure|type)=="object" and $failure.operation=="если" and $name!=null)) then
-        (if $repeat[0] then $repeat[1] else $name end) as $binding |
-        (if $repeat[0] then $rows[3]."значение" else $expr end) as $read |
-        fuma_conditional_read_route([$rows,$catalog,$binding]) as [$route,$answer,$alias] |
-        if $route[0] then
-          [$catalog,$route,$answer,$alias] as $args |
-          fuma_input_field_by_tags($args) as $field |
-          fuma_nested_field_by_tags($args) as $nested |
-          fuma_branch_field_lengths([$rows,{"выражение":$read},true,$field,$nested]) as $plan |
-          if $plan[0] then
-            fuma_neighbor_field_by_tags($args + [$field]) as $neighbor |
-            fuma_branch_field_lengths([$rows,{"выражение":$read},true,$field,$neighbor]) as $extra |
-            fuma_field_minimum_by_tags([{"результат":$catalog[$route[1]]."граф"."результат"},$route,$field]) as $minimum |
-            ($scope | bind_field_lengths($plan[1:] + (if $extra[0] then [$extra[3]] else [] end)) |
-              .[$rows[0]."имя"] |=
-                (if $minimum>0 and type=="array" and .[0]=="варианты-массива" then
-                   [array_shapes | select(fuma_index([0,$minimum-1,length]))] as $kept |
-                   if ($kept|length)==0 then .
-                   elif ($kept|length)==1 then ["массив",$kept[0]]
-                   else ["варианты-массива",$kept] end
-                 else . end)) as $yes |
-            (if $repeat[0] then $yes + {($binding):($read[2]|infer_with($yes;true;$functions;$lengths))}
-             else $yes end) as $active |
-            try ($expr | infer_with($scope;true;$functions;$lengths;false;$active))
-            catch error((if type=="object" then . else {reason:.} end) +
-              {conditionalFieldLength:{route:$route,field:$field,nested:$nested,neighbor:$neighbor,minimum:$minimum,binding:$binding,repeated:($repeat[0] // false)}})
-          else error($failure) end
-        else error($failure) end
-      else error($failure) end)) |
+    .env=$scope | evaluate_with_fields($rows;$catalog;
+      . as $ctx | .expr | infer_with($ctx.env;true;$functions;$ctx.lengths;false;$ctx.active))) |
   canonical_vector_result;
 def graph_kind($initial;$functions): graph_kind($initial;$functions;(."определения" // []));
 
@@ -2626,7 +2634,7 @@ def local_signatures($dynamic):
          then {lengthDelta:$delta} else {} end) +
         (if $rows==null then {} else {rows:$rows} end) +
         (if ($result|closed_kind|not) then
-           {body:($d."граф"|grouped_reads),out:$out} +
+           {body:($d."граф"|grouped_reads),out:$out,catalog:$program."определения"} +
            (if $cases.arms!=null then {arms:$cases.arms,original:$cases.original} else {} end)
          else {} end)) end)
       catch (located_failure($d) |
@@ -2797,11 +2805,12 @@ def definition_context($known):
   def key: definition_key;
     # Отложенные тела доступны только при доказательстве корня. Они не попадают
     # в счётчик общих сигнатур и не получают тип результата по объявлению.
+    (."определения" // []) as $catalog |
     (reduce (definition_order[] | select(. as $d | $known|has($d|key)|not)) as $d ($known;
       . as $prior | try (
         ({"шаги":[{"аргументы":{"граф":$d."граф"}}]}|graph_requirements(true;$prior)) as $rules |
         .[($d|key)]={deferred:true,arg:($d."вход"|interface_kind),out:($d."выход"|interface_kind),
-          rules:$rules,body:($d."граф"|grouped_reads)}
+          rules:$rules,catalog:$catalog,body:($d."граф"|grouped_reads)}
       ) catch $prior));
 
 # Отказ в доказательстве не всегда означает противоречие с объявлением.
