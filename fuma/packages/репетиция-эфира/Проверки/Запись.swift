@@ -1288,7 +1288,8 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         from: JSONSerialization.data(withJSONObject: [true,31,42,"A","fixture",ширина,высота,30] as [Any]))
     let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: 2) { _ in }
     let индекс = OSAllocatedUnfairLock(initialState: 0)
-    let число = 300
+    let секунд = fullHD && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_LONG"] == "1" ? 180 : 10
+    let число = секунд * 30
     let события = AsyncStream<ПриёмЭфира.Событие>(unfolding: {
         let i = индекс.withLock { n in defer { n += 1 }; return n }
         guard i < (число + 1) * 2 else { return nil }
@@ -1320,8 +1321,8 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     }
     #expect(i == число)
     let конец = try await запись.завершить()
-    print("peak 300 frames", ширина, высота, старт.duration(to: .now))
-    #expect(конец == CMTime(value: 10, timescale: 1))
+    print("peak", число, "frames", ширина, высота, старт.duration(to: .now))
+    #expect(конец == CMTime(value: Int64(секунд), timescale: 1))
     let файл = AVURLAsset(url: адрес)
     let (видео, аудио, _, _) = try await дорожкиЗаписи(файл, конец)
     let чтение = try AVAssetReader(asset: файл)
@@ -1359,7 +1360,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             отсчёты += s.numSamples
         }
     }
-    #expect(отсчёты == 480000)
+    #expect(отсчёты == секунд * 48000)
     #expect(чтение.status == .completed)
     #expect(номер == число)
 }
