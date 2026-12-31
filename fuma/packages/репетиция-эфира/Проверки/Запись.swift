@@ -922,4 +922,28 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
     #expect(throws: ЗаписьЭфира.Ошибка.формат) {
         _ = try собрать(0, [(CMTime(value: 1, timescale: 96000), вход[0].1)])
     }
+    let ноль = CMTime(value: 96001, timescale: 96000)
+    let сдвиг = вход.map { (CMTimeAdd($0.0, ноль), $0.1) }
+    let пауза = CMTime(value: 100668, timescale: 96000)
+    var повтор = [Int16]()
+    for старт: Int64 in [0, 1600] {
+        let b = try граф.собрать(сдвиг, формат: формат, начало: старт, длина: 1600, ноль: ноль, пауза: пауза)
+        повтор.append(contentsOf: UnsafeBufferPointer(start: try #require(b.int16ChannelData)[0], count: Int(b.frameLength)))
+    }
+    #expect(повтор == эталон)
+    #expect(throws: ЗаписьЭфира.Ошибка.формат) {
+        _ = try граф.собрать(сдвиг, формат: формат, начало: 0, длина: 1600, ноль: ноль, пауза: .zero)
+    }
+    #expect(throws: ЗаписьЭфира.Ошибка.формат) {
+        _ = try граф.собрать(вход, формат: формат, начало: 0, длина: 1600, ноль: ноль, пауза: пауза)
+    }
+    let наносекунды = CMTime(value: 1_000_000_001, timescale: 1_000_000_000)
+    let край = CMTime(value: 1_000_125_001, timescale: 1_000_000_000)
+    let шесть = try граф.собрать([(наносекунды, вход[0].1)], формат: формат, начало: 0,
+                                  длина: 8, ноль: наносекунды, пауза: край)
+    #expect(Array(UnsafeBufferPointer(start: try #require(шесть.int16ChannelData)[0], count: 8)) == [1,2,3,4,5,6,0,0])
+    let округлено = ноль.convertScale(48000, method: .default)
+    #expect(throws: ЗаписьЭфира.Ошибка.формат) {
+        _ = try граф.собрать(сдвиг, формат: формат, начало: 0, длина: 1600, ноль: округлено, пауза: пауза)
+    }
 }

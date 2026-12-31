@@ -130,6 +130,24 @@ struct СтыкМикрофона: Sendable {
     }
 
     func собрать(_ блоки: [(CMTime, AVAudioPCMBuffer)], формат: AVAudioFormat,
+                 начало: Int64, длина: AVAudioFrameCount, ноль: CMTime, пауза: CMTime) throws -> AVAudioPCMBuffer {
+        guard ноль.isNumeric, ноль.epoch == 0, !ноль.hasBeenRounded, ноль >= .zero,
+              let шкала = CMTimeScale(exactly: формат.sampleRate), шкала > 0
+        else { throw ЗаписьЭфира.Ошибка.формат }
+        func отНачала(_ метка: CMTime) throws -> CMTime {
+            guard метка.isNumeric, метка.epoch == 0, !метка.hasBeenRounded, метка >= ноль
+            else { throw ЗаписьЭфира.Ошибка.формат }
+            let разность = CMTimeSubtract(метка, ноль)
+            guard разность.isNumeric, !разность.hasBeenRounded else { throw ЗаписьЭфира.Ошибка.формат }
+            return разность
+        }
+        let граница = try отНачала(пауза).convertScale(шкала, method: .roundTowardNegativeInfinity)
+        guard граница.isNumeric, граница.timescale == шкала else { throw ЗаписьЭфира.Ошибка.формат }
+        let вход = try блоки.map { (try отНачала($0.0), $0.1) }
+        return try собрать(вход, формат: формат, начало: начало, длина: длина, отзыв: граница.value)
+    }
+
+    func собрать(_ блоки: [(CMTime, AVAudioPCMBuffer)], формат: AVAudioFormat,
                  начало: Int64, длина: AVAudioFrameCount, отзыв: Int64) throws -> AVAudioPCMBuffer {
         let (конец, сбой) = начало.addingReportingOverflow(Int64(длина))
         guard !сбой, начало >= 0, отзыв >= 0, длина > 0, длина <= UInt32.max / 2,
