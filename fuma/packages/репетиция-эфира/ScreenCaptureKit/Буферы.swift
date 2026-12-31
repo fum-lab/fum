@@ -49,4 +49,21 @@ public final class БуферыЭфира: Sendable {
             return результат
         }
     }
+
+    @available(macOS 26, *)
+    public func кадр(_ срез: СрезПотока, ширина: Int, высота: Int, позиция: CMTime,
+                     длительность: CMTime) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
+        try память.withLockUnchecked { состояние in
+            guard !состояние.закрыто else { throw Ошибка.закрыто }
+            let номер = срез.номерКадра
+            if номер == 0 {
+                return try СрезПотока.кадр(nil, ширина: ширина, высота: высота, позиция: позиция, длительность: длительность)
+            }
+            guard let p = состояние.порции[номер], p.канал == .кадр, let b = p.буфер.imageBuffer
+            else { throw Ошибка.нетБуфера }
+            let результат = try СрезПотока.кадр(b, ширина: ширина, высота: высота, позиция: позиция, длительность: длительность)
+            состояние.порции[номер] = nil
+            return результат
+        }
+    }
 }

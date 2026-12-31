@@ -28,6 +28,7 @@ public struct ИсточникЭфира: Decodable, Sendable {
     func настройки() -> SCStreamConfiguration {
         let c = SCStreamConfiguration()
         c.width = ширина
+        c.pixelFormat = kCVPixelFormatType_32BGRA
         c.height = высота
         c.minimumFrameInterval = CMTime(value: 1, timescale: частота)
         c.includeChildWindows = false

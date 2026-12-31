@@ -41,7 +41,7 @@ private func блок(_ уровень: Int16, _ время: CMTime) throws -> C
 }
 
 @available(macOS 26, *)
-enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый }
+enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый, подмена }
 
 @available(macOS 26, *)
 @Test(arguments: СценарийЗвука.allCases) func записьЭфира(сценарий: СценарийЗвука) async throws {
@@ -55,12 +55,11 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
     let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
     for (i, шаг) in шаги.enumerated() {
         let t = CMTime(value: Int64(i), timescale: 30)
-        try await запись.кадр(растр(шаг[1] as! UInt8, t))
         if i == 0 {
             let источник = try JSONDecoder().decode(ИсточникЭфира.self,
                 from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
             let приём = try ПриёмЭфира(источник: источник, открытие: сценарий == .запоздалый ? 1599 : 1600, шкала: 48000) { _ in }
-            let экран = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) { _ in }
+            let экран = try ПриёмЭфира(источник: сценарий == .подмена ? JSONDecoder().decode(ИсточникЭфира.self, from: Data(#"[true,32,42,"B","fixture",64,64,30]"#.utf8)) : источник, открытие: 1600, шкала: 48000) { _ in }
             let видео = try растр(шаг[1] as! UInt8, CMTime(value: 3200, timescale: 48000))
             let ключКадра = try видео.withUnsafeSampleBuffer { s -> ПорцияЭфира.Ссылка in
                 let список = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: true)! as NSArray
@@ -80,7 +79,15 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
                 let события: [[Any]] = сценарий == .пауза ? [[4100, "диалог"], [3933, "пауза"]] : []
                 let запрос: [Any] = [состояние, кадр, ссылка, s.numSamples, 4800, события]
                 let ответ = try выполнитьГраф("срез-потока.fuma", входные: JSONSerialization.data(withJSONObject: запрос))
-                let срез = try JSONDecoder().decode(СрезЗвука.self, from: ответ)
+                let решение = try JSONDecoder().decode(СрезПотока.self, from: ответ)
+                let срез = решение.звук
+                let интервал = CMTime(value: 1, timescale: 30)
+                let изображение = try экран.буферы.кадр(решение, ширина: 64, высота: 64, позиция: t, длительность: интервал)
+                if сценарий != .подмена {
+                    #expect(throws: БуферыЭфира.Ошибка.нетБуфера) {
+                        _ = try экран.буферы.кадр(решение, ширина: 64, высота: 64, позиция: t, длительность: интервал)
+                    }
+                }
                 #expect(throws: ЗаписьЭфира.Ошибка.формат) {
                     _ = try срез.подготовить(p, адрес: ключ.номер + 1, позиция: t)
                 }
@@ -92,10 +99,12 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
                 память.освободить(замена)
                 память.закрыть()
                 #expect(throws: БуферыЭфира.Ошибка.закрыто) { _ = try память.сохранить(p) }
-                return результат
+                return (изображение, результат)
             }
-            try await запись.аудио(часть)
+            try await запись.кадр(часть.0)
+            try await запись.аудио(часть.1)
         } else {
+            try await запись.кадр(растр(шаг[1] as! UInt8, t))
             try await запись.аудио(блок(шаг[2] as! Int16, t))
         }
     }
@@ -132,7 +141,7 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
                     }
                 }
             }
-            if [1, 2, 5, 6].contains(яркость.count) {
+            if [1, 2, 5, 6].contains(яркость.count) || (яркость.isEmpty && сценарий == .подмена) {
                 #expect(значение == 0 && разброс == 0)
             }
             #expect(разброс <= 1)
@@ -154,12 +163,12 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
     }
     #expect(чтение.status == .completed)
     #expect(яркость.count == 8)
-    for (x,y) in zip(яркость,[211,0,0,51,52,0,0,55]) { #expect(abs(x-y) <= 3) }
+    for (x,y) in zip(яркость,[сценарий == .подмена ? 0 : 211,0,0,51,52,0,0,55]) { #expect(abs(x-y) <= 3) }
     let эталон: [Int16] = [77,0,0,0,81,0,0,84]
     #expect(pcm.count == 12800)
     var ожидание = эталон.flatMap { Array(repeating: $0, count: 1600) }
     if сценарий == .пауза { ожидание.replaceSubrange(733..<1600, with: repeatElement(Int16(0), count: 867)) }
-    if сценарий == .запоздалый { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
+    if сценарий == .запоздалый || сценарий == .подмена { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
     #expect(pcm.elementsEqual(ожидание))
     print("MOV", try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize!, яркость, pcm.count)
 }
