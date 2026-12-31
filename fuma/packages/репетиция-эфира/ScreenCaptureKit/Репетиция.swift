@@ -8,6 +8,8 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private(set) var окно: NSWindow?
     private(set) var показ: Task<Void, Never>?
     private let выбрать: () -> URL?
+    private let папка: () -> URL?
+    private var каталогЗаписи: URL?
     private let показать: (NSWindow) -> Void
 
     private(set) var проверкаЗаписи: Task<Void, Never>?
@@ -28,6 +30,14 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private(set) var источник: ВыборОкна.Источник?
 
     init(выбрать: @escaping () -> URL?, показать: @escaping (NSWindow) -> Void,
+         папка: @escaping () -> URL? = {
+             let выбор = NSOpenPanel()
+             выбор.canChooseDirectories = true
+             выбор.canChooseFiles = false
+             выбор.canCreateDirectories = true
+             выбор.allowsMultipleSelection = false
+             return выбор.runModal() == .OK ? выбор.url : nil
+         },
          устройства: @escaping () -> [(String, String)] = {
              AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external],
                  mediaType: .audio, position: .unspecified).devices
@@ -44,6 +54,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
              ответ.runModal()
          },
          предложить: @escaping @MainActor (ВыборОкна) throws -> Void = { try $0.показать() }) {
+        self.папка = папка
         self.проверка = проверка
         self.сообщить = сообщить
         self.устройства = устройства
@@ -69,6 +80,8 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         let пункт = меню.addItem(withTitle: заголовок, action: nil, keyEquivalent: "")
         пункт.representedObject = русский ? "Сбросить выбор" : "Clear Selection"
         пункт.submenu = звук
+        меню.addItem(withTitle: русский ? "Папка для записи…" : "Recording Folder…",
+                     action: #selector(выбратьПапку), keyEquivalent: "").target = self
         меню.addItem(withTitle: русский ? "Проверить источники записи…" : "Check Recording Sources…",
                      action: #selector(проверитьИсточники), keyEquivalent: "").target = self
         меню.addItem(withTitle: русский ? "Отменить проверку источников" : "Cancel Source Check",
@@ -92,6 +105,16 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
             }
         }
         if !найден { выбранныйID = nil }
+    }
+
+    @objc private func выбратьПапку() {
+        if let адрес = папка(), адрес.isFileURL { каталогЗаписи = адрес }
+    }
+
+    func новаяЗапись() throws -> URL {
+        guard let каталогЗаписи, try каталогЗаписи.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
+        else { throw CocoaError(.fileNoSuchFile) }
+        return каталогЗаписи.appendingPathComponent("FUMA-" + UUID().uuidString + ".mov")
     }
 
     @objc private func проверитьИсточники() {
@@ -119,6 +142,11 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     }
 
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(выбратьПапку) {
+            item.state = каталогЗаписи == nil ? .off : .on
+            item.toolTip = каталогЗаписи?.path
+            return true
+        }
         if item.action == #selector(отменитьПроверку) { return проверкаЗаписи?.isCancelled == false }
         if item.action == #selector(проверитьИсточники) {
             return проверкаЗаписи == nil && запрос == nil && источник != nil && выбранныйID != nil

@@ -102,6 +102,7 @@ private let дорожкаРепетиции = Result {
     defer { try? FileManager.default.removeItem(at: каталогЧастей) }
     defer { try? FileManager.default.removeItem(at: адрес) }
     let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
+    #expect(!FileManager.default.fileExists(atPath: адрес.path))
     await #expect(throws: ЗаписьЭфира.Ошибка.запись) { try await запись.завершить() }
     let закрыто = [СценарийЗвука.подмена, .нетКадра, .отзыв, .разрыв, .остановка, .послеСреза, .междуКопиями].contains(сценарий)
     let допуск = try выпускДопуска.get()
@@ -1090,4 +1091,33 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
     _ = try кадр(12800)
     var потеря = try ДоставкаКадра(выпуск: кодДоставки.get(), начало: 9600)
     #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { try память.подтвердить(передПотерей, в: &потеря, шкала: 48000) }
+}
+
+@available(macOS 26, *)
+@MainActor @Test func назначениеРепетиции() throws {
+    _ = NSApplication.shared
+    let папка = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: папка, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: папка) }
+    var ответ: URL? = папка
+    let окно = ОкноРепетиции(выбрать: { nil }, показать: { _ in }, папка: { ответ })
+    let меню = NSMenu()
+    окно.подключить(в: меню, русский: true)
+    let пункт = меню.indexOfItem(withTitle: "Папка для записи…")
+    try #require(пункт >= 0)
+    меню.performActionForItem(at: пункт)
+    ответ = nil
+    меню.performActionForItem(at: пункт)
+    let адрес = try окно.новаяЗапись()
+    #expect(адрес.deletingLastPathComponent().path == папка.path)
+    #expect(адрес.pathExtension == "mov")
+    #expect(try окно.новаяЗапись() != адрес)
+    let файл = try ФайлРепетиции(адрес)
+    try Data([1]).write(to: файл.черновик)
+    try Data([2]).write(to: адрес)
+    #expect(throws: POSIXError.self) { try файл.сохранить() }
+    файл.очистить()
+    #expect(try Data(contentsOf: адрес) == Data([2]))
+    #expect(try FileManager.default.contentsOfDirectory(atPath: папка.path) == [адрес.lastPathComponent])
+    #expect(throws: CocoaError.self) { _ = try ФайлРепетиции(адрес) }
 }

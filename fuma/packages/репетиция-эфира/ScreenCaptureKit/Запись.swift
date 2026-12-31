@@ -1,9 +1,50 @@
 import AVFoundation
+import Darwin
+
+final class ФайлРепетиции {
+    let черновик: URL
+    private let адрес: URL
+    private let каталог: URL
+    private var очищено = true
+
+    init(_ адрес: URL) throws {
+        guard адрес.isFileURL, !FileManager.default.fileExists(atPath: адрес.path)
+        else { throw CocoaError(.fileWriteFileExists) }
+        self.адрес = адрес
+        каталог = адрес.deletingLastPathComponent().appendingPathComponent(".fum-" + UUID().uuidString, isDirectory: true)
+        черновик = каталог.appendingPathComponent("recording.mov")
+        try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
+                                                 attributes: [.posixPermissions: 0o700])
+        очищено = false
+    }
+
+    func сохранить() throws {
+        guard !очищено else { throw CocoaError(.fileNoSuchFile) }
+        let код = черновик.withUnsafeFileSystemRepresentation { от in
+            адрес.withUnsafeFileSystemRepresentation { до in
+                guard let от, let до else { return EINVAL }
+                return renamex_np(от, до, UInt32(RENAME_EXCL)) == 0 ? 0 : errno
+            }
+        }
+        guard код == 0 else { throw POSIXError(POSIXErrorCode(rawValue: код) ?? .EIO) }
+        очистить()
+    }
+
+    func очистить() {
+        guard !очищено else { return }
+        черновик.withUnsafeFileSystemRepresentation { if let путь = $0 { _ = unlink(путь) } }
+        каталог.withUnsafeFileSystemRepresentation { if let путь = $0 { _ = rmdir(путь) } }
+        очищено = true
+    }
+
+    deinit { очистить() }
+}
 
 @available(macOS 26, *)
 public final class ЗаписьЭфира {
     public enum Ошибка: Error { case формат, запись }
     private let файл: AVAssetWriter
+    private let назначение: ФайлРепетиции
     private let видео, звук: AVAssetWriterInput.SampleBufferReceiver
     private let ширина, высота: Int
     private let формат: AVAudioFormat
@@ -20,7 +61,9 @@ public final class ЗаписьЭфира {
         self.шкала = шкала
         self.ширина = ширина
         self.высота = высота
-        let файл = try AVAssetWriter(url: адрес, fileType: .mov)
+        let назначение = try ФайлРепетиции(адрес)
+        self.назначение = назначение
+        let файл = try AVAssetWriter(url: назначение.черновик, fileType: .mov)
         let v = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: ширина, AVVideoHeightKey: высота,
             AVVideoCompressionPropertiesKey: [AVVideoAllowFrameReorderingKey: false, AVVideoMaxKeyFrameIntervalKey: 1, AVVideoQualityKey: 1.0]])
@@ -126,10 +169,12 @@ public final class ЗаписьЭфира {
         файл.endSession(atSourceTime: конец)
         await файл.finishWriting()
         guard файл.status == .completed else { throw файл.error ?? Ошибка.запись }
+        try назначение.сохранить()
         return конец
     }
 
     public func отменить() {
         if файл.status == .writing { файл.cancelWriting() }
+        назначение.очистить()
     }
 }
