@@ -515,6 +515,10 @@
     "name": "fuma_call_check_paths"
   },
   {
+    "graph": "проверка-всех-аргументов",
+    "name": "fuma_checks_all_operands"
+  },
+  {
     "graph": "цепочка-точной-специализации",
     "name": "fuma_specialization_chain"
   },
