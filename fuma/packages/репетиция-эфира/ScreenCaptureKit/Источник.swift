@@ -65,6 +65,22 @@ public final class СеансЭфира {
         self.приём = приём
     }
 
-    public func начать() async throws { try await поток.startCapture() }
-    public func остановить() async throws { try await поток.stopCapture() }
+    public var буферы: БуферыЭфира { приём.буферы }
+    private var использован = false
+
+    public func начать() async throws {
+        guard !использован else { throw БуферыЭфира.Ошибка.закрыто }
+        использован = true
+        do { try await поток.startCapture() }
+        catch {
+            буферы.закрыть()
+            throw error
+        }
+    }
+
+    public func остановить() async throws {
+        использован = true
+        буферы.закрыть()
+        try await поток.stopCapture()
+    }
 }

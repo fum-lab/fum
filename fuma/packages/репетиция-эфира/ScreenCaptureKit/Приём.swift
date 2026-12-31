@@ -36,10 +36,11 @@ public struct ПорцияЭфира {
 @available(macOS 15, *)
 public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDelegate, Sendable {
     public enum Событие {
-        case данные(ПорцияЭфира)
+        case данные(ПорцияЭфира.Канал, ПорцияЭфира.Ссылка, Int)
         case пропуск(SCStreamOutputType, CMTime)
         case остановка(Error)
     }
+    let буферы = БуферыЭфира()
     private let экземпляр: String
     private let открытие: Int64
     private let шкала: CMTimeScale
@@ -55,6 +56,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     }
 
     public func stream(_ stream: SCStream, didStopWithError error: Error) {
+        буферы.закрыть()
         принять(.остановка(error))
     }
 
@@ -64,7 +66,14 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
             принять(.пропуск(type, sampleBuffer.presentationTimeStamp))
             return
         }
-        принять(.данные(данные))
+        do {
+            let канал = данные.канал
+            let число = данные.буфер.numSamples
+            let ссылка = try буферы.сохранить(данные)
+            принять(.данные(канал, ссылка, число))
+        } catch {
+            принять(.пропуск(type, sampleBuffer.presentationTimeStamp))
+        }
     }
 
     func порция(_ s: CMSampleBuffer, _ тип: SCStreamOutputType) -> ПорцияЭфира? {

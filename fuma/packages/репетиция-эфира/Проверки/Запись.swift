@@ -60,20 +60,39 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
             let источник = try JSONDecoder().decode(ИсточникЭфира.self,
                 from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
             let приём = try ПриёмЭфира(источник: источник, открытие: сценарий == .запоздалый ? 1599 : 1600, шкала: 48000) { _ in }
+            let экран = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) { _ in }
+            let видео = try растр(шаг[1] as! UInt8, CMTime(value: 3200, timescale: 48000))
+            let ключКадра = try видео.withUnsafeSampleBuffer { s -> ПорцияЭфира.Ссылка in
+                let список = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: true)! as NSArray
+                let поля = список[0] as! NSMutableDictionary
+                поля[SCStreamFrameInfo.status.rawValue] = SCFrameStatus.complete.rawValue
+                return try экран.буферы.сохранить(#require(экран.порция(s, .screen)))
+            }
+            defer { экран.буферы.освободить(ключКадра) }
             let вход = try блок(шаг[2] as! Int16, CMTime(value: 3200, timescale: 48000))
             let часть = try вход.withUnsafeSampleBuffer { s in
                 let p = try #require(приём.порция(s, .microphone))
-                let ссылка = try JSONSerialization.jsonObject(with: JSONEncoder().encode(p.ссылка(12)))
+                let память = приём.буферы
+                let ключ = try память.сохранить(p)
+                let ссылка = try JSONSerialization.jsonObject(with: JSONEncoder().encode(ключ))
                 let состояние: [Any] = [3200, 1600, "диалог", "A"]
-                let кадр: [Any] = [3200, 1600, "A", 11]
+                let кадр = try JSONSerialization.jsonObject(with: JSONEncoder().encode(ключКадра))
                 let события: [[Any]] = сценарий == .пауза ? [[4100, "диалог"], [3933, "пауза"]] : []
                 let запрос: [Any] = [состояние, кадр, ссылка, s.numSamples, 4800, события]
                 let ответ = try выполнитьГраф("срез-потока.fuma", входные: JSONSerialization.data(withJSONObject: запрос))
                 let срез = try JSONDecoder().decode(СрезЗвука.self, from: ответ)
                 #expect(throws: ЗаписьЭфира.Ошибка.формат) {
-                    _ = try срез.подготовить(p, адрес: 13, позиция: t)
+                    _ = try срез.подготовить(p, адрес: ключ.номер + 1, позиция: t)
                 }
-                return try срез.подготовить(p, адрес: 12, позиция: t)
+                let результат = try память.звук(срез, позиция: t)
+                #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try память.звук(срез, позиция: t) }
+                let замена = try память.сохранить(p)
+                #expect(замена.номер != ключ.номер)
+                #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try память.звук(срез, позиция: t) }
+                память.освободить(замена)
+                память.закрыть()
+                #expect(throws: БуферыЭфира.Ошибка.закрыто) { _ = try память.сохранить(p) }
+                return результат
             }
             try await запись.аудио(часть)
         } else {

@@ -2,7 +2,8 @@ import AVFoundation
 
 @available(macOS 26, *)
 public struct СрезЗвука: Decodable, Sendable {
-    private let время, открытие, номер: Int64
+    private let время, открытие: Int64
+    let номер: Int64
     private let экземпляр: String
     private let длина, копировать: Int
 
@@ -19,7 +20,7 @@ public struct СрезЗвука: Decodable, Sendable {
         else { throw ЗаписьЭфира.Ошибка.формат }
     }
 
-    public func подготовить(_ порция: ПорцияЭфира, адрес: Int64, позиция: CMTime) throws
+    func подготовить(_ порция: ПорцияЭфира, адрес: Int64, позиция: CMTime) throws
         -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
         let ключ = try порция.ссылка(адрес)
         let s = порция.буфер
