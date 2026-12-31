@@ -1459,6 +1459,9 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     окно.ошибкаЗаписи = { ошибки.append(($0 as NSError).code) }
     let меню = NSMenu()
     окно.подключить(в: меню, русский: true)
+    let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let архив = режим == .смена ? try СборкаРепетиции(каталог: каталог) : nil
+    defer { if архив != nil { try? FileManager.default.removeItem(at: каталог) } }
     var файлы: [URL] = []
     var сцены: [ЗаписьЭфира.Сцена] = []
     defer { for файл in файлы { try? FileManager.default.removeItem(at: файл) } }
@@ -1472,9 +1475,10 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
         let приём = try ПриёмЭфира(источник: источник, открытие: Int64(сцены.count * 1600), шкала: 48000) {
             канал.continuation.yield($0)
         }
+        let сдвиг: Int64 = сцены.count == 2 ? 50_000_000 : 0
         let сеанс = СеансЭфира(приём: приём, пуск: {
             for t: Int64 in [1_000_000_001,1_033_333_334] {
-                let время = CMTime(value: t, timescale: 1_000_000_000)
+                let время = CMTime(value: t + сдвиг, timescale: 1_000_000_000)
                 try растр(77, время, срок: .invalid).withUnsafeSampleBuffer { s in
                     отметитьКадр(s)
                     приём.доставить(s, .screen)
@@ -1482,7 +1486,7 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
                 try блок(11, время).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
             }
         }, стоп: { остановок += 1 })
-        try await сеанс.записать(адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп, сцена: окно.сценаЗаписи) {
+        try await сеанс.записать(адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп, сцена: окно.сценаЗаписи, архив: архив) {
             switch режим {
             case .смена, .отменаСмены:
                 окно.принятьПару()
@@ -1525,6 +1529,22 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     if режим == .смена { #expect(сцены == [.диалог, .холст]) }
     if режим == .отменаСмены { #expect(сцены == [.диалог]) }
     #expect(Set(файлы).count == остановок)
+    if let архив {
+        try await архив.завершить(кодСтыков.get())
+        var метки = [Int64]()
+        try ЧастиРепетиции.воспроизвести(из: каталог, стыки: кодСтыков.get(), шкала: кодШкалы.get(),
+            размер: кодРазмера.get(), переходы: { смены in
+                #expect(смены.map(\.сцена) == ["диалог", "пауза", "холст"])
+            }) { пакет in
+                метки.append(пакет.метка.value)
+                if пакет.метка.value == 1600 {
+                    #expect(пакет.звук == Data(count: 1600))
+                } else {
+                    #expect(пакет.кадр.first == 77 && пакет.звук.first == 11)
+                }
+            }
+        #expect(метки == [0,1600,2400])
+    }
     for адрес in файлы {
         _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: 1, timescale: 30))
     }
