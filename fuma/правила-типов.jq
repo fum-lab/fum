@@ -876,6 +876,12 @@ def fuma_tree_composite_emptiness($arg):
   ($v8 | checked_array | map(. as $item10 | ([($item10 | checked_item(1)), ($item10 | checked_item(2))] | checked_array | map(. as $item11 | ([$item11,false] | if (.[0]|type)=="array" then reduce .[0][] as $item12 (.[1]; . as $state12 | (if ($state12 | checked_condition) then true else ($item12 == $v3) end)) else error("Свёртка требует массив") end))))) as $v9 |
   ([$v8,($v4 | checked_item(0))] | if (.[0]|type)=="array" then reduce .[0][] as $item11 (.[1]; . as $state11 | (if ($state11 | checked_condition) then (($item11 | checked_item(0)) == "готово") else false end)) else error("Свёртка требует массив") end) as $v10 |
   ([$v9,(if ($v10 | checked_condition) then (if ($v6 | checked_condition) then "пусто" else "неизвестно" end) else "отказ" end)] | if (.[0]|type)=="array" then reduce .[0][] as $item12 (.[1]; . as $state12 | (if (($state12 == "отказ") | checked_condition) then "отказ" else (if (($item12 | checked_item(0)) | checked_condition) then (if (($item12 | checked_item(1)) | checked_condition) then "непусто" else $state12 end) else "отказ" end) end)) else error("Свёртка требует массив") end);
+def fuma_tree_composite_inclusion($arg):
+  fuma_tree_rename([($arg | checked_item(0)), ($arg | checked_item(1))]) as $v0 |
+  (($arg | checked_item(2)) | checked_array | map(. as $item2 | [fuma_tree_side_name(["1", ($item2 | checked_item(0))]), ($item2 | checked_item(1)), fuma_tree_side_name(["1", ($item2 | checked_item(2))]), fuma_tree_side_name(["1", ($item2 | checked_item(3))])])) as $v1 |
+  ["2", "разность", ($v0 | checked_item(2)), ($v0 | checked_item(3))] as $v2 |
+  fuma_tree_composite_emptiness([($v0 | checked_item(0)), ($v0 | checked_item(1)), ([$v1, [$v2]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end), "2"]) as $v3 |
+  (if (($v3 == "пусто") | checked_condition) then "доказано" else (if (($v3 == "непусто") | checked_condition) then "опровергнуто" else $v3 end) end);
 def fuma_tree_algebra($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |

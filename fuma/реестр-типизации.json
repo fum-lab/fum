@@ -579,6 +579,10 @@
     "name": "fuma_tree_composite_emptiness"
   },
   {
+    "graph": "включение-составного-выхода",
+    "name": "fuma_tree_composite_inclusion"
+  },
+  {
     "graph": "алгебра-форм-дерева",
     "name": "fuma_tree_algebra"
   },

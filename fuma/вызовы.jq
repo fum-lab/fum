@@ -3275,7 +3275,10 @@ def create_source_after_input_check($name):
         (.[1]|type=="array" and all(.[];type=="string")))) and
       (.[1]|type=="array" and all(.[];type=="array" and length==3 and all(.[];type=="string"))))
     then ."дерево" else error("Нужен формат описания дерева") end;
-  ($p.contract."выход"|type=="object" and keys==["дерево"]) as $tree |
+  ($p.contract."выход"|type=="object" and keys==["дерево","операции"]) as $composite |
+  ($composite or ($p.contract."выход"|type=="object" and keys==["дерево"])) as $tree |
+  if $composite and ($p.contract."выход"."операции"|type!="array" or any(.[];type!="array" or length!=4 or any(.[];type!="string")))
+  then error("Нужен формат операций дерева") else . end |
   if $tree and ($p.definitions // [])!=[] then error("Нужен план без локальных определений") else . end |
   if (has("definitions") and (.definitions|type)!="array") or (del(.definitions)|keys)!=["cases","contract","create","result"] or
      ($p.contract|keys)!=["вход","выход"] or
@@ -3295,14 +3298,15 @@ def create_source_after_input_check($name):
     ($p.result|type=="array" and .[0]=="массив") as $node |
     ($p.result|if $node then .[1:]|map(tree_reference) else [tree_reference] end) as $refs |
     ($p.contract."вход"|tree_descriptor) as $input |
-    ($p.contract."выход"|tree_descriptor) as $output |
+    ($p.contract."выход"|del(."операции")|tree_descriptor) as $output |
     (if $node then fuma_tree_wrap([$input,$refs]) else $input end) as $shape |
-    fuma_tree_inclusion([$shape,$output]) as $proof |
+    (if $composite then fuma_tree_composite_inclusion([$shape,$output,$p.contract."выход"."операции"])
+     else fuma_tree_inclusion([$shape,$output]) end) as $proof |
     ($p.cases|all(.[]; ."вход" as $x |
       ."ожидание"==(if $node then ($refs|map($x)) else $x end))) as $examples |
     def admitted($result): all((["вход"]+$refs)[]; fuma_tree_return([$bindings,.,$result,$examples]));
     if admitted($proof) then .
-    elif $node and ($refs|length)>1 and $proof=="опровергнуто" then
+    elif ($p.contract."выход"."операции"|length)==0 and $node and ($refs|length)>1 and $proof=="опровергнуто" then
       fuma_tree_rename([$input,$output]) as $pair |
       fuma_tree_diagonal([$pair[0],$pair[3],$refs]) as $goals |
       if ($goals|length)>0 and all($goals[]; admitted(fuma_tree_compare(fuma_tree_union_goals([$pair,.]))))
