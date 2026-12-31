@@ -821,5 +821,13 @@
   {
     "graph": "маршрут-условного-чтения",
     "name": "fuma_conditional_read_route"
+  },
+  {
+    "graph": "длина-снимка-по-равенству",
+    "name": "fuma_length_by_pair_equality"
+  },
+  {
+    "graph": "длина-поля-из-привязки",
+    "name": "fuma_field_length_from_binding"
   }
 ]
