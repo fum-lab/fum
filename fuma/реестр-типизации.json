@@ -763,6 +763,34 @@
     "name": "fuma_nonempty_route"
   },
   {
+    "graph": "длина-по-исключению-подстановки",
+    "name": "fuma_exclude_fallback"
+  },
+  {
+    "graph": "перенос-длины-через-вызов",
+    "name": "fuma_call_field_length"
+  },
+  {
+    "graph": "связь-длины-с-чтением",
+    "name": "fuma_read_length_link"
+  },
+  {
+    "graph": "длина-из-обязательного-равенства",
+    "name": "fuma_required_equality_length"
+  },
+  {
+    "graph": "длина-по-определению-вызова",
+    "name": "fuma_definition_field_length"
+  },
+  {
+    "graph": "длина-входа-из-поля-вызова",
+    "name": "fuma_input_length_from_field"
+  },
+  {
+    "graph": "обязательная-передача-имени",
+    "name": "fuma_required_forward"
+  },
+  {
     "graph": "непустота-из-равенства",
     "name": "fuma_positive_length"
   },
@@ -771,11 +799,23 @@
     "name": "fuma_nonempty_by_tag"
   },
   {
+    "graph": "длина-через-вложенный-вызов",
+    "name": "fuma_nested_field_length"
+  },
+  {
+    "graph": "длина-поля-по-метке",
+    "name": "fuma_field_length_by_tag"
+  },
+  {
     "graph": "вход-при-выборе-меток",
     "name": "fuma_input_by_tags"
   },
   {
     "graph": "маршрут-проверки-меток",
     "name": "fuma_tags_route"
+  },
+  {
+    "graph": "длина-входного-поля-по-меткам",
+    "name": "fuma_input_field_by_tags"
   }
 ]
