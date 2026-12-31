@@ -645,5 +645,9 @@
   {
     "graph": "варианты-по-пути-меток",
     "name": "fuma_tagged_path"
+  },
+  {
+    "graph": "условия-по-рёбрам-выражения",
+    "name": "fuma_branch_edges"
   }
 ]

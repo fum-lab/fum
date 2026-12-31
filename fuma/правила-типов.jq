@@ -1006,4 +1006,8 @@ def fuma_tagged_path($arg):
   ($v2 | checked_array | map(. as $item4 | "")) as $v3 |
   ($v2 | checked_array | map(. as $item5 | ["", $v3])) as $v4 |
   ([$v0,$v4] | if (.[0]|type)=="array" then reduce .[0][] as $item6 (.[1]; . as $state6 | (if (([$v1,true] | if (.[0]|type)=="array" then reduce .[0][] as $item8 (.[1]; . as $state8 | (if ($state8 | checked_condition) then ((($item6 | checked_item(0)) == ($item8 | checked_item(0))) == ($item8 | checked_item(1))) else false end)) else error("Свёртка требует массив") end) | checked_condition) then ([$state6, [$item6]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) else $state6 end)) else error("Свёртка требует массив") end);
+def fuma_branch_edges($arg):
+  ($arg | checked_array | map(. as $item1 | [(($item1 | checked_item(1)) | checked_item(2)), (($item1 | checked_item(2)) == 2)])) as $v0 |
+  ($arg == ($v0 | checked_array | map(. as $item2 | ["если", ["равно", ["путь", ["переменная", "вход"], 0], ($item2 | checked_item(0))], (if (($item2 | checked_item(1)) | checked_condition) then 2 else 3 end)]))) as $v1 |
+  [$v1, (if ($v1 | checked_condition) then $v0 else (([""] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | checked_array | map(. as $item3 | ["", false])) end)];
 def fuma_fixed_stream: true;

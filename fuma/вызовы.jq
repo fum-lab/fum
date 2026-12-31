@@ -3314,12 +3314,22 @@ def create_source_after_input_check($name):
       tree_reference as $name |
       if fuma_tree_return([$bindings,$name,"доказано",true]) then ["переменная","вход"]
       else error("Не доказано происхождение имени дерева") end;
-    ($p.result | (.[1][1][1],.[2][2][1],.[3][2][1]) |= input_ref) as $resolved |
     fuma_tagged_rows($p.contract."вход"|tree_descriptor) as [$ready,$rows] |
     fuma_tagged_rows($p.contract."выход"|tree_descriptor) as [$wanted,$targets] |
-    if $ready and $wanted and ($p.result[1][2]|type=="string") and
-       all($p.result[2,3]; (.[1]|type=="string") and (.[2][2]|exact_safe_integer and .>=0)) and
-       fuma_tagged_expression([$resolved,$rows,true,$targets])[0]
+    # Адреса листьев берутся только из плана. Оба ребёнка обязательны.
+    def leaf_addresses:
+      path(recurse(if type=="array" and .[0]=="если" then
+        if length==4 then .[2,3] else error("Нужны две ветви дерева") end
+        else empty end) | select(type!="array" or .[0]!="если"));
+    if $ready and $wanted and all(($p.result|leaf_addresses); . as $address |
+       [range(0;length) as $i | ($p.result|getpath($address[:$i])) |
+         [.[0],(.[1]|.[1][1] |= input_ref),$address[$i]]] as $edges |
+       ($p.result|getpath($address)|.[2][1] |= input_ref) as $leaf |
+       all($edges[]; (.[1][2]|type=="string")) and
+       ($leaf[1]|type=="string") and ($leaf[2][2]|exact_safe_integer and .>=0) and
+       (fuma_branch_edges($edges) as [$ok,$conditions] |
+        $ok and fuma_tagged_expression([["если",$edges[-1][1],$leaf,$leaf],
+          fuma_tagged_path([$rows,$conditions]),true,$targets])[0]))
     then . else error("Не доказано ожидание ветвей дерева") end
   elif $tree then
     ($p.create|map([.[0],(.[1]|tree_reference)])) as $bindings |
