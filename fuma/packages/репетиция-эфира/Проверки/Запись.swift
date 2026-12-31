@@ -27,19 +27,19 @@ private func растр(_ цвет: UInt8, _ время: CMTime, ширина: I
 }
 
 @available(macOS 26, *)
-private func блок(_ уровень: Int16, _ время: CMTime, дробный: Bool = false) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
+private func блок(_ уровень: Int16, _ время: CMTime, дробный: Bool = false, размер: AVAudioFrameCount = 1600) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
     let f = try #require(AVAudioFormat(commonFormat: дробный ? .pcmFormatFloat32 : .pcmFormatInt16, sampleRate: 48000, channels: 1, interleaved: true))
-    let b = try #require(AVAudioPCMBuffer(pcmFormat: f, frameCapacity: 1600))
-    b.frameLength = 1600
+    let b = try #require(AVAudioPCMBuffer(pcmFormat: f, frameCapacity: размер))
+    b.frameLength = размер
     if дробный {
-        try #require(b.floatChannelData)[0].update(repeating: Float(уровень) / 32768, count: 1600)
+        try #require(b.floatChannelData)[0].update(repeating: Float(уровень) / 32768, count: Int(размер))
     } else {
-        try #require(b.int16ChannelData)[0].update(repeating: уровень, count: 1600)
+        try #require(b.int16ChannelData)[0].update(repeating: уровень, count: Int(размер))
     }
     var s: CMSampleBuffer?
     try #require(CMAudioSampleBufferCreateWithPacketDescriptions(allocator: nil, dataBuffer: nil,
         dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: f.formatDescription,
-        sampleCount: 1600, presentationTimeStamp: время, packetDescriptions: nil, sampleBufferOut: &s) == 0)
+        sampleCount: Int(размер), presentationTimeStamp: время, packetDescriptions: nil, sampleBufferOut: &s) == 0)
     let готов = try #require(s)
     try готов.setDataBuffer(fromAudioBufferList: b.audioBufferList)
     try готов.makeDataReady()
@@ -272,14 +272,8 @@ private func прогон(_ вариант: СценарийЗвука, _ адр
     #expect(конецЗаписи == CMTime(value: 12800, timescale: 48000))
     await #expect(throws: ЗаписьЭфира.Ошибка.запись) { try await запись.завершить() }
     let файл = AVURLAsset(url: адрес)
-    let v = try await файл.loadTracks(withMediaType: .video)
-    let a = try await файл.loadTracks(withMediaType: .audio)
-    try #require(v.count == 1 && a.count == 1)
-    let длительностьВидео = try await v[0].load(.timeRange)
-    let длительностьЗвука = try await a[0].load(.timeRange)
-    #expect(длительностьЗвука.duration == конецЗаписи)
-    #expect(длительностьВидео == длительностьЗвука)
-    #expect(длительностьВидео.duration == CMTime(value: 8, timescale: 30))
+    let (v, a, длительностьВидео, длительностьЗвука) = try await дорожкиЗаписи(файл, конецЗаписи)
+    #expect(конецЗаписи == CMTime(value: 8, timescale: 30))
     let чтение = try AVAssetReader(asset: файл)
     let кадры = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: v[0],
         outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]))
@@ -1156,4 +1150,70 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
     try await задача.value
     #expect(запусков == 1)
     #expect(окно.validateMenuItem(меню.items[старт]))
+}
+
+@available(macOS 26, *)
+@Test func параИзПотока() async throws {
+    let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+    defer { try? FileManager.default.removeItem(at: адрес) }
+    let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) { _ in }
+    let время = CMTime(value: 3200, timescale: 48000)
+    let кадр = try растр(77, время).withUnsafeSampleBuffer { s in
+        отметитьКадр(s)
+        return try получить(приём, s, .screen, перегрузка: false)
+    }
+    let звук = try блок(11, время, размер: 1024).withUnsafeSampleBuffer {
+        try получить(приём, $0, .microphone, перегрузка: false)
+    }
+    _ = try блок(25, CMTime(value: 4224, timescale: 48000), размер: 576).withUnsafeSampleBuffer {
+        try получить(приём, $0, .microphone, перегрузка: false)
+    }
+    let снимок = СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: 3200, конец: 4800,
+        подтверждено: 4800, учтено: 1, издано: 1, изменения: [])
+    let пара = try await запись.записать(из: приём, снимок: снимок, кадр: кадр, звук: звук,
+        сцена: "диалог", расчёт: выпускСреза.get(), стык: СтыкМикрофона(выпуск: кодМикрофона.get()),
+        допуск: выпускДопуска.get())
+    let копия = try пара.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
+    #expect(копия.данные.first == 77)
+    let pcm = копия.данные.suffix(3200).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
+    #expect(pcm == Array(repeating: Int16(11), count: 1024) + Array(repeating: Int16(25), count: 576))
+    let конец = try await запись.завершить()
+    #expect(конец == CMTime(value: 1, timescale: 30))
+    let файл = AVURLAsset(url: адрес)
+    let (_, дорожки, _, _) = try await дорожкиЗаписи(файл, конец)
+    let чтение = try AVAssetReader(asset: файл)
+    let канал = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: дорожки[0], outputSettings: nil))
+    try чтение.start()
+    var данные = Data()
+    while let часть = try await канал.next() {
+        try часть.withUnsafeSampleBuffer { s in
+            if s.numSamples == 0 {
+                #expect(s.dataBuffer == nil && s.duration == .zero)
+                return
+            }
+            #expect(s.presentationTimeStamp == CMTime(value: Int64(данные.count / 2), timescale: 48000))
+            var байты = Data(count: s.numSamples * 2)
+            let буфер = try #require(s.dataBuffer)
+            try байты.withUnsafeMutableBytes { try буфер.copyDataBytes(to: $0) }
+            данные.append(байты)
+        }
+    }
+    #expect(чтение.status == .completed)
+    #expect(данные == копия.данные.suffix(3200))
+}
+
+@available(macOS 26, *)
+private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗаписи: CMTime) async throws
+    -> ([AVAssetTrack], [AVAssetTrack], CMTimeRange, CMTimeRange) {
+    let v = try await файл.loadTracks(withMediaType: .video)
+    let a = try await файл.loadTracks(withMediaType: .audio)
+    try #require(v.count == 1 && a.count == 1)
+    let длительностьВидео = try await v[0].load(.timeRange)
+    let длительностьЗвука = try await a[0].load(.timeRange)
+    #expect(длительностьЗвука.duration == конецЗаписи)
+    #expect(длительностьВидео == длительностьЗвука)
+    return (v, a, длительностьВидео, длительностьЗвука)
 }

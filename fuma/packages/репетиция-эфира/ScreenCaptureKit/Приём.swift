@@ -63,7 +63,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     let команды = КомандыЭфира()
     private let экземпляр: String
     private let открытие: Int64
-    private let шкала: CMTimeScale
+    let шкала: CMTimeScale
     private let принять: @Sendable (Событие) -> Void
 
     init(источник: ИсточникЭфира, открытие: Int64, шкала: CMTimeScale,

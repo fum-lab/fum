@@ -6,7 +6,7 @@ public struct СрезЗвука: Decodable, Sendable {
     let номер: Int64
     private let экземпляр: String
     let длина: Int
-    private let копировать: Int
+    let копировать: Int
 
     public init(from decoder: Decoder) throws {
         var поля = try decoder.unkeyedContainer()
