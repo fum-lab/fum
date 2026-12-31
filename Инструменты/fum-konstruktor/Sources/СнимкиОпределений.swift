@@ -31,6 +31,11 @@ extension Конструктор {
             let строки = try сверитьСнимки(корень, путь, выпуск, кандидаты: выпуски)
             соседи.formUnion(try зависимости(корень, путь, строки))
         }
+        try сверитьПотребителей(корень, соседи, выпуски)
+    }
+
+    private static func сверитьПотребителей(_ корень: URL, _ соседи: Set<String>, _ выпуски: [String: Data]) throws {
+        guard !соседи.isSubset(of: выпуски.keys) else { return }
         let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")))
         for путь in соседи.subtracting(выпуски.keys).sorted() {
             let файл = try цель(корень, путь)
@@ -54,19 +59,7 @@ extension Конструктор {
             FileHandle.standardError.write(Data("Сверка вложенных определений недоступна — \(error)\n".utf8))
         }
         let потребители = try зависимости(корень, путь, строки)
-        for адрес in потребители {
-            do {
-                let файл = try цель(корень, адрес)
-                let план = try Data(contentsOf: файл)
-                let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
-                let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")))
-                let снимок = try ОпределениеОператора.развернутьПравило(имя, план, сборка)
-                let записи = try сверитьСнимки(корень, адрес, снимок, кандидаты: [путь: выпуск])
-                _ = try зависимости(корень, адрес, записи)
-            } catch {
-                FileHandle.standardError.write(Data("Нужна сверка потребителя \(адрес) — \(error)\n".utf8))
-            }
-        }
+        try сверитьПотребителей(корень, Set(потребители), [путь: выпуск])
     }
 
     static func зависимости(_ корень: URL, _ путь: String, _ строки: [[String]]) throws -> [String] {
