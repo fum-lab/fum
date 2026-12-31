@@ -1236,6 +1236,13 @@ private func проверитьПару(_ сначалаЗвук: Bool, _ сдв
         from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
     let (события, подача) = AsyncStream<ПриёмЭфира.Событие>.makeStream()
     let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) { подача.yield($0) }
+    let передано = OSAllocatedUnfairLock(initialState: [Data]())
+    if полный {
+        try запись.подключить(.init(графы: графыВыдачи.get(), сцена: .диалог, версия: 2, подключение: 3, живойЭфир: true, разрешено: true) { данные in
+            передано.withLock { $0.append(данные) }
+            return .принято
+        })
+    }
     let время = CMTime(value: 3200, timescale: 48000)
     func изображение() throws {
         try растр(77, время).withUnsafeSampleBuffer { s in
@@ -1296,6 +1303,8 @@ private func проверитьПару(_ сначалаЗвук: Bool, _ сдв
     let продолжение = try await запись.принять(из: приём, события: &поток, снимок: второй,
                                               сцена: "диалог", графы: графы)
     let следующая = try продолжение.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
+    #expect(запись.ошибкаВыхода == nil)
+    #expect(передано.withLock { $0 } == [копия.данные, следующая.данные])
     #expect(следующая.данные.first == 93)
     let хвост = следующая.данные.suffix(3200).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
     #expect(хвост == Array(repeating: Int16(25), count: 448) + Array(repeating: Int16(31), count: 1152))

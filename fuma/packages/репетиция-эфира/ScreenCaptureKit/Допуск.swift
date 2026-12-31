@@ -60,6 +60,7 @@ public struct ДопускЭфира: Sendable {
 @available(macOS 15, *)
 public final class КомандыЭфира: Sendable {
     fileprivate struct Поток: Sendable {
+        var занятВыход = false
         var сейчас: СнимокУправления.Открытие?
         var изменения: [(Int64, Int64)] = []
     }
@@ -207,6 +208,7 @@ struct ГрафыВыдачи: Sendable {
 
 @available(macOS 15, *)
 final class ГоловаЭфира: Sendable {
+    enum Ошибка: Error { case выходЗанят }
     enum Ответ: String { case принято, отказ = "отказ-без-передачи", частично }
     private struct Состояние: Decodable, Sendable {
         let право: String
@@ -237,7 +239,11 @@ final class ГоловаЭфира: Sendable {
         состояние.withLock { $0.разрешено = false }
     }
 
-    init(журнал: ЖурналВыдачи, графы: ГрафыВыдачи, сцена: Int64, подключение: Int64, номер: Int64, данные: Data, живойЭфир: Bool, разрешено: Bool) {
+    init(журнал: ЖурналВыдачи, графы: ГрафыВыдачи, сцена: Int64, подключение: Int64, номер: Int64, данные: Data, живойЭфир: Bool, разрешено: Bool) throws {
+        try журнал.команды.память.withLock { поток in
+            guard !поток.занятВыход else { throw Ошибка.выходЗанят }
+            поток.занятВыход = true
+        }
         self.графы = графы
         self.живойЭфир = живойЭфир
         let s = журнал.снимок
