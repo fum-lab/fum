@@ -670,7 +670,7 @@ private func проверитьЧасы(_ архив: АрхивРепетици
 }
 
 @MainActor
-@Test func памятьПроигрывателя() throws {
+@Test(.serialized, arguments: [false, true]) func памятьПроигрывателя(замена: Bool) throws {
     func пик() throws -> Int64 {
         var учёт = rusage()
         try #require(getrusage(RUSAGE_SELF, &учёт) == 0)
@@ -703,15 +703,26 @@ private func проверитьЧасы(_ архив: АрхивРепетици
     try двигатель.start()
     defer { двигатель.stop() }
     плеер.начать()
+    let начало = ContinuousClock.now
     for i in 1...126 {
         try #require(try двигатель.renderOffline(6000, to: выход) == .success)
-        if i == 1 || i == 126 {
+        try autoreleasepool {
             let индекс = try плеер.обновить(на: холст)
             #expect(индекс == i)
         }
     }
+    print("peak display", начало.duration(to: .now))
+    print("peak reads", плеер.чтенийПриПоказе)
+    #expect(плеер.чтенийПриПоказе == 16)
     print("peak bytes", байтов * 16, до, после, try пик())
-    try FileManager.default.removeItem(at: каталог.appendingPathComponent("15.plist"))
+    let последний = каталог.appendingPathComponent("15.plist")
+    if замена {
+        var файл = try Data(contentsOf: последний)
+        файл[файл.count / 2] ^= 1
+        try файл.write(to: последний, options: .atomic)
+    } else {
+        try FileManager.default.removeItem(at: последний)
+    }
     try #require(try двигатель.renderOffline(6000, to: выход) == .success)
     #expect(throws: (any Error).self) { _ = try плеер.обновить(на: холст) }
     #expect(холст.image == nil)

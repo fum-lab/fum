@@ -6,12 +6,54 @@ public final class ПроигрывательАрхива {
     private typealias Показ = @MainActor (NSImageView) throws -> Void
     private let кадры: [Показ]
 
+    private var чтение: Чтение?
+    var чтенийПриПоказе: Int { чтение?.число ?? 0 }
+
+    @MainActor
+    private final class Чтение {
+        var число = 0
+        private struct Версия: Equatable {
+            let путь: URL
+            let устройство: dev_t
+            let номер: ino_t
+            let размер: off_t
+            let секунды, наносекунды: Int
+
+            init(_ путь: URL) throws {
+                var файл = stat()
+                try путь.withUnsafeFileSystemRepresentation { имя in
+                    guard let имя, lstat(имя, &файл) == 0,
+                          файл.st_mode & S_IFMT == S_IFREG else { throw CocoaError(.fileReadUnknown) }
+                }
+                self.путь = путь
+                устройство = файл.st_dev
+                номер = файл.st_ino
+                размер = файл.st_size
+                секунды = файл.st_ctimespec.tv_sec
+                наносекунды = файл.st_ctimespec.tv_nsec
+            }
+        }
+
+        private var текущая: (Версия, АрхивРепетиции)?
+        func очистить() { текущая = nil }
+
+        func получить(_ путь: URL, _ открыть: () throws -> АрхивРепетиции) throws -> АрхивРепетиции {
+            let до = try Версия(путь)
+            if let текущая, текущая.0 == до { return текущая.1 }
+            очистить()
+            число += 1
+            let архив = try открыть()
+            guard try Версия(путь) == до else { throw CocoaError(.fileReadCorruptFile) }
+            текущая = (до, архив)
+            return архив
+        }
+    }
     private struct Задание {
         let метка, длительность: CMTime
         let звук: Data
         let показ: Показ
 
-        init(_ пакет: АрхивРепетиции.Пакет, _ открыть: @escaping @Sendable () throws -> АрхивРепетиции) {
+        init(_ пакет: АрхивРепетиции.Пакет, _ открыть: @escaping @MainActor () throws -> АрхивРепетиции) {
             метка = пакет.метка
             длительность = пакет.длительность
             звук = пакет.звук.withUnsafeBytes { Data($0) }
@@ -55,10 +97,12 @@ public final class ПроигрывательАрхива {
     convenience init(каталог: URL, двигатель: AVAudioEngine, стыки: Data,
                      шкала: Data, размер: Data, выбор: ВыпускЭфира) throws {
         var блоки = [Задание]()
-        try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, открыть in
-            блоки.append(Задание(пакет, открыть))
+        let чтение = Чтение()
+        try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, путь, открыть in
+            блоки.append(Задание(пакет) { try чтение.получить(путь, открыть) })
         }
         try self.init(блоки: блоки, двигатель: двигатель, выбор: выбор)
+        self.чтение = чтение
     }
 
     private init(блоки: [Задание], двигатель: AVAudioEngine, выбор: ВыпускЭфира) throws {
@@ -99,6 +143,7 @@ public final class ПроигрывательАрхива {
     public func остановить(на холсте: NSImageView) {
         узел.stop()
         узел.engine?.detach(узел)
+        чтение?.очистить()
         холсте.image = nil
     }
 

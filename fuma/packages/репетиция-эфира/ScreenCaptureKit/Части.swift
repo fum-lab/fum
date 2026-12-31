@@ -47,13 +47,13 @@ public struct ЧастиРепетиции: Sendable {
 
     public static func воспроизвести(из каталог: URL, стыки: Data, шкала: Data, размер: Data,
                                      приём: (АрхивРепетиции.Пакет) throws -> Void) throws {
-        try перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, _ in
+        try перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, _, _ in
             try приём(пакет)
         }
     }
 
     static func перебрать(из каталог: URL, стыки: Data, шкала: Data, размер: Data,
-                           приём: (АрхивРепетиции.Пакет, @escaping @Sendable () throws -> АрхивРепетиции) throws -> Void) throws {
+                           приём: (АрхивРепетиции.Пакет, URL, @escaping @Sendable () throws -> АрхивРепетиции) throws -> Void) throws {
         guard каталог.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
         let данные = try Data(contentsOf: каталог.appendingPathComponent("опись.plist"))
         let опись: Опись = try ОболочкаРепетиции.распаковать(данные)
@@ -84,7 +84,7 @@ public struct ЧастиРепетиции: Sendable {
                     let метка = CMTime(value: часть.начало + пакет.метка.value, timescale: пакет.метка.timescale)
                     let общий = АрхивРепетиции.Пакет(метка: метка, длительность: пакет.длительность,
                                                        кадр: пакет.кадр, звук: пакет.звук)
-                    try приём(общий) { try читать(номер, часть) }
+                    try приём(общий, путь(каталог, номер)) { try читать(номер, часть) }
                 }
             }
         }
