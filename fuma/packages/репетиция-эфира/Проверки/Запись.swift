@@ -58,11 +58,16 @@ private func получить(_ приём: ПриёмЭфира, _ s: CMSampleB
 enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый, подмена, нетКадра, нетЗвука, отзыв, разрыв, между, остановка, остановкаПослеКадра }
 
 @available(macOS 26, *)
-@Test(.serialized, arguments: СценарийЗвука.allCases) func записьЭфира(сценарий: СценарийЗвука) async throws {
+private let дорожкаРепетиции = Result {
     let путь = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     let граф = try JSONSerialization.jsonObject(with: Data(contentsOf: путь.appendingPathComponent("дорожка.fuma"))) as! [String: Any]
     let пример = (граф["cases"] as! [[String: Any]])[0]
-    let данные = try выполнитьГраф("дорожка.fuma", входные: JSONSerialization.data(withJSONObject: пример["вход"]!))
+    return try выполнитьГраф("дорожка.fuma", входные: JSONSerialization.data(withJSONObject: пример["вход"]!))
+}
+
+@available(macOS 26, *)
+@Test(.serialized, arguments: СценарийЗвука.allCases) func записьЭфира(сценарий: СценарийЗвука) async throws {
+    let данные = try дорожкаРепетиции.get()
     let шаги = (try JSONSerialization.jsonObject(with: данные) as! [Any])[1] as! [[Any]]
     let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
     defer { try? FileManager.default.removeItem(at: адрес) }
@@ -93,13 +98,10 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
                 let p = try #require(приём.порция(s, .microphone))
                 let память = приём.буферы
                 let ключ = try получить(приём, s, .microphone, перегрузка: сценарий == .нетЗвука)
-                let ссылка = try JSONSerialization.jsonObject(with: JSONEncoder().encode(ключ))
-                let состояние: [Any] = [3200, 1600, "диалог", "A"]
-                let кадр = try JSONSerialization.jsonObject(with: JSONEncoder().encode(ключКадра))
-                let события: [[Any]] = сценарий == .пауза ? [[4100, "диалог"], [3933, "пауза"]] : []
-                let запрос: [Any] = [состояние, кадр, ссылка, s.numSamples, 4800, события]
-                let ответ = try выполнитьГраф("срез-потока.fuma", входные: JSONSerialization.data(withJSONObject: запрос))
-                let решение = try JSONDecoder().decode(СрезПотока.self, from: ответ)
+                let события: [(Int64, String)] = сценарий == .пауза ? [(4100, "диалог"), (3933, "пауза")] : []
+                let решение = try выпускСреза.get().выполнить(
+                    начало: 3200, выбор: открытия[0], сцена: "диалог", кадр: ключКадра, звук: ключ,
+                    отсчётов: s.numSamples, подтверждено: 4800, события: события)
                 let срез = решение.звук
                 let интервал = CMTime(value: 1, timescale: 30)
                 let изображение = try экран.буферы.кадр(решение, ширина: 64, высота: 64, позиция: t, длительность: интервал)

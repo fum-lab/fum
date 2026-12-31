@@ -66,3 +66,49 @@ public struct СрезПотока: Decodable, Sendable {
         return .init(unsafeBuffer: s)
     }
 }
+
+@available(macOS 26, *)
+public struct РасчётСреза: Sendable {
+    private let граф: ВыпускЭфира
+
+    public init(выпуск: Data) throws {
+        граф = try ВыпускЭфира(выпуск: выпуск)
+    }
+
+    public func выполнить(начало: Int64, выбор: СнимокУправления.Открытие, сцена: String,
+                          кадр: ПорцияЭфира.Ссылка, звук: ПорцияЭфира.Ссылка, отсчётов: Int,
+                          подтверждено: Int64, события: [(Int64, String)]) throws -> СрезПотока {
+        let вход = Вход(начало: начало, выбор: выбор, сцена: сцена, кадр: кадр, звук: звук,
+                        отсчётов: отсчётов, подтверждено: подтверждено, события: события)
+        return try граф.исполнить(JSONEncoder().encode(вход))
+    }
+
+    private struct Вход: Encodable {
+        let начало: Int64
+        let выбор: СнимокУправления.Открытие
+        let сцена: String
+        let кадр, звук: ПорцияЭфира.Ссылка
+        let отсчётов: Int
+        let подтверждено: Int64
+        let события: [(Int64, String)]
+
+        func encode(to encoder: Encoder) throws {
+            var поля = encoder.unkeyedContainer()
+            var состояние = поля.nestedUnkeyedContainer()
+            try состояние.encode(начало)
+            try состояние.encode(выбор.0)
+            try состояние.encode(сцена)
+            try состояние.encode(выбор.1)
+            try поля.encode(кадр)
+            try поля.encode(звук)
+            try поля.encode(отсчётов)
+            try поля.encode(подтверждено)
+            var команды = поля.nestedUnkeyedContainer()
+            for (время, имя) in события {
+                var пара = команды.nestedUnkeyedContainer()
+                try пара.encode(время)
+                try пара.encode(имя)
+            }
+        }
+    }
+}
