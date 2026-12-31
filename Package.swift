@@ -34,6 +34,9 @@ let package = Package(
         .executable(name: "фум-проверка-начальной-среды", targets: ["ФУМПроверкаНачальнойСреды"]),
     ],
     targets: [
+        .target(name: "FUMRehearsal", path: "fuma/packages/репетиция-эфира/ScreenCaptureKit",
+            swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-warnings-as-errors"])]),
+        .testTarget(name: "FUMRehearsalTests", dependencies: ["FUMRehearsal"], path: "fuma/packages/репетиция-эфира/Проверки"),
         .target(name: "МодельГлифа", path: "Приложения/FUMA/Packages/МодельГлифа/Sources/FUMGlyphModel",
                 swiftSettings: [.unsafeFlags(["-strict-concurrency=complete", "-enable-actor-data-race-checks", "-warnings-as-errors"])]),
         .target(name: "FUMStructuringOperatorMemory", dependencies: ["МодельГлифа"],
