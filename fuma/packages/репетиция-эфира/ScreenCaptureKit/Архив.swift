@@ -26,6 +26,21 @@ public struct ПереходСцены: Decodable, Sendable {
         guard поля.isAtEnd else { throw CocoaError(.coderInvalidValue) }
     }
 }
+struct ОболочкаРепетиции: Codable {
+    let данные, сумма: Data
+
+    static func упаковать<T: Encodable>(_ значение: T) throws -> Data {
+        let данные = try PropertyListEncoder().encode(значение)
+        return try PropertyListEncoder().encode(Self(данные: данные, сумма: Data(SHA256.hash(data: данные))))
+    }
+
+    static func распаковать<T: Decodable>(_ данные: Data) throws -> T {
+        let файл = try PropertyListDecoder().decode(Self.self, from: данные)
+        guard Data(SHA256.hash(data: файл.данные)) == файл.сумма else { throw CocoaError(.fileReadCorruptFile) }
+        return try PropertyListDecoder().decode(T.self, from: файл.данные)
+    }
+}
+
 
 public struct АрхивРепетиции: Codable, Sendable {
     public let ширина, высота, частота: Int
@@ -73,22 +88,16 @@ public struct АрхивРепетиции: Codable, Sendable {
         return сцены
     }
 
-    private struct Файл: Codable {
-        let данные, сумма: Data
-    }
+    func упаковать() throws -> Data { try ОболочкаРепетиции.упаковать(self) }
 
     public func записать(в адрес: URL) throws {
         guard адрес.isFileURL else { throw CocoaError(.fileWriteUnsupportedScheme) }
-        let данные = try PropertyListEncoder().encode(self)
-        let файл = Файл(данные: данные, сумма: Data(SHA256.hash(data: данные)))
-        try PropertyListEncoder().encode(файл).write(to: адрес, options: .withoutOverwriting)
+        try упаковать().write(to: адрес, options: .withoutOverwriting)
     }
 
     public static func прочитать(из адрес: URL) throws -> Self {
         guard адрес.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
-        let файл = try PropertyListDecoder().decode(Файл.self, from: Data(contentsOf: адрес))
-        guard Data(SHA256.hash(data: файл.данные)) == файл.сумма else { throw CocoaError(.fileReadCorruptFile) }
-        return try PropertyListDecoder().decode(Self.self, from: файл.данные)
+        return try ОболочкаРепетиции.распаковать(Data(contentsOf: адрес))
     }
 
     func переходы(_ граф: ВыпускЭфира) throws -> [ПереходСцены] {

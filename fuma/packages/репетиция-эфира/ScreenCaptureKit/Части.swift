@@ -1,0 +1,83 @@
+import CoreMedia
+import CryptoKit
+import Foundation
+
+public struct ЧастиРепетиции: Sendable {
+    private struct Часть: Codable {
+        let начало, конец: Int64
+        let сумма: Data
+    }
+
+    private struct Опись: Codable {
+        let конец: Int64
+        let части: [Часть]
+    }
+
+    private let каталог: URL
+    private var части = [Часть]()
+
+    public init(каталог: URL) throws {
+        guard каталог.isFileURL else { throw CocoaError(.fileWriteUnsupportedScheme) }
+        try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false)
+        self.каталог = каталог
+    }
+
+    private static func путь(_ каталог: URL, _ номер: Int) -> URL {
+        каталог.appendingPathComponent("\(номер).plist")
+    }
+
+    public mutating func записать(_ архив: АрхивРепетиции, от начало: Int64, до конец: Int64) throws {
+        let данные = try архив.упаковать()
+        try данные.write(to: Self.путь(каталог, части.count), options: .withoutOverwriting)
+        части.append(Часть(начало: начало, конец: конец, сумма: Data(SHA256.hash(data: данные))))
+    }
+
+    public func завершить(конец: Int64, выпуск: Data) throws {
+        let опись = Опись(конец: конец, части: части)
+        try Self.проверить(опись, выпуск)
+        try ОболочкаРепетиции.упаковать(опись).write(to: каталог.appendingPathComponent("опись.plist"),
+                                                     options: .withoutOverwriting)
+    }
+
+    private static func проверить(_ опись: Опись, _ выпуск: Data) throws {
+        let вход: [Any] = [опись.конец, опись.части.map { [$0.начало, $0.конец] }]
+        let верно: Bool = try ВыпускЭфира(выпуск: выпуск).исполнить(JSONSerialization.data(withJSONObject: вход))
+        guard верно else { throw CocoaError(.fileReadCorruptFile) }
+    }
+
+    public static func воспроизвести(из каталог: URL, стыки: Data, шкала: Data, размер: Data,
+                                     приём: (АрхивРепетиции.Пакет) throws -> Void) throws {
+        guard каталог.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
+        let данные = try Data(contentsOf: каталог.appendingPathComponent("опись.plist"))
+        let опись: Опись = try ОболочкаРепетиции.распаковать(данные)
+        try проверить(опись, стыки)
+        let сцены = try ВыпускЭфира(выпуск: шкала)
+        let длины = try ВыпускЭфира(выпуск: размер)
+        var формат: [Int]?
+        func читать(_ номер: Int, _ часть: Часть) throws -> АрхивРепетиции {
+            let файл = try Data(contentsOf: путь(каталог, номер))
+            guard Data(SHA256.hash(data: файл)) == часть.сумма else { throw CocoaError(.fileReadCorruptFile) }
+            return try ОболочкаРепетиции.распаковать(файл)
+        }
+        for (номер, часть) in опись.части.enumerated() {
+            try autoreleasepool {
+                let архив = try читать(номер, часть)
+                let поля = [архив.ширина, архив.высота, архив.частота]
+                guard формат == nil || формат == поля else { throw CocoaError(.fileReadCorruptFile) }
+                формат = поля
+                var конец: Int64 = 0
+                _ = try архив.воспроизвести(сцены, длины) { конец = $0.метка.value + $0.длительность.value }
+                guard конец == часть.конец - часть.начало else { throw CocoaError(.fileReadCorruptFile) }
+            }
+        }
+        for (номер, часть) in опись.части.enumerated() {
+            try autoreleasepool {
+                let архив = try читать(номер, часть)
+                _ = try архив.воспроизвести(сцены, длины) { пакет in
+                    let метка = CMTime(value: часть.начало + пакет.метка.value, timescale: пакет.метка.timescale)
+                    try приём(.init(метка: метка, длительность: пакет.длительность, кадр: пакет.кадр, звук: пакет.звук))
+                }
+            }
+        }
+    }
+}
