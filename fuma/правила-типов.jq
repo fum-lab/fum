@@ -867,4 +867,19 @@ def fuma_tree_wrap($arg):
   (["", [$v5, "+"]] | if (.[0]|type)=="string" and (.[1]|type)=="array" and all(.[1][];type=="string") then .[0] as $sep | .[1] | join($sep) else error("Нужны разделитель и строки") end) as $v6 |
   (($arg | checked_item(1)) | checked_array | map(. as $item8 | $v3)) as $v7 |
   [([$v1, [[$v6, $v7, ""]]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end), $v2, $v6];
+def fuma_tree_diagonal($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  (($arg | checked_item(2)) | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end) as $v2 |
+  (([""] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | checked_array | map(. as $item4 | "")) as $v3 |
+  (([""] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | checked_array | map(. as $item5 | $v3)) as $v4 |
+  ([$v0,$v4] | if (.[0]|type)=="array" then reduce .[0][] as $item6 (.[1]; . as $state6 | (if ((($item6 | checked_item(0)) == $v1) | checked_condition) then (if (([$v2,(($item6 | checked_item(1)) | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end)] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $state6 else (if (($v2 == (($item6 | checked_item(1)) | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end)) | checked_condition) then ([$state6, [($item6 | checked_item(1))]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) else (if ((($item6 | checked_item(2)) == "") | checked_condition) then $state6 else ([$state6, [([($item6 | checked_item(1)), [($item6 | checked_item(2))]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) end) end) end) else $state6 end)) else error("Свёртка требует массив") end) as $v5 |
+  ($v5 | checked_array | map(. as $item7 | ([$item7,$v3] | if (.[0]|type)=="array" then reduce .[0][] as $item8 (.[1]; . as $state8 | (if (([$state8,false] | if (.[0]|type)=="array" then reduce .[0][] as $item10 (.[1]; . as $state10 | (if (($item10 == $item8) | checked_condition) then true else $state10 end)) else error("Свёртка требует массив") end) | checked_condition) then $state8 else ([$state8, [$item8]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) end)) else error("Свёртка требует массив") end))) as $v6 |
+  ([$v6,((["."] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | checked_array | map(. as $item8 | $v3))] | if (.[0]|type)=="array" then reduce .[0][] as $item8 (.[1]; . as $state8 | ([$item8,$v4] | if (.[0]|type)=="array" then reduce .[0][] as $item10 (.[1]; . as $state10 | ([$state10, ($state8 | checked_array | map(. as $item12 | ([$item12, [$item10]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)) else error("Свёртка требует массив") end)) else error("Свёртка требует массив") end);
+def fuma_tree_union_goals($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ["2", ((["."] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | checked_array | map(. as $item3 | ($v0 | checked_item(2)))), ""] as $v2 |
+  ($v1 | checked_array | map(. as $item4 | ["3", ((["."] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | checked_array | map(. as $item5 | $item4)), ""])) as $v3 |
+  [([($v0 | checked_item(0)), [$v2], $v3] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end), ($v0 | checked_item(1)), "2", "3"];
 def fuma_fixed_stream: true;

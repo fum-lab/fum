@@ -581,5 +581,13 @@
   {
     "graph": "форма-узла-из-входа",
     "name": "fuma_tree_wrap"
+  },
+  {
+    "graph": "диагональ-входного-дерева",
+    "name": "fuma_tree_diagonal"
+  },
+  {
+    "graph": "объединить-цели-дерева",
+    "name": "fuma_tree_union_goals"
   }
 ]

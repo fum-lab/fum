@@ -3295,12 +3295,19 @@ def create_source_after_input_check($name):
     ($p.result|type=="array" and .[0]=="массив") as $node |
     ($p.result|if $node then .[1:]|map(tree_reference) else [tree_reference] end) as $refs |
     ($p.contract."вход"|tree_descriptor) as $input |
+    ($p.contract."выход"|tree_descriptor) as $output |
     (if $node then fuma_tree_wrap([$input,$refs]) else $input end) as $shape |
-    fuma_tree_inclusion([$shape,($p.contract."выход"|tree_descriptor)]) as $proof |
+    fuma_tree_inclusion([$shape,$output]) as $proof |
     ($p.cases|all(.[]; ."вход" as $x |
       ."ожидание"==(if $node then ($refs|map($x)) else $x end))) as $examples |
-    if all((["вход"]+$refs)[]; fuma_tree_return([$bindings,.,$proof,$examples]))
-    then . else error("Не доказан возврат дерева") end
+    def admitted($result): all((["вход"]+$refs)[]; fuma_tree_return([$bindings,.,$result,$examples]));
+    if admitted($proof) then .
+    elif $node and ($refs|length)>1 and $proof=="опровергнуто" then
+      fuma_tree_rename([$input,$output]) as $pair |
+      fuma_tree_diagonal([$pair[0],$pair[3],$refs]) as $goals |
+      if ($goals|length)>0 and all($goals[]; admitted(fuma_tree_compare(fuma_tree_union_goals([$pair,.]))))
+      then . else error("Не доказан возврат дерева") end
+    else error("Не доказан возврат дерева") end
   elif exact_result($p.contract."вход")!=$p.contract."выход"
   then error("Результат не соответствует контракту") else . end;
 
