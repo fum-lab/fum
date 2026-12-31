@@ -1607,3 +1607,26 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     await #expect(throws: CancellationError.self) { try await отмена.value }
     #expect(ошибки.count == 1)
 }
+
+@available(macOS 26, *)
+@Test func заставкаСтыка() throws {
+    let графы = try графыПары.get()
+    let стык = try графы.совместить(ноль: 3200, было: 4800, от: 5533, до: 7133)
+    let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: адрес) }
+    let архив = try графы.заставка(стык.пауза, ширина: 64, высота: 64, частота: 48000)
+    try архив.записать(в: адрес)
+    let копия = try АрхивРепетиции.прочитать(из: адрес)
+    var число = 0
+    let переходы = try копия.воспроизвести(выпускШкалы.get(), выпускРазмера.get()) { пакет in
+        число += 1
+        #expect(пакет.метка == .zero)
+        #expect(пакет.длительность == CMTime(value: 733, timescale: 48000))
+        #expect(пакет.звук == Data(count: 1466))
+        #expect(пакет.кадр == Data(Array(repeating: [UInt8(0),0,0,255], count: 4096).joined()))
+    }
+    #expect(число == 1 && переходы.count == 1 && переходы.first?.сцена == "пауза")
+    #expect(throws: ЗаписьЭфира.Ошибка.self) {
+        _ = try графы.заставка(0..<0, ширина: 64, высота: 64, частота: 48000)
+    }
+}
