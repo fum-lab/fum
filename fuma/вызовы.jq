@@ -702,7 +702,7 @@ def branch_environment($env;$yes):
             $child.minimum, ($child=={minimum:$child.minimum,positions:{}}),
             ($old|type=="object" and keys==["minimum","positions"]),$old==$child,
             (($old|objects|.positions)//{}),
-            ((($old|objects|.positions)//{})|to_entries|map(.value=($child.positions[.key] // $child.element // "любое"))|from_entries),($child|keys==["minimum","positions"]),
+            ((($old|objects|.positions)//{})|to_entries|map(.value=($child.positions[.key] // $child.element // "любое"))|from_entries),fuma_position_conditions([($child|keys),$child.positions]),
             ((($old|objects|.positions)//{})|to_entries|map(.value as $a | ($child.positions[.key] // $a) as $b |
               [$a==$b,($a|type=="object" and .=={minimum:.minimum,positions:{}}),($b|type=="object" and has("minimum") and has("positions")),
                (($a|objects|.minimum)//0),(($b|objects|.minimum)//0)]))]) as $action |
@@ -710,7 +710,7 @@ def branch_environment($env;$yes):
             elif $action=="принять" then $child elif $action=="увеличить" then $old+{minimum:$child.minimum}
             elif $action=="поднять" then $child+{minimum:$old.minimum}
             elif $action=="дополнить" then $child+{positions:($old.positions+$child.positions)}
-            elif $action=="дополнить-с-подъёмом" then $old+{positions:($old.positions+$child.positions)}
+            elif $action=="дополнить-с-подъёмом" then $child+{minimum:$old.minimum,positions:($old.positions+$child.positions)}
             else error("Не доказано уточнение вложенной формы") end)) |
         reduce ($source.columns[]?|select(.size==$n)) as $c (.; .[$name].positions[$c.index|tostring]=($c.kind // "целое"))
       else . end

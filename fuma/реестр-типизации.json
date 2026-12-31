@@ -881,5 +881,9 @@
   {
     "graph": "минимум-полей-по-меткам",
     "name": "fuma_field_minimum_by_tags"
+  },
+  {
+    "graph": "совместимость-условий-с-позициями",
+    "name": "fuma_position_conditions"
   }
 ]
