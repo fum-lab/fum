@@ -1370,11 +1370,11 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     let высота = fullHD ? 1080 : 64
     let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
     defer { try? FileManager.default.removeItem(at: адрес) }
-    let запись = try ЗаписьЭфира(адрес: адрес, ширина: ширина, высота: высота, частота: 48000, каналы: 1)
     let источник = try JSONDecoder().decode(ИсточникЭфира.self,
         from: JSONSerialization.data(withJSONObject: [true,31,42,"A","fixture",ширина,высота,30] as [Any]))
     let поЧасам = fullHD && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_CLOCK"] == "1"
-    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: поЧасам ? SCStreamConfiguration().queueDepth : 2) { _ in }
+    let канал = AsyncStream<ПриёмЭфира.Событие>.makeStream()
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: поЧасам ? SCStreamConfiguration().queueDepth : 2) { канал.continuation.yield($0) }
     let индекс = OSAllocatedUnfairLock(initialState: 0)
     let секунд = fullHD && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_LONG"] == "1" ? 180 : 10
     let число = секунд * 30
@@ -1394,40 +1394,51 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     })
     let графы = try графыПары.get()
     let старт = ContinuousClock.now
-    let канал = AsyncStream<ПриёмЭфира.Событие>.makeStream()
     let источникПоЧасам: Task<Void, Error>? = поЧасам ? Task.detached {
         defer { канал.continuation.finish() }
-        var вход = события.makeAsyncIterator()
         for номер in 0...число {
             try await Task.sleep(until: старт + .nanoseconds(Int64(номер) * 1_000_000_000 / 30), clock: .continuous)
-            guard let кадр = await вход.next(), let звук = await вход.next() else { return }
-            канал.continuation.yield(кадр)
-            канал.continuation.yield(звук)
+            let t = CMTime(value: Int64(номер + 2), timescale: 30)
+            try растр(UInt8(truncatingIfNeeded: номер + 1), t, ширина: ширина, высота: высота, срок: .invalid).withUnsafeSampleBuffer { s in
+                отметитьКадр(s)
+                приём.доставить(s, .screen)
+            }
+            try блок(Int16(номер + 1), t).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
         }
     } : nil
     defer { источникПоЧасам?.cancel() }
-    var поток = (поЧасам ? канал.stream : события).makeAsyncIterator()
-    var i = 0
-    while let пара = try await запись.следующий(из: приём, события: &поток, сцена: "диалог", графы: графы,
-        управление: { от, до in
-            СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: от, конец: до,
-                подтверждено: до, учтено: 1, издано: 1, изменения: [])
-        }) {
-        try #require(i < число)
-        let копия = try пара.копияДляАрхива(ширина: ширина, высота: высота, частота: 48000)
-        #expect(копия.данные.first == UInt8(truncatingIfNeeded: i + 1))
-        #expect(копия.метка == CMTime(value: Int64(i), timescale: 30))
-        i += 1
+    let конец = CMTime(value: Int64(секунд), timescale: 1)
+    if поЧасам {
+        let принято = OSAllocatedUnfairLock(initialState: 0)
+        try await ЗаписьЭфира.вести(адрес, ширина: ширина, высота: высота, графы: графы,
+            сцена: .диалог, приём: приём, события: канал.stream, архив: nil) {
+            принято.withLock { $0 += 1 }
+        }
+        try await источникПоЧасам?.value
+        #expect(принято.withLock { $0 } == число)
+    } else {
+        let запись = try ЗаписьЭфира(адрес: адрес, ширина: ширина, высота: высота, частота: 48000, каналы: 1)
+        var поток = события.makeAsyncIterator()
+        var i = 0
+        while let пара = try await запись.следующий(из: приём, события: &поток, сцена: "диалог", графы: графы,
+            управление: { от, до in
+                СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: от, конец: до,
+                    подтверждено: до, учтено: 1, издано: 1, изменения: [])
+            }) {
+            try #require(i < число)
+            let копия = try пара.копияДляАрхива(ширина: ширина, высота: высота, частота: 48000)
+            #expect(копия.данные.first == UInt8(truncatingIfNeeded: i + 1))
+            #expect(копия.метка == CMTime(value: Int64(i), timescale: 30))
+            i += 1
+        }
+        #expect(i == число)
+        #expect(try await запись.завершить() == конец)
     }
-    try await источникПоЧасам?.value
-    #expect(i == число)
-    let конец = try await запись.завершить()
     print("peak", число, "frames", ширина, высота, старт.duration(to: .now))
     if поЧасам {
         let размер = try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize
         print("peak MOV bytes", try #require(размер))
     }
-    #expect(конец == CMTime(value: Int64(секунд), timescale: 1))
     let файл = AVURLAsset(url: адрес)
     let (видео, аудио, _, _) = try await дорожкиЗаписи(файл, конец)
     let чтение = try AVAssetReader(asset: файл)
