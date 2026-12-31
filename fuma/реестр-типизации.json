@@ -893,5 +893,9 @@
   {
     "graph": "прямая-проверка-метки",
     "name": "fuma_direct_tag_test"
+  },
+  {
+    "graph": "происхождение-композиции",
+    "name": "fuma_composition_origin"
   }
 ]

@@ -1728,4 +1728,11 @@ def fuma_direct_tag_test($arg):
   (if ($v2 | checked_condition) then ($v1 == ["равно", $v4, $v5]) else ($v1 == ["равно", $v5, $v4]) end) as $v6 |
   ([($arg | checked_item(1)), $v6] == [true, true]) as $v7 |
   (if ($v7 | checked_condition) then (if ((([$v3] | .[0] | type as $kind | ["null","boolean","number","string","array","object"] | index($kind)) == 3) | checked_condition) then (if (([$v4] | .[0] | exact_safe_integer) | checked_condition) then [true, $v3, $v4] else $v0 end) else $v0 end) else $v0 end);
+def fuma_composition_origin($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($v1 | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end) as $v2 |
+  (if (($v0 == "выбор") | checked_condition) then ($v2 == 2) else (if (($v0 == "соединение") | checked_condition) then ([0,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else false end) end) as $v3 |
+  ([$v1,[$v3, false]] | if (.[0]|type)=="array" then reduce .[0][] as $item5 (.[1]; . as $state5 | [(if (($state5 | checked_item(0)) | checked_condition) then (if (($item5 | checked_item(0)) | checked_condition) then true else ($item5 | checked_item(1)) end) else false end), (if (($state5 | checked_item(1)) | checked_condition) then true else ($item5 | checked_item(1)) end)]) else error("Свёртка требует массив") end) as $v4 |
+  ($v4 == [true, true]);
 def fuma_fixed_stream: true;

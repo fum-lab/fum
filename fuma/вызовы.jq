@@ -948,6 +948,22 @@ def common_prefix($a;$other):
   (if $a.whenLength!=null and $b.whenLength!=null then
      {whenLength:(($a.whenLength-($a.whenLength-$b.whenLength))|unique)} else {} end)
   end;
+# Свидетельство состава отделено от пути прямого чтения.
+def origin_leaves:
+  if type=="array" and .[0]=="объект" then .[1][]|origin_leaves
+  elif type=="array" then array_shapes[]|origin_leaves
+  elif type=="object" and has("originComposition") then .originComposition.parts[]|origin_leaves
+  elif type=="object" then
+    [closed_kind,has("minimum"),(.fromInput|type=="array"),
+     (.originPaths|type=="array" and length>0),.parameter==true]
+  else [closed_kind,false,false,false,false] end;
+def record_composition($op;$parts):
+  if type=="object" and has("minimum") then
+    del(.originComposition,.originPaths,.fromInput) |
+    if fuma_composition_origin([$op,[$parts[] | [closed_kind,fuma_result_origin([origin_leaves])]]])
+    then .originComposition={operation:$op,parts:$parts} else . end
+  else . end;
+
 # FUMA выбирает сторону для каждой пары. Оба варианта получают только общие гарантии.
 def bind_common_prefixes:
   def form:
@@ -961,7 +977,7 @@ def bind_common_prefixes:
       $slot.key as $i |
       (if $slot.value=="слева" then common_prefix($a[1][$i];$b[1][$i])
        elif $slot.value=="справа" then common_prefix($b[1][$i];$a[1][$i])
-       else error("Неизвестная сторона открытого массива") end) as $common |
+       else error("Неизвестная сторона открытого массива") end | record_composition("выбор";[$a[1][$i],$b[1][$i]])) as $common |
       .[0][1][$i]=$common | .[1][1][$i]=$common)
   else . end;
 
@@ -1661,8 +1677,8 @@ def infer_with($env;$strict;$functions;$lengths;$tree;$context):
     end
   elif $strict and .[0]=="соединить-массивы" then
     if length>65 then error("Нужно не более 64 массивов") else
-      reduce .[1:][] as $part (["массив",[]];
-        append_array_kind($part|infer_kind($env;true)))
+      [.[1:][]|infer_kind($env;true)] as $parts |
+      ($parts|joined_kind) | record_composition("соединение";$parts)
     end
   elif $strict and .[0]=="без-элемента" then
     (arity(2)|.[1]|infer_kind($env;true)) as $source |
@@ -2787,19 +2803,11 @@ def dependent_signature:
        result:{emptyObject:$empty,nonemptyObject:$other}} end
   else input_requirements as $rules |
   if $rules==[] then parameter_signature($rules) else
-  # Передаём признаки листьев. Имена полей объекта не являются свидетельствами.
-  def leaves:
-    if type=="array" and .[0]=="объект" then .[1][]|leaves
-    elif type=="array" then array_shapes[]|leaves
-    elif type=="object" then
-      [closed_kind,has("minimum"),(.fromInput|type=="array"),
-       (.originPaths|type=="array" and length>0),.parameter==true]
-    else [closed_kind,false,false,false,false] end;
   environment_for($rules) as $env |
   if ($env."вход"|type)!="object" or ($env."вход"|has("minimum")|not)
   then error("Нужен массив на входе") else . end |
   compound_kind($env|."вход".fromInput=[]|."вход".originPaths=[[]]) as $result |
-  if fuma_result_origin([$result|leaves])
+  if fuma_result_origin([$result|origin_leaves])
   then {requirements:$rules,result:$result}
   else error("Не установлено происхождение формы результата") end end end;
 
