@@ -71,6 +71,9 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private let выбрать: () -> URL?
     private let папка: () -> URL?
     private var каталогЗаписи: URL?
+    private var сохранятьАрхив = false
+    private(set) var архивЗаписи: СборкаРепетиции?
+    var кодСтыков: @MainActor () throws -> Data = { try ОкноРепетиции.граф("стыки-архива") }
     var ошибкаЗаписи: @MainActor (Error) -> Void = { NSAlert(error: $0).runModal() }
     private(set) var запись: Task<Void, Error>?
     private var остановка: AsyncStream<Void>.Continuation?
@@ -187,6 +190,11 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     func добавитьЗапись(в меню: NSMenu, русский: Bool,
                         исполнитель: @escaping @MainActor (URL, AsyncStream<Void>) async throws -> Void) {
         записать = исполнитель
+        let архив = меню.addItem(withTitle: русский ? "Сохранять архив без потерь" : "Save Lossless Archive",
+                                 action: #selector(переключитьАрхив), keyEquivalent: "")
+        архив.target = self
+        архив.toolTip = русский ? "Дополнительная папка рядом с MOV. До сжатия около 15 ГБ в минуту."
+                                 : "Extra folder beside the MOV. About 15 GB per minute before compression."
         for (сцена, название) in [(ЗаписьЭфира.Сцена.диалог, русский ? "Сцена «Диалог»" : "Dialog Scene"),
                                  (.холст, русский ? "Сцена «Холст»" : "Canvas Scene")] {
             let пункт = меню.addItem(withTitle: название, action: #selector(выбратьСцену(_:)), keyEquivalent: "")
@@ -197,6 +205,11 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
                      action: #selector(начать), keyEquivalent: "").target = self
         меню.addItem(withTitle: русский ? "Остановить запись" : "Stop Recording",
                      action: #selector(остановить), keyEquivalent: "").target = self
+    }
+
+    @objc private func переключитьАрхив() {
+        guard запись == nil else { return }
+        сохранятьАрхив.toggle()
     }
 
     @objc private func выбратьСцену(_ пункт: NSMenuItem) {
@@ -230,7 +243,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         прошлыйИнтервал = интервал
         активныйСеанс = сеанс
         defer { активныйСеанс = nil }
-        try await сеанс.записать(адрес, ширина: 1920, высота: 1080, графы: графы, канал: канал, стоп: стоп, сцена: сценаЗаписи) { self.принятьПару() }
+        try await сеанс.записать(адрес, ширина: 1920, высота: 1080, графы: графы, канал: канал, стоп: стоп, сцена: сценаЗаписи, архив: архивЗаписи) { self.принятьПару() }
     }
 
     @objc private func начать() {
@@ -241,13 +254,18 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
             defer {
                 остановить()
                 прошлыйИнтервал = nil
+                архивЗаписи = nil
                 запись = nil
             }
             do {
                 var поток = сигнал.stream
                 while true {
                     естьПара = false
-                    try await записать(новаяЗапись(), поток)
+                    let адрес = try новаяЗапись()
+                    if сохранятьАрхив && архивЗаписи == nil {
+                        архивЗаписи = try СборкаРепетиции(каталог: адрес.deletingPathExtension())
+                    }
+                    try await записать(адрес, поток)
                     guard let далее = следующаяСцена, остановка != nil else { break }
                     следующаяСцена = nil
                     сценаЗаписи = далее
@@ -255,6 +273,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
                     остановка = новый.continuation
                     поток = новый.stream
                 }
+                if let архивЗаписи { try await архивЗаписи.завершить(кодСтыков()) }
             } catch {
                 остановить()
                 if !(error is CancellationError) { ошибкаЗаписи(error) }
@@ -306,6 +325,10 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     }
 
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(переключитьАрхив) {
+            item.state = сохранятьАрхив ? .on : .off
+            return запись == nil
+        }
         if item.action == #selector(выбратьСцену(_:)) {
             item.state = (item.representedObject as? String) == сценаЗаписи.rawValue ? .on : .off
             return запись == nil || (естьПара && остановка != nil && следующаяСцена == nil && item.state == .off)

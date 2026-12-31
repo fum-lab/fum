@@ -1460,7 +1460,10 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     let меню = NSMenu()
     окно.подключить(в: меню, русский: true)
     let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-    let архив = (режим == .смена || режим == .сбойАрхива) ? try СборкаРепетиции(каталог: каталог) : nil
+    окно.кодСтыков = { try кодСтыков.get() }
+    var каталогМеню: URL?
+    defer { if let каталогМеню { try? FileManager.default.removeItem(at: каталогМеню) } }
+    let архив = режим == .сбойАрхива ? try СборкаРепетиции(каталог: каталог) : nil
     defer { if архив != nil { try? FileManager.default.removeItem(at: каталог) } }
     var принято = 0
     let занято = каталог.appendingPathComponent("0.plist")
@@ -1471,6 +1474,8 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     var остановок = 0
     окно.добавитьЗапись(в: меню, русский: true) { адрес, стоп in
         файлы.append(адрес)
+        #expect((окно.архивЗаписи != nil) == (режим == .смена))
+        if файлы.count == 1, режим == .смена { каталогМеню = адрес.deletingPathExtension() }
         сцены.append(окно.сценаЗаписи)
         let источник = try JSONDecoder().decode(ИсточникЭфира.self,
             from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
@@ -1491,7 +1496,7 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
                 try блок(11, время).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
             }
         }, стоп: { остановок += 1 })
-        try await сеанс.записать(адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп, сцена: окно.сценаЗаписи, архив: архив) {
+        try await сеанс.записать(адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп, сцена: окно.сценаЗаписи, архив: окно.архивЗаписи ?? архив) {
             switch режим {
             case .сбойАрхива:
                 принято += 1
@@ -1520,6 +1525,12 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
         }
     }
     меню.performActionForItem(at: меню.indexOfItem(withTitle: "Папка для записи…"))
+    let включатель = try #require(меню.item(withTitle: "Сохранять архив без потерь"))
+    #expect(окно.validateMenuItem(включатель) && включатель.state == .off)
+    if режим == .смена {
+        меню.performActionForItem(at: меню.index(of: включатель))
+        #expect(окно.validateMenuItem(включатель) && включатель.state == .on)
+    }
     if режим == .сразу {
         меню.performActionForItem(at: меню.indexOfItem(withTitle: "Сцена «Холст»"))
         #expect(окно.сценаЗаписи == .холст)
@@ -1543,8 +1554,8 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     if режим == .смена { #expect(сцены == [.диалог, .холст]) }
     if режим == .отменаСмены { #expect(сцены == [.диалог]) }
     #expect(Set(файлы).count == остановок)
-    if режим == .смена, let архив {
-        try await архив.завершить(кодСтыков.get())
+    if режим == .смена {
+        let каталог = try #require(файлы.first?.deletingPathExtension())
         var метки = [Int64]()
         try ЧастиРепетиции.воспроизвести(из: каталог, стыки: кодСтыков.get(), шкала: кодШкалы.get(),
             размер: кодРазмера.get(), переходы: { смены in
