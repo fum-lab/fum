@@ -817,5 +817,9 @@
   {
     "graph": "длина-входного-поля-по-меткам",
     "name": "fuma_input_field_by_tags"
+  },
+  {
+    "graph": "маршрут-условного-чтения",
+    "name": "fuma_conditional_read_route"
   }
 ]

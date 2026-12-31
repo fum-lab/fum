@@ -2713,8 +2713,24 @@ def dependent_signature:
   then {requirements:$rules,result:$result}
   else error("Не установлено происхождение формы результата") end end end;
 
+# Привязка двух графов FUMA к одному снимку. Свидетельство не меняет допуск.
+def conditional_field_trace($doc):
+  if .branchesByResultCondition==null then {}
+  else $doc."определения" as $catalog |
+    (.definition|tojson) as $key |
+    (if ($doc|definition_key)==$key then $doc."шаги"[0]."аргументы"."граф"
+     else first($catalog[] | select(definition_key==$key) | ."граф") // {} end) as $body |
+    fuma_conditional_read_route([($body."переменные" // []),$catalog,.binding])
+    as [$route,$answer,$alias] |
+    if $route[0] then
+      fuma_input_field_by_tags([$catalog,$route,$answer,$alias]) as $field |
+      if $field[0] then {conditionalFieldLength:{route:$route,field:$field}} else {} end
+    else {} end
+  end;
+
 def dependent_audit:
-  . as $doc | try {dependent:dependent_signature} catch {dependentFailure:located_failure($doc)};
+  . as $doc | try {dependent:dependent_signature} catch
+    {dependentFailure:(located_failure($doc) | . + conditional_field_trace($doc))};
 
 def definition_context($known):
   def key: definition_key;
