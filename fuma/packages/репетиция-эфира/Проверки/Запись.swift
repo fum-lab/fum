@@ -1261,3 +1261,49 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     #expect(длительностьВидео == длительностьЗвука)
     return (v, a, длительностьВидео, длительностьЗвука)
 }
+
+@available(macOS 26, *)
+@Test func записьБезСрока() async throws {
+    let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+    defer { try? FileManager.default.removeItem(at: адрес) }
+    let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: 2) { _ in }
+    let индекс = OSAllocatedUnfairLock(initialState: 0)
+    let число = 300
+    let события = AsyncStream<ПриёмЭфира.Событие>(unfolding: {
+        let i = индекс.withLock { n in defer { n += 1 }; return n }
+        guard i < (число + 1) * 2 else { return nil }
+        let t = CMTime(value: Int64(i / 2 + 2), timescale: 30)
+        do {
+            if i.isMultiple(of: 2) {
+                return try растр(UInt8(truncatingIfNeeded: i / 2 + 1), t, срок: .invalid).withUnsafeSampleBuffer { s in
+                    отметитьКадр(s)
+                    return приём.событие(s, .screen)
+                }
+            }
+            return try блок(Int16(i / 2 + 1), t).withUnsafeSampleBuffer { приём.событие($0, .microphone) }
+        } catch { return .остановка(error) }
+    })
+    var поток = события.makeAsyncIterator()
+    let графы = try графыПары.get()
+    let старт = ContinuousClock.now
+    for i in 0...число {
+        let t = Int64(i + 2) * 1600
+        let снимок = СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: t, конец: t + 1600,
+            подтверждено: t + 1600, учтено: 1, издано: 1, изменения: [])
+        do {
+            let пара = try await запись.принять(из: приём, события: &поток, снимок: снимок,
+                                               сцена: "диалог", графы: графы)
+            try #require(i < число)
+            let копия = try пара.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
+            #expect(копия.данные.first == UInt8(truncatingIfNeeded: i + 1))
+            #expect(копия.метка == CMTime(value: Int64(i), timescale: 30))
+        } catch БуферыЭфира.Ошибка.нетБуфера where i == число {}
+    }
+    let конец = try await запись.завершить()
+    print("peak 300 frames", старт.duration(to: .now))
+    #expect(конец == CMTime(value: 10, timescale: 1))
+    _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), конец)
+}

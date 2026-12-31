@@ -181,8 +181,17 @@ public final class БуферыЭфира: Sendable {
         return порция
     }
 
+    func безДлительности(_ ключ: ПорцияЭфира.Ссылка) throws -> Bool {
+        try память.withLockUnchecked { состояние in
+            guard !состояние.закрыто else { throw Ошибка.закрыто }
+            guard let p = состояние.порции[ключ.номер], p.канал == .кадр, совпадает(ключ, с: p)
+            else { throw Ошибка.нетБуфера }
+            return !p.буфер.duration.isValid
+        }
+    }
+
     func подтвердить(_ событие: ПриёмЭфира.Событие, в история: inout ДоставкаКадра,
-                     шкала: CMTimeScale) throws {
+                     шкала: CMTimeScale, до следующего: Int64? = nil) throws {
         guard case .данные(let канал, let ключ, let число) = событие else { throw Ошибка.нетБуфера }
         let интервал = try память.withLockUnchecked { состояние -> Range<Int64> in
             guard !состояние.закрыто else { throw Ошибка.закрыто }
@@ -192,7 +201,7 @@ public final class БуферыЭфира: Sendable {
             else { throw Ошибка.нетБуфера }
             let срок = p.буфер.duration
             if канал == .кадр && !срок.isValid {
-                guard let конец = состояние.концы[ключ.номер], конец > ключ.время
+                guard let конец = состояние.концы[ключ.номер], конец > ключ.время, следующего == nil || следующего == конец
                 else { throw Ошибка.нетБуфера }
                 return ключ.время..<конец
             }

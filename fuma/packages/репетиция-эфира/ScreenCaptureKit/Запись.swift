@@ -71,6 +71,8 @@ public final class ЗаписьЭфира {
             AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: частота, AVNumberOfChannelsKey: каналы,
             AVLinearPCMBitDepthKey: 16, AVLinearPCMIsFloatKey: false,
             AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false])
+        v.expectsMediaDataInRealTime = true
+        a.expectsMediaDataInRealTime = true
         guard файл.canAdd(v), файл.canAdd(a) else { throw Ошибка.формат }
         self.файл = файл
         видео = файл.inputReceiver(for: v)
@@ -124,6 +126,7 @@ public final class ЗаписьЭфира {
         var доставка: ДоставкаКадра
         var начало: Int64
         var кадры: [ПорцияЭфира.Ссылка] = []
+        var ожидающий: ПриёмЭфира.Событие?
         var звук: [ПорцияЭфира.Ссылка] = []
     }
     private var очередь: Очередь?
@@ -141,6 +144,17 @@ public final class ЗаписьЭфира {
                 guard let событие = await события.next() else { throw БуферыЭфира.Ошибка.нетБуфера }
                 if case .остановка(let ошибка) = событие { throw ошибка }
                 guard case .данные(let канал, let ключ, _) = событие else { throw БуферыЭфира.Ошибка.нетБуфера }
+                if канал == .кадр {
+                    if let ожидающий = вход.ожидающий {
+                        try память.подтвердить(ожидающий, в: &вход.доставка, шкала: шкала, до: ключ.время)
+                        вход.ожидающий = nil
+                    }
+                    if try память.безДлительности(ключ) {
+                        вход.ожидающий = событие
+                        вход.кадры.append(ключ)
+                        continue
+                    }
+                }
                 try память.подтвердить(событие, в: &вход.доставка, шкала: шкала)
                 switch канал {
                 case .кадр: вход.кадры.append(ключ)
