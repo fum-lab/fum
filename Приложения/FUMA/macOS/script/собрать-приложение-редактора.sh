@@ -28,6 +28,7 @@ resources=(
     fuma/packages/переход-сцены/выбор-рисунка.fuma
     fuma/packages/переход-сцены/точка-рисунка.fuma
     fuma/packages/переход-сцены/выбор-контура.fuma
+    fuma/packages/переход-сцены/привязка-контура.fuma
     fuma/packages/типизация/развернуть-правило.fuma
     fuma/packages/источники-состояния/навигация.json
     fuma/packages/обратная-связь/{состояние-чтений,продолжить-чтение}.json
