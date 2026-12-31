@@ -3,7 +3,7 @@ import AVFoundation
 
 @available(macOS 26, *)
 @MainActor
-public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMenuItemValidation {
+public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMenuItemValidation, NSMenuDelegate {
     private static let команда = ОкноРепетиции(выбрать: { панель() }, показать: { $0.makeKeyAndOrderFront(nil) })
     private(set) var окно: NSWindow?
     private(set) var показ: Task<Void, Never>?
@@ -11,11 +11,27 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private let показать: (NSWindow) -> Void
 
     private let предложить: @MainActor (ВыборОкна) throws -> Void
+    private let устройства: () -> [(String, String)]
+    private var выбранныйID: String?
+    var микрофон: String? {
+        guard let id = выбранныйID, !id.isEmpty,
+              устройства().contains(where: { $0.0.utf8.elementsEqual(id.utf8) }) else {
+            выбранныйID = nil
+            return nil
+        }
+        return id
+    }
     private var запрос: ВыборОкна?
     private(set) var источник: ВыборОкна.Источник?
 
     init(выбрать: @escaping () -> URL?, показать: @escaping (NSWindow) -> Void,
+         устройства: @escaping () -> [(String, String)] = {
+             AVCaptureDevice.DiscoverySession(deviceTypes: [.microphone, .external],
+                 mediaType: .audio, position: .unspecified).devices
+                 .filter { $0.isConnected }.map { ($0.uniqueID, $0.localizedName) }
+         },
          предложить: @escaping @MainActor (ВыборОкна) throws -> Void = { try $0.показать() }) {
+        self.устройства = устройства
         self.предложить = предложить
         self.выбрать = выбрать
         self.показать = показать
@@ -32,6 +48,36 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
                      action: #selector(выбратьОкно), keyEquivalent: "").target = self
         меню.addItem(withTitle: русский ? "Сбросить выбор окна" : "Clear Rehearsal Window",
                      action: #selector(сброситьОкно), keyEquivalent: "").target = self
+        let заголовок = русский ? "Микрофон для репетиции" : "Rehearsal Microphone"
+        let звук = NSMenu(title: заголовок)
+        звук.delegate = self
+        let пункт = меню.addItem(withTitle: заголовок, action: nil, keyEquivalent: "")
+        пункт.representedObject = русский ? "Сбросить выбор" : "Clear Selection"
+        пункт.submenu = звук
+    }
+
+    public func menuNeedsUpdate(_ menu: NSMenu) {
+        let сброс = menu.supermenu?.items.first { $0.submenu === menu }?.representedObject as? String
+        menu.removeAllItems()
+        menu.addItem(withTitle: сброс ?? "Clear Selection", action: #selector(выбратьВход(_:)),
+                     keyEquivalent: "").target = self
+        var найден = false
+        for (номер, вход) in устройства().enumerated() where !вход.0.isEmpty {
+            let пункт = menu.addItem(withTitle: "\(номер + 1). \(вход.1)",
+                action: #selector(выбратьВход(_:)), keyEquivalent: "")
+            пункт.target = self
+            пункт.representedObject = вход.0
+            if выбранныйID?.utf8.elementsEqual(вход.0.utf8) == true {
+                пункт.state = .on
+                найден = true
+            }
+        }
+        if !найден { выбранныйID = nil }
+    }
+
+    @objc private func выбратьВход(_ пункт: NSMenuItem) {
+        выбранныйID = пункт.representedObject as? String
+        _ = микрофон
     }
 
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {

@@ -254,3 +254,36 @@ let выпускСреза = Result {
     запросы[1].завершить(.success(nil))
     #expect(команда.источник == nil && команда.показ == nil)
 }
+
+@available(macOS 26, *)
+@MainActor @Test func менюМикрофона() throws {
+    _ = NSApplication.shared
+    final class Стенд {
+        var входы = [("a", "USB"), ("b", "USB")]
+        var чтений = 0
+    }
+    let стенд = Стенд()
+    let команда = ОкноРепетиции(выбрать: { nil }, показать: { _ in Issue.record("Запущен повтор") },
+        устройства: { стенд.чтений += 1; return стенд.входы })
+    let меню = NSMenu()
+    команда.подключить(в: меню, русский: true)
+    #expect(стенд.чтений == 0)
+    let звук = try #require(меню.item(withTitle: "Микрофон для репетиции")?.submenu)
+    команда.menuNeedsUpdate(звук)
+    try #require(звук.items.count == 3)
+    #expect(звук.items[1].title != звук.items[2].title)
+    звук.performActionForItem(at: 2)
+    #expect(команда.микрофон == "b")
+    стенд.входы.reverse()
+    команда.menuNeedsUpdate(звук)
+    #expect(звук.items[1].state == .on)
+    стенд.входы.removeFirst()
+    #expect(команда.микрофон == nil)
+    звук.performActionForItem(at: 1)
+    #expect(команда.микрофон == nil)
+    команда.menuNeedsUpdate(звук)
+    звук.performActionForItem(at: 1)
+    #expect(команда.микрофон == "a")
+    звук.performActionForItem(at: 0)
+    #expect(команда.микрофон == nil)
+}
