@@ -274,12 +274,32 @@ private func прогон(_ вариант: СценарийЗвука, _ адр
     let файл = AVURLAsset(url: адрес)
     let (v, a, длительностьВидео, длительностьЗвука) = try await дорожкиЗаписи(файл, конецЗаписи)
     #expect(конецЗаписи == CMTime(value: 8, timescale: 30))
+    if сценарий == .пауза {
+        let поток = try AVAssetReader(asset: файл)
+        let пакеты = поток.outputProvider(for: AVAssetReaderTrackOutput(track: v[0], outputSettings: nil))
+        try поток.start()
+        var длительности = [CMTime]()
+        while let пакет = try await пакеты.next() {
+            пакет.withUnsafeSampleBuffer { s in
+                if s.numSamples == 0 {
+                    #expect(s.dataBuffer == nil && s.duration == .zero)
+                } else {
+                    длительности.append(s.duration)
+                }
+            }
+        }
+        let сроки: [Int64] = [733,867,1600,1600,1600,1600,1600,1600,1600]
+        #expect(поток.status == .completed)
+        #expect(длительности == сроки.map { CMTime(value: $0, timescale: 48000) })
+    }
     let чтение = try AVAssetReader(asset: файл)
     let кадры = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: v[0],
         outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]))
     let звук = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: a[0], outputSettings: nil))
     try чтение.start()
     var яркость = [Int](), pcm = [Int16]()
+    var временаВидео = Array(stride(from: 0, to: 12800, by: 1600))
+    if сценарий == .пауза { временаВидео.insert(733, at: 1) }
     var метки = [[Int64]]()
     func измерить(_ время: CMTime, _ эталон: Int) throws {
         let точка = время.convertScale(48000, method: .default)
@@ -288,8 +308,9 @@ private func прогон(_ вариант: СценарийЗвука, _ адр
     }
     while let кадр = try await кадры.next() {
         try кадр.withUnsafeSampleBuffer { s in
-            #expect(s.presentationTimeStamp == CMTime(value: Int64(яркость.count), timescale: 30))
-            try измерить(s.presentationTimeStamp, яркость.count * 1600)
+            try #require(временаВидео.indices.contains(яркость.count))
+            #expect(s.presentationTimeStamp == CMTime(value: Int64(временаВидео[яркость.count]), timescale: 48000))
+            try измерить(s.presentationTimeStamp, временаВидео[яркость.count])
             let p = try #require(s.imageBuffer)
             try #require(CVPixelBufferLockBaseAddress(p, .readOnly) == 0)
             defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
@@ -305,7 +326,7 @@ private func прогон(_ вариант: СценарийЗвука, _ адр
                     }
                 }
             }
-            if [1, 2, 5, 6].contains(яркость.count) || (яркость.isEmpty && закрыто) {
+            if [733,1600,3200,8000,9600].contains(временаВидео[яркость.count]) || (яркость.isEmpty && закрыто) {
                 #expect(значение == 0 && разброс == 0)
             }
             #expect(разброс <= 1)
@@ -329,9 +350,11 @@ private func прогон(_ вариант: СценарийЗвука, _ адр
         }
     }
     #expect(чтение.status == .completed)
-    #expect(яркость.count == 8)
+    #expect(яркость.count == временаВидео.count)
     let цвета = [закрыто ? 0 : 211,0,0,51,52,0,0,55]
-    for (x,y) in zip(яркость,цвета) { #expect(abs(x-y) <= 3) }
+    var цветаMOV = цвета
+    if сценарий == .пауза { цветаMOV.insert(0, at: 1) }
+    for (x,y) in zip(яркость,цветаMOV) { #expect(abs(x-y) <= 3) }
     let эталон: [Int16] = [77,0,0,0,81,0,0,84]
     #expect(pcm.count == 12800)
     var ожидание = эталон.flatMap { Array(repeating: $0, count: 1600) }
