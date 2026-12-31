@@ -26,7 +26,19 @@ public final class БуферыЭфира: Sendable {
         память.withLockUnchecked { $0.последнийКадр = nil }
     }
 
-    func сохранить(_ порция: ПорцияЭфира) throws -> ПорцияЭфира.Ссылка {
+    func повтор(_ t: CMTime, открытие: Int64, экземпляр: String, шкала: CMTimeScale) -> (CMSampleBuffer, Int64)? {
+        память.withLockUnchecked { состояние in
+            guard !состояние.закрыто, let n = состояние.последнийКадр,
+                  let p = состояние.порции[n], p.время < t, p.шкала == шкала,
+                  p.открытие == открытие, p.экземпляр.utf8.elementsEqual(экземпляр.utf8),
+                  p.буфер.isValid, p.буфер.imageBuffer != nil else { return nil }
+            let время = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: t, decodeTimeStamp: .invalid)
+            guard let копия = try? CMSampleBuffer(copying: p.буфер, withNewTiming: [время]) else { return nil }
+            return (копия, n)
+        }
+    }
+
+    func сохранить(_ порция: ПорцияЭфира, после: Int64? = nil) throws -> ПорцияЭфира.Ссылка {
         let номер = try Self.последний.withLock { n in
             guard n < Int64.max else { throw Ошибка.исчерпано }
             n += 1
@@ -35,6 +47,9 @@ public final class БуферыЭфира: Sendable {
         let ссылка = try порция.ссылка(номер)
         try память.withLockUnchecked { состояние in
             guard !состояние.закрыто else { throw Ошибка.закрыто }
+            if let после {
+                guard состояние.последнийКадр == после, состояние.порции[после] != nil else { throw Ошибка.нетБуфера }
+            }
             let занято = состояние.порции.values.count { $0.канал == порция.канал }
             guard занято < глубина else { throw Ошибка.переполнение }
             if порция.канал == .кадр {

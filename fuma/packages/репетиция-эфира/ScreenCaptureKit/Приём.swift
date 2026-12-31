@@ -109,6 +109,18 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     }
 
     func доставить(_ sampleBuffer: CMSampleBuffer, _ type: SCStreamOutputType) {
+        if type == .screen, sampleBuffer.isValid, статус(sampleBuffer) == .idle {
+            let t = sampleBuffer.presentationTimeStamp
+            if t.isNumeric, t.epoch == 0, t >= .zero, !t.hasBeenRounded,
+               let (кадр, номер) = буферы.повтор(t, открытие: открытие, экземпляр: экземпляр, шкала: шкала),
+               let вход = наШкалеЗаписи(кадр, type) {
+                принять(событие(вход, type, после: номер))
+            } else {
+                буферы.пропускКадра()
+                принять(.пропуск(type, t))
+            }
+            return
+        }
         guard let вход = наШкалеЗаписи(sampleBuffer, type) else {
             if type == .screen { буферы.пропускКадра() }
             принять(.пропуск(type, sampleBuffer.presentationTimeStamp))
@@ -143,13 +155,13 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
         return try? CMSampleBuffer(copying: s, withNewTiming: [время])
     }
 
-    func событие(_ sampleBuffer: CMSampleBuffer, _ type: SCStreamOutputType) -> Событие {
+    func событие(_ sampleBuffer: CMSampleBuffer, _ type: SCStreamOutputType, после: Int64? = nil) -> Событие {
         guard let данные = порция(sampleBuffer, type) else {
             if type == .screen { буферы.пропускКадра() }
             return .пропуск(type, sampleBuffer.presentationTimeStamp)
         }
         do {
-            let ссылка = try буферы.сохранить(данные)
+            let ссылка = try буферы.сохранить(данные, после: после)
             return .данные(данные.канал, ссылка, sampleBuffer.numSamples)
         } catch let ошибка as БуферыЭфира.Ошибка where ошибка == .закрыто || ошибка == .переполнение {
             if type == .screen { буферы.пропускКадра() }
@@ -165,6 +177,12 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
         }
     }
 
+    private func статус(_ s: CMSampleBuffer) -> SCFrameStatus? {
+        guard let записи = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: false)
+                as? [[SCStreamFrameInfo: Any]], let код = записи.first?[.status] as? Int else { return nil }
+        return SCFrameStatus(rawValue: код)
+    }
+
     func порция(_ s: CMSampleBuffer, _ тип: SCStreamOutputType) -> ПорцияЭфира? {
         let t = s.presentationTimeStamp
         guard s.isValid, s.dataReadiness == .ready, s.numSamples > 0,
@@ -172,11 +190,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
         let канал: ПорцияЭфира.Канал
         switch тип {
         case .screen:
-            guard s.imageBuffer != nil,
-                  let записи = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: false)
-                    as? [[SCStreamFrameInfo: Any]],
-                  let код = записи.first?[.status] as? Int,
-                  SCFrameStatus(rawValue: код) == .complete else { return nil }
+            guard s.imageBuffer != nil, статус(s) == .complete else { return nil }
             канал = .кадр
         case .microphone:
             guard s.formatDescription?.mediaType == .audio, s.dataBuffer != nil else { return nil }

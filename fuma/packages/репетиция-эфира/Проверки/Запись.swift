@@ -46,10 +46,10 @@ private func блок(_ уровень: Int16, _ время: CMTime, дробн�
     return .init(unsafeBuffer: готов)
 }
 
-private func отметитьКадр(_ s: CMSampleBuffer) {
+private func отметитьКадр(_ s: CMSampleBuffer, _ статус: SCFrameStatus = .complete) {
     let список = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: true)! as NSArray
     let поля = список[0] as! NSMutableDictionary
-    поля[SCStreamFrameInfo.status.rawValue] = SCFrameStatus.complete.rawValue
+    поля[SCStreamFrameInfo.status.rawValue] = статус.rawValue
 }
 
 @available(macOS 26, *)
@@ -1491,4 +1491,27 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         try приём.буферы.подтвердить(события[1], в: &история, шкала: 48000)
     }
     try приём.буферы.подтвердить(события[2], в: &история, шкала: 48000)
+}
+
+@available(macOS 26, *)
+@Test func неподвижноеОкно() throws {
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let выход = OSAllocatedUnfairLock(initialState: [ПриёмЭфира.Событие]())
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: 4) { событие in
+        выход.withLock { $0.append(событие) }
+    }
+    let статусы: [SCFrameStatus] = [.idle, .complete, .idle, .idle, .suspended, .idle]
+    for (i, статус) in статусы.enumerated() {
+        let t = CMTime(value: Int64(i + 1), timescale: 30)
+        try растр(77, t, срок: .invalid).withUnsafeSampleBuffer { s in
+            отметитьКадр(s, статус)
+            приём.доставить(s, .screen)
+        }
+    }
+    let принято = выход.withLock { $0 }.map { событие in
+        if case .данные(.кадр, _, 1) = событие { return true }
+        return false
+    }
+    #expect(принято == [false, true, true, true, false, false])
 }
