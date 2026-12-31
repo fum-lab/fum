@@ -330,6 +330,9 @@ private let дорожкаРепетиции = Result {
     if сценарий == .полный {
         try await проверитьХолст(копия, дляХолста, цвета)
     }
+    if сценарий == .полный || сценарий == .пауза {
+        try await проверитьЧасы(копия, ожидание)
+    }
     #expect(номер == 8)
     if сценарий == .полный {
         for байты in [копия.пакеты.dropLast(), копия.пакеты + Data([1])] {
@@ -591,4 +594,33 @@ private func проверитьХолст(_ архив: АрхивРепетиц
                                       кадр: пакет.кадр.dropLast(), звук: пакет.звук)
     #expect(throws: CocoaError.self) { try архив.показать(сбой, на: холст) }
     #expect(холст.image == nil)
+}
+
+@MainActor
+private func проверитьЧасы(_ архив: АрхивРепетиции, _ ожидание: [Int16]) throws {
+    let двигатель = AVAudioEngine()
+    let формат = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
+    try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 4096)
+    let плеер = try ПроигрывательАрхива(архив: архив, двигатель: двигатель,
+        граф: выпускШкалы.get(), размер: выпускРазмера.get(), выбор: выпускЧасов.get())
+    let холст = NSImageView(frame: NSRect(x: 0, y: 0, width: 64, height: 64))
+    let выход = try #require(AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: 4096))
+    try двигатель.start()
+    defer { плеер.остановить(на: холст); двигатель.stop() }
+    плеер.начать()
+    var данные = [Int16]()
+    let шаги: [(Int, Int?)] = [(1599,0),(1,1),(3200,3),(3200,5),(3200,7),(1600,nil)]
+    for (шаг, номер) in шаги {
+        let статус = try двигатель.renderOffline(AVAudioFrameCount(шаг), to: выход)
+        try #require(статус == .success)
+        let канал = try #require(выход.floatChannelData?[0])
+        for i in 0..<Int(выход.frameLength) {
+            данные.append(Int16((канал[i] * 32768).rounded()))
+        }
+        let выбран = try плеер.обновить(на: холст)
+        print("clock", двигатель.manualRenderingSampleTime, выбран as Any)
+        #expect(выбран == номер)
+        #expect((холст.image == nil) == (номер == nil))
+    }
+    #expect(данные.elementsEqual(ожидание))
 }
