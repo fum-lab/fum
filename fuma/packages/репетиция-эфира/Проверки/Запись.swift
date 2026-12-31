@@ -1236,12 +1236,10 @@ private func проверитьПару(_ сначалаЗвук: Bool, _ сдв
         from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
     let (события, подача) = AsyncStream<ПриёмЭфира.Событие>.makeStream()
     let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) { подача.yield($0) }
-    let передано = OSAllocatedUnfairLock(initialState: [Data]())
+    let петля = try ПетляЭфира()
     if полный {
-        try запись.подключить(.init(графы: графыВыдачи.get(), сцена: .диалог, версия: 2, подключение: 3, живойЭфир: true, разрешено: true) { данные in
-            передано.withLock { $0.append(данные) }
-            return .принято
-        })
+        try запись.подключить(.init(графы: графыВыдачи.get(), сцена: .диалог, версия: 2, подключение: 3,
+            живойЭфир: true, разрешено: true, кодировать: ПетляЭфира.кодировать, приём: петля.отправить))
     }
     let время = CMTime(value: 3200, timescale: 48000)
     func изображение() throws {
@@ -1285,9 +1283,14 @@ private func проверитьПару(_ сначалаЗвук: Bool, _ сдв
         #expect(!FileManager.default.fileExists(atPath: адрес.path))
         return
     }
+    let началоПетли = ContinuousClock.now
     let пара = try await запись.принять(из: приём, события: &поток, снимок: снимок,
                                        сцена: "диалог", графы: графы)
     let копия = try пара.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
+    if let ошибка = запись.ошибкаВыхода { throw ошибка }
+    let а = try петля.прочитать(байтов: 64 * 64 * 4 + 3200, ожиданиеМС: 1000)
+    let задержка = началоПетли.duration(to: .now)
+    #expect(а.начало == 3200 && а.данные == копия.данные)
     #expect(копия.данные.first == 77)
     let pcm = копия.данные.suffix(3200).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
     let нули = [Int16](repeating: 0, count: max(0, сдвиг))
@@ -1304,7 +1307,10 @@ private func проверитьПару(_ сначалаЗвук: Bool, _ сдв
                                               сцена: "диалог", графы: графы)
     let следующая = try продолжение.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
     #expect(запись.ошибкаВыхода == nil)
-    #expect(передано.withLock { $0 } == [копия.данные, следующая.данные])
+    let б = try петля.прочитать(байтов: 64 * 64 * 4 + 3200, ожиданиеМС: 1000)
+    #expect(б.начало == 4800 && б.данные == следующая.данные)
+    #expect(б.начало - а.начало == 1600)
+    print("loopback", сдвиг, сначалаЗвук, а.размер, б.размер, задержка)
     #expect(следующая.данные.first == 93)
     let хвост = следующая.данные.suffix(3200).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
     #expect(хвост == Array(repeating: Int16(25), count: 448) + Array(repeating: Int16(31), count: 1152))
@@ -1993,4 +1999,16 @@ private func проверитьДлительности(_ файл: AVURLAsset, 
     }
     #expect(поток.status == .completed)
     #expect(длительности == сроки.map { CMTime(value: $0, timescale: 48000) })
+}
+
+@available(macOS 26, *)
+@Test func отказДатаграммы() throws {
+    let петля = try ПетляЭфира()
+    #expect(throws: POSIXError(.EMSGSIZE)) { try петля.отправить(Data(count: 65536)) }
+    #expect(throws: POSIXError(.ETIMEDOUT)) { try петля.прочитать(байтов: 1, ожиданиеМС: 0) }
+    let блок = try ПетляЭфира.кодировать(Data(repeating: 77, count: 32), 1600)
+    for размер in [31,33] {
+        #expect(try петля.отправить(блок) == .принято)
+        #expect(throws: POSIXError(.EBADMSG)) { try петля.прочитать(байтов: размер, ожиданиеМС: 1000) }
+    }
 }
