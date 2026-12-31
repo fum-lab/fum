@@ -275,16 +275,20 @@ public final class ПроигрывательАрхива {
     func обновить(на холсте: NSImageView, передПоказом: () -> Void) async throws -> Int? {
         let текущий = Запрос()
         запрос = текущий
-        guard узел.isPlaying, let время = узел.lastRenderTime,
-              let позиция = узел.playerTime(forNodeTime: время),
-              позиция.isSampleTimeValid, позиция.sampleRate == формат.sampleRate else {
+        func отсчёт() -> AVAudioFramePosition? {
+            guard узел.isPlaying, let время = узел.lastRenderTime,
+                  let позиция = узел.playerTime(forNodeTime: время),
+                  позиция.isSampleTimeValid, позиция.sampleRate == формат.sampleRate else { return nil }
+            return позиция.sampleTime
+        }
+        guard let позиция = отсчёт() else {
             текущаяСцена = nil
             холсте.image = nil
             return nil
         }
         do {
             func найти(_ границы: [Int64]) throws -> Выбор {
-                let вход = try JSONSerialization.data(withJSONObject: [позиция.sampleTime, границы] as [Any])
+                let вход = try JSONSerialization.data(withJSONObject: [позиция, границы] as [Any])
                 return try выбор.исполнить(вход)
             }
             let ответ = try найти(концы)
@@ -297,7 +301,13 @@ public final class ПроигрывательАрхива {
             }
             let показать = try await кадры[ответ.индекс]()
             передПоказом()
-            guard запрос === текущий, узел.isPlaying, !Task.isCancelled else { return nil }
+            guard запрос === текущий else { return nil }
+            guard !Task.isCancelled, let сейчас = отсчёт(), сейчас >= позиция,
+                  сейчас < концы[ответ.индекс], сейчас < концыСцен[смена.индекс] else {
+                текущаяСцена = nil
+                холсте.image = nil
+                return nil
+            }
             try показать(холсте)
             текущаяСцена = переходы[смена.индекс].сцена
             return ответ.индекс

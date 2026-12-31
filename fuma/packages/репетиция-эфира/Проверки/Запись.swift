@@ -749,7 +749,7 @@ private func проверитьЧасы(_ архив: АрхивРепетици
         #expect((холст.image == nil) == (номер == nil))
     }
     #expect(данные.elementsEqual(ожидание))
-    if каталог == nil && !внутри {
+    if каталог == nil {
         let двигатель = AVAudioEngine()
         try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 4096)
         let короткий = try await ПроигрывательАрхива(архив: архив, двигатель: двигатель,
@@ -758,6 +758,18 @@ private func проверитьЧасы(_ архив: АрхивРепетици
         defer { короткий.остановить(на: холст); двигатель.stop() }
         let такты = короткий.такты.stream
         короткий.начать()
+        try #require(try двигатель.renderOffline(внутри ? 732 : 1599, to: выход) == .success)
+        #expect(try await короткий.обновить(на: холст) == 0)
+        var перешли = false
+        let поздний = try await короткий.обновить(на: холст) {
+            перешли = (try? двигатель.renderOffline(1, to: выход)) == .success
+        }
+        try #require(перешли)
+        #expect(поздний == nil)
+        #expect(холст.image == nil)
+        #expect(короткий.текущаяСцена == nil)
+        #expect(try await короткий.обновить(на: холст) == (внутри ? 0 : 1))
+        #expect(короткий.текущаяСцена == "пауза")
         for _ in 0..<5 {
             try #require(try двигатель.renderOffline(4096, to: выход) == .success)
         }
