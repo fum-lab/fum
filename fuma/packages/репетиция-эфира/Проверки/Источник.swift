@@ -219,3 +219,18 @@ let выпускСреза = Result {
     #expect(срез.номерКадра == 11)
     #expect(срез.звук.номер == 12)
 }
+
+@available(macOS 26, *)
+@MainActor @Test func выборОдногоОкна() throws {
+    let настройки = ВыборОкна.настройки()
+    #expect(настройки.allowedPickerModes == .singleWindow)
+    #expect(!настройки.allowsChangingSelectedContent)
+    var отмены = 0
+    let запрос = ВыборОкна { ответ in
+        if case .success(nil) = ответ { отмены += 1 }
+        else { Issue.record("Получен ответ после отмены") }
+    }
+    запрос.завершить(.success(nil))
+    запрос.завершить(.failure(ИсточникЭфира.Ошибка.подмена))
+    #expect(отмены == 1)
+}
