@@ -2133,3 +2133,49 @@ private func проверитьДлительности(_ файл: AVURLAsset, 
     let итог = try петля.собрать(части, метка: 2, байтов: кадр.count, ожиданиеМС: 1000)
     #expect(итог == кадр)
 }
+
+enum ИсходПередачи: CaseIterable, Sendable { case частично, отказ, обрыв }
+
+@available(macOS 26, *)
+@Test(.serialized, arguments: ИсходПередачи.allCases) func обрывВыхода(исход: ИсходПередачи) async throws {
+    let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+    defer { try? FileManager.default.removeItem(at: адрес) }
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let канал = AsyncStream<ПриёмЭфира.Событие>.makeStream()
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: 4) {
+        канал.continuation.yield($0)
+    }
+    for i in 0...3 {
+        let t = CMTime(value: Int64(i + 2), timescale: 30)
+        try растр(UInt8(i + 1), t, срок: .invalid).withUnsafeSampleBuffer { s in
+            отметитьКадр(s)
+            приём.доставить(s, .screen)
+        }
+        try блок(Int16(i + 1), t).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
+    }
+    канал.continuation.finish()
+    let вызовы = OSAllocatedUnfairLock(initialState: 0)
+    let выход = try ЗаписьЭфира.Выход(графы: графыВыдачи.get(), сцена: .диалог, версия: 2, подключение: 3,
+        живойЭфир: true, разрешено: true, кодировать: ПетляЭфира.кодировать, приём: { _ in
+            let номер = вызовы.withLock { n in n += 1; return n }
+            guard номер == (исход == .отказ ? 1 : 3) else { return .принято }
+            if исход == .обрыв { throw POSIXError(.EPIPE) }
+            return исход == .отказ ? .отказ : .частично
+        })
+    do {
+        try await ЗаписьЭфира.вести(адрес, ширина: 64, высота: 64, графы: графыПары.get(),
+            сцена: .диалог, приём: приём, события: канал.stream, архив: nil, выход: выход) {}
+        Issue.record("Потерян отказ транспорта")
+    } catch let ошибка as POSIXError {
+        #expect(ошибка.code == .EPIPE && исход == .обрыв)
+    } catch ЗаписьЭфира.Ошибка.запись {
+        #expect(исход != .обрыв)
+    }
+    #expect(вызовы.withLock { $0 } == (исход == .отказ ? 1 : 3))
+    let файл = AVURLAsset(url: адрес)
+    let (_, звук, _, _) = try await дорожкиЗаписи(файл, CMTime(value: 3, timescale: 30))
+    let pcm = try await прочитатьPCM(файл, звук[0])
+    let образец: [Int16] = (1...3).flatMap { Array(repeating: Int16($0), count: 1600) }
+    #expect(pcm == образец.withUnsafeBytes { Data($0) })
+}
