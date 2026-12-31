@@ -3316,13 +3316,10 @@ def create_source_after_input_check($name):
       else error("Не доказано происхождение имени дерева") end;
     fuma_tagged_rows($p.contract."вход"|tree_descriptor) as [$ready,$rows] |
     fuma_tagged_rows($p.contract."выход"|tree_descriptor) as [$wanted,$targets] |
-    # Адреса листьев берутся только из плана. Оба ребёнка обязательны.
-    def leaf_addresses:
-      path(recurse(if type=="array" and .[0]=="если" then
-        if length==4 then .[2,3] else error("Нужны две ветви дерева") end
-        else empty end) | select(type!="array" or .[0]!="если"));
-    if $ready and $wanted and all(($p.result|leaf_addresses); . as $address |
+    fuma_fork_addresses(fuma_expression_forks({"выражение":$p.result})) as [$complete,$addresses] |
+    if $ready and $wanted and $complete and all($addresses[]; . as $address |
        [range(0;length) as $i | ($p.result|getpath($address[:$i])) |
+         if type!="array" or length!=4 then error("Нужны две ветви дерева") else . end |
          [.[0],(.[1]|.[1][1] |= input_ref),$address[$i]]] as $edges |
        ($p.result|getpath($address)|.[2][1] |= input_ref) as $leaf |
        all($edges[]; (.[1][2]|type=="string")) and

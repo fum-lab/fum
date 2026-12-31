@@ -649,5 +649,13 @@
   {
     "graph": "условия-по-рёбрам-выражения",
     "name": "fuma_branch_edges"
+  },
+  {
+    "graph": "развилки-выражения",
+    "name": "fuma_expression_forks"
+  },
+  {
+    "graph": "адреса-листьев-развилки",
+    "name": "fuma_fork_addresses"
   }
 ]
