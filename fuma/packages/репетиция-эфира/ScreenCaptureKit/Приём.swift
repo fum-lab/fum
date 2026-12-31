@@ -109,7 +109,38 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     }
 
     func доставить(_ sampleBuffer: CMSampleBuffer, _ type: SCStreamOutputType) {
-        принять(событие(sampleBuffer, type))
+        guard let вход = наШкалеЗаписи(sampleBuffer, type) else {
+            if type == .screen { буферы.пропускКадра() }
+            принять(.пропуск(type, sampleBuffer.presentationTimeStamp))
+            return
+        }
+        принять(событие(вход, type))
+    }
+
+    private func наШкалеЗаписи(_ s: CMSampleBuffer, _ тип: SCStreamOutputType) -> CMSampleBuffer? {
+        let t = s.presentationTimeStamp
+        guard t.isNumeric, t.epoch == 0, t >= .zero, !t.hasBeenRounded else { return nil }
+        let шаг = t.convertScale(шкала, method: .default)
+        guard шаг.isNumeric, шаг.timescale == шкала else { return nil }
+        if шаг == t { return s }
+        guard Int64(t.timescale) > 2 * Int64(шкала), s.isValid, s.dataReadiness == .ready,
+              s.numSamples > 0 else { return nil }
+        let срок: CMTime
+        switch тип {
+        case .screen:
+            guard s.numSamples == 1 else { return nil }
+            срок = .invalid
+        case .microphone:
+            guard let f = s.formatDescription?.audioStreamBasicDescription,
+                  f.mFormatID == kAudioFormatLinearPCM, f.mSampleRate == Double(шкала),
+                  s.duration == CMTime(value: Int64(s.numSamples), timescale: шкала),
+                  !s.duration.hasBeenRounded else { return nil }
+            срок = CMTime(value: 1, timescale: шкала)
+        default: return nil
+        }
+        let начало = CMTime(value: шаг.value, timescale: шкала)
+        let время = CMSampleTimingInfo(duration: срок, presentationTimeStamp: начало, decodeTimeStamp: .invalid)
+        return try? CMSampleBuffer(copying: s, withNewTiming: [время])
     }
 
     func событие(_ sampleBuffer: CMSampleBuffer, _ type: SCStreamOutputType) -> Событие {

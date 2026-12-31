@@ -1440,8 +1440,8 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             канал.continuation.yield($0)
         }
         let сеанс = СеансЭфира(приём: приём, пуск: {
-            for t: Int64 in [3200,4800] {
-                let время = CMTime(value: t, timescale: 48000)
+            for t: Int64 in [1_000_000_001,1_033_333_334] {
+                let время = CMTime(value: t, timescale: 1_000_000_000)
                 try растр(77, время, срок: .invalid).withUnsafeSampleBuffer { s in
                     отметитьКадр(s)
                     приём.доставить(s, .screen)
@@ -1460,4 +1460,35 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     #expect(остановок == 1)
     let адрес = try #require(файл)
     _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: 1, timescale: 30))
+}
+
+@available(macOS 26, *)
+@Test func разрывНаносекунд() throws {
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let выход = OSAllocatedUnfairLock(initialState: [ПриёмЭфира.Событие]())
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: 4) { событие in
+        выход.withLock { $0.append(событие) }
+    }
+    for нс: Int64 in [1_000_000_001, 1_033_354_167, 1_033_333_334] {
+        let t = CMTime(value: нс, timescale: 1_000_000_000)
+        try блок(11, t).withUnsafeSampleBuffer { s in
+            приём.доставить(s, .microphone)
+            #expect(s.presentationTimeStamp == t)
+        }
+    }
+    let неточно = CMTime(value: 1_000_000_001, timescale: 1_000_000_000).convertScale(48000, method: .default)
+    try блок(11, неточно).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
+    let события = выход.withLock { $0 }
+    try #require(события.count == 4)
+    guard case .пропуск(.microphone, _) = события[3] else {
+        Issue.record("Принята ранее округлённая метка")
+        return
+    }
+    var история = try ДоставкаКадра(выпуск: кодДоставки.get(), начало: 48000)
+    try приём.буферы.подтвердить(события[0], в: &история, шкала: 48000)
+    #expect(throws: ДоставкаКадра.Ошибка.разрыв) {
+        try приём.буферы.подтвердить(события[1], в: &история, шкала: 48000)
+    }
+    try приём.буферы.подтвердить(события[2], в: &история, шкала: 48000)
 }
