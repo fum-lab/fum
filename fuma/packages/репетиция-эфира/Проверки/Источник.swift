@@ -408,12 +408,15 @@ let выпускСреза = Result {
 @Test func ресурсыЗаписи() async throws {
     let каталог = ProcessInfo.processInfo.environment["FUMA_REHEARSAL_RESOURCES"]
     var ресурсы: [String] = []
+    var кэш = [String: Data]()
     func загрузить(_ имя: String) throws -> Data {
         ресурсы.append(имя)
-        if let каталог {
-            return try Data(contentsOf: URL(fileURLWithPath: каталог).appendingPathComponent(имя + ".json"))
-        }
-        return try вызватьКонструктор("выпустить-план", имя + ".fuma", Data())
+        if let данные = кэш[имя] { return данные }
+        let данные = try каталог.map {
+            try Data(contentsOf: URL(fileURLWithPath: $0).appendingPathComponent(имя + ".json"))
+        } ?? вызватьКонструктор("выпустить-план", имя + ".fuma", Data())
+        кэш[имя] = данные
+        return данные
     }
     let пакет = try ГрафыЗаписи(открытие: 1600, читать: загрузить)
     let снимок = СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: 3200, конец: 4800,
@@ -448,6 +451,32 @@ let выпускСреза = Result {
         #expect(часть.звук == Data(count: часть.звук.count))
     }
     #expect(начала == [0, 733, 48733, 48734])
+    let прервано = папка.appendingPathComponent("процесс")
+    let планы = кэш
+    try await #require(processExitsWith: .signal(SIGKILL)) { [прервано = прервано as URL, планы = планы as [String: Data]] in
+        guard ExitTest.current != nil else { throw CocoaError(.coderInvalidValue) }
+        let графы = try ГрафыЗаписи(открытие: 1600) { имя in
+            guard let план = планы[имя] else { throw CocoaError(.fileReadNoSuchFile) }
+            return план
+        }
+        let сборка = try СборкаРепетиции(каталог: прервано)
+        let часть = try графы.заставка(0..<733, ширина: 64, высота: 64, частота: 48000)
+        try await сборка.добавить(часть, от: 100, до: 833, графы: графы)
+        let хвост = try графы.заставка(733..<800, ширина: 64, высота: 64, частота: 48000)
+        try await сборка.добавить(хвост, от: 833, до: 900, графы: графы)
+        raise(SIGKILL)
+    }
+    #expect(!FileManager.default.fileExists(atPath: прервано.appendingPathComponent("опись.plist").path))
+    var восстановлено = [Int64]()
+    try ЧастиРепетиции.воспроизвести(из: прервано, стыки: стыкиЧастей,
+        шкала: загрузить("шкала-повтора"), размер: загрузить("размер-архива")) { часть in
+        восстановлено.append(часть.метка.value)
+        let длина: Int64 = часть.метка.value == 0 ? 733 : 67
+        #expect(часть.длительность == CMTime(value: длина, timescale: 48000))
+        #expect(часть.звук == Data(count: Int(длина) * 2))
+        #expect(часть.кадр == Data(Array(repeating: [UInt8(0),0,0,255], count: 4096).joined()))
+    }
+    #expect(восстановлено == [0, 733])
     let подкаталог = папка.appendingPathComponent("прерывание")
     let сборка = try СборкаРепетиции(каталог: подкаталог)
     try await сборка.добавить(пауза, от: 100, до: 833, графы: пакет)
