@@ -370,6 +370,7 @@ private let дорожкаРепетиции = Result {
     do {
         try части.завершить(конец: 12800, выпуск: кодСтыков.get())
         if сценарий == .полный || сценарий == .пауза {
+            if сценарий == .полный { try await проверитьМеню(архив, каталогЧастей) }
             try await проверитьОтмену(каталогЧастей)
             try await проверитьЧасы(копия, ожидание, каталог: каталогЧастей)
         }
@@ -839,4 +840,33 @@ private func проверитьОтмену(_ каталог: URL) async throws 
     try #require(пути.count == 1)
     #expect(!FileManager.default.fileExists(atPath: пути[0].deletingLastPathComponent().path))
     #expect(двигатель.attachedNodes == до)
+}
+
+@available(macOS 26, *)
+@MainActor
+private func проверитьМеню(_ архив: URL, _ каталог: URL) async throws {
+    _ = NSApplication.shared
+    var выбор: URL? = архив
+    let команда = ОкноРепетиции(выбрать: { выбор }, показать: { _ in })
+    let меню = NSMenu()
+    команда.подключить(в: меню, русский: true)
+    let пункт = try #require(меню.items.first)
+    #expect(пункт.title == "Открыть репетицию…")
+    меню.performActionForItem(at: 0)
+    let первое = try #require(команда.окно)
+    let первый = try #require(команда.показ)
+    #expect(первое.title == архив.lastPathComponent)
+    выбор = nil
+    меню.performActionForItem(at: 0)
+    #expect(команда.окно === первое && !первый.isCancelled)
+    выбор = каталог
+    меню.performActionForItem(at: 0)
+    let второе = try #require(команда.окно)
+    let второй = try #require(команда.показ)
+    #expect(первое !== второе && первый.isCancelled)
+    #expect(второе.title == каталог.lastPathComponent)
+    второе.close()
+    #expect(второй.isCancelled && команда.окно == nil && команда.показ == nil)
+    await первый.value
+    await второй.value
 }

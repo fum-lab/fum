@@ -1,25 +1,39 @@
 import AppKit
 import AVFoundation
-import FUMRehearsal
 
 @available(macOS 26, *)
 @MainActor
-final class ОкноРепетиции: NSObject, NSWindowDelegate {
-    private static let команда = ОкноРепетиции()
-    private var окно: NSWindow?
-    private var показ: Task<Void, Never>?
+public final class ОкноРепетиции: NSObject, NSWindowDelegate {
+    private static let команда = ОкноРепетиции(выбрать: { панель() }, показать: { $0.makeKeyAndOrderFront(nil) })
+    private(set) var окно: NSWindow?
+    private(set) var показ: Task<Void, Never>?
+    private let выбрать: () -> URL?
+    private let показать: (NSWindow) -> Void
 
-    static func добавить(в меню: NSMenu, русский: Bool) {
-        меню.addItem(withTitle: русский ? "Открыть репетицию…" : "Open Rehearsal…",
-                     action: #selector(открыть), keyEquivalent: "").target = команда
+    init(выбрать: @escaping () -> URL?, показать: @escaping (NSWindow) -> Void) {
+        self.выбрать = выбрать
+        self.показать = показать
     }
 
-    @objc private func открыть() {
+    public static func добавить(в меню: NSMenu, русский: Bool) {
+        команда.подключить(в: меню, русский: русский)
+    }
+
+    func подключить(в меню: NSMenu, русский: Bool) {
+        меню.addItem(withTitle: русский ? "Открыть репетицию…" : "Open Rehearsal…",
+                     action: #selector(открыть), keyEquivalent: "").target = self
+    }
+
+    private static func панель() -> URL? {
         let выбор = NSOpenPanel()
         выбор.canChooseDirectories = true
         выбор.canChooseFiles = true
         выбор.allowsMultipleSelection = false
-        guard выбор.runModal() == .OK, let адрес = выбор.url else { return }
+        return выбор.runModal() == .OK ? выбор.url : nil
+    }
+
+    @objc private func открыть() {
+        guard let адрес = выбрать() else { return }
         окно?.close()
         let новое = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 960, height: 540),
                             styleMask: [.titled, .closable, .resizable, .miniaturizable],
@@ -33,9 +47,10 @@ final class ОкноРепетиции: NSObject, NSWindowDelegate {
         новое.title = адрес.lastPathComponent
         новое.center()
         окно = новое
-        новое.makeKeyAndOrderFront(nil)
+        показать(новое)
         показ = Task {
             do {
+                try Task.checkCancellation()
                 let двигатель = AVAudioEngine()
                 let плеер = try await Self.подготовить(адрес, двигатель)
                 defer {
@@ -87,7 +102,7 @@ final class ОкноРепетиции: NSObject, NSWindowDelegate {
         try АрхивРепетиции.прочитать(из: адрес)
     }
 
-    func windowWillClose(_ notification: Notification) {
+    public func windowWillClose(_ notification: Notification) {
         показ?.cancel()
         показ = nil
         окно = nil

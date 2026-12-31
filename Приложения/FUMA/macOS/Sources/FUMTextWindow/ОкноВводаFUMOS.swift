@@ -1,3 +1,4 @@
+import FUMRehearsal
 import FUMPureModelStep
 import AppKit
 import AVFoundation

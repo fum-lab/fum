@@ -1,3 +1,4 @@
+import FUMRehearsal
 import AppKit
 import UniformTypeIdentifiers
 
