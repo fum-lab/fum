@@ -143,12 +143,34 @@ struct СтыкМикрофона: Sendable {
         }
         let граница = try отНачала(пауза).convertScale(шкала, method: .roundTowardNegativeInfinity)
         guard граница.isNumeric, граница.timescale == шкала else { throw ЗаписьЭфира.Ошибка.формат }
-        let вход = try блоки.map { (try отНачала($0.0), $0.1) }
-        return try собрать(вход, формат: формат, начало: начало, длина: длина, отзыв: граница.value)
+        return try собрать(блоки, формат: формат, начало: начало, длина: длина, отзыв: граница.value) { метка in
+            let время = try отНачала(метка)
+            let шаг = время.convertScale(шкала, method: .default)
+            guard шаг.isNumeric, шаг.timescale == шкала else { throw ЗаписьЭфира.Ошибка.формат }
+            if шаг == время { return (время, граница.value) }
+            let сетка = CMTime(value: шаг.value, timescale: шкала)
+            let обратно = сетка.convertScale(время.timescale,
+                method: сетка < время ? .roundTowardPositiveInfinity : .roundTowardNegativeInfinity)
+            guard Int64(время.timescale) > 2 * Int64(шкала), обратно.isNumeric, обратно == время
+            else { throw ЗаписьЭфира.Ошибка.формат }
+            guard метка < пауза else { return (сетка, 0) }
+            let остаток = CMTimeSubtract(пауза, метка)
+            let целые = остаток.convertScale(шкала, method: .roundTowardNegativeInfinity)
+            let (край, сбой) = шаг.value.addingReportingOverflow(целые.value)
+            guard остаток.isNumeric, !остаток.hasBeenRounded, целые.isNumeric,
+                  целые.timescale == шкала, !сбой else { throw ЗаписьЭфира.Ошибка.формат }
+            return (сетка, min(граница.value, край))
+        }
     }
 
     func собрать(_ блоки: [(CMTime, AVAudioPCMBuffer)], формат: AVAudioFormat,
                  начало: Int64, длина: AVAudioFrameCount, отзыв: Int64) throws -> AVAudioPCMBuffer {
+        try собрать(блоки, формат: формат, начало: начало, длина: длина, отзыв: отзыв) { ($0, отзыв) }
+    }
+
+    private func собрать(_ блоки: [(CMTime, AVAudioPCMBuffer)], формат: AVAudioFormat,
+                         начало: Int64, длина: AVAudioFrameCount, отзыв: Int64,
+                         привязать: (CMTime) throws -> (CMTime, Int64)) throws -> AVAudioPCMBuffer {
         let (конец, сбой) = начало.addingReportingOverflow(Int64(длина))
         guard !сбой, начало >= 0, отзыв >= 0, длина > 0, длина <= UInt32.max / 2,
               формат.commonFormat == .pcmFormatInt16, формат.channelCount == 1,
@@ -159,7 +181,8 @@ struct СтыкМикрофона: Sendable {
         guard let выход = итог.int16ChannelData?[0] else { throw ЗаписьЭфира.Ошибка.формат }
         выход.update(repeating: 0, count: Int(длина))
         var предыдущий: Int64 = 0
-        for (метка, блок) in блоки {
+        for (исходная, блок) in блоки {
+            let (метка, предел) = try привязать(исходная)
             guard метка.isNumeric, метка.epoch == 0, !метка.hasBeenRounded,
                   блок.format.isEqual(формат), let вход = блок.int16ChannelData?[0]
             else { throw ЗаписьЭфира.Ошибка.формат }
@@ -167,7 +190,7 @@ struct СтыкМикрофона: Sendable {
             let (хвост, переполнение) = t.value.addingReportingOverflow(Int64(блок.frameLength))
             guard t.isNumeric, !t.hasBeenRounded, t == метка, !переполнение
             else { throw ЗаписьЭфира.Ошибка.формат }
-            let параметры = [начало, конец, t.value, хвост, предыдущий, отзыв]
+            let параметры = [начало, конец, t.value, хвост, предыдущий, предел]
             let шаг: Перенос = try граф.исполнить(JSONEncoder().encode(параметры))
             guard шаг.из <= Int(блок.frameLength) - шаг.число,
                   шаг.вКадр <= Int(длина) - шаг.число else { throw ЗаписьЭфира.Ошибка.формат }
