@@ -28,14 +28,14 @@ public final class ЗаписьЭфира {
     public typealias Порция = CMReadySampleBuffer<CMSampleBuffer.DynamicContent>
 
     public func записать(кадр: Порция, звук: Порция, заставка: Порция, тишина: Порция,
-                         допуск: () throws -> Bool) async throws {
+                         допуск: ДопускЭфира, снимок: () throws -> СнимокУправления) async throws {
         guard кадр.presentationTimeStamp == заставка.presentationTimeStamp,
               звук.presentationTimeStamp == тишина.presentationTimeStamp,
               кадр.duration == заставка.duration, звук.duration == тишина.duration
         else { throw Ошибка.формат }
-        let разрешено = try допуск()
+        let разрешено = try допуск.проверить(снимок())
         try await видео.append(разрешено ? кадр : заставка)
-        let продолжить = try разрешено && допуск()
+        let продолжить = try разрешено && допуск.проверить(снимок())
         try await self.звук.append(продолжить ? звук : тишина)
     }
 

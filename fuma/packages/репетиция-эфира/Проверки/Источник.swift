@@ -4,13 +4,17 @@ import Testing
 @testable import FUMRehearsal
 
 func выполнитьГраф(_ имя: String, входные: Data) throws -> Data {
+    try вызватьКонструктор("исполнить-план", имя, входные)
+}
+
+private func вызватьКонструктор(_ команда: String, _ имя: String, _ входные: Data) throws -> Data {
     let каталог = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     let граф = каталог.appendingPathComponent(имя)
     let корень = каталог.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let процесс = Process()
     процесс.executableURL = корень.appendingPathComponent(".build/release/fum-konstruktor")
     процесс.currentDirectoryURL = корень
-    процесс.arguments = ["исполнить-план", граф.path]
+    процесс.arguments = [команда, граф.path]
     let вход = Pipe(), выход = Pipe()
     процесс.standardInput = вход
     процесс.standardOutput = выход
@@ -36,5 +40,23 @@ func выполнитьГраф(_ имя: String, входные: Data) throws -
     #expect(c.ignoreShadowsSingleWindow)
     #expect(throws: ИсточникЭфира.Ошибка.отказ) {
         try JSONDecoder().decode(ИсточникЭфира.self, from: Data(#"[false,0,0,"","",0,0,0]"#.utf8))
+    }
+}
+
+let выпускДопуска = Result {
+    try ДопускЭфира(выпуск: вызватьКонструктор("выпустить-план", "допуск-кодирования.fuma", Data()))
+}
+
+@Test func допускЗаписи() throws {
+    let граф = try выпускДопуска.get()
+    for окно in ["A", "B"] {
+        let вход: [Any] = [[1,"A"] as [Any], [1,окно] as [Any], 2,8,8,3,5,[[4,8],[5,9]]]
+        let ответ = try выполнитьГраф("допуск-кодирования.fuma", входные: JSONSerialization.data(withJSONObject: вход))
+        let ожидание = try JSONDecoder().decode(Bool.self, from: ответ)
+        #expect(ожидание == (окно == "A"))
+        let снимок = СнимокУправления(выбор: (1,"A"), сейчас: (1,окно), начало: 2, конец: 8,
+                                     подтверждено: 8, учтено: 3, издано: 5, изменения: [(4,8),(5,9)])
+        let результат = try граф.проверить(снимок)
+        #expect(результат == ожидание)
     }
 }
