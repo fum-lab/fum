@@ -374,6 +374,7 @@ private let дорожкаРепетиции = Result {
     #expect(повтор.elementsEqual(контроль))
     if сценарий == .полный {
         try части.завершить(конец: 12800, выпуск: кодСтыков.get())
+        try await проверитьЧасы(копия, ожидание, каталог: каталогЧастей)
         var собранные = Data()
         var времена = [Int64]()
         func прочитатьЧасти() throws {
@@ -634,12 +635,18 @@ private func проверитьХолст(_ архив: АрхивРепетиц
 }
 
 @MainActor
-private func проверитьЧасы(_ архив: АрхивРепетиции, _ ожидание: [Int16]) throws {
+private func проверитьЧасы(_ архив: АрхивРепетиции, _ ожидание: [Int16], каталог: URL? = nil) throws {
     let двигатель = AVAudioEngine()
     let формат = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
     try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 4096)
-    let плеер = try ПроигрывательАрхива(архив: архив, двигатель: двигатель,
-        граф: выпускШкалы.get(), размер: выпускРазмера.get(), выбор: выпускЧасов.get())
+    let плеер: ПроигрывательАрхива
+    if let каталог {
+        плеер = try ПроигрывательАрхива(каталог: каталог, двигатель: двигатель,
+            стыки: кодСтыков.get(), шкала: кодШкалы.get(), размер: кодРазмера.get(), выбор: выпускЧасов.get())
+    } else {
+        плеер = try ПроигрывательАрхива(архив: архив, двигатель: двигатель,
+            граф: выпускШкалы.get(), размер: выпускРазмера.get(), выбор: выпускЧасов.get())
+    }
     let холст = NSImageView(frame: NSRect(x: 0, y: 0, width: 64, height: 64))
     let выход = try #require(AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: 4096))
     try двигатель.start()
@@ -660,4 +667,52 @@ private func проверитьЧасы(_ архив: АрхивРепетици
         #expect((холст.image == nil) == (номер == nil))
     }
     #expect(данные.elementsEqual(ожидание))
+}
+
+@MainActor
+@Test func памятьПроигрывателя() throws {
+    func пик() throws -> Int64 {
+        var учёт = rusage()
+        try #require(getrusage(RUSAGE_SELF, &учёт) == 0)
+        return Int64(учёт.ru_maxrss)
+    }
+    let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    var части = try ЧастиРепетиции(каталог: каталог)
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let стыки = try кодСтыков.get()
+    let шкала = try кодШкалы.get()
+    let размер = try кодРазмера.get()
+    let выбор = try выпускЧасов.get()
+    let байтов = 8 * 512 * 512 * 4 + 96000
+    let часть = АрхивРепетиции(ширина: 512, высота: 512, частота: 48000, формат: "BGRA-PCM16LE-mono-2",
+        отсчёты: Array(repeating: 6000, count: 8),
+        шкала: Data(#"[[],48000,[[0,48000,"холст"]]]"#.utf8), пакеты: Data(count: байтов))
+    for i in 0..<16 {
+        try autoreleasepool { try части.записать(часть, от: Int64(i * 48000), до: Int64((i + 1) * 48000)) }
+    }
+    try части.завершить(конец: 768000, выпуск: стыки)
+    let двигатель = AVAudioEngine()
+    let формат = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
+    try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 6000)
+    let до = try пик()
+    let плеер = try ПроигрывательАрхива(каталог: каталог, двигатель: двигатель, стыки: стыки,
+                                       шкала: шкала, размер: размер, выбор: выбор)
+    let после = try пик()
+    let холст = NSImageView(frame: NSRect(x: 0, y: 0, width: 512, height: 512))
+    let выход = try #require(AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: 6000))
+    try двигатель.start()
+    defer { двигатель.stop() }
+    плеер.начать()
+    for i in 1...126 {
+        try #require(try двигатель.renderOffline(6000, to: выход) == .success)
+        if i == 1 || i == 126 {
+            let индекс = try плеер.обновить(на: холст)
+            #expect(индекс == i)
+        }
+    }
+    print("peak bytes", байтов * 16, до, после, try пик())
+    try FileManager.default.removeItem(at: каталог.appendingPathComponent("15.plist"))
+    try #require(try двигатель.renderOffline(6000, to: выход) == .success)
+    #expect(throws: (any Error).self) { _ = try плеер.обновить(на: холст) }
+    #expect(холст.image == nil)
 }

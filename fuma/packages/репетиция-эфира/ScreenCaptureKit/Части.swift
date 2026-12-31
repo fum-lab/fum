@@ -47,6 +47,13 @@ public struct ЧастиРепетиции: Sendable {
 
     public static func воспроизвести(из каталог: URL, стыки: Data, шкала: Data, размер: Data,
                                      приём: (АрхивРепетиции.Пакет) throws -> Void) throws {
+        try перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, _ in
+            try приём(пакет)
+        }
+    }
+
+    static func перебрать(из каталог: URL, стыки: Data, шкала: Data, размер: Data,
+                           приём: (АрхивРепетиции.Пакет, @escaping @Sendable () throws -> АрхивРепетиции) throws -> Void) throws {
         guard каталог.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
         let данные = try Data(contentsOf: каталог.appendingPathComponent("опись.plist"))
         let опись: Опись = try ОболочкаРепетиции.распаковать(данные)
@@ -54,7 +61,7 @@ public struct ЧастиРепетиции: Sendable {
         let сцены = try ВыпускЭфира(выпуск: шкала)
         let длины = try ВыпускЭфира(выпуск: размер)
         var формат: [Int]?
-        func читать(_ номер: Int, _ часть: Часть) throws -> АрхивРепетиции {
+        @Sendable func читать(_ номер: Int, _ часть: Часть) throws -> АрхивРепетиции {
             let файл = try Data(contentsOf: путь(каталог, номер))
             guard Data(SHA256.hash(data: файл)) == часть.сумма else { throw CocoaError(.fileReadCorruptFile) }
             return try ОболочкаРепетиции.распаковать(файл)
@@ -75,7 +82,9 @@ public struct ЧастиРепетиции: Sendable {
                 let архив = try читать(номер, часть)
                 _ = try архив.воспроизвести(сцены, длины) { пакет in
                     let метка = CMTime(value: часть.начало + пакет.метка.value, timescale: пакет.метка.timescale)
-                    try приём(.init(метка: метка, длительность: пакет.длительность, кадр: пакет.кадр, звук: пакет.звук))
+                    let общий = АрхивРепетиции.Пакет(метка: метка, длительность: пакет.длительность,
+                                                       кадр: пакет.кадр, звук: пакет.звук)
+                    try приём(общий) { try читать(номер, часть) }
                 }
             }
         }

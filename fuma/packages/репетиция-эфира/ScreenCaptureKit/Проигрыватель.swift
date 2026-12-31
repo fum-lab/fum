@@ -3,8 +3,29 @@ import AVFoundation
 
 @MainActor
 public final class ПроигрывательАрхива {
-    private let архив: АрхивРепетиции
-    private let кадры: [АрхивРепетиции.Пакет]
+    private typealias Показ = @MainActor (NSImageView) throws -> Void
+    private let кадры: [Показ]
+
+    private struct Задание {
+        let метка, длительность: CMTime
+        let звук: Data
+        let показ: Показ
+
+        init(_ пакет: АрхивРепетиции.Пакет, _ открыть: @escaping @Sendable () throws -> АрхивРепетиции) {
+            метка = пакет.метка
+            длительность = пакет.длительность
+            звук = пакет.звук.withUnsafeBytes { Data($0) }
+            let диапазон = пакет.кадр.indices
+            показ = { [метка, длительность] холст in
+                let архив = try открыть()
+                guard диапазон.lowerBound >= архив.пакеты.startIndex,
+                      диапазон.upperBound <= архив.пакеты.endIndex else { throw CocoaError(.fileReadCorruptFile) }
+                let кадр = АрхивРепетиции.Пакет(метка: метка, длительность: длительность,
+                                                кадр: архив.пакеты[диапазон], звук: Data())
+                try архив.показать(кадр, на: холст)
+            }
+        }
+    }
     private let концы: [Int64]
     private let выбор: ВыпускЭфира
     private let узел = AVAudioPlayerNode()
@@ -16,15 +37,36 @@ public final class ПроигрывательАрхива {
                       размер: ВыпускЭфира(выпуск: размер), выбор: ВыпускЭфира(выпуск: позиция))
     }
 
-    init(архив: АрхивРепетиции, двигатель: AVAudioEngine, граф: ВыпускЭфира,
+    convenience init(архив: АрхивРепетиции, двигатель: AVAudioEngine, граф: ВыпускЭфира,
          размер: ВыпускЭфира, выбор: ВыпускЭфира) throws {
-        var блоки = [АрхивРепетиции.Пакет]()
-        _ = try архив.воспроизвести(граф, размер) { блоки.append($0) }
-        self.архив = архив
+        var блоки = [Задание]()
+        _ = try архив.воспроизвести(граф, размер) { пакет in
+            блоки.append(Задание(пакет) { архив })
+        }
+        try self.init(блоки: блоки, двигатель: двигатель, выбор: выбор)
+    }
+
+    public convenience init(каталог: URL, двигатель: AVAudioEngine, стыки: Data,
+                            шкала: Data, размер: Data, позиция: Data) throws {
+        try self.init(каталог: каталог, двигатель: двигатель, стыки: стыки, шкала: шкала,
+                      размер: размер, выбор: ВыпускЭфира(выпуск: позиция))
+    }
+
+    convenience init(каталог: URL, двигатель: AVAudioEngine, стыки: Data,
+                     шкала: Data, размер: Data, выбор: ВыпускЭфира) throws {
+        var блоки = [Задание]()
+        try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, открыть in
+            блоки.append(Задание(пакет, открыть))
+        }
+        try self.init(блоки: блоки, двигатель: двигатель, выбор: выбор)
+    }
+
+    private init(блоки: [Задание], двигатель: AVAudioEngine, выбор: ВыпускЭфира) throws {
         self.выбор = выбор
-        кадры = блоки
+        кадры = блоки.map(\.показ)
         концы = блоки.map { $0.метка.value + $0.длительность.value }
-        let частота = Double(архив.частота)
+        guard let первый = блоки.first else { throw CocoaError(.coderInvalidValue) }
+        let частота = Double(первый.метка.timescale)
         guard let вход = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: частота,
                                        channels: 1, interleaved: true),
               let выход = AVAudioFormat(standardFormatWithSampleRate: частота, channels: 1),
@@ -86,10 +128,10 @@ public final class ПроигрывательАрхива {
                 холсте.image = nil
                 return nil
             }
-            try архив.показать(кадры[ответ.индекс], на: холсте)
+            try кадры[ответ.индекс](холсте)
             return ответ.индекс
         } catch {
-            холсте.image = nil
+            остановить(на: холсте)
             throw error
         }
     }
