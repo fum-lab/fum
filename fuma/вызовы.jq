@@ -1191,7 +1191,9 @@ def refinement_flags:
   (type=="array" and .[0]=="массив") as $tuple |
   # Словарь полей сохраняет признак открытости, но его ключи принадлежат программе.
   def nodes:
-    if type=="array" and length==2 and .[0]=="объект" and (.[1]|type=="object")
+    # Закрытый вектор уже проверен вместе с элементом. Его positions — служебное поле.
+    if result_vector then empty
+    elif type=="array" and length==2 and .[0]=="объект" and (.[1]|type=="object")
     then {}, (.[1][]|nodes)
     else ., (.[]? | nodes) end;
   fuma_refinement_flags([nodes |
