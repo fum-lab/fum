@@ -1,3 +1,4 @@
+import ScreenCaptureKit
 import AVFoundation
 import Testing
 @testable import FUMRehearsal
@@ -114,4 +115,50 @@ private func блок(_ уровень: Int16, _ время: CMTime) throws -> C
     #expect(pcm.count == 12800)
     #expect(pcm.elementsEqual(эталон.flatMap { Array(repeating: $0, count: 1600) }))
     print("MOV", try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize!, яркость, pcm.count)
+}
+
+@available(macOS 26, *)
+@Test func ссылкиЭфира() throws {
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let первый = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) { _ in }
+    let второй = try ПриёмЭфира(источник: источник, открытие: 3200, шкала: 48000) { _ in }
+    let t = CMTime(value: 2, timescale: 30)
+    let видео = try растр(55, t)
+    let звук = try блок(84, t)
+    let кадр = try видео.withUnsafeSampleBuffer { s -> ПорцияЭфира.Ссылка in
+        #expect(второй.порция(s, .screen) == nil)
+        let список = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: true)! as NSArray
+        let поля = список[0] as! NSMutableDictionary
+        поля[SCStreamFrameInfo.status.rawValue] = SCFrameStatus.blank.rawValue
+        #expect(второй.порция(s, .screen) == nil)
+        поля[SCStreamFrameInfo.status.rawValue] = SCFrameStatus.complete.rawValue
+        let p = try #require(второй.порция(s, .screen))
+        #expect(p.буфер === s)
+        #expect(второй.порция(s, .microphone) == nil)
+        return try p.ссылка(11)
+    }
+    try звук.withUnsafeSampleBuffer { s in
+        #expect(первый.порция(s, .audio) == nil)
+        #expect(второй.порция(s, .screen) == nil)
+        let грубый = try ПриёмЭфира(источник: источник, открытие: 1, шкала: 10) { _ in }
+        let неточный = try #require(грубый.порция(s, .microphone))
+        #expect(throws: ИсточникЭфира.Ошибка.отказ) { try неточный.ссылка(12) }
+        let старый = try #require(первый.порция(s, .microphone))
+        let новый = try #require(второй.порция(s, .microphone))
+        #expect(throws: ИсточникЭфира.Ошибка.отказ) { try новый.ссылка(0) }
+        func решение(_ звук: ПорцияЭфира) throws -> [Any] {
+            let ссылки = try JSONEncoder().encode([кадр, звук.ссылка(12)])
+            let пара = try JSONSerialization.jsonObject(with: ссылки) as! [Any]
+            let вход = [[3200,3200,"диалог","A"] as [Any]] + пара
+            let выход = try выполнитьГраф("отсчёт-записи.fuma", входные: JSONSerialization.data(withJSONObject: вход))
+            return try JSONSerialization.jsonObject(with: выход) as! [Any]
+        }
+        let позднее = try решение(старый)
+        let текущее = try решение(новый)
+        #expect(позднее[1] as? Int == 11)
+        #expect(позднее[2] as? Int == 0)
+        #expect(текущее[1] as? Int == 11)
+        #expect(текущее[2] as? Int == 12)
+    }
 }

@@ -40,15 +40,31 @@ public struct ИсточникЭфира: Decodable, Sendable {
     }
 
     @MainActor
-    public func подготовить(окно: SCWindow, метка: String, выход: any SCStreamOutput,
-                            наблюдатель: any SCStreamDelegate) throws -> SCStream {
+    public func подготовить(окно: SCWindow, метка: String, открытие: Int64, шкала: CMTimeScale,
+                            принять: @escaping @Sendable (ПриёмЭфира.Событие) -> Void) throws -> СеансЭфира {
         guard окно.windowID == номер, окно.owningApplication?.processID == процесс,
               метка.utf8.elementsEqual(экземпляр.utf8) else { throw Ошибка.подмена }
+        let выход = try ПриёмЭфира(источник: self, открытие: открытие, шкала: шкала, принять: принять)
         let поток = SCStream(filter: SCContentFilter(desktopIndependentWindow: окно),
-                             configuration: настройки(), delegate: наблюдатель)
+                             configuration: настройки(), delegate: выход)
         let очередь = DispatchQueue(label: "fum.rehearsal")
         try поток.addStreamOutput(выход, type: .screen, sampleHandlerQueue: очередь)
         try поток.addStreamOutput(выход, type: .microphone, sampleHandlerQueue: очередь)
-        return поток
+        return СеансЭфира(поток: поток, приём: выход)
     }
+}
+
+@available(macOS 15, *)
+@MainActor
+public final class СеансЭфира {
+    private let поток: SCStream
+    private let приём: ПриёмЭфира
+
+    fileprivate init(поток: SCStream, приём: ПриёмЭфира) {
+        self.поток = поток
+        self.приём = приём
+    }
+
+    public func начать() async throws { try await поток.startCapture() }
+    public func остановить() async throws { try await поток.stopCapture() }
 }

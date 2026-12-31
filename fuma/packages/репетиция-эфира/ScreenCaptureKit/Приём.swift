@@ -1,0 +1,92 @@
+import Foundation
+import ScreenCaptureKit
+
+@available(macOS 15, *)
+public struct ПорцияЭфира {
+    public enum Канал: Sendable { case кадр, микрофон }
+    public let канал: Канал
+    public let буфер: CMSampleBuffer
+    public let время: CMTime
+    public let открытие: Int64
+    public let экземпляр: String
+    public let шкала: CMTimeScale
+
+    // Номер назначает хранилище. Нуль оставлен для закрытого выхода.
+    public struct Ссылка: Encodable, Sendable {
+        let время, открытие: Int64
+        let экземпляр: String
+        let номер: Int64
+
+        public func encode(to encoder: Encoder) throws {
+            var поля = encoder.unkeyedContainer()
+            try поля.encode(время)
+            try поля.encode(открытие)
+            try поля.encode(экземпляр)
+            try поля.encode(номер)
+        }
+    }
+
+    public func ссылка(_ номер: Int64) throws -> Ссылка {
+        let метка = время.convertScale(шкала, method: .default)
+        guard номер > 0, метка.isNumeric, метка == время else { throw ИсточникЭфира.Ошибка.отказ }
+        return Ссылка(время: метка.value, открытие: открытие, экземпляр: экземпляр, номер: номер)
+    }
+}
+
+@available(macOS 15, *)
+public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDelegate, Sendable {
+    public enum Событие {
+        case данные(ПорцияЭфира)
+        case пропуск(SCStreamOutputType, CMTime)
+        case остановка(Error)
+    }
+    private let экземпляр: String
+    private let открытие: Int64
+    private let шкала: CMTimeScale
+    private let принять: @Sendable (Событие) -> Void
+
+    init(источник: ИсточникЭфира, открытие: Int64, шкала: CMTimeScale,
+         принять: @escaping @Sendable (Событие) -> Void) throws {
+        guard открытие > 0, шкала > 0 else { throw ИсточникЭфира.Ошибка.отказ }
+        self.экземпляр = источник.экземпляр
+        self.открытие = открытие
+        self.шкала = шкала
+        self.принять = принять
+    }
+
+    public func stream(_ stream: SCStream, didStopWithError error: Error) {
+        принять(.остановка(error))
+    }
+
+    public func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer,
+                       of type: SCStreamOutputType) {
+        guard let данные = порция(sampleBuffer, type) else {
+            принять(.пропуск(type, sampleBuffer.presentationTimeStamp))
+            return
+        }
+        принять(.данные(данные))
+    }
+
+    func порция(_ s: CMSampleBuffer, _ тип: SCStreamOutputType) -> ПорцияЭфира? {
+        let t = s.presentationTimeStamp
+        guard s.isValid, s.dataReadiness == .ready, s.numSamples > 0,
+              t.isNumeric, t.epoch == 0, t >= .zero else { return nil }
+        let канал: ПорцияЭфира.Канал
+        switch тип {
+        case .screen:
+            guard s.imageBuffer != nil,
+                  let записи = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: false)
+                    as? [[SCStreamFrameInfo: Any]],
+                  let код = записи.first?[.status] as? Int,
+                  SCFrameStatus(rawValue: код) == .complete else { return nil }
+            канал = .кадр
+        case .microphone:
+            guard s.formatDescription?.mediaType == .audio, s.dataBuffer != nil else { return nil }
+            канал = .микрофон
+        default:
+            return nil
+        }
+        return ПорцияЭфира(канал: канал, буфер: s, время: t, открытие: открытие,
+                           экземпляр: экземпляр, шкала: шкала)
+    }
+}
