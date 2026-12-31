@@ -3264,20 +3264,39 @@ def compile_steps($plan):
 # Создание из программы конструктора с точным контрактом и примерами.
 def create_source_after_input_check($name):
   . as $p |
+  # Привязка снимка плана к двум правилам FUMA. Входные примеры уже проверены конструктором.
+  def tree_reference:
+    if type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string"
+    then .[1] else error("Нужна ссылка на дерево") end;
+  def tree_descriptor:
+    if type=="object" and keys==["дерево"] and (."дерево"|type=="array" and length==3 and
+      (.[2]|type)=="string" and (.[0]|type=="array" and all(.[];
+        type=="array" and length==3 and (.[0]|type)=="string" and (.[2]|type)=="string" and
+        (.[1]|type=="array" and all(.[];type=="string")))) and
+      (.[1]|type=="array" and all(.[];type=="array" and length==3 and all(.[];type=="string"))))
+    then ."дерево" else error("Нужен формат описания дерева") end;
+  ($p.contract."выход"|type=="object" and keys==["дерево"]) as $tree |
+  if $tree and ($p.definitions // [])!=[] then error("Нужен план без локальных определений") else . end |
   if (has("definitions") and (.definitions|type)!="array") or (del(.definitions)|keys)!=["cases","contract","create","result"] or
      ($p.contract|keys)!=["вход","выход"] or
      ($p.create|type)!="array" or
      any($p.create[];type!="array" or length!=2 or (.[0]|type)!="string" or .[0]=="") or
      ($p.cases|type)!="array" or ($p.cases|length)==0 or
      any($p.cases[];. as $case | type!="object" or keys!=["вход","ожидание"] or
-         ($p.contract."выход"|accepts_result($case."ожидание"|data_kind("выход"))|not))
+         (($tree|not) and ($p.contract."выход"|accepts_result($case."ожидание"|data_kind("выход"))|not)))
   then error("Нужны переменные, результат и примеры точного контракта") else . end |
   {"схема":"fum.определение-оператора.2","идентификатор":$name,"версия":1,
    "правила":[],"определения":($p.definitions // []),"шаги":[{"идентификатор":$name,"оператор":"вычислить-JSON",
      "аргументы":{"граф":{"схема":"fuma.граф-JSON.2","числа":"целые64-без-дробей",
        "переменные":($p.create|map({"имя":.[0],"значение":.[1]})),"результат":$p.result}}}]} |
   graph_order as $order |
-  if exact_result($p.contract."вход")!=$p.contract."выход"
+  if $tree then
+    if fuma_tree_return([($p.create|map([.[0],(.[1]|tree_reference)])),
+        ($p.result|tree_reference),
+        fuma_tree_inclusion([($p.contract."вход"|tree_descriptor),($p.contract."выход"|tree_descriptor)]),
+        ($p.cases|all(.[]; ."вход"==."ожидание"))])
+    then . else error("Не доказан возврат дерева") end
+  elif exact_result($p.contract."вход")!=$p.contract."выход"
   then error("Результат не соответствует контракту") else . end;
 
 # Явный контракт проверяется отдельно от вывода без подсказок.

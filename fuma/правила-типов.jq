@@ -853,4 +853,8 @@ def fuma_tree_compare($arg):
   (if ($v6 | checked_condition) then (if ($v30 | checked_condition) then "опровергнуто" else (if ($v31 | checked_condition) then "доказано" else "неизвестно" end) end) else "отказ" end);
 def fuma_tree_inclusion($arg):
   fuma_tree_compare(fuma_tree_rename($arg));
+def fuma_tree_return($arg):
+  ([($arg | checked_item(0)),[true, ((["."] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | checked_array | map(. as $item1 | "вход"))]] | if (.[0]|type)=="array" then reduce .[0][] as $item1 (.[1]; . as $state1 | [(if ((if ((($item1 | checked_item(0)) == "") | checked_condition) then false else ($state1 | checked_item(0)) end) | checked_condition) then ([false, true] == ($item1 | checked_array | map(. as $item3 | ([($state1 | checked_item(1)),false] | if (.[0]|type)=="array" then reduce .[0][] as $item4 (.[1]; . as $state4 | (if (($item3 == $item4) | checked_condition) then true else $state4 end)) else error("Свёртка требует массив") end)))) else false end), ([($state1 | checked_item(1)), [($item1 | checked_item(0))]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)]) else error("Свёртка требует массив") end) as $v0 |
+  ([($v0 | checked_item(1)),false] | if (.[0]|type)=="array" then reduce .[0][] as $item2 (.[1]; . as $state2 | (if (($item2 == ($arg | checked_item(1))) | checked_condition) then true else $state2 end)) else error("Свёртка требует массив") end) as $v1 |
+  ([true, true, "доказано", true] == [($v0 | checked_item(0)), $v1, ($arg | checked_item(2)), ($arg | checked_item(3))]);
 def fuma_fixed_stream: true;

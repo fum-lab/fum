@@ -573,5 +573,9 @@
   {
     "graph": "включение-контрактов-дерева",
     "name": "fuma_tree_inclusion"
+  },
+  {
+    "graph": "допуск-возврата-дерева",
+    "name": "fuma_tree_return"
   }
 ]
