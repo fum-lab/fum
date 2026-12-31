@@ -725,5 +725,25 @@
   {
     "graph": "тип-условного-пути",
     "name": "fuma_match_path_kind"
+  },
+  {
+    "graph": "места-вызова-версии",
+    "name": "fuma_call_sites"
+  },
+  {
+    "graph": "видимость-источника-вызовов",
+    "name": "fuma_source_visible"
+  },
+  {
+    "graph": "источник-поля-вызовов",
+    "name": "fuma_field_source"
+  },
+  {
+    "graph": "размеры-явного-отображения",
+    "name": "fuma_map_dimensions"
+  },
+  {
+    "graph": "общие-размеры-вызовов",
+    "name": "fuma_common_dimensions"
   }
 ]

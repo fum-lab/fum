@@ -2466,6 +2466,21 @@ def local_signatures($dynamic):
   def key: definition_key;
   # Предложение от единственного места вызова. check_input проверяет его при вызове.
   . as $program |
+  # Привязка проекций вызывающих графов к правилам FUMA.
+  def supplied_fields($target;$initial):
+    [$program."шаги"[0]."аргументы",$program."определения"[]? |
+      ."граф" as $g | fuma_call_sites([$target."идентификатор",$target."версия",$g]) as $sites |
+      select($sites!=[]) | {g:$g,sites:$sites,names:[$g."переменные"[]?."имя"]}] as $contexts |
+    reduce $initial.fields[] as $field ($initial;
+      if .positions[$field]!="любое" then . else
+        fuma_common_dimensions([$contexts[] | . as $c |
+          (first($c.g."переменные"[]? |
+            select((."значение"|type)=="object" and (."значение"|has($field))) |
+            select(fuma_source_visible([."имя",$c.names,$c.g])) |
+            select(fuma_field_source([$c.g,$c.sites,."имя",$field])) |
+            fuma_map_dimensions({"выражение":."значение"[$field]})) // [false,0,0])]) as $size |
+        if $size[0] then .positions[$field]={minimum:$size[1],positions:{},element:{minimum:$size[2],positions:{}}}
+        else . end end);
   def supplied_element($target;$pos):
     [$program."шаги"[0]."аргументы", $program."определения"[]? |
       . as $caller | ."граф" | .. | arrays |
@@ -2503,9 +2518,15 @@ def local_signatures($dynamic):
       if $decision=="конфликт" then error({conflict:true,reason:("Тело противоречит типу входа определения "+($d|key))})
       elif $decision=="диапазон" then error("Нужна проверка диапазона аргумента вызова")
       elif $decision!="допуск" then error("Неизвестный результат проверки входа определения") else . end |
-      ($cases.result // ($doc|graph_kind({"вход":(if $rules!=[] and ($arg=="JSON" or $rules[0].kind!="с-длиной") then (environment_for($rules)."вход")
-          elif $arg=="JSON" then "любое"
-          else ($arg|open_input_form) end)};$known))) as $result |
+      ($cases.result // ($doc |
+        (if $rules!=[] and ($arg=="JSON" or $rules[0].kind!="с-длиной") then environment_for($rules)."вход"
+         elif $arg=="JSON" then "любое" else ($arg|open_input_form) end) as $initial |
+        try graph_kind({"вход":$initial};$known) catch
+          (. as $failure |
+           if ($initial|type)=="object" and $initial.fields!=null and ($failure|type)=="object" and $failure.kind=="любое" and $failure.operation=="путь-или-null" then
+             supplied_fields($d;$initial) as $fields |
+             if $fields==$initial then error($failure) else $doc|graph_kind({"вход":$fields};$known) end
+           else error($failure) end))) as $result |
       if ($result|fits_interface($out)|not) then
         error({conflict:(($result|closed_kind) and (any($result|alternatives; .==$out)|not)),reason:("Неверный тип выхода определения "+($d|key))})
       else ($d."граф"|finite_rows) as $rows |

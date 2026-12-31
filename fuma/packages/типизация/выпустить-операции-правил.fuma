@@ -2,6 +2,7 @@
   "contract":{"вход":{"minimum":0,"positions":{},"element":"строка"},"выход":"строка"},
   "create":[
     ["правила",["массив",
+      ["массив","путь-при-совпадении",">=3 and length<=11",". as $args | reduce $args[1:][] as $i ($args[0]; if type==\\\"object\\\" and ($i|type)==\\\"string\\\" then .[$i] elif type==\\\"array\\\" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)"],
       ["массив","сложить","==3","if all(.[]; exact_safe_integer) and ((.[0]+.[1])|fabs<=9007199254740991) then .[0]+.[1] else error(\\\"Нужна точная целая сумма\\\") end"],
       ["массив","код-вида","==2",".[0] | type as $kind | [\\\"null\\\",\\\"boolean\\\",\\\"number\\\",\\\"string\\\",\\\"array\\\",\\\"object\\\"] | index($kind)"],
       ["массив","путь",">=3",". as $args | reduce $args[1:][] as $i ($args[0]; if ($i|exact_safe_integer) then checked_array | checked_item($i) else error(\\\"Нужен целый индекс\\\") end)"],
@@ -19,6 +20,7 @@
   ],
   "result":["соединить-строки","\n",["переменная","строки"]],
   "cases":[
+    {"вход":["путь-при-совпадении"],"ожидание":"  elif .[0]==\"путь-при-совпадении\" and length>=3 and length<=11 then\n    \"([\"+(.[1:]|map(lower($env))|join(\", \"))+\"] | . as $args | reduce $args[1:][] as $i ($args[0]; if type==\\\"object\\\" and ($i|type)==\\\"string\\\" then .[$i] elif type==\\\"array\\\" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end))\""},
     {"вход":["код-вида"],"ожидание":"  elif .[0]==\"код-вида\" and length==2 then\n    \"([\"+(.[1:]|map(lower($env))|join(\", \"))+\"] | .[0] | type as $kind | [\\\"null\\\",\\\"boolean\\\",\\\"number\\\",\\\"string\\\",\\\"array\\\",\\\"object\\\"] | index($kind))\""},
     {"вход":[],"ожидание":""},
     {"вход":["нет"],"ожидание":""},

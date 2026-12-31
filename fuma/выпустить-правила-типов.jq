@@ -99,6 +99,8 @@ def lower($env):
     "(["+(.[1:]|map(lower($env))|join(", "))+"] | .[0] | type as $kind | [\"null\",\"boolean\",\"number\",\"string\",\"array\",\"object\"] | index($kind))"
   elif .[0]=="сложить" and length==3 then
     "(["+(.[1:]|map(lower($env))|join(", "))+"] | if all(.[]; exact_safe_integer) and ((.[0]+.[1])|fabs<=9007199254740991) then .[0]+.[1] else error(\"Нужна точная целая сумма\") end)"
+  elif .[0]=="путь-при-совпадении" and length>=3 and length<=11 then
+    "(["+(.[1:]|map(lower($env))|join(", "))+"] | . as $args | reduce $args[1:][] as $i ($args[0]; if type==\"object\" and ($i|type)==\"string\" then .[$i] elif type==\"array\" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end))"
   # FUMA END выпустить-операции-правил
   elif .[0]=="путь-или-null" and length==3 and (.[2]|type)=="array" then
     "((\(.[1]|lower($env)) | checked_array) as $array | (\(.[2]|lower($env))) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error(\"Нужен целый индекс\") end)"
