@@ -46,8 +46,9 @@ public struct ЧастиРепетиции: Sendable {
     }
 
     public static func воспроизвести(из каталог: URL, стыки: Data, шкала: Data, размер: Data,
+                                     переходы: (([ПереходСцены]) throws -> Void)? = nil,
                                      приём: (АрхивРепетиции.Пакет) throws -> Void) throws {
-        try перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, _, _ in
+        try перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер, переходы: переходы) { пакет, _, _ in
             try приём(пакет)
         }
     }
@@ -58,6 +59,7 @@ public struct ЧастиРепетиции: Sendable {
     }
 
     static func перебрать(из каталог: URL, стыки: Data, шкала: Data, размер: Data,
+                           переходы: (([ПереходСцены]) throws -> Void)? = nil,
                            приём: (АрхивРепетиции.Пакет, ИсточникЧасти, ИсточникЧасти?) throws -> Void) throws {
         guard каталог.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
         let данные = try Data(contentsOf: каталог.appendingPathComponent("опись.plist"))
@@ -66,6 +68,7 @@ public struct ЧастиРепетиции: Sendable {
         let сцены = try ВыпускЭфира(выпуск: шкала)
         let длины = try ВыпускЭфира(выпуск: размер)
         var формат: [Int]?
+        var интервалы = [[Any]]()
         @Sendable func читать(_ номер: Int, _ часть: Часть) throws -> АрхивРепетиции {
             let файл = try Data(contentsOf: путь(каталог, номер))
             guard Data(SHA256.hash(data: файл)) == часть.сумма else { throw CocoaError(.fileReadCorruptFile) }
@@ -79,9 +82,26 @@ public struct ЧастиРепетиции: Sendable {
                 guard формат == nil || формат == поля else { throw CocoaError(.fileReadCorruptFile) }
                 формат = поля
                 var конец: Int64 = 0
-                _ = try архив.воспроизвести(сцены, длины) { конец = $0.метка.value + $0.длительность.value }
+                let локальные = try архив.воспроизвести(сцены, длины) { конец = $0.метка.value + $0.длительность.value }
                 guard конец == часть.конец - часть.начало else { throw CocoaError(.fileReadCorruptFile) }
+                if переходы != nil {
+                    var до = часть.конец
+                    var блок = [[Any]]()
+                    for смена in локальные.reversed() {
+                        guard смена.время >= 0, смена.время < конец else { throw CocoaError(.fileReadCorruptFile) }
+                        let от = часть.начало + смена.время
+                        блок.append([от, до, смена.сцена])
+                        до = от
+                    }
+                    интервалы.append(contentsOf: блок.reversed())
+                }
             }
+        }
+        if let переходы {
+            let вход: [Any] = [[], опись.конец, интервалы]
+            let общие: [ПереходСцены] = try сцены.исполнить(JSONSerialization.data(withJSONObject: вход))
+            guard !общие.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+            try переходы(общие)
         }
         func источник(_ номер: Int) -> ИсточникЧасти {
             let часть = опись.части[номер]

@@ -97,7 +97,6 @@ private let дорожкаРепетиции = Result {
     let архив = адрес.appendingPathExtension("plist")
     defer { try? FileManager.default.removeItem(at: архив) }
     var пакеты = Data()
-    let поЧастям = сценарий == .полный
     let каталогЧастей = адрес.appendingPathExtension("parts")
     var части = try ЧастиРепетиции(каталог: каталогЧастей)
     defer { try? FileManager.default.removeItem(at: каталогЧастей) }
@@ -229,7 +228,7 @@ private let дорожкаРепетиции = Result {
         try #require(принятыйПакет.метка == t && принятыйПакет.отсчётов == 1600)
         пакеты.append(принятыйПакет.данные)
         try шкалаАрхива.добавить(часть.2, метка: принятыйПакет.метка, частота: 48000, отсчётов: принятыйПакет.отсчётов)
-        if поЧастям {
+        do {
             var локальная = ШкалаАрхива()
             try локальная.добавить(часть.2, метка: .zero, частота: 48000, отсчётов: 1600)
             let кусок = try локальная.архив(ширина: 64, высота: 64, частота: 48000,
@@ -368,36 +367,48 @@ private let дорожкаРепетиции = Result {
         контроль.append(эталонЗвука[(3200*i)..<(3200*(i+1))])
     }
     #expect(повтор.elementsEqual(контроль))
-    if сценарий == .полный {
+    do {
         try части.завершить(конец: 12800, выпуск: кодСтыков.get())
-        try await проверитьОтмену(каталогЧастей)
-        try await проверитьЧасы(копия, ожидание, каталог: каталогЧастей)
+        if сценарий == .полный {
+            try await проверитьОтмену(каталогЧастей)
+            try await проверитьЧасы(копия, ожидание, каталог: каталогЧастей)
+        }
         var собранные = Data()
         var времена = [Int64]()
+        var получено = 0
         func прочитатьЧасти() throws {
             try ЧастиРепетиции.воспроизвести(из: каталогЧастей, стыки: кодСтыков.get(),
-                шкала: кодШкалы.get(), размер: кодРазмера.get()) { пакет in
+                шкала: кодШкалы.get(), размер: кодРазмера.get(), переходы: { общие in
+                    #expect(времена.isEmpty)
+                    #expect(общие.map(\.время) == границы.map(\.время))
+                    #expect(общие.map(\.сцена) == границы.map(\.сцена))
+                    получено += 1
+                }) { пакет in
                 времена.append(пакет.метка.value)
                 собранные.append(пакет.кадр)
                 собранные.append(пакет.звук)
             }
         }
         try прочитатьЧасти()
+        #expect(получено == 1)
         #expect(собранные.elementsEqual(контроль))
         #expect(времена == [0,1600,3200,4800,6400,8000,9600,11200])
         времена.removeAll()
-        let конец = каталогЧастей.appendingPathComponent("7.plist")
-        let другой = каталогЧастей.appendingPathComponent("6.plist")
-        try FileManager.default.removeItem(at: конец)
-        #expect(throws: (any Error).self) { try прочитатьЧасти() }
-        #expect(времена.isEmpty)
-        try FileManager.default.copyItem(at: другой, to: конец)
-        #expect(throws: CocoaError(.fileReadCorruptFile)) { try прочитатьЧасти() }
-        #expect(времена.isEmpty)
+        if сценарий == .полный {
+            let конец = каталогЧастей.appendingPathComponent("7.plist")
+            let другой = каталогЧастей.appendingPathComponent("6.plist")
+            try FileManager.default.removeItem(at: конец)
+            #expect(throws: (any Error).self) { try прочитатьЧасти() }
+            #expect(времена.isEmpty)
+            try FileManager.default.copyItem(at: другой, to: конец)
+            #expect(throws: CocoaError(.fileReadCorruptFile)) { try прочитатьЧасти() }
+            #expect(времена.isEmpty)
+            #expect(получено == 1)
+        }
     }
     let отчёт: [Int64] = try выпускМеток.get().исполнить(JSONEncoder().encode(метки))
     #expect(отчёт == [0, 0])
-    print("MOV timeline", сценарий, метки.count, отчёт)
+    print("MOV timeline", вариант, метки.count, отчёт)
     print("MOV", try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize!, яркость, pcm.count)
 }
 
