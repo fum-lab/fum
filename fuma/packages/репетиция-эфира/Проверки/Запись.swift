@@ -1420,3 +1420,44 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     #expect(чтение.status == .completed)
     #expect(метки == [CMTime.zero, CMTime(value: 1439, timescale: 48000), CMTime(value: 1, timescale: 15)])
 }
+
+@available(macOS 26, *)
+@MainActor @Test func сеансИзМеню() async throws {
+    _ = NSApplication.shared
+    let графы = try графыПары.get()
+    let окно = ОкноРепетиции(выбрать: { nil }, показать: { _ in }, папка: { FileManager.default.temporaryDirectory })
+    let меню = NSMenu()
+    окно.подключить(в: меню, русский: true)
+    var файл: URL?
+    defer { if let файл { try? FileManager.default.removeItem(at: файл) } }
+    var остановок = 0
+    окно.добавитьЗапись(в: меню, русский: true) { адрес, стоп in
+        файл = адрес
+        let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+            from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+        let канал = AsyncStream<ПриёмЭфира.Событие>.makeStream()
+        let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) {
+            канал.continuation.yield($0)
+        }
+        let сеанс = СеансЭфира(приём: приём, пуск: {
+            for t: Int64 in [3200,4800] {
+                let время = CMTime(value: t, timescale: 48000)
+                try растр(77, время, срок: .invalid).withUnsafeSampleBuffer { s in
+                    отметитьКадр(s)
+                    приём.доставить(s, .screen)
+                }
+                try блок(11, время).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
+            }
+        }, стоп: { остановок += 1 })
+        try await сеанс.записать(адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп) {
+            меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
+        }
+    }
+    меню.performActionForItem(at: меню.indexOfItem(withTitle: "Папка для записи…"))
+    меню.performActionForItem(at: меню.indexOfItem(withTitle: "Начать запись"))
+    let задача = try #require(окно.запись)
+    try await задача.value
+    #expect(остановок == 1)
+    let адрес = try #require(файл)
+    _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: 1, timescale: 30))
+}

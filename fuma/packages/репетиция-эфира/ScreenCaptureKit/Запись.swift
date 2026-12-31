@@ -123,6 +123,33 @@ public final class ЗаписьЭфира {
         }
     }
 
+    @concurrent
+    static func вести(_ адрес: URL, ширина: Int, высота: Int, графы: ГрафыЗаписи,
+                      приём: ПриёмЭфира, события: AsyncStream<ПриёмЭфира.Событие>,
+                      принято: @MainActor @Sendable () -> Void) async throws {
+        let файл = try ЗаписьЭфира(адрес: адрес, ширина: ширина, высота: высота,
+                                  частота: Double(приём.шкала), каналы: 1)
+        var поток = события.makeAsyncIterator()
+        let выбор = приём.выбор
+        do {
+            while !приём.буферы.закрыто {
+                let пара = try await файл.следующий(из: приём, события: &поток, сцена: "диалог", графы: графы) { от, до in
+                    let сейчас = CMClockGetTime(CMClockGetHostTimeClock()).convertScale(приём.шкала, method: .roundTowardNegativeInfinity)
+                    guard сейчас.isNumeric, сейчас.value >= до else { throw Ошибка.формат }
+                    return СнимокУправления(выбор: выбор, сейчас: выбор, начало: от, конец: до,
+                        подтверждено: сейчас.value, учтено: 1, издано: 1, изменения: [])
+                }
+                guard пара != nil else { break }
+                await принято()
+            }
+        } catch БуферыЭфира.Ошибка.закрыто where приём.буферы.закрыто {
+        } catch {
+            файл.отменить()
+            throw error
+        }
+        _ = try await файл.завершить()
+    }
+
     private struct Очередь {
         let память: БуферыЭфира
         var доставка: ДоставкаКадра

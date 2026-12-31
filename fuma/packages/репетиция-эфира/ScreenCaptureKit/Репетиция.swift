@@ -31,6 +31,8 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private var каталогЗаписи: URL?
     private(set) var запись: Task<Void, Error>?
     private var остановка: AsyncStream<Void>.Continuation?
+    private var активныйСеанс: СеансЭфира?
+    private var нужныИсточники = false
     private var записать: (@MainActor (URL, AsyncStream<Void>) async throws -> Void)?
     private let показать: (NSWindow) -> Void
 
@@ -87,6 +89,15 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
 
     public static func добавить(в меню: NSMenu, русский: Bool) {
         команда.подключить(в: меню, русский: русский)
+        команда.нужныИсточники = true
+        команда.добавитьЗапись(в: меню, русский: русский) { адрес, стоп in
+            do {
+                try await команда.захватить(адрес, стоп)
+                NSWorkspace.shared.activateFileViewerSelecting([адрес])
+            } catch {
+                NSAlert(error: error).runModal()
+            }
+        }
     }
 
     func подключить(в меню: NSMenu, русский: Bool) {
@@ -138,6 +149,21 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
                      action: #selector(остановить), keyEquivalent: "").target = self
     }
 
+    private func захватить(_ адрес: URL, _ стоп: AsyncStream<Void>) async throws {
+        guard остановка != nil else { throw CancellationError() }
+        let шкала: CMTimeScale = 48000
+        let момент = CMClockGetTime(CMClockGetHostTimeClock()).convertScale(шкала, method: .roundTowardPositiveInfinity)
+        guard момент.isNumeric, момент.value > 0 else { throw ИсточникЭфира.Ошибка.отказ }
+        let канал = AsyncStream<ПриёмЭфира.Событие>.makeStream()
+        defer { канал.continuation.finish() }
+        let (сеанс, графы) = try await подготовитьЗапись(ширина: 1920, высота: 1080, частота: 30,
+            открытие: момент.value, шкала: шкала) { канал.continuation.yield($0) }
+        guard остановка != nil else { throw CancellationError() }
+        активныйСеанс = сеанс
+        defer { активныйСеанс = nil }
+        try await сеанс.записать(адрес, ширина: 1920, высота: 1080, графы: графы, канал: канал, стоп: стоп)
+    }
+
     @objc private func начать() {
         guard запись == nil, проверкаЗаписи == nil, запрос == nil, let записать, каталогЗаписи != nil else { return }
         let сигнал = AsyncStream<Void>.makeStream()
@@ -152,6 +178,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     }
 
     @objc private func остановить() {
+        активныйСеанс?.буферы.закрыть()
         остановка?.finish()
         остановка = nil
     }
@@ -193,6 +220,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(остановить) { return остановка != nil }
         if item.action == #selector(начать) {
+            if нужныИсточники && (источник == nil || выбранныйID == nil) { return false }
             return запись == nil && каталогЗаписи != nil && проверкаЗаписи == nil && запрос == nil
         }
         if запись != nil { return false }

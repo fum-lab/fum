@@ -127,6 +127,31 @@ public final class СеансЭфира {
         try приём.журнал(снимок)
     }
 
+    @available(macOS 26, *)
+    func записать(_ адрес: URL, ширина: Int, высота: Int, графы: ГрафыЗаписи,
+                  канал: (stream: AsyncStream<ПриёмЭфира.Событие>, continuation: AsyncStream<ПриёмЭфира.Событие>.Continuation),
+                  стоп: AsyncStream<Void>, принято: @escaping @MainActor @Sendable () -> Void = {}) async throws {
+        let конец = Task {
+            for await _ in стоп {}
+            guard !Task.isCancelled else { return }
+            буферы.закрыть()
+            канал.continuation.finish()
+        }
+        defer {
+            конец.cancel()
+            канал.continuation.finish()
+        }
+        do {
+            try await начать()
+            try await ЗаписьЭфира.вести(адрес, ширина: ширина, высота: высота, графы: графы,
+                                      приём: приём, события: канал.stream, принято: принято)
+        } catch {
+            try await остановить()
+            throw error
+        }
+        try await остановить()
+    }
+
     public func начать() async throws {
         guard запуск == nil, !буферы.закрыто else { throw БуферыЭфира.Ошибка.закрыто }
         let задача = Task { [пуск] in try await пуск() }

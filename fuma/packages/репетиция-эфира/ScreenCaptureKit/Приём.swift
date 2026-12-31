@@ -62,6 +62,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     let буферы: БуферыЭфира
     let команды = КомандыЭфира()
     private let экземпляр: String
+    var выбор: СнимокУправления.Открытие { (открытие, экземпляр) }
     private let открытие: Int64
     let шкала: CMTimeScale
     private let принять: @Sendable (Событие) -> Void
