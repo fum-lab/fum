@@ -219,7 +219,7 @@ extract_revision "$sources" "${sources_to_build[@]}"
 extract_revision "$contents/Resources" "${resources[@]}"
 for plan in "${rehearsal_plans[@]}"; do
     graph=${plan##*/}
-    "$root/.build/debug/fum-konstruktor" выпустить-план "$contents/Resources/$plan" > "$contents/Resources/${graph%.fuma}.json"
+    (cd "$contents/Resources" && "$root/.build/debug/fum-konstruktor" развернуть-исходник "$plan" --без-вм) > "$contents/Resources/${graph%.fuma}.json"
 done
 if [[ -f "$sources/$font_metrics_source" ]]; then
     mkdir -p "$contents/Resources/$(dirname "$font_metrics_resource")"
