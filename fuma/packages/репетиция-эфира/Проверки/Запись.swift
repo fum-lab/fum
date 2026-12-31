@@ -55,7 +55,7 @@ private func получить(_ приём: ПриёмЭфира, _ s: CMSampleB
 }
 
 @available(macOS 26, *)
-enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый, подмена, нетКадра, нетЗвука }
+enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый, подмена, нетКадра, нетЗвука, отзыв, разрыв, между }
 
 @available(macOS 26, *)
 @Test(arguments: СценарийЗвука.allCases) func записьЭфира(сценарий: СценарийЗвука) async throws {
@@ -67,6 +67,7 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
     let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
     defer { try? FileManager.default.removeItem(at: адрес) }
     let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
+    let закрыто = [СценарийЗвука.подмена, .нетКадра, .отзыв, .разрыв].contains(сценарий)
     for (i, шаг) in шаги.enumerated() {
         let t = CMTime(value: Int64(i), timescale: 30)
         if i == 0 {
@@ -123,11 +124,21 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
                 #expect(throws: БуферыЭфира.Ошибка.закрыто) { _ = try память.сохранить(p) }
                 return (изображение, результат)
             }
-            try await запись.кадр(часть.0)
-            try await запись.аудио(часть.1)
+            var послеКадра = false
+            try await запись.записать(кадр: часть.0, звук: часть.1,
+                                      заставка: растр(0, t), тишина: блок(0, t)) {
+                let отзыв = сценарий == .отзыв || (сценарий == .между && послеКадра)
+                let изменения: [[Int]] = отзыв ? [[4, 3500]] : []
+                let издано = отзыв || сценарий == .разрыв ? 4 : 3
+                let выбор: [Any] = [1600, "A"]
+                let запрос: [Any] = [выбор, выбор, 3200, 4800, 4800, 3, издано, изменения]
+                let ответ = try выполнитьГраф("допуск-кодирования.fuma", входные: JSONSerialization.data(withJSONObject: запрос))
+                послеКадра = true
+                return try JSONDecoder().decode(Bool.self, from: ответ)
+            }
         } else {
-            try await запись.кадр(растр(шаг[1] as! UInt8, t))
-            try await запись.аудио(блок(шаг[2] as! Int16, t))
+            try await запись.записать(кадр: растр(шаг[1] as! UInt8, t), звук: блок(шаг[2] as! Int16, t),
+                                      заставка: растр(0, t), тишина: блок(0, t)) { true }
         }
     }
     try await запись.завершить(до: CMTime(value: 8, timescale: 30))
@@ -163,7 +174,7 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
                     }
                 }
             }
-            if [1, 2, 5, 6].contains(яркость.count) || (яркость.isEmpty && (сценарий == .подмена || сценарий == .нетКадра)) {
+            if [1, 2, 5, 6].contains(яркость.count) || (яркость.isEmpty && закрыто) {
                 #expect(значение == 0 && разброс == 0)
             }
             #expect(разброс <= 1)
@@ -185,12 +196,12 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
     }
     #expect(чтение.status == .completed)
     #expect(яркость.count == 8)
-    for (x,y) in zip(яркость,[(сценарий == .подмена || сценарий == .нетКадра) ? 0 : 211,0,0,51,52,0,0,55]) { #expect(abs(x-y) <= 3) }
+    for (x,y) in zip(яркость,[закрыто ? 0 : 211,0,0,51,52,0,0,55]) { #expect(abs(x-y) <= 3) }
     let эталон: [Int16] = [77,0,0,0,81,0,0,84]
     #expect(pcm.count == 12800)
     var ожидание = эталон.flatMap { Array(repeating: $0, count: 1600) }
     if сценарий == .пауза { ожидание.replaceSubrange(733..<1600, with: repeatElement(Int16(0), count: 867)) }
-    if сценарий == .запоздалый || сценарий == .подмена || сценарий == .нетКадра || сценарий == .нетЗвука { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
+    if закрыто || сценарий == .между || сценарий == .запоздалый || сценарий == .подмена || сценарий == .нетКадра || сценарий == .нетЗвука { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
     #expect(pcm.elementsEqual(ожидание))
     print("MOV", try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize!, яркость, pcm.count)
 }

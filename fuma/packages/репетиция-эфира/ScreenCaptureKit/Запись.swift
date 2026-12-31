@@ -25,12 +25,18 @@ public final class ЗаписьЭфира {
         файл.startSession(atSourceTime: .zero)
     }
 
-    public func кадр(_ буфер: CMReadySampleBuffer<CMSampleBuffer.DynamicContent>) async throws {
-        try await видео.append(буфер)
-    }
+    public typealias Порция = CMReadySampleBuffer<CMSampleBuffer.DynamicContent>
 
-    public func аудио(_ буфер: CMReadySampleBuffer<CMSampleBuffer.DynamicContent>) async throws {
-        try await звук.append(буфер)
+    public func записать(кадр: Порция, звук: Порция, заставка: Порция, тишина: Порция,
+                         допуск: () throws -> Bool) async throws {
+        guard кадр.presentationTimeStamp == заставка.presentationTimeStamp,
+              звук.presentationTimeStamp == тишина.presentationTimeStamp,
+              кадр.duration == заставка.duration, звук.duration == тишина.duration
+        else { throw Ошибка.формат }
+        let разрешено = try допуск()
+        try await видео.append(разрешено ? кадр : заставка)
+        let продолжить = try разрешено && допуск()
+        try await self.звук.append(продолжить ? звук : тишина)
     }
 
     public func завершить(до конец: CMTime) async throws {
