@@ -65,8 +65,7 @@ final class ПетляЭфира: Sendable {
         return n == данные.count ? .принято : .частично
     }
 
-    func прочитать(байтов: Int, ожиданиеМС: Int32) throws -> (начало: Int64, данные: Data, размер: Int) {
-        guard байтов > 0, байтов < Int.max else { throw POSIXError(.EINVAL) }
+    private func датаграмма(_ ожиданиеМС: Int32) throws -> Data {
         guard ожиданиеМС >= 0 else { throw POSIXError(.EINVAL) }
         var запрос = pollfd(fd: получатель.fd, events: Int16(POLLIN), revents: 0)
         let готово = poll(&запрос, 1, ожиданиеМС)
@@ -75,6 +74,17 @@ final class ПетляЭфира: Sendable {
         var пакет = Data(count: 65535)
         let n = пакет.withUnsafeMutableBytes { recv(получатель.fd, $0.baseAddress, $0.count, MSG_DONTWAIT) }
         guard n >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        пакет.count = n
+        return пакет
+    }
+
+    func прочитать(байтов: Int, ожиданиеМС: Int32) throws -> (начало: Int64, данные: Data, размер: Int) {
+        try Self.раскрыть(датаграмма(ожиданиеМС), байтов: байтов)
+    }
+
+    static func раскрыть(_ пакет: Data, байтов: Int) throws -> (начало: Int64, данные: Data, размер: Int) {
+        guard байтов > 0, байтов < Int.max else { throw POSIXError(.EINVAL) }
+        let n = пакет.count
         guard n > 8 else { throw POSIXError(.EBADMSG) }
         let начало = пакет.withUnsafeBytes { Int64(bigEndian: $0.loadUnaligned(as: Int64.self)) }
         var данные = Data(count: байтов + 1)
@@ -88,5 +98,61 @@ final class ПетляЭфира: Sendable {
         guard длина == байтов else { throw POSIXError(.EBADMSG) }
         данные.count = байтов
         return (начало, данные, n)
+    }
+}
+
+@available(macOS 26, *)
+extension ПетляЭфира {
+    struct Фрагменты: Sendable {
+        let порция, стык: ВыпускЭфира
+        let ёмкость: Int
+        let пределБлока: Int64
+
+        func разделить(_ пакет: Data) throws -> [Data] {
+            guard пакет.count > 8, ёмкость > 24 else { throw POSIXError(.EINVAL) }
+            let всего = пакет.count - 8
+            guard всего <= пределБлока else { throw POSIXError(.EMSGSIZE) }
+            var от = 0
+            var части = [Data]()
+            while от < всего {
+                let до: Int = try порция.исполнить(JSONEncoder().encode([от, всего, ёмкость - 24]))
+                guard до > от, до <= всего else { throw POSIXError(.EINVAL) }
+                var часть = Data(пакет.prefix(8))
+                for поле in [всего, от] {
+                    withUnsafeBytes(of: Int64(поле).bigEndian) { часть.append(contentsOf: $0) }
+                }
+                часть.append(пакет.subdata(in: (от + 8)..<(до + 8)))
+                части.append(часть)
+                от = до
+            }
+            return части
+        }
+    }
+
+    func собрать(_ графы: Фрагменты, метка: Int64, байтов: Int, ожиданиеМС: Int32) throws -> Data {
+        guard байтов > 0, ожиданиеМС > 0 else { throw POSIXError(.EINVAL) }
+        let срок = ContinuousClock.now + .milliseconds(ожиданиеМС)
+        var пакет = withUnsafeBytes(of: метка.bigEndian) { Data($0) }
+        var размер: Int64?
+        repeat {
+            let остаток = ContinuousClock.now.duration(to: срок).components
+            let мс = остаток.seconds * 1000 + остаток.attoseconds / 1_000_000_000_000_000
+            guard мс >= 0 else { throw POSIXError(.ETIMEDOUT) }
+            let часть = try датаграмма(Int32(мс))
+            guard часть.count > 24, часть.count <= графы.ёмкость else { throw POSIXError(.EBADMSG) }
+            let поля = часть.withUnsafeBytes { p in
+                [0,8,16].map { Int64(bigEndian: p.loadUnaligned(fromByteOffset: $0, as: Int64.self)) }
+            }
+            let всего = размер ?? поля[1]
+            guard всего <= графы.пределБлока else { throw POSIXError(.EMSGSIZE) }
+            let от = Int64(пакет.count - 8)
+            let длина = Int64(часть.count - 24)
+            let вход = [метка, всего, от] + поля + [длина]
+            let край: Int64 = try графы.стык.исполнить(JSONEncoder().encode(вход))
+            guard край > от, край - от == длина else { throw POSIXError(.EBADMSG) }
+            размер = всего
+            пакет.append(часть.dropFirst(24))
+        } while Int64(пакет.count - 8) != размер
+        return try Self.раскрыть(пакет, байтов: байтов).данные
     }
 }
