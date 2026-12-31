@@ -577,5 +577,9 @@
   {
     "graph": "допуск-возврата-дерева",
     "name": "fuma_tree_return"
+  },
+  {
+    "graph": "форма-узла-из-входа",
+    "name": "fuma_tree_wrap"
   }
 ]

@@ -857,4 +857,14 @@ def fuma_tree_return($arg):
   ([($arg | checked_item(0)),[true, ((["."] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | checked_array | map(. as $item1 | "вход"))]] | if (.[0]|type)=="array" then reduce .[0][] as $item1 (.[1]; . as $state1 | [(if ((if ((($item1 | checked_item(0)) == "") | checked_condition) then false else ($state1 | checked_item(0)) end) | checked_condition) then ([false, true] == ($item1 | checked_array | map(. as $item3 | ([($state1 | checked_item(1)),false] | if (.[0]|type)=="array" then reduce .[0][] as $item4 (.[1]; . as $state4 | (if (($item3 == $item4) | checked_condition) then true else $state4 end)) else error("Свёртка требует массив") end)))) else false end), ([($state1 | checked_item(1)), [($item1 | checked_item(0))]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)]) else error("Свёртка требует массив") end) as $v0 |
   ([($v0 | checked_item(1)),false] | if (.[0]|type)=="array" then reduce .[0][] as $item2 (.[1]; . as $state2 | (if (($item2 == ($arg | checked_item(1))) | checked_condition) then true else $state2 end)) else error("Свёртка требует массив") end) as $v1 |
   ([true, true, "доказано", true] == [($v0 | checked_item(0)), $v1, ($arg | checked_item(2)), ($arg | checked_item(3))]);
+def fuma_tree_wrap($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($v0 | checked_item(0)) as $v1 |
+  ($v0 | checked_item(1)) as $v2 |
+  ($v0 | checked_item(2)) as $v3 |
+  ([$v1,($v2 | checked_array | map(. as $item5 | ($item5 | checked_item(2))))] | if (.[0]|type)=="array" then reduce .[0][] as $item5 (.[1]; . as $state5 | ([$state5, ($item5 | checked_item(1)), [($item5 | checked_item(0)), ($item5 | checked_item(2))]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end)) else error("Свёртка требует массив") end) as $v4 |
+  ([$v4,$v3] | if (.[0]|type)=="array" then reduce .[0][] as $item6 (.[1]; . as $state6 | (if (([(([$state6] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end),(([$item6] | if (.[0]|type)=="string" then .[0]|explode else error("Нужна строка") end) | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end)] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then $item6 else $state6 end)) else error("Свёртка требует массив") end) as $v5 |
+  (["", [$v5, "+"]] | if (.[0]|type)=="string" and (.[1]|type)=="array" and all(.[1][];type=="string") then .[0] as $sep | .[1] | join($sep) else error("Нужны разделитель и строки") end) as $v6 |
+  (($arg | checked_item(1)) | checked_array | map(. as $item8 | $v3)) as $v7 |
+  [([$v1, [[$v6, $v7, ""]]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end), $v2, $v6];
 def fuma_fixed_stream: true;

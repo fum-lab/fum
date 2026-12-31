@@ -3264,7 +3264,7 @@ def compile_steps($plan):
 # Создание из программы конструктора с точным контрактом и примерами.
 def create_source_after_input_check($name):
   . as $p |
-  # Привязка снимка плана к двум правилам FUMA. Входные примеры уже проверены конструктором.
+  # Привязка снимка плана к правилам FUMA. Входные примеры уже проверены конструктором.
   def tree_reference:
     if type=="array" and length==2 and .[0]=="переменная" and (.[1]|type)=="string"
     then .[1] else error("Нужна ссылка на дерево") end;
@@ -3291,10 +3291,15 @@ def create_source_after_input_check($name):
        "переменные":($p.create|map({"имя":.[0],"значение":.[1]})),"результат":$p.result}}}]} |
   graph_order as $order |
   if $tree then
-    if fuma_tree_return([($p.create|map([.[0],(.[1]|tree_reference)])),
-        ($p.result|tree_reference),
-        fuma_tree_inclusion([($p.contract."вход"|tree_descriptor),($p.contract."выход"|tree_descriptor)]),
-        ($p.cases|all(.[]; ."вход"==."ожидание"))])
+    ($p.create|map([.[0],(.[1]|tree_reference)])) as $bindings |
+    ($p.result|type=="array" and .[0]=="массив") as $node |
+    ($p.result|if $node then .[1:]|map(tree_reference) else [tree_reference] end) as $refs |
+    ($p.contract."вход"|tree_descriptor) as $input |
+    (if $node then fuma_tree_wrap([$input,$refs]) else $input end) as $shape |
+    fuma_tree_inclusion([$shape,($p.contract."выход"|tree_descriptor)]) as $proof |
+    ($p.cases|all(.[]; ."вход" as $x |
+      ."ожидание"==(if $node then ($refs|map($x)) else $x end))) as $examples |
+    if all((["вход"]+$refs)[]; fuma_tree_return([$bindings,.,$proof,$examples]))
     then . else error("Не доказан возврат дерева") end
   elif exact_result($p.contract."вход")!=$p.contract."выход"
   then error("Результат не соответствует контракту") else . end;
