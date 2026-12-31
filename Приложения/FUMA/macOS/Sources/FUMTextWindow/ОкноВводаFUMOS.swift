@@ -79,7 +79,14 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
     private let прокруткаХолста = Прокрутка()
     private let лента = Лента()
-    private let результатХолста = NSImageView()
+    private final class ИзображениеХолста: NSImageView {
+        var указание: ((NSPoint) throws -> String?)?
+        override func mouseDown(with event: NSEvent) {
+            do { toolTip = try указание?(event.locationInWindow) }
+            catch { toolTip = "Не удалось проверить контур" }
+        }
+    }
+    private let результатХолста = ИзображениеХолста()
     private let состояниеCodex = NSTextField(labelWithString: "")
     private let повторCodex = NSButton(title: "Повторить запрос", target: nil, action: nil)
     private var текстРезультатаХолста: String?
@@ -139,6 +146,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         областьВвода.documentView = полоса
         результатХолста.imageAlignment = .alignTop
         результатХолста.imageScaling = .scaleProportionallyUpOrDown
+        результатХолста.указание = { [weak self] точка in try self?.указатьКонтур(точка) }
         прокруткаХолста.documentView = лента
         лента.addSubview(результатХолста)
         холст.addSubview(прокруткаХолста)
@@ -947,6 +955,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         остановитьВоспроизведение()
         медиаХолста = кадр.медиа
         кнопкаВоспроизведения.isHidden = кадр.медиа == nil
+        результатХолста.toolTip = nil
         результатХолста.image = кадр.изображение
         текстРезультатаХолста = кадр.текст
         редакцияХолста = редакция
@@ -1306,13 +1315,13 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     private static let инструкцияРисунка = ИнструкцияХолста.рисунок
 
-    private static func геометрияАгента(_ строка: String) throws -> РастрMetal.Сцена {
+    private static func путиАгента(_ строка: String) throws -> [[[Int]]] {
         let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
         guard строка.utf8.count <= 4096, строка.hasPrefix("FUMA1 ") else { throw отказ }
         let пути = try JSONDecoder().decode([[[Int]]].self, from: Data(строка.dropFirst(6).utf8))
         guard (1...64).contains(пути.count), пути.reduce(0, { $0 + $1.count }) <= 256 else { throw отказ }
-        var сцена = РастрMetal.Сцена()
-        for var путь in пути {
+        return try пути.map { исходный in
+            var путь = исходный
             for j in путь.indices {
                 for (i, число) in путь[j].dropFirst().enumerated() {
                     guard (0...(i.isMultiple(of: 2) ? 720 : 480)).contains(число) else { throw отказ }
@@ -1320,18 +1329,30 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                     if !i.isMultiple(of: 2) { путь[j][i + 1] = 480 - число }
                 }
             }
+            return путь
+        }
+    }
+
+    private static func геометрияАгента(_ строка: String) throws -> РастрMetal.Сцена {
+        var сцена = РастрMetal.Сцена()
+        for путь in try путиАгента(строка) {
             try сцена.добавить(путь, масштаб: 2, x: 0, y: 0)
         }
         return сцена
     }
 
-    private static func рисунокАгента(_ строка: String) throws -> Data {
+    private static func растрАгента() throws -> РастрMetal {
         let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
-        let сцена = try геометрияАгента(строка)
         guard let ресурс = Bundle.main.url(forResource: "определение", withExtension: "json",
                   subdirectory: "fuma/packages/растр-metal") else { throw отказ }
         let программа = try ОпределениеОператора.разобрать(Data(contentsOf: ресурс))
-        let растр = try РастрMetal(программа: программа, сетка: 4)
+        return try РастрMetal(программа: программа, сетка: 4)
+    }
+
+    private static func рисунокАгента(_ строка: String) throws -> Data {
+        let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
+        let сцена = try геометрияАгента(строка)
+        let растр = try растрАгента()
         let маска = try растр.маска(сцена, ширина: 720, высота: 480)
         guard маска.contains(where: { $0 > 0 }) else { throw отказ }
         let кадр = try РастрMetal.изображениеМаски(маска, ширина: 720, высота: 480)
@@ -2096,6 +2117,35 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         case изображениеНеПредъявлено
     }
 
+    private func указатьКонтур(_ точка: NSPoint) throws -> String? {
+        guard форматХолста == "image/png", !неполныйПоказ, редакцияРисунка == редакцияХолста,
+              let корень = window?.contentView, let родитель = корень.superview,
+              корень.hitTest(родитель.convert(точка, from: nil)) === результатХолста,
+              let пиксель = try пиксельРисунка(вОкне: точка),
+              let сцена = try Self.сценаХолста(редакцияРисунка, журнал, требоватьПоказ: true),
+              let кадр = результатХолста.image?.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              кадр.width == 720, кадр.height == 480, кадр.bitsPerPixel == 32,
+              let данные = кадр.dataProvider?.data else { return nil }
+        let x = Int(пиксель.x), y = Int(пиксель.y)
+        guard (0..<кадр.width).contains(x), (0..<кадр.height).contains(y) else { return nil }
+        let карта = данные as Data
+        let индекс = y * кадр.bytesPerRow + x * 4
+        guard индекс < карта.count else { return nil }
+        let растр = try Self.растрАгента()
+        let пути = try Self.путиАгента(сцена.команды)
+        let маски = try пути.map { путь in
+            var проба = РастрMetal.Сцена()
+            try проба.добавить(путь, масштаб: 2, x: -Double(x), y: Double(y + 1 - кадр.height))
+            return Int(try растр.маска(проба, ширина: 1, высота: 1)[0])
+        }
+        let имя = "выбор-контура"
+        let вход: [Any] = [Int(карта[индекс]), маски]
+        let ответ = try Self.контекстАгента(JSONSerialization.data(withJSONObject: вход), граф: Self.графПоказа(имя), имя: имя)
+        let выбор = try JSONDecoder().decode([Int].self, from: Data(ответ.utf8))
+        guard выбор.count == 2 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        if выбор[0] == 0 { return nil }
+        return выбор[0] == 1 ? "Контур \(выбор[1])" : "Контуров под указателем — \(выбор[0])"
+    }
 
     private func пиксельРисунка(вОкне точка: NSPoint) throws -> NSPoint? {
         guard let ячейка = результатХолста.cell, результатХолста.image != nil,
@@ -2149,12 +2199,33 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         else { throw ОтказПробыРисунка.контрольныеПиксели }
         guard let ячейка = результатХолста.cell else { throw ОтказПробыРисунка.изображениеНеПредъявлено }
         let рамка = ячейка.imageRect(forBounds: результатХолста.bounds)
-        for (x, y) in [(34, 30), (34, 90), (360, 240)] {
+        for (x, y, подсказка) in [(34, 90, "Контур 2"), (34, 30, nil), (360, 240, "Контур 1"), (80, 115, nil)] {
             let центр = NSPoint(x: рамка.minX + (CGFloat(x) + 0.5) * рамка.width / CGFloat(кадр.width),
                                  y: рамка.maxY - (CGFloat(y) + 0.5) * рамка.height / CGFloat(кадр.height))
             let указание = результатХолста.convert(центр, to: nil)
             guard try пиксельРисунка(вОкне: указание) == NSPoint(x: x, y: y)
             else { throw ОтказПробыРисунка.контрольныеПиксели }
+            guard let событие = NSEvent.mouseEvent(with: .leftMouseDown, location: указание, modifierFlags: [],
+                timestamp: 0, windowNumber: window?.windowNumber ?? 0, context: nil,
+                eventNumber: 1, clickCount: 1, pressure: 1) else { throw ОтказПробыРисунка.изображениеНеПредъявлено }
+            результатХолста.mouseDown(with: событие)
+            guard результатХолста.toolTip == подсказка else { throw ОтказПробыРисунка.контрольныеПиксели }
+            if подсказка == "Контур 2" {
+                let смещение = -лента.frame.minY
+                let ввод = областьВвода.frame
+                defer {
+                    областьВвода.frame = ввод
+                    прокруткаХолста.сместить(смещение)
+                }
+                прокруткаХолста.сместить(смещение + 8)
+                let после = результатХолста.convert(центр, to: nil)
+                guard после != указание, try указатьКонтур(после) == подсказка
+                else { throw ОтказПробыРисунка.контрольныеПиксели }
+                guard let вид = областьВвода.superview else { throw ОтказПробыРисунка.изображениеНеПредъявлено }
+                let место = вид.convert(после, from: nil)
+                областьВвода.frame = NSRect(x: место.x - 10, y: место.y - 10, width: 20, height: 20)
+                guard try указатьКонтур(после) == nil else { throw ОтказПробыРисунка.контрольныеПиксели }
+            }
         }
     }
 
