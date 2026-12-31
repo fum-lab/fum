@@ -1,3 +1,4 @@
+import Synchronization
 import AppKit
 import Foundation
 import ScreenCaptureKit
@@ -104,7 +105,10 @@ let выпускДопуска = Result {
     let граф = try выпускДопуска.get()
     let источник = try JSONDecoder().decode(ИсточникЭфира.self,
         from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
-    let сеанс = try ПриёмЭфира(источник: источник, открытие: 1, шкала: 48000) { _ in }
+    let события = Mutex<[ПриёмЭфира.МеткаПаузы]>([])
+    let сеанс = try ПриёмЭфира(источник: источник, открытие: 1, шкала: 48000) { событие in
+        if case let .пауза(метка) = событие { события.withLock { $0.append(метка) } }
+    }
     let снимок = СнимокУправления(выбор: (1,"A"), сейчас: (1,"A"), начало: 2, конец: 8,
                                  подтверждено: 8, учтено: 0, издано: 0, изменения: [])
     let журнал = try сеанс.журнал(снимок)
@@ -112,10 +116,14 @@ let выпускДопуска = Result {
     #expect(до)
     var вызовы = 0
     var закрыто = false
-    let кнопка = ПаузаЭфира(буферы: сеанс.буферы) {
+    let кнопка = ПаузаЭфира(приём: сеанс, время: { CMTime(value: 11, timescale: 96000) }) {
         вызовы += 1
         закрыто = сеанс.буферы.покаОткрыто { true } == false
     }
+    let окно = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 360),
+                        styleMask: [.titled], backing: .buffered, defer: false)
+    ПаузаЭфира.разместить(кнопка, в: окно)
+    #expect(кнопка.window === окно)
     let часы = ContinuousClock()
     let начало = часы.now
     try #require(кнопка.sendAction(кнопка.action, to: кнопка.target))
@@ -127,4 +135,13 @@ let выпускДопуска = Result {
     #expect(закрыто)
     #expect(!после)
     #expect(!кнопка.isEnabled && вызовы == 1)
+    let записи = события.withLock { $0 }
+    try #require(записи.count == 1)
+    let данные = try JSONEncoder().encode(записи)
+    let повтор = try JSONDecoder().decode([ПриёмЭфира.МеткаПаузы].self, from: данные)[0]
+    #expect(повтор.время == 5 && повтор.шкала == 48000)
+    #expect(повтор.открытие == 1 && повтор.экземпляр == "A")
+    let ответ = try выполнитьГраф("граница-записи.fuma", входные: повтор.входГраницы(прошлое: 2, сцена: "диалог"))
+    let состояние = try JSONSerialization.jsonObject(with: ответ) as! NSArray
+    #expect(состояние.isEqual(to: [5, 0, "пауза", ""] as [Any]))
 }

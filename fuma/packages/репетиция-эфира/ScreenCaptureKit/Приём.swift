@@ -40,7 +40,19 @@ public struct ПорцияЭфира {
 
 @available(macOS 15, *)
 public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDelegate, Sendable {
+    public struct МеткаПаузы: Sendable, Codable {
+        public let время, открытие: Int64
+        public let шкала: CMTimeScale
+        public let экземпляр: String
+
+        public func входГраницы(прошлое: Int64, сцена: String) throws -> Data {
+            let было: [Any] = [прошлое, открытие, сцена, экземпляр]
+            return try JSONSerialization.data(withJSONObject: [было, время, ["пауза"], ""] as [Any])
+        }
+    }
+
     public enum Событие {
+        case пауза(МеткаПаузы)
         case данные(ПорцияЭфира.Канал, ПорцияЭфира.Ссылка, Int)
         case пропуск(SCStreamOutputType, CMTime)
         case переполнение(ПорцияЭфира.Канал, ПорцияЭфира.Ссылка, Int)
@@ -72,6 +84,16 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
 
     public func stream(_ stream: SCStream, didStopWithError error: Error) {
         остановка(error)
+    }
+
+    func пауза(_ момент: CMTime) {
+        буферы.закрыть()
+        let t = момент.convertScale(шкала, method: .roundTowardNegativeInfinity)
+        guard t.isNumeric, t.epoch == 0, t.value >= 0 else {
+            принять(.остановка(ИсточникЭфира.Ошибка.отказ))
+            return
+        }
+        принять(.пауза(МеткаПаузы(время: t.value, открытие: открытие, шкала: шкала, экземпляр: экземпляр)))
     }
 
     func остановка(_ error: Error) {

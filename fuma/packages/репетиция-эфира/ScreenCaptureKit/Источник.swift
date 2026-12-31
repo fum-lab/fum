@@ -87,8 +87,16 @@ public final class СеансЭфира {
         }
     }
 
+    @discardableResult
+    public func разместитьПаузу(в окно: NSWindow,
+                                завершение: @escaping @MainActor (Result<Void, Error>) -> Void) -> NSButton {
+        let кнопка = кнопкаПаузы(завершение: завершение)
+        ПаузаЭфира.разместить(кнопка, в: окно)
+        return кнопка
+    }
+
     public func кнопкаПаузы(завершение: @escaping @MainActor (Result<Void, Error>) -> Void) -> NSButton {
-        ПаузаЭфира(буферы: буферы) { [self] in
+        ПаузаЭфира(приём: приём) { [self] in
             использован = true
             Task {
                 do {
@@ -114,9 +122,11 @@ public final class СеансЭфира {
 final class ПаузаЭфира: NSButton {
     private let действие: @MainActor () -> Void
 
-    init(буферы: БуферыЭфира, остановить: @escaping @MainActor () -> Void) {
+    init(приём: ПриёмЭфира,
+         время: @escaping @MainActor () -> CMTime = { CMClockGetTime(CMClockGetHostTimeClock()) },
+         остановить: @escaping @MainActor () -> Void) {
         действие = {
-            буферы.закрыть()
+            приём.пауза(время())
             остановить()
         }
         super.init(frame: .zero)
@@ -129,6 +139,13 @@ final class ПаузаЭфира: NSButton {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    static func разместить(_ кнопка: NSButton, в окно: NSWindow) {
+        let панель = NSTitlebarAccessoryViewController()
+        панель.layoutAttribute = .right
+        панель.view = кнопка
+        окно.addTitlebarAccessoryViewController(панель)
+    }
 
     @objc private func пауза() {
         guard isEnabled else { return }
