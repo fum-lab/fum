@@ -15,6 +15,7 @@ public struct ЧастиРепетиции: Sendable {
 
     private let каталог: URL
     private var части = [Часть]()
+    private var началоШкалы: Int64?
 
     public init(каталог: URL) throws {
         guard каталог.isFileURL else { throw CocoaError(.fileWriteUnsupportedScheme) }
@@ -120,5 +121,24 @@ public struct ЧастиРепетиции: Sendable {
                 }
             }
         }
+    }
+}
+
+@available(macOS 26, *)
+extension ЧастиРепетиции {
+    mutating func добавитьСцену(_ архив: АрхивРепетиции, ноль: Int64, от: Int64, до: Int64,
+                                 графы: ГрафыЗаписи) throws {
+        guard началоШкалы == ноль || части.isEmpty else { throw CocoaError(.coderInvalidValue) }
+        let (было, переполнение) = ноль.addingReportingOverflow(части.last?.конец ?? 0)
+        guard !переполнение, let частота = CMTimeScale(exactly: архив.частота), частота > 0 else {
+            throw CocoaError(.coderInvalidValue)
+        }
+        let стык = try графы.совместить(ноль: ноль, было: было, от: от, до: до)
+        if !стык.пауза.isEmpty {
+            let заставка = try графы.заставка(стык.пауза, ширина: архив.ширина, высота: архив.высота, частота: частота)
+            try записать(заставка, от: стык.пауза.lowerBound, до: стык.пауза.upperBound)
+        }
+        try записать(архив, от: стык.часть.lowerBound, до: стык.часть.upperBound)
+        началоШкалы = ноль
     }
 }
