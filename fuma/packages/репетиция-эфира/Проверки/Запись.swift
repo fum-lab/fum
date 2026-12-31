@@ -80,22 +80,6 @@ private let дорожкаРепетиции = Result {
     return (исходные, try выполнитьГраф("дорожка.fuma", входные: исходные))
 }
 
-private struct АрхивРепетиции: Codable {
-    let ширина, высота, частота: Int
-    let формат: String
-    let шкала, пакеты: Data
-}
-
-private struct ПереходСцены: Decodable {
-    let время: Int64
-    let сцена: String
-    init(from decoder: Decoder) throws {
-        var поля = try decoder.unkeyedContainer()
-        время = try поля.decode(Int64.self)
-        сцена = try поля.decode(String.self)
-        try #require(поля.isAtEnd)
-    }
-}
 
 @available(macOS 26, *)
 @Test(.serialized, arguments: СценарийЗвука.allCases) func записьЭфира(сценарий: СценарийЗвука) async throws {
@@ -135,7 +119,7 @@ private struct ПереходСцены: Decodable {
         return поток
     }
     var прошлыйЭкран: ПриёмЭфира?
-    var интервалы = [[Any]]()
+    var шкалаАрхива = ШкалаАрхива()
     for (i, шаг) in шаги.enumerated() {
         let t = CMTime(value: Int64(i), timescale: 30)
         let сценарий: СценарийЗвука = i == 0 ? сценарий : .полный
@@ -190,20 +174,20 @@ private struct ПереходСцены: Decodable {
                 #expect(throws: ЗаписьЭфира.Ошибка.формат) {
                     _ = try срез.тишина(для: ключ, отсчётов: 1599, формат: формат, позиция: t)
                 }
-                return (изображение, try срез.тишина(для: ключ, отсчётов: 1600, формат: формат, позиция: t))
+                return (изображение, try срез.тишина(для: ключ, отсчётов: 1600, формат: формат, позиция: t), решение)
             }
             if сценарий == .междуКопиями { приём.остановка(CocoaError(.userCancelled)) }
             let результат = try память.звук(срез, позиция: t, формат: формат)
             if память.закрыто {
                 try проверитьТишину(результат, позиция: t)
-                return (изображение, результат)
+                return (изображение, результат, решение)
             }
             #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try память.звук(срез, позиция: t, формат: формат) }
             let замена = try память.сохранить(p)
             #expect(замена.номер != ключ.номер)
             #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try память.звук(срез, позиция: t, формат: формат) }
             память.освободить(замена)
-            return (изображение, результат)
+            return (изображение, результат, решение)
         }
         let снимок = СнимокУправления(выбор: сценарий == .подмена ? выбор : исходноеОкно,
                                      сейчас: выбор, начало: начало, конец: начало + 1600,
@@ -241,15 +225,16 @@ private struct ПереходСцены: Decodable {
             var pcm = Data(count: 3200)
             try pcm.withUnsafeMutableBytes { try b.copyDataBytes(to: $0) }
             пакеты.append(pcm)
-            let от = CMTimeConvertScale(s.presentationTimeStamp, timescale: 48000, method: .default).value
-            интервалы.append([от, от + Int64(s.numSamples), шаг[0]])
+            try шкалаАрхива.добавить(часть.2, метка: s.presentationTimeStamp, частота: 48000, отсчётов: s.numSamples)
         }
     }
-    try PropertyListEncoder().encode(АрхивРепетиции(
-        ширина: 64, высота: 64, частота: 48000, формат: "BGRA-PCM16LE-mono-1",
-        шкала: JSONSerialization.data(withJSONObject: [[], шаги.count * 1600, интервалы] as [Any]),
-        пакеты: пакеты)).write(to: архив, options: .withoutOverwriting)
-    интервалы.removeAll()
+    do {
+        let файл = try шкалаАрхива.архив(ширина: 64, высота: 64, частота: 48000,
+                                      конец: Int64(шаги.count * 1600), пакеты: пакеты)
+        try файл.записать(в: архив)
+        #expect(throws: (any Error).self) { try файл.записать(в: архив) }
+    }
+    шкалаАрхива = ШкалаАрхива()
     пакеты.removeAll()
     try await запись.завершить(до: CMTime(value: 8, timescale: 30))
     let файл = AVURLAsset(url: адрес)
@@ -324,12 +309,12 @@ private struct ПереходСцены: Decodable {
     if сценарий == .пауза { ожидание.replaceSubrange(733..<1600, with: repeatElement(Int16(0), count: 867)) }
     if закрыто || сценарий == .остановкаПослеКадра || сценарий == .между || сценарий == .запоздалый || сценарий == .подмена || сценарий == .нетКадра || сценарий == .нетЗвука { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
     #expect(pcm.elementsEqual(ожидание))
-    let копия = try PropertyListDecoder().decode(АрхивРепетиции.self, from: Data(contentsOf: архив))
+    let копия = try АрхивРепетиции.прочитать(из: архив)
     let повтор = копия.пакеты
     try #require(копия.ширина == 64 && копия.высота == 64 && копия.частота == 48000)
     try #require(копия.формат == "BGRA-PCM16LE-mono-1")
-    let границы: [ПереходСцены] = try выпускШкалы.get().исполнить(копия.шкала)
-    #expect(границы.map(\.время) == [0,1600,4800,8000,11200])
+    let границы = try копия.переходы(выпускШкалы.get())
+    #expect(границы.map(\.время) == [0,сценарий == .пауза ? 733 : 1600,4800,8000,11200])
     #expect(границы.map(\.сцена) == ["диалог","пауза","холст","пауза","холст"])
     let эталонЗвука = ожидание.withUnsafeBytes { Data($0) }
     var контроль = Data()
@@ -426,7 +411,7 @@ private struct ПереходСцены: Decodable {
         var замеры = [Duration]()
         for i in 0..<60 {
             let ключ = try память.сохранить(кадр)
-            let ответ = Data("[\(ключ.номер),[[1600,1,\"A\",1],1600,0]]".utf8)
+            let ответ = Data("[\(ключ.номер),[[1600,1,\"A\",1],1600,0],[[0,1600,\"холст\"],[1600,1600,\"пауза\"]]]".utf8)
             let решение = try JSONDecoder().decode(СрезПотока.self, from: ответ)
             let t = CMTime(value: Int64(i), timescale: 30)
             let начало = ContinuousClock.now

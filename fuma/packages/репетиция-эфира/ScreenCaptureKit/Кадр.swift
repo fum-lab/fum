@@ -4,11 +4,15 @@ import AVFoundation
 public struct СрезПотока: Decodable, Sendable {
     let номерКадра: Int64
     public let звук: СрезЗвука
+    let интервалы: [ИнтервалСцены]
 
     public init(from decoder: Decoder) throws {
         var поля = try decoder.unkeyedContainer()
         номерКадра = try поля.decode(Int64.self)
         звук = try поля.decode(СрезЗвука.self)
+        интервалы = try поля.decode([ИнтервалСцены].self)
+        guard интервалы.count == 2, интервалы[0].от == 0, интервалы[0].до == интервалы[1].от,
+              интервалы[1].сцена == "пауза" else { throw ЗаписьЭфира.Ошибка.формат }
         guard поля.isAtEnd, номерКадра >= 0 else { throw ЗаписьЭфира.Ошибка.формат }
     }
 
