@@ -1024,7 +1024,12 @@ def body_kind($initial; evaluate):
      else . end);
   def checked_expression($env;$name):
     expand_guard($env) |
-    try ({expr:.,env:$env,lengths:$lengths,binding:(if $stable then $name else null end),final:($name==null)}|evaluate)
+    . as $expr |
+    (if $stable and $name==null and ($expr|type)=="array" and $expr[0]=="если" then
+       condition_trace($body."переменные"[3]."имя").branchesByResultCondition[0] as $selection |
+       if $selection!=null then fuma_repeat_result_read([$body."переменные",{"результат":$expr},true,$selection]) else null end
+     else null end) as $repeat |
+    try ({expr:.,env:$env,lengths:$lengths,binding:(if $stable then $name else null end),repeatRead:$repeat,final:($name==null)}|evaluate)
     catch if type=="object" and has("operation") then
       error(.+{binding:$name}+(if .operation=="если" then condition_trace($name) else {} end))
     else error(.) end;
@@ -2326,18 +2331,26 @@ def graph_kind($initial;$functions;$catalog):
     .env as $base |
     (if .final and all($ranges|keys[]; . as $k | ($initial|has($k)|not) and $base[$k]=="целое")
      then $base+$ranges else $base end) as $scope |
-    .lengths as $lengths | .binding as $name | .expr |
+    .lengths as $lengths | .binding as $name | .repeatRead as $repeat | .expr |
     . as $expr | try infer_with($scope;true;$functions;$lengths) catch (
       . as $failure |
-      if ($failure|type)=="object" and $failure.operation=="если" and $name!=null and ($catalog|length)>0 then
-        fuma_conditional_read_route([$rows,$catalog,$name]) as [$route,$answer,$alias] |
+      if ($catalog|length)>0 and ($repeat[0] or
+          (($failure|type)=="object" and $failure.operation=="если" and $name!=null)) then
+        (if $repeat[0] then $repeat[1] else $name end) as $binding |
+        (if $repeat[0] then $rows[3]."значение" else $expr end) as $read |
+        fuma_conditional_read_route([$rows,$catalog,$binding]) as [$route,$answer,$alias] |
         if $route[0] then
           [$catalog,$route,$answer,$alias] as $args |
-          fuma_branch_field_lengths([$rows,{"выражение":$expr},true,
-            fuma_input_field_by_tags($args),fuma_nested_field_by_tags($args)]) as $plan |
+          fuma_input_field_by_tags($args) as $field |
+          fuma_nested_field_by_tags($args) as $nested |
+          fuma_branch_field_lengths([$rows,{"выражение":$read},true,$field,$nested]) as $plan |
           if $plan[0] then
             ($scope | bind_field_lengths($plan[1:])) as $yes |
-            $expr | infer_with($scope;true;$functions;$lengths;false;$yes)
+            (if $repeat[0] then $yes + {($binding):($read[2]|infer_with($yes;true;$functions;$lengths))}
+             else $yes end) as $active |
+            try ($expr | infer_with($scope;true;$functions;$lengths;false;$active))
+            catch error((if type=="object" then . else {reason:.} end) +
+              {conditionalFieldLength:{route:$route,field:$field,nested:$nested,binding:$binding,repeated:($repeat[0] // false)}})
           else error($failure) end
         else error($failure) end
       else error($failure) end)) |

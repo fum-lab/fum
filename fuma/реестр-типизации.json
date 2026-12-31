@@ -857,5 +857,9 @@
   {
     "graph": "условия-длины-поля-ветви",
     "name": "fuma_branch_field_lengths"
+  },
+  {
+    "graph": "повтор-чтения-в-результате",
+    "name": "fuma_repeat_result_read"
   }
 ]
