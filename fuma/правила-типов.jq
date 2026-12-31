@@ -708,7 +708,7 @@ def fuma_iteration_source($arg):
 def fuma_iteration_check_path($arg):
   (if (($arg == "отобразить") | checked_condition) then [3] else (if ((if (($arg == "свернуть-массив") | checked_condition) then true else ($arg == "свернуть-массивы-дерева") end) | checked_condition) then [5] else [] end) end);
 def fuma_call_check_paths($arg):
-  (if (($arg == "вызвать") | checked_condition) then [[], [4]] else (if (($arg == "если") | checked_condition) then [[1], [2], [3]] else [fuma_iteration_check_path($arg)] end) end);
+  (if (($arg == "вызвать") | checked_condition) then [[], [4]] else (if (($arg == "если") | checked_condition) then [[1], [2], [3]] else [(if (($arg == "путь") | checked_condition) then [1] else (if (($arg == "путь-или-null") | checked_condition) then [1] else fuma_iteration_check_path($arg) end) end)] end) end);
 def fuma_specialization_chain($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
