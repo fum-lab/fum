@@ -33,7 +33,7 @@ public struct ПорцияЭфира {
 
     fileprivate func метка(_ номер: Int64) throws -> Ссылка {
         let метка = время.convertScale(шкала, method: .default)
-        guard метка.isNumeric, метка == время else { throw ИсточникЭфира.Ошибка.отказ }
+        guard метка.isNumeric, !время.hasBeenRounded, !метка.hasBeenRounded, метка == время else { throw ИсточникЭфира.Ошибка.отказ }
         return Ссылка(время: метка.value, открытие: открытие, экземпляр: экземпляр, номер: номер)
     }
 }

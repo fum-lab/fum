@@ -409,6 +409,15 @@ private let дорожкаРепетиции = Result {
     let второй = try ПриёмЭфира(источник: источник, открытие: 3200, шкала: 48000) { _ in }
     let t = CMTime(value: 2, timescale: 30)
     let видео = try растр(55, t)
+    let округлено = CMTime(value: 3_200_001, timescale: 48_000_000).convertScale(48000, method: .default)
+    try #require(округлено.hasBeenRounded && округлено == t)
+    try блок(84, округлено).withUnsafeSampleBuffer { s in
+        try #require(s.presentationTimeStamp.hasBeenRounded)
+        guard case .пропуск(.microphone, _) = второй.событие(s, .microphone) else {
+            Issue.record("Округлённое время получило точную ссылку")
+            return
+        }
+    }
     let звук = try блок(84, t)
     let кадр = try видео.withUnsafeSampleBuffer { s -> ПорцияЭфира.Ссылка in
         #expect(второй.порция(s, .screen) == nil)
