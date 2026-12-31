@@ -703,6 +703,33 @@ private func проверитьЧасы(_ архив: АрхивРепетици
         #expect((холст.image == nil) == (номер == nil))
     }
     #expect(данные.elementsEqual(ожидание))
+    if каталог == nil && !внутри {
+        let двигатель = AVAudioEngine()
+        try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 4096)
+        let короткий = try await ПроигрывательАрхива(архив: архив, двигатель: двигатель,
+            граф: выпускШкалы.get(), размер: выпускРазмера.get(), выбор: выпускЧасов.get())
+        try двигатель.start()
+        defer { короткий.остановить(на: холст); двигатель.stop() }
+        let такты = короткий.такты.stream
+        короткий.начать()
+        for _ in 0..<5 {
+            try #require(try двигатель.renderOffline(4096, to: выход) == .success)
+        }
+        let завершён = await withTaskGroup(of: Bool.self) { группа in
+            группа.addTask {
+                for await _ in такты { return false }
+                return true
+            }
+            группа.addTask {
+                try? await Task.sleep(for: .seconds(3))
+                return false
+            }
+            let итог = await группа.next()
+            группа.cancelAll()
+            return итог
+        }
+        #expect(завершён == true)
+    }
 }
 
 enum ИсходПоказа: CaseIterable, Sendable { case удаление, замена, остановка, подменаЗапаса }

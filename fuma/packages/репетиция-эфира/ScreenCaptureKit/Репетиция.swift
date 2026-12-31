@@ -60,17 +60,15 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate {
                 try Task.checkCancellation()
                 try двигатель.start()
                 плеер.начать()
-                var показан = false
-                let (поток, выход) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+                let (поток, выход) = плеер.такты
                 let связь = холст.displayLink(target: Такт(выход), selector: #selector(Такт.обновить(_:)))
                 связь.add(to: .main, forMode: .common)
                 defer { связь.invalidate(); выход.finish() }
                 for await _ in поток {
                     try Task.checkCancellation()
                     if try await плеер.обновить(на: холст) != nil {
-                        показан = true
                         новое.title = [адрес.lastPathComponent, плеер.текущаяСцена].compactMap { $0 }.joined(separator: " — ")
-                    } else if показан { break }
+                    }
                 }
                 if окно === новое { новое.close() }
             } catch {

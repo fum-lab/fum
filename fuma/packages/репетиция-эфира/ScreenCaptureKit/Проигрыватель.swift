@@ -148,6 +148,7 @@ public final class ПроигрывательАрхива {
     public private(set) var текущаяСцена: String?
     private let выбор: ВыпускЭфира
     private let узел = AVAudioPlayerNode()
+    let такты = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
     private let формат: AVAudioFormat
     private(set) var назначений = 0
 
@@ -233,7 +234,12 @@ public final class ПроигрывательАрхива {
         try Task.checkCancellation()
         двигатель.attach(узел)
         двигатель.connect(узел, to: двигатель.mainMixerNode, format: формат)
-        узел.scheduleFile(файл, at: nil, completionHandler: nil)
+        let конец = такты.continuation
+        let событие: AVAudioPlayerNodeCompletionCallbackType = двигатель.isInManualRenderingMode
+            ? .dataRendered : .dataPlayedBack
+        узел.scheduleFile(файл, at: nil, completionCallbackType: событие) { _ in
+            конец.finish()
+        }
         назначений += 1
     }
 
