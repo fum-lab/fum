@@ -359,7 +359,7 @@ private func прогон(_ вариант: СценарийЗвука, _ адр
         try await проверитьХолст(копия, дляХолста, цвета)
     }
     if сценарий == .полный || сценарий == .пауза {
-        try await проверитьЧасы(копия, ожидание)
+        try await проверитьЧасы(копия, ожидание, цвета)
     }
     #expect(номер == 8)
     if сценарий == .полный {
@@ -393,7 +393,7 @@ private func прогон(_ вариант: СценарийЗвука, _ адр
         if сценарий == .полный || сценарий == .пауза {
             if сценарий == .полный { try await проверитьМеню(архив, каталогЧастей) }
             try await проверитьОтмену(каталогЧастей)
-            try await проверитьЧасы(копия, ожидание, каталог: каталогЧастей)
+            try await проверитьЧасы(копия, ожидание, цвета, каталог: каталогЧастей)
         }
         var собранные = Data()
         var времена = [Int64]()
@@ -712,7 +712,7 @@ private func проверитьХолст(_ архив: АрхивРепетиц
 }
 
 @MainActor
-private func проверитьЧасы(_ архив: АрхивРепетиции, _ ожидание: [Int16], каталог: URL? = nil) async throws {
+private func проверитьЧасы(_ архив: АрхивРепетиции, _ ожидание: [Int16], _ цвета: [Int], каталог: URL? = nil) async throws {
     let двигатель = AVAudioEngine()
     let формат = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
     try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 4096)
@@ -747,6 +747,15 @@ private func проверитьЧасы(_ архив: АрхивРепетици
         #expect(выбран == номер)
         #expect(плеер.текущаяСцена == сцена)
         #expect((холст.image == nil) == (номер == nil))
+        if let номер {
+            let изображение = try #require(холст.image?.cgImage(forProposedRect: nil, context: nil, hints: nil))
+            let данные = try #require(изображение.dataProvider?.data) as Data
+            let яркость = UInt8(сцена == "пауза" ? 0 : цвета[номер])
+            let центр = 32 * изображение.bytesPerRow + 32 * 4
+            try #require(данные.count >= центр + 4)
+            #expect(Array(данные[центр..<(центр + 3)]) == [яркость, яркость, яркость])
+            #expect(изображение.alphaInfo == .noneSkipFirst)
+        }
     }
     #expect(данные.elementsEqual(ожидание))
     if каталог == nil {

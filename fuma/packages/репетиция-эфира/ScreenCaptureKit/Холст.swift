@@ -3,7 +3,12 @@ import AppKit
 extension АрхивРепетиции {
     @MainActor
     public func показать(_ пакет: Пакет, на холсте: NSImageView) throws {
-        let байты = пакет.кадр
+        try показать(пакет, на: холсте, пауза: false)
+    }
+
+    @MainActor
+    func показать(_ пакет: Пакет, на холсте: NSImageView, пауза: Bool) throws {
+        let байты = пауза ? Data(count: пакет.кадр.count) : пакет.кадр
         guard ширина > 0, высота > 0, ширина <= байты.count / 4 / высота,
               ширина * высота * 4 == байты.count,
               let источник = CGDataProvider(data: байты as CFData),

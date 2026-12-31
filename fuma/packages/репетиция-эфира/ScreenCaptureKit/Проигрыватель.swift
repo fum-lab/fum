@@ -5,7 +5,7 @@ import AVFoundation
 public final class ПроигрывательАрхива {
     private final class Запрос {}
     private var запрос: Запрос?
-    private typealias Показ = @MainActor () async throws -> (@MainActor (NSImageView) throws -> Void)
+    private typealias Показ = @MainActor () async throws -> (@MainActor (NSImageView, Bool) throws -> Void)
     private var кадры: [Показ]
 
     private var чтение: Чтение?
@@ -138,7 +138,7 @@ public final class ПроигрывательАрхива {
                       диапазон.upperBound <= архив.пакеты.endIndex else { throw CocoaError(.fileReadCorruptFile) }
                 let кадр = АрхивРепетиции.Пакет(метка: метка, длительность: длительность,
                                                 кадр: архив.пакеты[диапазон], звук: Data())
-                return { холст in try архив.показать(кадр, на: холст) }
+                return { холст, пауза in try архив.показать(кадр, на: холст, пауза: пауза) }
             }
         }
     }
@@ -308,7 +308,7 @@ public final class ПроигрывательАрхива {
                 холсте.image = nil
                 return nil
             }
-            try показать(холсте)
+            try показать(холсте, переходы[смена.индекс].сцена == "пауза")
             текущаяСцена = переходы[смена.индекс].сцена
             return ответ.индекс
         } catch {
