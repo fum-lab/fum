@@ -5,10 +5,20 @@ public final class ЗаписьЭфира {
     public enum Ошибка: Error { case формат, запись }
     private let файл: AVAssetWriter
     private let видео, звук: AVAssetWriterInput.SampleBufferReceiver
+    private let ширина, высота: Int
+    private let формат: AVAudioFormat
+    private let шкала: CMTimeScale
 
     public init(адрес: URL, ширина: Int, высота: Int, частота: Double, каналы: Int) throws {
         guard адрес.isFileURL, ширина > 0, высота > 0, частота.isFinite, частота > 0, каналы > 0
         else { throw Ошибка.формат }
+        guard let шкала = CMTimeScale(exactly: частота), let число = AVAudioChannelCount(exactly: каналы),
+              let формат = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: частота,
+                                         channels: число, interleaved: true) else { throw Ошибка.формат }
+        self.формат = формат
+        self.шкала = шкала
+        self.ширина = ширина
+        self.высота = высота
         let файл = try AVAssetWriter(url: адрес, fileType: .mov)
         let v = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: ширина, AVVideoHeightKey: высота,
@@ -66,18 +76,30 @@ public final class ЗаписьЭфира {
     }
 
     @discardableResult
-    public func записать(кадр: Порция, звук: Порция, заставка: Порция, тишина: Порция,
+    public func записать(кадр: Порция, звук: Порция, срез: СрезПотока,
                          допуск: ДопускЭфира, журнал: ЖурналВыдачи, послеКадра: () -> Void = {}) async throws -> Принято {
-        guard кадр.presentationTimeStamp == заставка.presentationTimeStamp,
-              звук.presentationTimeStamp == тишина.presentationTimeStamp,
-              кадр.duration == заставка.duration, звук.duration == тишина.duration
-        else { throw Ошибка.формат }
+        let позиция = кадр.presentationTimeStamp
+        guard позиция.isNumeric, позиция >= .zero, позиция == звук.presentationTimeStamp,
+              кадр.duration.isNumeric, кадр.duration > .zero, кадр.duration == звук.duration,
+              CMTime(value: Int64(срез.звук.длина), timescale: шкала) == звук.duration,
+              срез.интервалы.last?.до == Int64(срез.звук.длина) else { throw Ошибка.формат }
         let принят = try await журнал.передать(допуск) { try принять(кадр, в: видео) }
-        if !принят { try await видео.append(заставка) }
+        let изображение: Порция
+        if принят {
+            изображение = кадр
+        } else {
+            изображение = try СрезПотока.кадр(nil, ширина: ширина, высота: высота,
+                                              позиция: позиция, длительность: кадр.duration)
+            try await видео.append(изображение)
+        }
         послеКадра()
-        if принят, try await журнал.передать(допуск, приём: { try принять(звук, в: self.звук) }) { return Принято(кадр: кадр, звук: звук) }
+        if принят, try await журнал.передать(допуск, приём: { try принять(звук, в: self.звук) }) {
+            return Принято(кадр: изображение, звук: звук)
+        }
+        let тишина = try срез.звук.замена(формат: формат, позиция: позиция)
+        guard тишина.duration == звук.duration else { throw Ошибка.формат }
         try await self.звук.append(тишина)
-        return Принято(кадр: принят ? кадр : заставка, звук: тишина)
+        return Принято(кадр: изображение, звук: тишина)
     }
 
     private func принять(_ порция: Порция, в канал: AVAssetWriterInput.SampleBufferReceiver) throws -> Bool {
