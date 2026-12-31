@@ -42,6 +42,13 @@ public final class БуферыЭфира: Sendable {
         }
     }
 
+    func покаОткрыто(_ принять: () throws -> Bool) rethrows -> Bool? {
+        try память.withLockUnchecked { состояние in
+            guard !состояние.закрыто else { return false }
+            return try принять() ? true : nil
+        }
+    }
+
     func закрыть() {
         память.withLockUnchecked { состояние in
             состояние.закрыто = true

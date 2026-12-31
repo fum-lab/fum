@@ -63,7 +63,17 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
         self.принять = принять
     }
 
+    func журнал(_ снимок: СнимокУправления) throws -> ЖурналВыдачи {
+        guard снимок.выбор.0 == открытие, снимок.выбор.1.utf8.elementsEqual(экземпляр.utf8)
+        else { throw ИсточникЭфира.Ошибка.подмена }
+        return ЖурналВыдачи(снимок, буферы: буферы)
+    }
+
     public func stream(_ stream: SCStream, didStopWithError error: Error) {
+        остановка(error)
+    }
+
+    func остановка(_ error: Error) {
         буферы.закрыть()
         принять(.остановка(error))
     }

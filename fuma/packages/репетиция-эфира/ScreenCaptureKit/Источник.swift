@@ -71,6 +71,10 @@ public final class СеансЭфира {
     public var буферы: БуферыЭфира { приём.буферы }
     private var использован = false
 
+    public func журнал(_ снимок: СнимокУправления) throws -> ЖурналВыдачи {
+        try приём.журнал(снимок)
+    }
+
     public func начать() async throws {
         guard !использован else { throw БуферыЭфира.Ошибка.закрыто }
         использован = true

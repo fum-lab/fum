@@ -51,7 +51,10 @@ public struct ДопускЭфира: Sendable {
 public final class ЖурналВыдачи: Sendable {
     private let снимок: Mutex<СнимокУправления>
 
-    public init(_ исходный: СнимокУправления) {
+    private let буферы: БуферыЭфира
+
+    init(_ исходный: СнимокУправления, буферы: БуферыЭфира) {
+        self.буферы = буферы
         снимок = Mutex(исходный)
     }
 
@@ -70,7 +73,7 @@ public final class ЖурналВыдачи: Sendable {
             try Task.checkCancellation()
             let исход = try снимок.withLock { s -> Bool? in
                 guard try граф.проверить(s) else { return false }
-                return try приём() ? true : nil
+                return try буферы.покаОткрыто(приём)
             }
             if let исход { return исход }
             try await ожидание()
