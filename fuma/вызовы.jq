@@ -2354,12 +2354,20 @@ def graph_kind($initial;$functions;$catalog):
           if $plan[0] then
             fuma_neighbor_field_by_tags($args + [$field]) as $neighbor |
             fuma_branch_field_lengths([$rows,{"выражение":$read},true,$field,$neighbor]) as $extra |
-            ($scope | bind_field_lengths($plan[1:] + (if $extra[0] then [$extra[3]] else [] end))) as $yes |
+            fuma_field_minimum_by_tags([{"результат":$catalog[$route[1]]."граф"."результат"},$route,$field]) as $minimum |
+            ($scope | bind_field_lengths($plan[1:] + (if $extra[0] then [$extra[3]] else [] end)) |
+              .[$rows[0]."имя"] |=
+                (if $minimum>0 and type=="array" and .[0]=="варианты-массива" then
+                   [array_shapes | select(fuma_index([0,$minimum-1,length]))] as $kept |
+                   if ($kept|length)==0 then .
+                   elif ($kept|length)==1 then ["массив",$kept[0]]
+                   else ["варианты-массива",$kept] end
+                 else . end)) as $yes |
             (if $repeat[0] then $yes + {($binding):($read[2]|infer_with($yes;true;$functions;$lengths))}
              else $yes end) as $active |
             try ($expr | infer_with($scope;true;$functions;$lengths;false;$active))
             catch error((if type=="object" then . else {reason:.} end) +
-              {conditionalFieldLength:{route:$route,field:$field,nested:$nested,neighbor:$neighbor,binding:$binding,repeated:($repeat[0] // false)}})
+              {conditionalFieldLength:{route:$route,field:$field,nested:$nested,neighbor:$neighbor,minimum:$minimum,binding:$binding,repeated:($repeat[0] // false)}})
           else error($failure) end
         else error($failure) end
       else error($failure) end)) |

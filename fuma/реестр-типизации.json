@@ -877,5 +877,9 @@
   {
     "graph": "соседнее-поле-по-меткам",
     "name": "fuma_neighbor_field_by_tags"
+  },
+  {
+    "graph": "минимум-полей-по-меткам",
+    "name": "fuma_field_minimum_by_tags"
   }
 ]

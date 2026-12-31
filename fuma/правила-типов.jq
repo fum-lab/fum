@@ -1702,4 +1702,12 @@ def fuma_neighbor_field_by_tags($arg):
   ([($v2 | checked_item(0)), $v14, ($v9 | checked_item(1)), $v6] == [true, true, 1, [true, "вход", ($v2 | checked_item(4)), ($v6 | checked_item(3))]]) as $v15 |
   (if ($v15 | checked_condition) then fuma_required_chain_field([{"результат": ($v10)}, $v1]) else [false, "", 0, 0] end) as $v16 |
   (if (($v16 | checked_item(0)) | checked_condition) then [true, "вход", ($v6 | checked_item(2)), ($v16 | checked_item(2)), ($v16 | checked_item(3))] else $v0 end);
+def fuma_field_minimum_by_tags($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ([($v1 | checked_item(0)), $v2] == [true, [true, "вход", ($v1 | checked_item(4)), ($v2 | checked_item(3))]]) as $v3 |
+  ([($v1 | checked_item(2)), ($v1 | checked_item(3))] | checked_array | map(. as $item5 | (def visit: if type=="array" then ., (.[]|visit) elif type=="object" then . as $obj | keys[] as $key | $obj[$key]|visit else empty end; reduce ($v0 | visit) as $item6 ([false, true]; . as $state6 | [(if (([([$item6, 0] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)), ([$item6, 1] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end))] == ["массив", $item5]) | checked_condition) then true else ($state6 | checked_item(0)) end), (if (($item6 == ["массив", $item5]) | checked_condition) then false else ($state6 | checked_item(1)) end)])))) as $v4 |
+  [true, true] as $v5 |
+  (if ($v3 | checked_condition) then (if (($v4 == [$v5, $v5]) | checked_condition) then 2 else 0 end) else 0 end);
 def fuma_fixed_stream: true;
