@@ -510,6 +510,7 @@ extension ГрафыЗаписи {
 
 @available(macOS 26, *)
 final class СегментыЭфира {
+    private let стенд: ПриёмЭфира.СтендСегментов
     private final class Получатель: NSObject, AVAssetWriterDelegate, Sendable {
         let принять: @Sendable (Data) -> Void
         init(_ принять: @escaping @Sendable (Data) -> Void) { self.принять = принять }
@@ -523,11 +524,12 @@ final class СегментыЭфира {
     private let получатель: Получатель
     private let видео, звук: AVAssetWriterInput.SampleBufferReceiver
 
-    init(ширина: Int, высота: Int, частота: Int, принять: @escaping @Sendable (Data) -> Void) throws {
+    init(ширина: Int, высота: Int, частота: Int, стенд: ПриёмЭфира.СтендСегментов) throws {
+        self.стенд = стенд
         guard ширина > 0, высота > 0, частота == 48000 else { throw ЗаписьЭфира.Ошибка.формат }
         let файл = AVAssetWriter(contentType: .mpeg4Movie)
         self.файл = файл
-        получатель = Получатель(принять)
+        получатель = Получатель(стенд.отправить)
         файл.delegate = получатель
         файл.outputFileTypeProfile = .mpeg4AppleHLS
         файл.preferredOutputSegmentInterval = CMTime(value: 1, timescale: 2)
@@ -557,6 +559,7 @@ final class СегментыЭфира {
         звук.finish()
         await файл.finishWriting()
         guard файл.status == .completed else { throw файл.error ?? ЗаписьЭфира.Ошибка.запись }
+        try стенд.проверить()
     }
 
     func отменить() {

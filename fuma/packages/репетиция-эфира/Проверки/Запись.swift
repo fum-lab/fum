@@ -2237,23 +2237,42 @@ private let планСтенда = Result {
     #expect(try приём.открытьСтенд(граф, запрос: ключ, разрешение: ключ) == nil)
 }
 
+enum ОтзывСегмента: CaseIterable, Sendable { case нет, стоп, смена }
+
 @available(macOS 26, *)
-@Test func сегментДоЗавершения() async throws {
-    let данные = OSAllocatedUnfairLock(initialState: [Data]())
-    let поток = try СегментыЭфира(ширина: 64, высота: 64, частота: 48000) { часть in
-        данные.withLock { $0.append(часть) }
+@Test(.serialized, arguments: ОтзывСегмента.allCases) func сегментДоЗавершения(_ отзыв: ОтзывСегмента) async throws {
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let ключ = ПриёмЭфира.КлючСтенда(открытие: 1600, сцена: 2, профиль: 2, попытка: 3)
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, стенд: ключ) { _ in }
+    let выход = try приём.открытьСегменты(планСтенда.get(), запрос: ключ, разрешение: ключ)
+    let стенд = try #require(выход)
+    let поток = try СегментыЭфира(ширина: 64, высота: 64, частота: 48000, стенд: стенд)
+    var принято = [Data]()
+    func получить() throws -> [Data] {
+        let число = стенд.число
+        while принято.count < число { принято.append(try стенд.прочитать()) }
+        return принято
     }
     defer { поток.отменить() }
     for i in 0..<90 {
         let t = CMTime(value: Int64(i), timescale: 30)
         try await поток.добавить(растр(77, t), блок(i == 6 || i == 89 ? 16000 : 0, t))
     }
-    let снимок = данные.withLock { $0 }
+    let снимок = try получить()
     print("fMP4", снимок.map(\.count))
     try #require(снимок.count >= 2)
     try await проверитьСегменты(снимок[0] + снимок[1], кадров: 15)
+    if отзыв == .смена { приём.команды.опубликовать(номер: 2, время: 145600, сейчас: (1600,"B")) }
+    if отзыв == .стоп { приём.буферы.закрыть() }
+    let доЗавершения = стенд.число
     try await поток.завершить()
-    let весь = данные.withLock { $0 }
+    let весь = try получить()
+    if отзыв != .нет {
+        #expect(весь.count == доЗавершения)
+        #expect(throws: POSIXError(.ETIMEDOUT)) { try стенд.прочитать(ожиданиеМС: 30) }
+        return
+    }
     try #require(весь.count > снимок.count)
     try await проверитьСегменты(весь.reduce(into: Data()) { $0.append($1) }, кадров: 90)
 }

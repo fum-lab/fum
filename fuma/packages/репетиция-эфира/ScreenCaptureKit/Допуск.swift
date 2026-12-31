@@ -317,4 +317,49 @@ extension ПриёмЭфира {
         guard резерв else { return nil }
         return try ПетляЭфира()
     }
+
+    @available(macOS 26, *)
+    final class СтендСегментов: Sendable {
+        private let приём: ПриёмЭфира
+        private let петля: ПетляЭфира
+        private let состояние = Mutex((число: 0, ошибка: Optional<POSIXError>.none))
+
+        fileprivate init(_ приём: ПриёмЭфира, _ петля: ПетляЭфира) {
+            self.приём = приём
+            self.петля = петля
+        }
+
+        var число: Int { состояние.withLock { $0.число } }
+
+        func проверить() throws {
+            if let ошибка = состояние.withLock({ $0.ошибка }) { throw ошибка }
+        }
+
+        func прочитать(ожиданиеМС: Int32 = 1000) throws -> Data {
+            try проверить()
+            return try петля.датаграмма(ожиданиеМС)
+        }
+
+        func отправить(_ данные: Data) {
+            приём.команды.память.withLock { поток in
+                guard поток.открытСтенд, поток.изменения.isEmpty else { return }
+                _ = приём.буферы.покаОткрыто {
+                    состояние.withLock { s in
+                        guard s.ошибка == nil else { return }
+                        do {
+                            guard try петля.отправить(данные) == .принято else { throw POSIXError(.EIO) }
+                            s.число += 1
+                        } catch { s.ошибка = error as? POSIXError ?? POSIXError(.EIO) }
+                    }
+                    return true
+                }
+            }
+        }
+    }
+
+    @available(macOS 26, *)
+    func открытьСегменты(_ план: ВыпускЭфира, запрос: КлючСтенда, разрешение: КлючСтенда) throws -> СтендСегментов? {
+        guard запрос.профиль == 2 else { return nil }
+        return try открытьСтенд(план, запрос: запрос, разрешение: разрешение).map { СтендСегментов(self, $0) }
+    }
 }

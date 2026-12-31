@@ -93,7 +93,7 @@ final class ПетляЭфира: Sendable {
         return n == данные.count ? .принято : .частично
     }
 
-    private func датаграмма(_ ожиданиеМС: Int32) throws -> Data {
+    func датаграмма(_ ожиданиеМС: Int32) throws -> Data {
         guard ожиданиеМС >= 0 else { throw POSIXError(.EINVAL) }
         var запрос = pollfd(fd: получатель.fd, events: Int16(POLLIN), revents: 0)
         let готово = poll(&запрос, 1, ожиданиеМС)
