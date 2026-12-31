@@ -109,7 +109,12 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     }
 
     func доставить(_ sampleBuffer: CMSampleBuffer, _ type: SCStreamOutputType) {
-        if type == .screen, sampleBuffer.isValid, статус(sampleBuffer) == .idle {
+        let состояние = type == .screen && sampleBuffer.isValid ? статус(sampleBuffer) : nil
+        if состояние == .suspended || состояние == .blank || состояние == .stopped {
+            остановка(ИсточникЭфира.Ошибка.отказ)
+            return
+        }
+        if состояние == .idle {
             let t = sampleBuffer.presentationTimeStamp
             if t.isNumeric, t.epoch == 0, t >= .zero, !t.hasBeenRounded,
                let (кадр, номер) = буферы.повтор(t, открытие: открытие, экземпляр: экземпляр, шкала: шкала),

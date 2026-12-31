@@ -1706,14 +1706,14 @@ enum ОстановкаПотока: CaseIterable { case меню, пауза, �
 }
 
 @available(macOS 26, *)
-@Test func неподвижноеОкно() throws {
+@Test(arguments: [SCFrameStatus.suspended, .blank, .stopped]) func неподвижноеОкно(_ потеря: SCFrameStatus) throws {
     let источник = try JSONDecoder().decode(ИсточникЭфира.self,
         from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
     let выход = OSAllocatedUnfairLock(initialState: [ПриёмЭфира.Событие]())
     let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: 4) { событие in
         выход.withLock { $0.append(событие) }
     }
-    let статусы: [SCFrameStatus] = [.idle, .complete, .idle, .idle, .suspended, .idle]
+    let статусы: [SCFrameStatus] = [.idle, .complete, .idle, .idle, потеря, .idle, .complete]
     for (i, статус) in статусы.enumerated() {
         let t = CMTime(value: Int64(i + 1), timescale: 30)
         try растр(77, t, срок: .invalid).withUnsafeSampleBuffer { s in
@@ -1721,11 +1721,23 @@ enum ОстановкаПотока: CaseIterable { case меню, пауза, �
             приём.доставить(s, .screen)
         }
     }
-    let принято = выход.withLock { $0 }.map { событие in
+    try блок(11, CMTime(value: 8, timescale: 30)).withUnsafeSampleBuffer {
+        приём.доставить($0, .microphone)
+    }
+    #expect(приём.буферы.закрыто)
+    #expect(приём.буферы.причинаОстановки != nil)
+    let события = выход.withLock { $0 }
+    try #require(события.count == 8)
+    guard case .остановка = события[4], case .послеОстановки = события[6],
+          case .послеОстановки = события[7] else {
+        Issue.record("Источник должен закрыться до следующей доставки")
+        return
+    }
+    let принято = события.map { событие in
         if case .данные(.кадр, _, 1) = событие { return true }
         return false
     }
-    #expect(принято == [false, true, true, true, false, false])
+    #expect(принято == [false, true, true, true, false, false, false, false])
 }
 
 @available(macOS 26, *)
