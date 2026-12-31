@@ -583,6 +583,18 @@
     "name": "fuma_tree_composite_inclusion"
   },
   {
+    "graph": "проверить-альтернативу-массива",
+    "name": "fuma_tree_array_alternative"
+  },
+  {
+    "graph": "имена-подходящих-форм",
+    "name": "fuma_tree_matching_names"
+  },
+  {
+    "graph": "диагональ-составного-выхода",
+    "name": "fuma_tree_composite_diagonal"
+  },
+  {
     "graph": "алгебра-форм-дерева",
     "name": "fuma_tree_algebra"
   },

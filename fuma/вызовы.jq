@@ -3306,6 +3306,9 @@ def create_source_after_input_check($name):
       ."ожидание"==(if $node then ($refs|map($x)) else $x end))) as $examples |
     def admitted($result): all((["вход"]+$refs)[]; fuma_tree_return([$bindings,.,$result,$examples]));
     if admitted($proof) then .
+    elif $composite and ($p.contract."выход"."операции"|length)>0 and $node and ($refs|length)>1 then
+      if admitted(fuma_tree_composite_diagonal([$input,$output,$p.contract."выход"."операции",$refs]))
+      then . else error("Не доказан возврат дерева") end
     elif ($p.contract."выход"."операции"|length)==0 and $node and ($refs|length)>1 and $proof=="опровергнуто" then
       fuma_tree_rename([$input,$output]) as $pair |
       fuma_tree_diagonal([$pair[0],$pair[3],$refs]) as $goals |
