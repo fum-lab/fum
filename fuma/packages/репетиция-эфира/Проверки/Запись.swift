@@ -1459,7 +1459,9 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     let окончено = OSAllocatedUnfairLock(initialState: false)
     let чтениеMP4 = Task.detached {
         guard let стенд else { return }
-        var данные = Data()
+        var окно: ОкноДекодирования?
+        var всего = 0, максимум = 0, размер = 0, доЗакрытия = 0
+        var время = Duration.zero
         var n = 0
         while !окончено.withLock({ $0 }) || n < стенд.число {
             try Task.checkCancellation()
@@ -1467,18 +1469,31 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
                 try await Task.sleep(for: .milliseconds(2))
                 continue
             }
-            данные.append(try стенд.прочитать())
+            let часть = try стенд.прочитать()
+            всего += часть.count
             n += 1
+            if n == 1 {
+                окно = ОкноДекодирования(часть)
+                continue
+            }
+            let t = ContinuousClock.now
+            try await окно?.принять(часть, шкала: true)
+            время = max(время, t.duration(to: .now))
+            максимум = max(максимум, размер + часть.count + (окно?.заголовок.count ?? 0))
+            размер = часть.count
+            if !окончено.withLock({ $0 }) { доЗакрытия += 1 }
             if n == 2 {
-                try await проверитьСегменты(данные, кадров: 15, шкала: true)
+                try #require(окно?.итог.кадры == 15)
                 let прошло = старт.duration(to: .now)
                 print("fMP4 first", прошло)
                 try #require(прошло < .seconds(секунд))
             }
         }
         try #require(n >= 2)
-        print("fMP4 packets", n, данные.count)
-        try await проверитьСегменты(данные, кадров: число, шкала: true)
+        let итог = try #require(окно?.итог)
+        print("fMP4 packets", n, всего, "window", максимум, "decode max", время, "before finish", доЗакрытия)
+        try #require(доЗакрытия > 1)
+        итог.проверить(число)
     }
     defer { чтениеMP4.cancel() }
     if let стенд, let выдача {
@@ -2374,10 +2389,63 @@ enum ОтзывСегмента: CaseIterable, Sendable { case нет, стоп,
     }
     try #require(весь.count > снимок.count)
     try await проверитьСегменты(весь.reduce(into: Data()) { $0.append($1) }, кадров: 90)
+    var окно = ОкноДекодирования(весь[0])
+    for часть in весь.dropFirst() { try await окно.принять(часть, шкала: false) }
+    окно.итог.проверить(90)
 }
 
 @available(macOS 26, *)
 private func проверитьСегменты(_ пакет: Data, кадров ожидается: Int, шкала: Bool = false) async throws {
+    let итог = try await декодироватьЧасть(пакет, от: ШкалаПриёма(), шкала: шкала)
+    итог.проверить(ожидается)
+}
+
+private struct ШкалаПриёма {
+    var кадры = 0, звук = 0
+    var первый, последний: Int?
+
+    func проверить(_ ожидается: Int) {
+        print("fMP4 decoded", кадры, звук, первый ?? -1, последний ?? -1)
+        #expect(кадры == ожидается)
+        #expect(первый == 9600)
+        if ожидается >= 90 { #expect(последний == ожидается * 1600 - 1) }
+    }
+}
+
+@available(macOS 26, *)
+private struct ОкноДекодирования {
+    let заголовок: Data
+    private var предыдущая = Data()
+    private(set) var итог = ШкалаПриёма()
+
+    init(_ заголовок: Data) { self.заголовок = заголовок }
+
+    mutating func принять(_ часть: Data, шкала: Bool) async throws {
+        let префикс = заголовок + предыдущая
+        var пропуск = ШкалаПриёма()
+        if !предыдущая.isEmpty {
+            let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
+            defer { try? FileManager.default.removeItem(at: адрес) }
+            try префикс.write(to: адрес, options: .withoutOverwriting)
+            let файл = AVURLAsset(url: адрес)
+            func длина(_ тип: AVMediaType, _ частота: CMTimeScale) async throws -> Int {
+                let дорожки = try await файл.loadTracks(withMediaType: тип)
+                let дорожка = try #require(дорожки.first)
+                let время = try await дорожка.load(.timeRange).duration
+                let метка = время.convertScale(частота, method: .default)
+                try #require(метка.isNumeric && метка == время && метка.value >= 0)
+                return Int(метка.value)
+            }
+            пропуск.кадры = try await длина(.video, 30)
+            пропуск.звук = try await длина(.audio, 48000)
+        }
+        итог = try await декодироватьЧасть(префикс + часть, от: итог, шкала: шкала, пропуск: пропуск)
+        предыдущая = часть
+    }
+}
+
+@available(macOS 26, *)
+private func декодироватьЧасть(_ пакет: Data, от начало: ШкалаПриёма, шкала: Bool, пропуск: ШкалаПриёма = .init()) async throws -> ШкалаПриёма {
     let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
     defer { try? FileManager.default.removeItem(at: адрес) }
     try пакет.write(to: адрес, options: .withoutOverwriting)
@@ -2396,36 +2464,40 @@ private func проверитьСегменты(_ пакет: Data, кадров
         outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMBitDepthKey: 16,
                          AVLinearPCMIsFloatKey: false, AVLinearPCMIsNonInterleaved: false]))
     try чтение.start()
-    var число = 0
+    var итог = начало
+    var кадров = 0, отсчётов = 0
     while let кадр = try await кадры.next() {
         try кадр.withUnsafeSampleBuffer { s in
-            try #require(s.presentationTimeStamp == CMTime(value: Int64(число), timescale: 30))
+            try #require(s.presentationTimeStamp == CMTime(value: Int64(кадров), timescale: 30))
+            кадров += 1
+            if кадров <= пропуск.кадры { return }
             let b = try #require(s.imageBuffer)
             try #require(CVPixelBufferLockBaseAddress(b, .readOnly) == 0)
             defer { CVPixelBufferUnlockBaseAddress(b, .readOnly) }
             let p = try #require(CVPixelBufferGetBaseAddress(b))
-            try #require(abs(Int(p.load(as: UInt8.self)) - (шкала ? Int(UInt8(truncatingIfNeeded: число + 1)) : 77)) <= 3)
-            число += 1
+            try #require(abs(Int(p.load(as: UInt8.self)) - (шкала ? Int(UInt8(truncatingIfNeeded: итог.кадры + 1)) : 77)) <= 3)
+            итог.кадры += 1
         }
     }
-    var pcm = Data()
     while let часть = try await звук.next() {
         try часть.withUnsafeSampleBuffer { s in
             guard let b = s.dataBuffer else { return }
-            try #require(s.presentationTimeStamp == CMTime(value: Int64(pcm.count / 2), timescale: 48000))
+            try #require(s.presentationTimeStamp == CMTime(value: Int64(отсчётов), timescale: 48000))
             var блок = Data(count: b.dataLength)
             try блок.withUnsafeMutableBytes { try b.copyDataBytes(to: $0) }
-            pcm.append(блок)
+            let пропустить = max(0, пропуск.звук - отсчётов)
+            отсчётов += s.numSamples
+            блок.withUnsafeBytes { p in
+                let samples = p.bindMemory(to: Int16.self).dropFirst(пропустить)
+                if итог.первый == nil, let i = samples.firstIndex(where: { $0 > 8000 }) {
+                    итог.первый = итог.звук + i - samples.startIndex
+                }
+                if let i = samples.lastIndex(where: { $0 > 8000 }) { итог.последний = итог.звук + i - samples.startIndex }
+                итог.звук += samples.count
+            }
         }
     }
-    let пик = pcm.withUnsafeBytes { p in p.bindMemory(to: Int16.self).firstIndex { $0 > 8000 } }
-    print("fMP4 decoded", число, pcm.count / 2, пик ?? -1)
-    #expect(чтение.status == .completed)
-    #expect(число == ожидается)
-    #expect(пик == 9600)
-    if ожидается >= 90 {
-        let конец = pcm.withUnsafeBytes { p in p.bindMemory(to: Int16.self).lastIndex { $0 > 8000 } }
-        print("fMP4 last", конец as Any)
-        #expect(конец == ожидается * 1600 - 1)
-    }
+    try #require(кадров >= пропуск.кадры && отсчётов >= пропуск.звук)
+    try #require(чтение.status == .completed)
+    return итог
 }
