@@ -5,6 +5,26 @@ import AVFoundation
 struct ГрафыЗаписи: Sendable {
     let источник: ВыборИсточника
     private let граница: ВыпускЭфира
+    private let стыкСцен: ВыпускЭфира
+
+    struct СтыкСцен: Decodable, Sendable {
+        let пауза, часть: Range<Int64>
+
+        init(from decoder: Decoder) throws {
+            var поля = try decoder.unkeyedContainer()
+            guard try поля.decode(Bool.self) else { throw CocoaError(.coderInvalidValue) }
+            let было = try поля.decode(Int64.self)
+            let от = try поля.decode(Int64.self)
+            let до = try поля.decode(Int64.self)
+            guard поля.isAtEnd, было >= 0, было <= от, от < до else { throw CocoaError(.coderInvalidValue) }
+            пауза = было..<от
+            часть = от..<до
+        }
+    }
+
+    func совместить(ноль: Int64, было: Int64, от: Int64, до: Int64) throws -> СтыкСцен {
+        try стыкСцен.исполнить(JSONEncoder().encode([ноль, было, от, до]))
+    }
 
     struct Интервал: Decodable, Sendable {
         let время, открытие: Int64
@@ -33,6 +53,7 @@ struct ГрафыЗаписи: Sendable {
     init(открытие: Int64, читать: (String) throws -> Data) throws {
         источник = try ВыборИсточника(выпуск: читать("источник-окна"))
         граница = try ВыпускЭфира(выпуск: читать("граница-записи"))
+        стыкСцен = try ВыпускЭфира(выпуск: читать("стык-сцен"))
         стык = try СтыкМикрофона(выпуск: читать("стык-микрофона"))
         готовность = try ГотовностьКадра(выпуск: читать("готовность-кадра"))
         доставка = try ДоставкаКадра(выпуск: читать("граница-доставки"), начало: открытие)
