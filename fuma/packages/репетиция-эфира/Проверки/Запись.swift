@@ -1538,7 +1538,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     #expect(метки == [CMTime.zero, CMTime(value: 1439, timescale: 48000), CMTime(value: 1, timescale: 15)])
 }
 
-enum ОстановкаПотока: CaseIterable { case меню, тишина, нетХвоста, безКадров, безЗвука, пауза, сразу, приОжидании, смена, отменаСмены, сбойАрхива }
+enum ОстановкаПотока: CaseIterable { case безАрхива, скрыто, пусто, закрыто, меню, тишина, нетХвоста, безКадров, безЗвука, пауза, сразу, приОжидании, смена, отменаСмены, сбойАрхива }
 
 @available(macOS 26, *)
 @MainActor @Test(arguments: ОстановкаПотока.allCases) func сеансИзМеню(_ режим: ОстановкаПотока) async throws {
@@ -1551,8 +1551,14 @@ enum ОстановкаПотока: CaseIterable { case меню, тишина,
     окно.подключить(в: меню, русский: true)
     let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     окно.кодСтыков = { try кодСтыков.get() }
+    let потеря: SCFrameStatus? = switch режим {
+    case .безАрхива, .скрыто: .suspended
+    case .пусто: .blank
+    case .закрыто: .stopped
+    default: nil
+    }
     let двеЧасти = режим == .смена || режим == .пауза
-    let сАрхивом = двеЧасти || режим == .приОжидании || режим == .безКадров || режим == .безЗвука || режим == .тишина || режим == .нетХвоста
+    let сАрхивом = (потеря != nil && режим != .безАрхива) || двеЧасти || режим == .приОжидании || режим == .безКадров || режим == .безЗвука || режим == .тишина || режим == .нетХвоста
     var каталогМеню: URL?
     defer { if let каталогМеню { try? FileManager.default.removeItem(at: каталогМеню) } }
     let архив = режим == .сбойАрхива ? try СборкаРепетиции(каталог: каталог) : nil
@@ -1622,6 +1628,14 @@ enum ОстановкаПотока: CaseIterable { case меню, тишина,
                     меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
                 }
             case .меню: меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
+            case .безАрхива, .скрыто, .пусто, .закрыто:
+                do {
+                    let t = CMTime(value: 32, timescale: 30)
+                    try растр(99, t).withUnsafeSampleBuffer {
+                        отметитьКадр($0, try #require(потеря))
+                        приём.доставить($0, .screen)
+                    }
+                } catch { Issue.record(error); приём.остановка(error) }
             case .сразу: приём.остановка(CocoaError(.fileReadUnknown))
             case .тишина, .нетХвоста:
                 Task { @MainActor in
@@ -1671,6 +1685,9 @@ enum ОстановкаПотока: CaseIterable { case меню, тишина,
     if режим == .меню || двеЧасти || режим == .отменаСмены {
         try await задача.value
         #expect(ошибки.isEmpty)
+    } else if потеря != nil {
+        await #expect(throws: ИсточникЭфира.Ошибка.отказ) { try await задача.value }
+        #expect(ошибки == [(ИсточникЭфира.Ошибка.отказ as NSError).code])
     } else if режим == .сбойАрхива {
         await #expect(throws: CocoaError.self) { try await задача.value }
         #expect(ошибки == [CocoaError.fileWriteFileExists.rawValue])
@@ -1697,22 +1714,22 @@ enum ОстановкаПотока: CaseIterable { case меню, тишина,
         try ЧастиРепетиции.воспроизвести(из: каталог, стыки: кодСтыков.get(), шкала: кодШкалы.get(),
             размер: кодРазмера.get(), переходы: { смены in
                 let конец = режим == .смена ? "холст" : "диалог"
-                #expect(смены.map(\.сцена) == (двеЧасти ? ["диалог", "пауза", конец] : ["диалог"]))
+                #expect(смены.map(\.сцена) == (двеЧасти ? ["диалог", "пауза", конец] : потеря != nil ? ["диалог", "пауза"] : ["диалог"]))
             }) { пакет in
                 метки.append(пакет.метка.value)
                 if пакет.метка.value == 1600 {
                     #expect(пакет.кадр == Data(Array(repeating: [UInt8(0),0,0,255], count: 4096).joined()))
-                    #expect(пакет.звук == Data(count: 1600))
+                    #expect(пакет.звук == Data(count: потеря != nil ? 3200 : 1600))
                 } else {
                     let после = режим == .пауза && пакет.метка.value == 2400
                     #expect(пакет.кадр.first == (после ? 99 : 77))
                     #expect(пакет.звук.first == (после ? 22 : 11))
                 }
             }
-        #expect(метки == (двеЧасти ? [0,1600,2400] : [0]))
+        #expect(метки == (двеЧасти ? [0,1600,2400] : потеря != nil ? [0,1600] : [0]))
     }
     for адрес in файлы {
-        _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: режим == .сбойАрхива ? 2 : 1, timescale: 30))
+        _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: (режим == .сбойАрхива || потеря != nil) ? 2 : 1, timescale: 30))
     }
 }
 
