@@ -13286,5 +13286,85 @@
     "sha256": "6a636a4bfd2624892641d9d79f1e29c87a50f511316b08ba8f73c3cfb1bd400e",
     "основание": "разбор-обращений.md#перенос-навыка-между-моделями-среды",
     "версияТребований": "[[\"корень/диспетчер/sveritj-trebovaniya-prilozheniya.json\",\"a31d73ede6c38759611c20a6c610004ebb043357\"],[\"корень/диспетчер/sveritj-trebovaniya-tvorchestvo.json\",\"743ad0f515fb60ba134a6df506a0feb417ec82fc\"]]"
+  },
+  {
+    "номер": 151,
+    "комментарий": 8106650001,
+    "обновлено": "2026-12-26T23:44:16Z",
+    "sha256": "9b6b9cfb97f5fe45f30d558664d2bc6b54854230aa34fbdf547c68215e60e145",
+    "основание": "разбор-обращений.md#две-правки-одной-программы",
+    "версияТребований": "[[\"корень/диспетчер/edinyij-iskhodnik-konstruktora.json\",\"51995943f3790fd5875f9fdd59a5afdac70bad9d\"]]"
+  },
+  {
+    "номер": 151,
+    "комментарий": 8106837031,
+    "обновлено": "2026-12-26T23:54:12Z",
+    "sha256": "f011b98f6a773d0e6e603939a6ca3bbc3c669dd19e590dfc750144c0a1ffc0be",
+    "основание": "разбор-обращений.md#две-правки-одной-программы",
+    "версияТребований": "[[\"корень/диспетчер/edinyij-iskhodnik-konstruktora.json\",\"51995943f3790fd5875f9fdd59a5afdac70bad9d\"]]"
+  },
+  {
+    "номер": 151,
+    "комментарий": 8106906114,
+    "обновлено": "2026-12-26T23:58:02Z",
+    "sha256": "0ea500af4e39504c82a4dda8b4a58515498f2d4d1a53dd1cd62f74fe91f9ff92",
+    "основание": "разбор-обращений.md#цена-повторной-правки-и-прогноз",
+    "версияТребований": "[[\"корень/диспетчер/izmeritj-okupayemostj-razvitiya-fuma.json\",\"dc7d9d512bdcaa7adc5d602e305b92b260f032eb\"],[\"корень/диспетчер/podklyuchitj-lokaljnuyu-llm-k-fumos.json\",\"e4d38b60152aff64ab311df08da86c3ce1e9e710\"]]"
+  },
+  {
+    "номер": 151,
+    "комментарий": 8157787855,
+    "обновлено": "2026-12-28T17:01:13Z",
+    "sha256": "f1125c219e6e016ec517ce13619aee505e53fb2dc57821396956d75edd6aa38d",
+    "основание": "разбор-обращений.md#две-правки-одной-программы",
+    "версияТребований": "[[\"корень/диспетчер/edinyij-iskhodnik-konstruktora.json\",\"51995943f3790fd5875f9fdd59a5afdac70bad9d\"]]"
+  },
+  {
+    "номер": 151,
+    "комментарий": 8177882107,
+    "обновлено": "2026-12-29T07:19:53Z",
+    "sha256": "645b34e8d542afae0a9a20281a69f4766ee279e476059722e5e1ac9c9ac7005c",
+    "основание": "разбор-обращений.md#две-правки-одной-программы",
+    "версияТребований": "[[\"корень/диспетчер/soglasovatj-otkazyi-proverki-diapazona-fuma.json\",\"4ab8d3bcdab8b788fcbc90951ef2079df833c3bb\"]]"
+  },
+  {
+    "номер": 151,
+    "комментарий": 8202097464,
+    "обновлено": "2026-12-29T22:34:32Z",
+    "sha256": "c4bd186aac28ae1c88f0bb7012b9c114c17b06eff80eece42204a2e3a0b2edb3",
+    "основание": "разбор-обращений.md#правило-поставки-и-прерывание-показа",
+    "версияТребований": "[[\"корень/диспетчер/podklyuchitj-lokaljnuyu-llm-k-fumos.json\",\"e4d38b60152aff64ab311df08da86c3ce1e9e710\"],[\"корень/диспетчер/pokazatj-poljzu-fuma-pk-na-zadache-sobesednika.json\",\"93211cd7cac9652af00ff113bebd1fc64daa6fec\"],[\"корень/диспетчер/sveryatj-prezentaciyu-i-realizaciyu-fuma-pk.json\",\"64a082a14a9abe74f0010bb150970263f7539c5c\"],[\"корень/диспетчер/vesti-pokaz-na-kholste-fuma.json\",\"043f982c8c8e81e74be7a388d1500b8715b48eb3\"]]"
+  },
+  {
+    "номер": 151,
+    "комментарий": 8202508252,
+    "обновлено": "2026-12-29T22:51:59Z",
+    "sha256": "4ce54e5ab985cdf11574dc194248d70103e4fa172658aab024d1814dde0aa61c",
+    "основание": "разбор-обращений.md#правило-поставки-и-прерывание-показа",
+    "версияТребований": "[[\"корень/диспетчер/podklyuchitj-lokaljnuyu-llm-k-fumos.json\",\"e4d38b60152aff64ab311df08da86c3ce1e9e710\"],[\"корень/диспетчер/pokazatj-poljzu-fuma-pk-na-zadache-sobesednika.json\",\"93211cd7cac9652af00ff113bebd1fc64daa6fec\"],[\"корень/диспетчер/sveryatj-prezentaciyu-i-realizaciyu-fuma-pk.json\",\"64a082a14a9abe74f0010bb150970263f7539c5c\"],[\"корень/диспетчер/vesti-pokaz-na-kholste-fuma.json\",\"043f982c8c8e81e74be7a388d1500b8715b48eb3\"]]"
+  },
+  {
+    "номер": 151,
+    "комментарий": 8202630287,
+    "обновлено": "2026-12-29T22:57:15Z",
+    "sha256": "c4fa7f3ab99bb9afa9270bf2de0cd1c9fdd5cfc12432de6fb149b8df431994d3",
+    "основание": "разбор-обращений.md#правило-поставки-и-прерывание-показа",
+    "версияТребований": "[[\"корень/диспетчер/podklyuchitj-lokaljnuyu-llm-k-fumos.json\",\"e4d38b60152aff64ab311df08da86c3ce1e9e710\"],[\"корень/диспетчер/pokazatj-poljzu-fuma-pk-na-zadache-sobesednika.json\",\"93211cd7cac9652af00ff113bebd1fc64daa6fec\"],[\"корень/диспетчер/sveryatj-prezentaciyu-i-realizaciyu-fuma-pk.json\",\"64a082a14a9abe74f0010bb150970263f7539c5c\"],[\"корень/диспетчер/vesti-pokaz-na-kholste-fuma.json\",\"043f982c8c8e81e74be7a388d1500b8715b48eb3\"]]"
+  },
+  {
+    "номер": 151,
+    "комментарий": 8202863251,
+    "обновлено": "2026-12-29T23:07:06Z",
+    "sha256": "9ba39537ab57da2d26b60ca38062b2e75232f7efe7b93be9d0a0cf73981793a8",
+    "основание": "разбор-обращений.md#цена-повторной-правки-и-прогноз",
+    "версияТребований": "[[\"корень/диспетчер/izmeritj-okupayemostj-razvitiya-fuma.json\",\"dc7d9d512bdcaa7adc5d602e305b92b260f032eb\"],[\"корень/диспетчер/podklyuchitj-lokaljnuyu-llm-k-fumos.json\",\"e4d38b60152aff64ab311df08da86c3ce1e9e710\"]]"
+  },
+  {
+    "номер": 151,
+    "комментарий": 8203000262,
+    "обновлено": "2026-12-29T23:12:58Z",
+    "sha256": "385db10944b9ccfb2819cf83ce779bf76586a95de82ba2bf394925069bd638ab",
+    "основание": "разбор-обращений.md#цена-повторной-правки-и-прогноз",
+    "версияТребований": "[[\"корень/диспетчер/izmeritj-okupayemostj-razvitiya-fuma.json\",\"dc7d9d512bdcaa7adc5d602e305b92b260f032eb\"],[\"корень/диспетчер/podklyuchitj-lokaljnuyu-llm-k-fumos.json\",\"e4d38b60152aff64ab311df08da86c3ce1e9e710\"]]"
   }
 ]
