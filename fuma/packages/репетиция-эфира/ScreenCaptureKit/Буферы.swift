@@ -1,5 +1,5 @@
 import os
-import CoreMedia
+import AVFoundation
 import Synchronization
 
 @available(macOS 15, *)
@@ -71,29 +71,33 @@ public final class БуферыЭфира: Sendable {
     }
 
     @available(macOS 26, *)
-    public func звук(_ срез: СрезЗвука, позиция: CMTime) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
-        try память.withLockUnchecked { состояние in
-            guard let p = состояние.порции[срез.номер] else { throw Ошибка.нетБуфера }
-            let результат = try срез.подготовить(p, адрес: срез.номер, позиция: позиция)
-            состояние.порции[срез.номер] = nil
+    private func скопировать(_ номер: Int64, канал: ПорцияЭфира.Канал,
+                             _ копия: (ПорцияЭфира) throws -> ЗаписьЭфира.Порция) throws -> ЗаписьЭфира.Порция? {
+        guard номер != 0 else { return nil }
+        return try память.withLockUnchecked { состояние in
+            guard !состояние.закрыто else { return nil }
+            guard let p = состояние.порции[номер], p.канал == канал else { throw Ошибка.нетБуфера }
+            let результат = try копия(p)
+            состояние.порции[номер] = nil
             return результат
         }
     }
 
     @available(macOS 26, *)
+    public func звук(_ срез: СрезЗвука, позиция: CMTime, формат: AVAudioFormat) throws -> ЗаписьЭфира.Порция {
+        let звук = try скопировать(срез.номер, канал: .микрофон) { p in
+            try срез.подготовить(p, адрес: срез.номер, позиция: позиция)
+        }
+        return try звук ?? срез.замена(формат: формат, позиция: позиция)
+    }
+
+    @available(macOS 26, *)
     public func кадр(_ срез: СрезПотока, ширина: Int, высота: Int, позиция: CMTime,
                      длительность: CMTime) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
-        let номер = срез.номерКадра
-        if номер == 0 {
-            return try СрезПотока.кадр(nil, ширина: ширина, высота: высота, позиция: позиция, длительность: длительность)
+        let кадр = try скопировать(срез.номерКадра, канал: .кадр) { p in
+            guard let b = p.буфер.imageBuffer else { throw Ошибка.нетБуфера }
+            return try СрезПотока.кадр(b, ширина: ширина, высота: высота, позиция: позиция, длительность: длительность)
         }
-        return try память.withLockUnchecked { состояние in
-            guard !состояние.закрыто else { throw Ошибка.закрыто }
-            guard let p = состояние.порции[номер], p.канал == .кадр, let b = p.буфер.imageBuffer
-            else { throw Ошибка.нетБуфера }
-            let результат = try СрезПотока.кадр(b, ширина: ширина, высота: высота, позиция: позиция, длительность: длительность)
-            состояние.порции[номер] = nil
-            return результат
-        }
+        return try кадр ?? СрезПотока.кадр(nil, ширина: ширина, высота: высота, позиция: позиция, длительность: длительность)
     }
 }

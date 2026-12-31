@@ -51,10 +51,15 @@ public struct СрезЗвука: Decodable, Sendable {
 
     public func тишина(для пропуска: ПорцияЭфира.Ссылка, отсчётов: Int, формат: AVAudioFormat,
                        позиция: CMTime) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
-        let параметры = формат.streamDescription.pointee
         guard номер == 0, копировать == 0, пропуска.номер == 0, пропуска.время == время,
               пропуска.открытие == открытие, пропуска.экземпляр.utf8.elementsEqual(экземпляр.utf8),
-              отсчётов == длина, AVAudioFrameCount(exactly: длина) != nil,
+              отсчётов == длина else { throw ЗаписьЭфира.Ошибка.формат }
+        return try замена(формат: формат, позиция: позиция)
+    }
+
+    func замена(формат: AVAudioFormat, позиция: CMTime) throws -> ЗаписьЭфира.Порция {
+        let параметры = формат.streamDescription.pointee
+        guard AVAudioFrameCount(exactly: длина) != nil,
               позиция.isNumeric, позиция >= .zero, параметры.mFormatID == kAudioFormatLinearPCM,
               параметры.mFormatFlags & (kAudioFormatFlagIsFloat | kAudioFormatFlagIsSignedInteger) != 0
         else { throw ЗаписьЭфира.Ошибка.формат }

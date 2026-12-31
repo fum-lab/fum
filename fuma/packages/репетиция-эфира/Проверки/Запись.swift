@@ -69,7 +69,7 @@ private func получить(_ приём: ПриёмЭфира, _ s: CMSampleB
 }
 
 @available(macOS 26, *)
-enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый, подмена, нетКадра, нетЗвука, отзыв, разрыв, между, остановка, остановкаПослеКадра }
+enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый, подмена, нетКадра, нетЗвука, отзыв, разрыв, между, остановка, остановкаПослеКадра, послеСреза, междуКопиями }
 
 @available(macOS 26, *)
 private let дорожкаРепетиции = Result {
@@ -88,7 +88,7 @@ private let дорожкаРепетиции = Result {
     let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
     defer { try? FileManager.default.removeItem(at: адрес) }
     let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
-    let закрыто = [СценарийЗвука.подмена, .нетКадра, .отзыв, .разрыв, .остановка].contains(сценарий)
+    let закрыто = [СценарийЗвука.подмена, .нетКадра, .отзыв, .разрыв, .остановка, .послеСреза, .междуКопиями].contains(сценарий)
     let допуск = try выпускДопуска.get()
     let открытия: [СнимокУправления.Открытие] = [
         (1600,"A"), (0,""), (0,""), (8000,"B"), (8000,"B"), (0,""), (0,""), (14400,"B2")
@@ -153,8 +153,9 @@ private let дорожкаРепетиции = Result {
             }
             let срез = решение.звук
             let интервал = CMTime(value: 1, timescale: 30)
+            if сценарий == .послеСреза { экран.остановка(CocoaError(.userCancelled)) }
             let изображение = try экран.буферы.кадр(решение, ширина: 64, высота: 64, позиция: t, длительность: интервал)
-            if решение.номерКадра != 0 {
+            if решение.номерКадра != 0 && !экран.буферы.закрыто {
                 #expect(throws: БуферыЭфира.Ошибка.нетБуфера) {
                     _ = try экран.буферы.кадр(решение, ширина: 64, высота: 64, позиция: t, длительность: интервал)
                 }
@@ -162,19 +163,24 @@ private let дорожкаРепетиции = Result {
             #expect(throws: ЗаписьЭфира.Ошибка.формат) {
                 _ = try срез.подготовить(p, адрес: ключ.номер + 1, позиция: t)
             }
+            let формат = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16,
+                sampleRate: 48000, channels: 1, interleaved: true))
             if срез.ссылка.номер == 0 {
-                let формат = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16,
-                    sampleRate: 48000, channels: 1, interleaved: true))
                 #expect(throws: ЗаписьЭфира.Ошибка.формат) {
                     _ = try срез.тишина(для: ключ, отсчётов: 1599, формат: формат, позиция: t)
                 }
                 return (изображение, try срез.тишина(для: ключ, отсчётов: 1600, формат: формат, позиция: t))
             }
-            let результат = try память.звук(срез, позиция: t)
-            #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try память.звук(срез, позиция: t) }
+            if сценарий == .междуКопиями { приём.остановка(CocoaError(.userCancelled)) }
+            let результат = try память.звук(срез, позиция: t, формат: формат)
+            if память.закрыто {
+                try проверитьТишину(результат, позиция: t)
+                return (изображение, результат)
+            }
+            #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try память.звук(срез, позиция: t, формат: формат) }
             let замена = try память.сохранить(p)
             #expect(замена.номер != ключ.номер)
-            #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try память.звук(срез, позиция: t) }
+            #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try память.звук(срез, позиция: t, формат: формат) }
             память.освободить(замена)
             return (изображение, результат)
         }
@@ -442,12 +448,7 @@ func доставкаЭфира(порядок: ПорядокДоставки, 
         let формат = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16,
             sampleRate: 48000, channels: 1, interleaved: true))
         let тишина = try срез.звук.тишина(для: срез.звук.ссылка, отсчётов: 1600, формат: формат, позиция: .zero)
-        try тишина.withUnsafeSampleBuffer { s in
-            let данные = try #require(s.dataBuffer)
-            var pcm = [Int16](repeating: 1, count: 1600)
-            try pcm.withUnsafeMutableBytes { try данные.copyDataBytes(to: $0) }
-            #expect(pcm.allSatisfy { $0 == 0 })
-        }
+        try проверитьТишину(тишина, позиция: .zero)
         let кадр = try приём.буферы.кадр(срез, ширина: 64, высота: 64, позиция: .zero,
                                         длительность: CMTime(value: 1, timescale: 30))
         try кадр.withUnsafeSampleBuffer { s in
@@ -459,4 +460,16 @@ func доставкаЭфира(порядок: ПорядокДоставки, 
         }
     }
     приём.буферы.закрыть()
+}
+
+@available(macOS 26, *)
+private func проверитьТишину(_ блок: ЗаписьЭфира.Порция, позиция: CMTime) throws {
+    try блок.withUnsafeSampleBuffer { s in
+        #expect(s.presentationTimeStamp == позиция)
+        #expect(s.numSamples == 1600)
+        let данные = try #require(s.dataBuffer)
+        var pcm = [Int16](repeating: 1, count: 1600)
+        try pcm.withUnsafeMutableBytes { try данные.copyDataBytes(to: $0) }
+        #expect(pcm.allSatisfy { $0 == 0 })
+    }
 }
