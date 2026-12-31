@@ -107,3 +107,55 @@ public struct СрезЗвука: Decodable, Sendable {
         return .init(unsafeBuffer: готов)
     }
 }
+
+@available(macOS 26, *)
+struct СтыкМикрофона: Sendable {
+    private let граф: ВыпускЭфира
+
+    init(выпуск: Data) throws {
+        граф = try ВыпускЭфира(выпуск: выпуск)
+    }
+
+    private struct Перенос: Decodable {
+        let из, вКадр, число: Int
+
+        init(from decoder: Decoder) throws {
+            var поля = try decoder.unkeyedContainer()
+            guard try поля.decode(Bool.self) else { throw ЗаписьЭфира.Ошибка.формат }
+            из = try поля.decode(Int.self)
+            вКадр = try поля.decode(Int.self)
+            число = try поля.decode(Int.self)
+            guard поля.isAtEnd, из >= 0, вКадр >= 0, число >= 0 else { throw ЗаписьЭфира.Ошибка.формат }
+        }
+    }
+
+    func собрать(_ блоки: [(CMTime, AVAudioPCMBuffer)], формат: AVAudioFormat,
+                 начало: Int64, длина: AVAudioFrameCount, отзыв: Int64) throws -> AVAudioPCMBuffer {
+        let (конец, сбой) = начало.addingReportingOverflow(Int64(длина))
+        guard !сбой, начало >= 0, отзыв >= 0, длина > 0, длина <= UInt32.max / 2,
+              формат.commonFormat == .pcmFormatInt16, формат.channelCount == 1,
+              let шкала = CMTimeScale(exactly: формат.sampleRate), шкала > 0,
+              let итог = AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: длина)
+        else { throw ЗаписьЭфира.Ошибка.формат }
+        итог.frameLength = длина
+        guard let выход = итог.int16ChannelData?[0] else { throw ЗаписьЭфира.Ошибка.формат }
+        выход.update(repeating: 0, count: Int(длина))
+        var предыдущий: Int64 = 0
+        for (метка, блок) in блоки {
+            guard метка.isNumeric, метка.epoch == 0, !метка.hasBeenRounded,
+                  блок.format.isEqual(формат), let вход = блок.int16ChannelData?[0]
+            else { throw ЗаписьЭфира.Ошибка.формат }
+            let t = метка.convertScale(шкала, method: .default)
+            let (хвост, переполнение) = t.value.addingReportingOverflow(Int64(блок.frameLength))
+            guard t.isNumeric, !t.hasBeenRounded, t == метка, !переполнение
+            else { throw ЗаписьЭфира.Ошибка.формат }
+            let параметры = [начало, конец, t.value, хвост, предыдущий, отзыв]
+            let шаг: Перенос = try граф.исполнить(JSONEncoder().encode(параметры))
+            guard шаг.из <= Int(блок.frameLength) - шаг.число,
+                  шаг.вКадр <= Int(длина) - шаг.число else { throw ЗаписьЭфира.Ошибка.формат }
+            (выход + шаг.вКадр).update(from: вход + шаг.из, count: шаг.число)
+            предыдущий = хвост
+        }
+        return итог
+    }
+}

@@ -897,3 +897,29 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
     await первый.value
     await второй.value
 }
+
+@available(macOS 26, *)
+@Test func стыкМикрофона() throws {
+    let граф = try СтыкМикрофона(выпуск: кодМикрофона.get())
+    let формат = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 48000, channels: 1, interleaved: true))
+    func блок(_ начало: Int) throws -> (CMTime, AVAudioPCMBuffer) {
+        let b = try #require(AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: 1024))
+        b.frameLength = 1024
+        let p = try #require(b.int16ChannelData)[0]
+        for i in 0..<1024 { p[i] = Int16(начало + i + 1) }
+        return (CMTime(value: Int64(начало * 2), timescale: 96000), b)
+    }
+    let вход = try [блок(0), блок(1024), блок(2100), блок(3124)]
+    func собрать(_ начало: Int64, _ блоки: [(CMTime, AVAudioPCMBuffer)]) throws -> [Int16] {
+        let b = try граф.собрать(блоки, формат: формат, начало: начало, длина: 1600, отзыв: 2333)
+        return Array(UnsafeBufferPointer(start: try #require(b.int16ChannelData)[0], count: Int(b.frameLength)))
+    }
+    let итог = try собрать(0, вход) + собрать(1600, вход)
+    let эталон: [Int16] = (0..<3200).map { (2048..<2100).contains($0) || $0 >= 2333 ? 0 : Int16($0 + 1) }
+    #expect(итог == эталон)
+    #expect(try собрать(0, []) == Array(repeating: Int16.zero, count: 1600))
+    #expect(throws: ЗаписьЭфира.Ошибка.формат) { _ = try собрать(0, [вход[0], вход[0]]) }
+    #expect(throws: ЗаписьЭфира.Ошибка.формат) {
+        _ = try собрать(0, [(CMTime(value: 1, timescale: 96000), вход[0].1)])
+    }
+}
