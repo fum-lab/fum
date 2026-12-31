@@ -165,12 +165,41 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         }
     }
 
+    private static func граф(_ имя: String) throws -> Data {
+        guard let путь = Bundle.main.url(forResource: имя, withExtension: "json")
+        else { throw CocoaError(.fileNoSuchFile) }
+        return try Data(contentsOf: путь)
+    }
+
+    static func разрешить(_ граф: ВыборИсточника, окно: ВыборИсточника.Окно, микрофон: String,
+                          ширина: Int, высота: Int, частота: Int32,
+                          доступ: @MainActor () async -> Bool,
+                          сейчас: () -> (ВыборИсточника.Окно, String)?) async throws -> ИсточникЭфира {
+        try Task.checkCancellation()
+        guard await доступ() else { throw ИсточникЭфира.Ошибка.отказ }
+        try Task.checkCancellation()
+        guard let (наблюдение, вход) = сейчас(), вход.utf8.elementsEqual(микрофон.utf8)
+        else { throw ИсточникЭфира.Ошибка.отказ }
+        return try граф.сверить(окно, с: наблюдение, микрофон: вход,
+                                ширина: ширина, высота: высота, частота: частота)
+    }
+
+    func подготовитьЗапись(ширина: Int, высота: Int, частота: Int32, открытие: Int64, шкала: CMTimeScale,
+                           принять: @escaping @Sendable (ПриёмЭфира.Событие) -> Void) async throws -> СеансЭфира {
+        guard запрос == nil, let источник, let микрофон else { throw ИсточникЭфира.Ошибка.отказ }
+        let граф = try ВыборИсточника(выпуск: Self.граф("источник-окна"))
+        let параметры = try await Self.разрешить(граф, окно: источник.выбор, микрофон: микрофон,
+            ширина: ширина, высота: высота, частота: частота,
+            доступ: { await AVCaptureDevice.requestAccess(for: .audio) },
+            сейчас: {
+                guard self.запрос == nil, let выбор = self.источник?.выбор, let вход = self.микрофон
+                else { return nil }
+                return (выбор, вход)
+            })
+        return try источник.подготовить(открытие: открытие, шкала: шкала, принять: принять) { _ in параметры }
+    }
+
     private static func подготовить(_ адрес: URL, _ двигатель: AVAudioEngine) async throws -> ПроигрывательАрхива {
-        func граф(_ имя: String) throws -> Data {
-            guard let путь = Bundle.main.url(forResource: имя, withExtension: "json")
-            else { throw CocoaError(.fileNoSuchFile) }
-            return try Data(contentsOf: путь)
-        }
         let шкала = try граф("шкала-повтора"), размер = try граф("размер-архива"), позиция = try граф("кадр-по-звуку")
         if try адрес.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true {
             return try await ПроигрывательАрхива(каталог: адрес, двигатель: двигатель,
