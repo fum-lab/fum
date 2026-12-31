@@ -1,6 +1,40 @@
 import AppKit
 import Foundation
 import ScreenCaptureKit
+@available(macOS 15, *)
+public struct ВыборИсточника: Sendable {
+    private let граф: ВыпускЭфира
+
+    public init(выпуск: Data) throws {
+        граф = try ВыпускЭфира(выпуск: выпуск)
+    }
+
+    public struct Окно: Sendable {
+        public let номер: CGWindowID
+        public let процесс: pid_t
+        public let экземпляр: String
+
+        init(номер: CGWindowID, процесс: pid_t, экземпляр: String) {
+            self.номер = номер
+            self.процесс = процесс
+            self.экземпляр = экземпляр
+        }
+
+        public init(_ окно: SCWindow, экземпляр: String) throws {
+            guard let владелец = окно.owningApplication else { throw ИсточникЭфира.Ошибка.отказ }
+            self.init(номер: окно.windowID, процесс: владелец.processID, экземпляр: экземпляр)
+        }
+
+        fileprivate var поля: [Any] { [номер, процесс, экземпляр] }
+    }
+
+    public func сверить(_ выбор: Окно, с наблюдением: Окно, микрофон: String,
+                        ширина: Int, высота: Int, частота: Int32) throws -> ИсточникЭфира {
+        let поля: [Any] = [выбор.поля, наблюдением.поля, микрофон, ширина, высота, частота]
+        return try граф.исполнить(JSONSerialization.data(withJSONObject: поля))
+    }
+}
+
 
 @available(macOS 15, *)
 public struct ИсточникЭфира: Decodable, Sendable {
