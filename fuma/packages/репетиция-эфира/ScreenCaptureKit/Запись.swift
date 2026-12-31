@@ -129,13 +129,16 @@ public final class ЗаписьЭфира {
     static func вести(_ адрес: URL, ширина: Int, высота: Int, графы: ГрафыЗаписи, сцена: Сцена,
                       приём: ПриёмЭфира, события: AsyncStream<ПриёмЭфира.Событие>,
                       принято: @MainActor @Sendable () -> Void) async throws {
+        let выбор = приём.выбор
+        let начало = try графы.перейти(из: nil, время: выбор.0, команды: [сцена.rawValue], окно: выбор.1)
+        guard начало.открытие == выбор.0, начало.окно.utf8.elementsEqual(выбор.1.utf8),
+              начало.сцена == сцена.rawValue else { throw Ошибка.формат }
         let файл = try ЗаписьЭфира(адрес: адрес, ширина: ширина, высота: высота,
                                   частота: Double(приём.шкала), каналы: 1)
         var поток = события.makeAsyncIterator()
-        let выбор = приём.выбор
         do {
             while !приём.буферы.закрыто {
-                let пара = try await файл.следующий(из: приём, события: &поток, сцена: сцена.rawValue, графы: графы) { от, до in
+                let пара = try await файл.следующий(из: приём, события: &поток, сцена: начало.сцена, графы: графы) { от, до in
                     let сейчас = CMClockGetTime(CMClockGetHostTimeClock()).convertScale(приём.шкала, method: .roundTowardNegativeInfinity)
                     guard сейчас.isNumeric, сейчас.value >= до else { throw Ошибка.формат }
                     return СнимокУправления(выбор: выбор, сейчас: выбор, начало: от, конец: до,

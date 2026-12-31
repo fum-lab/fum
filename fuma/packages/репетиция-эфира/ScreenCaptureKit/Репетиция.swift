@@ -4,6 +4,26 @@ import AVFoundation
 @available(macOS 26, *)
 struct ГрафыЗаписи: Sendable {
     let источник: ВыборИсточника
+    private let граница: ВыпускЭфира
+
+    struct Интервал: Decodable, Sendable {
+        let время, открытие: Int64
+        let сцена, окно: String
+
+        init(from decoder: Decoder) throws {
+            var поля = try decoder.unkeyedContainer()
+            время = try поля.decode(Int64.self)
+            открытие = try поля.decode(Int64.self)
+            сцена = try поля.decode(String.self)
+            окно = try поля.decode(String.self)
+            guard поля.isAtEnd else { throw CocoaError(.coderInvalidValue) }
+        }
+    }
+
+    func перейти(из было: Интервал?, время: Int64, команды: [String], окно: String) throws -> Интервал {
+        let до: [Any] = [было?.время ?? 0, было?.открытие ?? 0, было?.сцена ?? "пауза", было?.окно ?? ""]
+        return try граница.исполнить(JSONSerialization.data(withJSONObject: [до, время, команды, окно] as [Any]))
+    }
     let стык: СтыкМикрофона
     let готовность: ГотовностьКадра
     var доставка: ДоставкаКадра
@@ -12,6 +32,7 @@ struct ГрафыЗаписи: Sendable {
 
     init(открытие: Int64, читать: (String) throws -> Data) throws {
         источник = try ВыборИсточника(выпуск: читать("источник-окна"))
+        граница = try ВыпускЭфира(выпуск: читать("граница-записи"))
         стык = try СтыкМикрофона(выпуск: читать("стык-микрофона"))
         готовность = try ГотовностьКадра(выпуск: читать("готовность-кадра"))
         доставка = try ДоставкаКадра(выпуск: читать("граница-доставки"), начало: открытие)
