@@ -143,6 +143,9 @@ public final class ПроигрывательАрхива {
         }
     }
     private let концы: [Int64]
+    private let переходы: [ПереходСцены]
+    private let концыСцен: [Int64]
+    public private(set) var текущаяСцена: String?
     private let выбор: ВыпускЭфира
     private let узел = AVAudioPlayerNode()
     private let формат: AVAudioFormat
@@ -157,7 +160,7 @@ public final class ПроигрывательАрхива {
     convenience init(архив: АрхивРепетиции, двигатель: AVAudioEngine, граф: ВыпускЭфира,
          размер: ВыпускЭфира, выбор: ВыпускЭфира) async throws {
         let итог = try await Self.подготовить(.архив(архив, граф, размер))
-        try self.init(блоки: итог.блоки, двигатель: двигатель, выбор: выбор, файл: итог.файл)
+        try self.init(блоки: итог.блоки, переходы: итог.переходы, двигатель: двигатель, выбор: выбор, файл: итог.файл)
     }
 
     public convenience init(каталог: URL, двигатель: AVAudioEngine, стыки: Data,
@@ -169,7 +172,7 @@ public final class ПроигрывательАрхива {
     convenience init(каталог: URL, двигатель: AVAudioEngine, стыки: Data,
                      шкала: Data, размер: Data, выбор: ВыпускЭфира, послеБлока: (@Sendable (URL) -> Void)? = nil) async throws {
         let итог = try await Self.подготовить(.части(каталог, стыки, шкала, размер), послеБлока: послеБлока)
-        try self.init(блоки: итог.блоки, двигатель: двигатель, выбор: выбор, файл: итог.файл)
+        try self.init(блоки: итог.блоки, переходы: итог.переходы, двигатель: двигатель, выбор: выбор, файл: итог.файл)
         self.чтение = итог.чтение
     }
 
@@ -179,6 +182,7 @@ public final class ПроигрывательАрхива {
     }
 
     private struct Подготовка {
+        let переходы: [ПереходСцены]
         let блоки: [Задание]
         let файл: AVAudioFile
         let чтение: Чтение?
@@ -189,11 +193,12 @@ public final class ПроигрывательАрхива {
         try Task.checkCancellation()
         let звук = try Дорожка()
         var блоки = [Задание]()
+        var переходы = [ПереходСцены]()
         let чтение: Чтение?
         switch источник {
         case let .архив(архив, граф, размер):
             чтение = nil
-            _ = try архив.воспроизвести(граф, размер) { пакет in
+            переходы = try архив.воспроизвести(граф, размер) { пакет in
                 try Task.checkCancellation()
                 try звук.добавить(пакет)
                 блоки.append(Задание(пакет) { архив })
@@ -201,7 +206,7 @@ public final class ПроигрывательАрхива {
         case let .части(каталог, стыки, шкала, размер):
             let кэш = Чтение()
             чтение = кэш
-            try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, файл, следующий in
+            try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер, переходы: { переходы = $0 }) { пакет, файл, следующий in
                 try Task.checkCancellation()
                 try звук.добавить(пакет)
                 послеБлока?(звук.путь)
@@ -209,13 +214,16 @@ public final class ПроигрывательАрхива {
             }
         }
         try Task.checkCancellation()
-        return try Подготовка(блоки: блоки, файл: звук.завершить(), чтение: чтение)
+        return try Подготовка(переходы: переходы, блоки: блоки, файл: звук.завершить(), чтение: чтение)
     }
 
     private var дорожка: AVAudioFile?
     var адресЗвука: URL? { дорожка?.url }
 
-    private init(блоки: [Задание], двигатель: AVAudioEngine, выбор: ВыпускЭфира, файл: AVAudioFile) throws {
+    private init(блоки: [Задание], переходы: [ПереходСцены], двигатель: AVAudioEngine, выбор: ВыпускЭфира, файл: AVAudioFile) throws {
+        guard переходы.first?.время == 0 else { throw CocoaError(.coderInvalidValue) }
+        self.переходы = переходы
+        концыСцен = переходы.dropFirst().map(\.время) + [файл.length]
         self.выбор = выбор
         кадры = блоки.map(\.показ)
         концы = блоки.map { $0.метка.value + $0.длительность.value }
@@ -238,6 +246,7 @@ public final class ПроигрывательАрхива {
         запрос = nil
         кадры.removeAll()
         чтение = nil
+        текущаяСцена = nil
         холсте.image = nil
     }
 
@@ -263,13 +272,20 @@ public final class ПроигрывательАрхива {
         guard узел.isPlaying, let время = узел.lastRenderTime,
               let позиция = узел.playerTime(forNodeTime: время),
               позиция.isSampleTimeValid, позиция.sampleRate == формат.sampleRate else {
+            текущаяСцена = nil
             холсте.image = nil
             return nil
         }
         do {
-            let вход = try JSONSerialization.data(withJSONObject: [позиция.sampleTime, концы] as [Any])
-            let ответ: Выбор = try выбор.исполнить(вход)
-            guard ответ.есть, кадры.indices.contains(ответ.индекс) else {
+            func найти(_ границы: [Int64]) throws -> Выбор {
+                let вход = try JSONSerialization.data(withJSONObject: [позиция.sampleTime, границы] as [Any])
+                return try выбор.исполнить(вход)
+            }
+            let ответ = try найти(концы)
+            let смена = try найти(концыСцен)
+            guard ответ.есть, кадры.indices.contains(ответ.индекс),
+                  смена.есть, переходы.indices.contains(смена.индекс) else {
+                текущаяСцена = nil
                 холсте.image = nil
                 return nil
             }
@@ -277,6 +293,7 @@ public final class ПроигрывательАрхива {
             передПоказом()
             guard запрос === текущий, узел.isPlaying, !Task.isCancelled else { return nil }
             try показать(холсте)
+            текущаяСцена = переходы[смена.индекс].сцена
             return ответ.индекс
         } catch {
             guard запрос === текущий else { return nil }
