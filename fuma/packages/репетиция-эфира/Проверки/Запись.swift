@@ -214,26 +214,16 @@ private let дорожкаРепетиции = Result {
             if сценарий == .между { журнал.команды.опубликовать(номер: 4, время: 3500, сейчас: выбор) }
         }
         let смещение = пакеты.count
-        try принято.кадр.withUnsafeSampleBuffer { s in
-            try #require(s.presentationTimeStamp == t)
-            let p = try #require(s.imageBuffer)
-            try #require(CVPixelBufferGetWidth(p) == 64 && CVPixelBufferGetHeight(p) == 64)
-            try #require(CVPixelBufferGetPixelFormatType(p) == kCVPixelFormatType_32BGRA)
-            try #require(CVPixelBufferLockBaseAddress(p, .readOnly) == 0)
-            defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
-            let база = try #require(CVPixelBufferGetBaseAddress(p))
-            for y in 0..<64 {
-                пакеты.append(база.advanced(by: y * CVPixelBufferGetBytesPerRow(p)).assumingMemoryBound(to: UInt8.self), count: 256)
-            }
+        #expect(throws: ЗаписьЭфира.Ошибка.self) {
+            _ = try принято.копияДляАрхива(ширина: 64, высота: 64, частота: 44100)
         }
-        try принято.звук.withUnsafeSampleBuffer { s in
-            try #require(s.presentationTimeStamp == t && s.numSamples == 1600)
-            let b = try #require(s.dataBuffer)
-            var pcm = Data(count: 3200)
-            try pcm.withUnsafeMutableBytes { try b.copyDataBytes(to: $0) }
-            пакеты.append(pcm)
-            try шкалаАрхива.добавить(часть.2, метка: s.presentationTimeStamp, частота: 48000, отсчётов: s.numSamples)
+        #expect(throws: ЗаписьЭфира.Ошибка.self) {
+            _ = try принято.копияДляАрхива(ширина: 63, высота: 64, частота: 48000)
         }
+        let принятыйПакет = try принято.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
+        try #require(принятыйПакет.метка == t && принятыйПакет.отсчётов == 1600)
+        пакеты.append(принятыйПакет.данные)
+        try шкалаАрхива.добавить(часть.2, метка: принятыйПакет.метка, частота: 48000, отсчётов: принятыйПакет.отсчётов)
         if поЧастям {
             var локальная = ШкалаАрхива()
             try локальная.добавить(часть.2, метка: .zero, частота: 48000, отсчётов: 1600)

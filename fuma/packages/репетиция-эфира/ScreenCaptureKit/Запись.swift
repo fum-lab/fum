@@ -27,9 +27,47 @@ public final class ЗаписьЭфира {
 
     public typealias Порция = CMReadySampleBuffer<CMSampleBuffer.DynamicContent>
 
+    public struct Принято {
+        fileprivate let кадр, звук: Порция
+
+        public func копияДляАрхива(ширина: Int, высота: Int, частота: Int)
+            throws -> (метка: CMTime, отсчётов: Int, данные: Data) {
+            let метка = кадр.presentationTimeStamp
+            guard метка.isNumeric, метка == звук.presentationTimeStamp,
+                  ширина > 0, высота > 0, частота > 0 else { throw Ошибка.формат }
+            var данные = Data()
+            try кадр.withUnsafeSampleBuffer { s in
+                guard let p = s.imageBuffer, CVPixelBufferGetWidth(p) == ширина,
+                      CVPixelBufferGetHeight(p) == высота,
+                      CVPixelBufferGetPixelFormatType(p) == kCVPixelFormatType_32BGRA,
+                      CVPixelBufferLockBaseAddress(p, .readOnly) == 0 else { throw Ошибка.формат }
+                defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
+                let шаг = CVPixelBufferGetBytesPerRow(p)
+                guard let база = CVPixelBufferGetBaseAddress(p), ширина <= шаг / 4,
+                      высота <= Int.max / шаг else { throw Ошибка.формат }
+                for y in 0..<высота {
+                    данные.append(база.advanced(by: y * шаг).assumingMemoryBound(to: UInt8.self), count: ширина * 4)
+                }
+            }
+            return try звук.withUnsafeSampleBuffer { s in
+                let маска = kAudioFormatFlagIsFloat | kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsBigEndian
+                guard let f = s.formatDescription?.audioStreamBasicDescription,
+                      f.mFormatID == kAudioFormatLinearPCM, f.mSampleRate == Double(частота),
+                      f.mChannelsPerFrame == 1, f.mBitsPerChannel == 16, f.mBytesPerFrame == 2,
+                      f.mFormatFlags & маска == kAudioFormatFlagIsSignedInteger,
+                      let b = s.dataBuffer, s.numSamples > 0, s.numSamples <= Int.max / 2,
+                      b.dataLength == 2 * s.numSamples else { throw Ошибка.формат }
+                var pcm = Data(count: b.dataLength)
+                try pcm.withUnsafeMutableBytes { try b.copyDataBytes(to: $0) }
+                данные.append(pcm)
+                return (метка, s.numSamples, данные)
+            }
+        }
+    }
+
     @discardableResult
     public func записать(кадр: Порция, звук: Порция, заставка: Порция, тишина: Порция,
-                         допуск: ДопускЭфира, журнал: ЖурналВыдачи, послеКадра: () -> Void = {}) async throws -> (кадр: Порция, звук: Порция) {
+                         допуск: ДопускЭфира, журнал: ЖурналВыдачи, послеКадра: () -> Void = {}) async throws -> Принято {
         guard кадр.presentationTimeStamp == заставка.presentationTimeStamp,
               звук.presentationTimeStamp == тишина.presentationTimeStamp,
               кадр.duration == заставка.duration, звук.duration == тишина.duration
@@ -37,9 +75,9 @@ public final class ЗаписьЭфира {
         let принят = try await журнал.передать(допуск) { try принять(кадр, в: видео) }
         if !принят { try await видео.append(заставка) }
         послеКадра()
-        if принят, try await журнал.передать(допуск, приём: { try принять(звук, в: self.звук) }) { return (кадр, звук) }
+        if принят, try await журнал.передать(допуск, приём: { try принять(звук, в: self.звук) }) { return Принято(кадр: кадр, звук: звук) }
         try await self.звук.append(тишина)
-        return (принят ? кадр : заставка, тишина)
+        return Принято(кадр: принят ? кадр : заставка, звук: тишина)
     }
 
     private func принять(_ порция: Порция, в канал: AVAssetWriterInput.SampleBufferReceiver) throws -> Bool {
