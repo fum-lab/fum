@@ -1405,12 +1405,16 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         from: JSONSerialization.data(withJSONObject: [true,31,42,"A","fixture",ширина,высота,30] as [Any]))
     let поЧасам = fullHD && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_CLOCK"] == "1"
     let канал = AsyncStream<ПриёмЭфира.Событие>.makeStream()
-    let ключСтенда = поЧасам && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_STREAM"] == "1"
-        ? ПриёмЭфира.КлючСтенда(открытие: 1600, сцена: 2, профиль: 1, попытка: 3) : nil
+    let mp4 = поЧасам && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_MP4"] == "1"
+    let ключСтенда = mp4 || поЧасам && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_STREAM"] == "1"
+        ? ПриёмЭфира.КлючСтенда(открытие: 1600, сцена: 2, профиль: mp4 ? 2 : 1, попытка: 3) : nil
     let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: поЧасам ? SCStreamConfiguration().queueDepth : 2, стенд: ключСтенда) { канал.continuation.yield($0) }
     let индекс = OSAllocatedUnfairLock(initialState: 0)
     let секунд = fullHD && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_LONG"] == "1" ? 180 : 10
     let число = секунд * 30
+    @Sendable func амплитуда(_ i: Int) -> Int16 {
+        mp4 ? (i == 6 || i == число - 1 ? 16000 : 0) : Int16(i + 1)
+    }
     let события = AsyncStream<ПриёмЭфира.Событие>(unfolding: {
         let i = индекс.withLock { n in defer { n += 1 }; return n }
         guard i < (число + 1) * 2 else { return nil }
@@ -1427,10 +1431,19 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     })
     let графы = try графыПары.get()
     let петля: ПетляЭфира?
-    if let ключСтенда {
+    let стенд: ПриёмЭфира.СтендСегментов?
+    if let ключСтенда, mp4 {
+        let части = try частиСегмента.get()
+        let профиль = ПетляЭфира.Фрагменты(порция: части.порция, стык: части.стык, ёмкость: части.ёмкость,
+            пределБлока: Int64(ширина * высота * 4 + 3200))
+        let открытый = try приём.открытьСегменты(планСтенда.get(), части: профиль, запрос: ключСтенда, разрешение: ключСтенда)
+        стенд = try #require(открытый)
+        петля = nil
+    } else if let ключСтенда {
+        стенд = nil
         let открытая = try приём.открытьСтенд(планСтенда.get(), запрос: ключСтенда, разрешение: ключСтенда)
         петля = try #require(открытая)
-    } else { петля = nil }
+    } else { петля = nil; стенд = nil }
     let части = try петля.map { _ in
         ПетляЭфира.Фрагменты(порция: графы.порцияПаузы,
             стык: try ВыпускЭфира(выпуск: вызватьКонструктор("выпустить-план", "стык-датаграмм.fuma", Data())),
@@ -1438,12 +1451,41 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     }
     let узор: Data = петля != nil && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_DENSE"] == "1"
         ? (0..<262144).map { 0xff000000 | UInt32($0) }.withUnsafeBytes { Data($0) } : Data()
-    let выдача = try петля.map { _ in try графыВыдачи.get() }
+    let выдача = try ключСтенда.map { _ in try графыВыдачи.get() }
     let старт = ContinuousClock.now
     let замер = OSAllocatedUnfairLock(initialState: (число: 0, до: Duration.zero, пакет: Duration.zero))
     defer { if петля != nil { print("profile", замер.withLock { $0 }) } }
     let выход: ЗаписьЭфира.Выход?
-    if let петля, let части, let выдача {
+    let окончено = OSAllocatedUnfairLock(initialState: false)
+    let чтениеMP4 = Task.detached {
+        guard let стенд else { return }
+        var данные = Data()
+        var n = 0
+        while !окончено.withLock({ $0 }) || n < стенд.число {
+            try Task.checkCancellation()
+            guard n < стенд.число else {
+                try await Task.sleep(for: .milliseconds(2))
+                continue
+            }
+            данные.append(try стенд.прочитать())
+            n += 1
+            if n == 2 {
+                try await проверитьСегменты(данные, кадров: 15, шкала: true)
+                let прошло = старт.duration(to: .now)
+                print("fMP4 first", прошло)
+                try #require(прошло < .seconds(секунд))
+            }
+        }
+        try #require(n >= 2)
+        print("fMP4 packets", n, данные.count)
+        try await проверитьСегменты(данные, кадров: число, шкала: true)
+    }
+    defer { чтениеMP4.cancel() }
+    if let стенд, let выдача {
+        выход = .init(графы: выдача, сцена: .диалог, версия: 2, подключение: 3,
+            живойЭфир: true, разрешено: true, кодировать: { _, _ in throw POSIXError(.EINVAL) },
+            приём: { _ in .отказ }, стенд: стенд)
+    } else if let петля, let части, let выдача {
         выход = .init(графы: выдача, сцена: .диалог, версия: 2, подключение: 3,
             живойЭфир: true, разрешено: true, кодировать: { данные, метка in
                 let t = ContinuousClock.now
@@ -1485,7 +1527,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
                 отметитьКадр(s)
                 приём.доставить(s, .screen)
             }
-            try блок(Int16(номер + 1), t).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
+            try блок(амплитуда(номер), t).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
         }
     } : nil
     defer { источникПоЧасам?.cancel() }
@@ -1498,6 +1540,8 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         }
         try await источникПоЧасам?.value
         try await чтениеПетли.value
+        окончено.withLock { $0 = true }
+        try await чтениеMP4.value
         #expect(принято.withLock { $0 } == число)
     } else {
         let запись = try ЗаписьЭфира(адрес: адрес, ширина: ширина, высота: высота, частота: 48000, каналы: 1)
@@ -1554,7 +1598,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             let данные = try #require(s.dataBuffer)
             var pcm = [Int16](repeating: 0, count: s.numSamples)
             try pcm.withUnsafeMutableBytes { try данные.copyDataBytes(to: $0) }
-            let совпало = pcm.enumerated().allSatisfy { Int($0.element) == (отсчёты + $0.offset) / 1600 + 1 }
+            let совпало = pcm.enumerated().allSatisfy { $0.element == амплитуда((отсчёты + $0.offset) / 1600) }
             try #require(совпало)
             отсчёты += s.numSamples
         }
@@ -2333,7 +2377,7 @@ enum ОтзывСегмента: CaseIterable, Sendable { case нет, стоп,
 }
 
 @available(macOS 26, *)
-private func проверитьСегменты(_ пакет: Data, кадров ожидается: Int) async throws {
+private func проверитьСегменты(_ пакет: Data, кадров ожидается: Int, шкала: Bool = false) async throws {
     let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mp4")
     defer { try? FileManager.default.removeItem(at: адрес) }
     try пакет.write(to: адрес, options: .withoutOverwriting)
@@ -2360,7 +2404,7 @@ private func проверитьСегменты(_ пакет: Data, кадров
             try #require(CVPixelBufferLockBaseAddress(b, .readOnly) == 0)
             defer { CVPixelBufferUnlockBaseAddress(b, .readOnly) }
             let p = try #require(CVPixelBufferGetBaseAddress(b))
-            try #require(abs(Int(p.load(as: UInt8.self)) - 77) <= 3)
+            try #require(abs(Int(p.load(as: UInt8.self)) - (шкала ? Int(UInt8(truncatingIfNeeded: число + 1)) : 77)) <= 3)
             число += 1
         }
     }
@@ -2379,9 +2423,9 @@ private func проверитьСегменты(_ пакет: Data, кадров
     #expect(чтение.status == .completed)
     #expect(число == ожидается)
     #expect(пик == 9600)
-    if ожидается == 90 {
+    if ожидается >= 90 {
         let конец = pcm.withUnsafeBytes { p in p.bindMemory(to: Int16.self).lastIndex { $0 > 8000 } }
         print("fMP4 last", конец as Any)
-        #expect(конец == 143999)
+        #expect(конец == ожидается * 1600 - 1)
     }
 }
