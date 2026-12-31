@@ -972,7 +972,12 @@ def impossible_call($env):
        (($expr[1][1][$i]|integer_range($env)) as $r |
        $r.lengthOf!=null and fuma_length_condition([$r.lower,$r.upper,$n])=="невозможно")));
 
+def binding_rows:
+  map(."значение" as $e |
+    if ($e|type=="array" and length==2 and .[0]=="переменная")
+    then [."имя",true,$e[1]] else [."имя",false,""] end);
 def body_kind($initial; evaluate):
+  . as $body |
   (."переменные"|map({key:."имя",value:."значение"})|from_entries) as $defs |
   ((."переменные"|length)==($defs|length)) as $unique |
   # Один проход по связкам. Номера принадлежат только исходному сканированию.
@@ -998,6 +1003,17 @@ def body_kind($initial; evaluate):
         (if $source.direct!=null then {direct:$source.direct,extra:fuma_min_length([$e[0],$source.extra])} else {} end))
     else . end)) as $lengths |
   ($unique and all($defs|keys[]; . as $key | $initial|has($key)|not)) as $stable |
+  # Диагностика сопоставляет условия объявления и результата в их областях.
+  def condition_trace($name):
+    def ref: if type=="array" and length==4 and .[0]=="если" and
+      (.[1]|type)=="array" and (.[1]|length)==2 and .[1][0]=="переменная" and
+      (.[1][1]|type)=="string" then .[1][1] else null end;
+    if $stable and $name!=null and ($defs[$name]|ref)!=null and ($body."результат"|ref)!=null then
+      $body."переменные" as $rows | ($rows|map(."имя")|index($name)) as $i |
+      {branchesByResultCondition: [true,false] | map(fuma_scoped_condition([
+        ($defs[$name]|ref),($body."результат"|ref),.,
+        ($rows[:$i]|reverse|binding_rows),($rows[$i:]|reverse|binding_rows)]))}
+    else {} end;
   def expand_guard($env):
     (if $stable and type=="array" and .[0]=="если" and (.[1]|type)=="array" and
         .[1][0]=="переменная" and (.[1][1]|type)=="string" then
@@ -1009,7 +1025,9 @@ def body_kind($initial; evaluate):
   def checked_expression($env;$name):
     expand_guard($env) |
     try ({expr:.,env:$env,lengths:$lengths,final:($name==null)}|evaluate)
-    catch if type=="object" and has("operation") then error(.+{binding:$name}) else error(.) end;
+    catch if type=="object" and has("operation") then
+      error(.+{binding:$name}+(if .operation=="если" then condition_trace($name) else {} end))
+    else error(.) end;
   # Две проверки с одним кодом отказа доказывают 0 ≤ индекс ≤ длина.
   def limits($defs;$tag):
     . as $e | (try $e[1][1] catch null) as $i |
@@ -3189,9 +3207,7 @@ def exact_result($arg):
        . as $expr |
        if (type=="array" and length==2 and .[0]=="переменная") then
          ($bindings|reverse) as $rows |
-         fuma_binding_source([$expr[1],($rows|map(."значение" as $e |
-           if ($e|type=="array" and length==2 and .[0]=="переменная")
-           then [."имя",true,$e[1]] else [."имя",false,""] end))]) as [$found,$i] |
+         fuma_binding_source([$expr[1],($rows|binding_rows)]) as [$found,$i] |
          if $found then [$rows[$i]."значение",($rows[$i+1:]|reverse)] else error($failure) end
        else [$expr,$bindings] end;
       ($r[1] | binding_source($g."переменные")) as [$test,$scope] |

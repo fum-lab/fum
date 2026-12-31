@@ -749,5 +749,13 @@
   {
     "graph": "сохранение-открытого-накопителя",
     "name": "fuma_accumulator_shape"
+  },
+  {
+    "graph": "ветви-по-привязке-условия",
+    "name": "fuma_binding_branches"
+  },
+  {
+    "graph": "повтор-условия-в-области",
+    "name": "fuma_scoped_condition"
   }
 ]

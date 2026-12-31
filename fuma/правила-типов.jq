@@ -1202,4 +1202,17 @@ def fuma_accumulator_shape($arg):
   ($arg | checked_item(2)) as $v2 |
   ($arg | checked_item(3)) as $v3 |
   (if ($v0 | checked_condition) then true else ([$v1, $v2, $v3] == [true, true, true]) end);
+def fuma_binding_branches($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ([$v1,[true, true]] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | (if (($v0 == ($item3 | checked_item(0))) | checked_condition) then (if (($item3 | checked_item(1)) | checked_condition) then [($state3 | checked_item(0)), false] else [false, ($state3 | checked_item(1))] end) else $state3 end)) else error("Свёртка требует массив") end);
+def fuma_scoped_condition($arg):
+  ($arg | checked_item(3)) as $v0 |
+  ($arg | checked_item(4)) as $v1 |
+  ([$v1, $v0] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) as $v2 |
+  fuma_binding_source([($arg | checked_item(0)), $v0]) as $v3 |
+  fuma_binding_source([($arg | checked_item(1)), $v2]) as $v4 |
+  ([($v1 | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end), ($v3 | checked_item(1))] | if all(.[]; exact_safe_integer) and ((.[0]+.[1])|fabs<=9007199254740991) then .[0]+.[1] else error("Нужна точная целая сумма") end) as $v5 |
+  (if (($v3 | checked_item(0)) | checked_condition) then ($v4 | checked_item(0)) else false end) as $v6 |
+  (if ($v6 | checked_condition) then fuma_binding_branches([$v5, [[($v4 | checked_item(1)), ($arg | checked_item(2))]]]) else [true, true] end);
 def fuma_fixed_stream: true;
