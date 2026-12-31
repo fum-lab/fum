@@ -9,7 +9,7 @@ func выполнитьГраф(_ имя: String, входные: Data) throws -
     try вызватьКонструктор("исполнить-план", имя, входные)
 }
 
-private func вызватьКонструктор(_ команда: String, _ имя: String, _ входные: Data) throws -> Data {
+func вызватьКонструктор(_ команда: String, _ имя: String, _ входные: Data) throws -> Data {
     let каталог = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     let граф = каталог.appendingPathComponent(имя)
     let корень = каталог.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

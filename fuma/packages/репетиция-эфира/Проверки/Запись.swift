@@ -1153,29 +1153,51 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
 }
 
 @available(macOS 26, *)
-@Test func параИзПотока() async throws {
+private let графыПары = Result {
+    try ГрафыЗаписи(открытие: 1600) { try вызватьКонструктор("выпустить-план", $0 + ".fuma", Data()) }
+}
+
+@available(macOS 26, *)
+@Test(arguments: [true, false], [true, false]) func параИзПотока(сначалаЗвук: Bool, полный: Bool) async throws {
     let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
     defer { try? FileManager.default.removeItem(at: адрес) }
     let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
     let источник = try JSONDecoder().decode(ИсточникЭфира.self,
         from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
-    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) { _ in }
+    let (события, подача) = AsyncStream<ПриёмЭфира.Событие>.makeStream()
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) { подача.yield($0) }
     let время = CMTime(value: 3200, timescale: 48000)
-    let кадр = try растр(77, время).withUnsafeSampleBuffer { s in
-        отметитьКадр(s)
-        return try получить(приём, s, .screen, перегрузка: false)
+    func изображение() throws {
+        try растр(77, время).withUnsafeSampleBuffer { s in
+            отметитьКадр(s)
+            приём.доставить(s, .screen)
+        }
     }
-    let звук = try блок(11, время, размер: 1024).withUnsafeSampleBuffer {
-        try получить(приём, $0, .microphone, перегрузка: false)
+    if !сначалаЗвук { try изображение() }
+    try блок(11, время, размер: 1024).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
+    if полный {
+        try блок(25, CMTime(value: 4224, timescale: 48000), размер: 576).withUnsafeSampleBuffer {
+            приём.доставить($0, .microphone)
+        }
     }
-    _ = try блок(25, CMTime(value: 4224, timescale: 48000), размер: 576).withUnsafeSampleBuffer {
-        try получить(приём, $0, .microphone, перегрузка: false)
-    }
+    if сначалаЗвук { try изображение() }
+    подача.finish()
     let снимок = СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: 3200, конец: 4800,
         подтверждено: 4800, учтено: 1, издано: 1, изменения: [])
-    let пара = try await запись.записать(из: приём, снимок: снимок, кадр: кадр, звук: звук,
-        сцена: "диалог", расчёт: выпускСреза.get(), стык: СтыкМикрофона(выпуск: кодМикрофона.get()),
-        допуск: выпускДопуска.get())
+    var поток = события.makeAsyncIterator()
+    let графы = try графыПары.get()
+    if !полный {
+        do {
+            _ = try await запись.принять(из: приём, события: &поток, снимок: снимок,
+                                         сцена: "диалог", графы: графы)
+            Issue.record("Принята неполная дорожка")
+        } catch БуферыЭфира.Ошибка.нетБуфера {}
+        запись.отменить()
+        #expect(!FileManager.default.fileExists(atPath: адрес.path))
+        return
+    }
+    let пара = try await запись.принять(из: приём, события: &поток, снимок: снимок,
+                                       сцена: "диалог", графы: графы)
     let копия = try пара.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
     #expect(копия.данные.first == 77)
     let pcm = копия.данные.suffix(3200).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
