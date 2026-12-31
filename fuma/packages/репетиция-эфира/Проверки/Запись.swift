@@ -1699,3 +1699,56 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
     let чёрный = Data(Array(repeating: [UInt8(0),0,0,255], count: 4).joined())
     #expect(данные == диалог.пакеты + чёрный + Data(count: 1466) + холст.пакеты)
 }
+
+@available(macOS 26, *)
+@Test func сжатиеЧастиFullHD() throws {
+    let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    var части = try ЧастиРепетиции(каталог: каталог)
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    var кадр = Data(repeating: 77, count: 1920 * 1080 * 4)
+    кадр[кадр.count / 2] = 123
+    let звук = Data(repeating: 11, count: 3200)
+    let часть = АрхивРепетиции(ширина: 1920, высота: 1080, частота: 48000, формат: "BGRA-PCM16LE-mono-2",
+        отсчёты: [1600], шкала: Data(#"[[],1600,[[0,1600,"диалог"]]]"#.utf8), пакеты: кадр + звук)
+    let исходный = try часть.упаковать()
+    let старт = ContinuousClock.now
+    try части.записать(часть, от: 0, до: 1600)
+    let время = старт.duration(to: .now)
+    try части.завершить(конец: 1600, выпуск: кодСтыков.get())
+    let путь = каталог.appendingPathComponent("0.plist")
+    let размер = try Data(contentsOf: путь).count
+    print("peak FullHD archive", исходный.count, размер, время)
+    #expect(размер < исходный.count)
+    func проверить() throws {
+        var число = 0
+        try ЧастиРепетиции.воспроизвести(из: каталог, стыки: кодСтыков.get(), шкала: кодШкалы.get(),
+            размер: кодРазмера.get()) { пакет in
+            число += 1
+            #expect(пакет.кадр == кадр && пакет.звук == звук)
+        }
+        #expect(число == 1)
+    }
+    try проверить()
+    try подменить(путь)
+    #expect(throws: CocoaError(.fileReadCorruptFile)) { try проверить() }
+}
+
+@available(macOS 26, *)
+@Test func частьБезСжатия() throws {
+    let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    var части = try ЧастиРепетиции(каталог: каталог)
+    defer { try? FileManager.default.removeItem(at: каталог) }
+    let часть = АрхивРепетиции(ширина: 1, высота: 1, частота: 48000, формат: "BGRA-PCM16LE-mono-2",
+        отсчёты: [1], шкала: Data(#"[[],1,[[0,1,"холст"]]]"#.utf8), пакеты: Data([1,2,3,255,4,5]))
+    try части.записать(часть, от: 0, до: 1)
+    try части.завершить(конец: 1, выпуск: кодСтыков.get())
+    let файл = try Data(contentsOf: каталог.appendingPathComponent("0.plist"))
+    #expect(файл == (try часть.упаковать()))
+    var итог = Data()
+    try ЧастиРепетиции.воспроизвести(из: каталог, стыки: кодСтыков.get(), шкала: кодШкалы.get(),
+        размер: кодРазмера.get()) { пакет in
+        итог.append(пакет.кадр)
+        итог.append(пакет.звук)
+    }
+    #expect(итог == часть.пакеты)
+}

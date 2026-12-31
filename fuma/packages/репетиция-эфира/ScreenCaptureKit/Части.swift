@@ -2,6 +2,28 @@ import CoreMedia
 import CryptoKit
 import Foundation
 
+private extension АрхивРепетиции {
+    static let сжатый = "BGRA-PCM16LE-mono-2-LZ4"
+
+    func заменитьПакеты(_ данные: Data, формат: String) -> Self {
+        Self(ширина: ширина, высота: высота, частота: частота, формат: формат,
+             отсчёты: отсчёты, шкала: шкала, пакеты: данные)
+    }
+
+    func сжатьЧасть() throws -> Self {
+        guard формат == "BGRA-PCM16LE-mono-2", !пакеты.isEmpty else { return self }
+        let данные = try (пакеты as NSData).compressed(using: .lz4) as Data
+        guard данные.count + Self.сжатый.utf8.count - формат.utf8.count < пакеты.count else { return self }
+        return заменитьПакеты(данные, формат: Self.сжатый)
+    }
+
+    func раскрытьЧасть() throws -> Self {
+        guard формат == Self.сжатый else { return self }
+        let данные = try (пакеты as NSData).decompressed(using: .lz4) as Data
+        return заменитьПакеты(данные, формат: "BGRA-PCM16LE-mono-2")
+    }
+}
+
 public struct ЧастиРепетиции: Sendable {
     private struct Часть: Codable {
         let начало, конец: Int64
@@ -28,7 +50,7 @@ public struct ЧастиРепетиции: Sendable {
     }
 
     public mutating func записать(_ архив: АрхивРепетиции, от начало: Int64, до конец: Int64) throws {
-        let данные = try архив.упаковать()
+        let данные = try архив.сжатьЧасть().упаковать()
         try данные.write(to: Self.путь(каталог, части.count), options: .withoutOverwriting)
         части.append(Часть(начало: начало, конец: конец, сумма: Data(SHA256.hash(data: данные))))
     }
@@ -73,7 +95,8 @@ public struct ЧастиРепетиции: Sendable {
         @Sendable func читать(_ номер: Int, _ часть: Часть) throws -> АрхивРепетиции {
             let файл = try Data(contentsOf: путь(каталог, номер))
             guard Data(SHA256.hash(data: файл)) == часть.сумма else { throw CocoaError(.fileReadCorruptFile) }
-            return try ОболочкаРепетиции.распаковать(файл)
+            let архив: АрхивРепетиции = try ОболочкаРепетиции.распаковать(файл)
+            return try архив.раскрытьЧасть()
         }
         for (номер, часть) in опись.части.enumerated() {
             try Task.checkCancellation()
