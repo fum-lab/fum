@@ -3,10 +3,9 @@ import ScreenCaptureKit
 import Testing
 @testable import FUMRehearsal
 
-@available(macOS 15, *)
-@MainActor @Test func привязкаЭфира() throws {
+func выполнитьГраф(_ имя: String, входные: Data) throws -> Data {
     let каталог = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-    let граф = каталог.appendingPathComponent("источник-окна.fuma")
+    let граф = каталог.appendingPathComponent(имя)
     let корень = каталог.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let процесс = Process()
     процесс.executableURL = корень.appendingPathComponent(".build/release/fum-konstruktor")
@@ -16,11 +15,17 @@ import Testing
     процесс.standardInput = вход
     процесс.standardOutput = выход
     try процесс.run()
-    try вход.fileHandleForWriting.write(contentsOf: Data(#"[[31,42,"A"],[31,42,"A"],"fixture",640,360,30]"#.utf8))
+    try вход.fileHandleForWriting.write(contentsOf: входные)
     try вход.fileHandleForWriting.close()
     let данные = try #require(try выход.fileHandleForReading.readToEnd())
     процесс.waitUntilExit()
     try #require(процесс.terminationStatus == 0)
+    return данные
+}
+
+@available(macOS 15, *)
+@MainActor @Test func привязкаЭфира() throws {
+    let данные = try выполнитьГраф("источник-окна.fuma", входные: Data(#"[[31,42,"A"],[31,42,"A"],"fixture",640,360,30]"#.utf8))
     let источник = try JSONDecoder().decode(ИсточникЭфира.self, from: данные)
     let c = источник.настройки()
     #expect(c.width == 640 && c.height == 360)

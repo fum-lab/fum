@@ -1,0 +1,117 @@
+import AVFoundation
+import Testing
+@testable import FUMRehearsal
+
+@available(macOS 26, *)
+private func растр(_ цвет: UInt8, _ время: CMTime) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
+    var p: CVPixelBuffer?
+    try #require(CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &p) == 0)
+    let b = try #require(p)
+    try #require(CVPixelBufferLockBaseAddress(b, []) == 0)
+    let пиксель = 0xff000000 | UInt32(цвет) * 0x010101
+    let основа = try #require(CVPixelBufferGetBaseAddress(b))
+    for y in 0..<64 {
+        let ряд = основа.advanced(by: y * CVPixelBufferGetBytesPerRow(b))
+        ряд.assumingMemoryBound(to: UInt32.self).update(repeating: пиксель, count: 64)
+    }
+    CVPixelBufferUnlockBaseAddress(b, [])
+    var f: CMVideoFormatDescription?
+    try #require(CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: b, formatDescriptionOut: &f) == 0)
+    let формат = try #require(f)
+    let s = try CMSampleBuffer(imageBuffer: b, formatDescription: формат,
+        sampleTiming: .init(duration: CMTime(value: 1, timescale: 30), presentationTimeStamp: время, decodeTimeStamp: .invalid))
+    return .init(unsafeBuffer: s)
+}
+
+@available(macOS 26, *)
+private func блок(_ уровень: Int16, _ время: CMTime) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
+    let f = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 48000, channels: 1, interleaved: true))
+    let b = try #require(AVAudioPCMBuffer(pcmFormat: f, frameCapacity: 1600))
+    b.frameLength = 1600
+    b.int16ChannelData![0].update(repeating: уровень, count: 1600)
+    var s: CMSampleBuffer?
+    try #require(CMAudioSampleBufferCreateWithPacketDescriptions(allocator: nil, dataBuffer: nil,
+        dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: f.formatDescription,
+        sampleCount: 1600, presentationTimeStamp: время, packetDescriptions: nil, sampleBufferOut: &s) == 0)
+    let готов = try #require(s)
+    try готов.setDataBuffer(fromAudioBufferList: b.audioBufferList)
+    try готов.makeDataReady()
+    return .init(unsafeBuffer: готов)
+}
+
+@available(macOS 26, *)
+@Test func записьЭфира() async throws {
+    let путь = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+    let граф = try JSONSerialization.jsonObject(with: Data(contentsOf: путь.appendingPathComponent("дорожка.fuma"))) as! [String: Any]
+    let пример = (граф["cases"] as! [[String: Any]])[0]
+    let данные = try выполнитьГраф("дорожка.fuma", входные: JSONSerialization.data(withJSONObject: пример["вход"]!))
+    let шаги = (try JSONSerialization.jsonObject(with: данные) as! [Any])[1] as! [[Any]]
+    let адрес = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
+    defer { try? FileManager.default.removeItem(at: адрес) }
+    let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
+    for (i, шаг) in шаги.enumerated() {
+        let t = CMTime(value: Int64(i), timescale: 30)
+        try await запись.кадр(растр(шаг[1] as! UInt8, t))
+        try await запись.аудио(блок(шаг[2] as! Int16, t))
+    }
+    try await запись.завершить(до: CMTime(value: 8, timescale: 30))
+    let файл = AVURLAsset(url: адрес)
+    let v = try await файл.loadTracks(withMediaType: .video)
+    let a = try await файл.loadTracks(withMediaType: .audio)
+    try #require(v.count == 1 && a.count == 1)
+    let длительностьВидео = try await v[0].load(.timeRange)
+    let длительностьЗвука = try await a[0].load(.timeRange)
+    #expect(длительностьВидео == длительностьЗвука)
+    #expect(длительностьВидео.duration == CMTime(value: 8, timescale: 30))
+    let чтение = try AVAssetReader(asset: файл)
+    let кадры = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: v[0],
+        outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]))
+    let звук = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: a[0], outputSettings: nil))
+    try чтение.start()
+    var яркость = [Int](), pcm = [Int16]()
+    while let кадр = try await кадры.next() {
+        try кадр.withUnsafeSampleBuffer { s in
+            #expect(s.presentationTimeStamp == CMTime(value: Int64(яркость.count), timescale: 30))
+            let p = try #require(s.imageBuffer)
+            try #require(CVPixelBufferLockBaseAddress(p, .readOnly) == 0)
+            defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
+            let база = try #require(CVPixelBufferGetBaseAddress(p))
+            let значение = Int(база.load(as: UInt8.self))
+            var разброс = 0
+            for y in 0..<CVPixelBufferGetHeight(p) {
+                let строка = база.advanced(by: y * CVPixelBufferGetBytesPerRow(p))
+                for x in 0..<CVPixelBufferGetWidth(p) {
+                    for канал in 0..<3 {
+                        let цвет = строка.load(fromByteOffset: x * 4 + канал, as: UInt8.self)
+                        разброс = max(разброс, abs(Int(цвет) - значение))
+                    }
+                }
+            }
+            if [1, 2, 5, 6].contains(яркость.count) {
+                #expect(значение == 0 && разброс == 0)
+            }
+            #expect(разброс <= 1)
+            яркость.append(значение)
+        }
+    }
+    while let пакет = try await звук.next() {
+        try пакет.withUnsafeSampleBuffer { s in
+            if s.numSamples == 0 {
+                #expect(s.dataBuffer == nil && s.duration == .zero)
+                return
+            }
+            #expect(s.presentationTimeStamp == CMTime(value: Int64(pcm.count), timescale: 48000))
+            let b = try #require(s.dataBuffer)
+            var часть = [Int16](repeating: 0, count: s.numSamples)
+            try часть.withUnsafeMutableBytes { try b.copyDataBytes(to: $0) }
+            pcm += часть
+        }
+    }
+    #expect(чтение.status == .completed)
+    #expect(яркость.count == 8)
+    for (x,y) in zip(яркость,[211,0,0,51,52,0,0,55]) { #expect(abs(x-y) <= 3) }
+    let эталон: [Int16] = [77,0,0,0,81,0,0,84]
+    #expect(pcm.count == 12800)
+    #expect(pcm.elementsEqual(эталон.flatMap { Array(repeating: $0, count: 1600) }))
+    print("MOV", try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize!, яркость, pcm.count)
+}
