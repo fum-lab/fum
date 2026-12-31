@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import ScreenCaptureKit
 
@@ -86,9 +87,52 @@ public final class СеансЭфира {
         }
     }
 
+    public func кнопкаПаузы(завершение: @escaping @MainActor (Result<Void, Error>) -> Void) -> NSButton {
+        ПаузаЭфира(буферы: буферы) { [self] in
+            использован = true
+            Task {
+                do {
+                    try await поток.stopCapture()
+                    завершение(.success(()))
+                } catch {
+                    завершение(.failure(error))
+                }
+            }
+        }
+    }
+
     public func остановить() async throws {
         использован = true
         буферы.закрыть()
         try await поток.stopCapture()
+    }
+}
+
+
+@available(macOS 15, *)
+@MainActor
+final class ПаузаЭфира: NSButton {
+    private let действие: @MainActor () -> Void
+
+    init(буферы: БуферыЭфира, остановить: @escaping @MainActor () -> Void) {
+        действие = {
+            буферы.закрыть()
+            остановить()
+        }
+        super.init(frame: .zero)
+        title = "Пауза записи"
+        bezelStyle = .push
+        target = self
+        action = #selector(пауза)
+        sizeToFit()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    @objc private func пауза() {
+        guard isEnabled else { return }
+        isEnabled = false
+        действие()
     }
 }

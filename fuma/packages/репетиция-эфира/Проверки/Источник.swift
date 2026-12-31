@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import ScreenCaptureKit
 import Testing
@@ -94,4 +95,36 @@ let выпускДопуска = Result {
     let результаты = try await [ранний.передать(граф) { true }, следующий.передать(граф) { true },
                                поздний.передать(граф) { true }]
     #expect(результаты == [true, false, false])
+}
+
+
+@available(macOS 26, *)
+@MainActor @Test func паузаЗаписи() async throws {
+    _ = NSApplication.shared
+    let граф = try выпускДопуска.get()
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let сеанс = try ПриёмЭфира(источник: источник, открытие: 1, шкала: 48000) { _ in }
+    let снимок = СнимокУправления(выбор: (1,"A"), сейчас: (1,"A"), начало: 2, конец: 8,
+                                 подтверждено: 8, учтено: 0, издано: 0, изменения: [])
+    let журнал = try сеанс.журнал(снимок)
+    let до = try await журнал.передать(граф) { @Sendable in true }
+    #expect(до)
+    var вызовы = 0
+    var закрыто = false
+    let кнопка = ПаузаЭфира(буферы: сеанс.буферы) {
+        вызовы += 1
+        закрыто = сеанс.буферы.покаОткрыто { true } == false
+    }
+    let часы = ContinuousClock()
+    let начало = часы.now
+    try #require(кнопка.sendAction(кнопка.action, to: кнопка.target))
+    let граница = часы.now
+    let после = try await журнал.передать(граф) { @Sendable in true }
+    let конец = часы.now
+    print("MOV pause dispatch", начало.duration(to: граница), "denied", начало.duration(to: конец))
+    _ = кнопка.sendAction(кнопка.action, to: кнопка.target)
+    #expect(закрыто)
+    #expect(!после)
+    #expect(!кнопка.isEnabled && вызовы == 1)
 }
