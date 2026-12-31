@@ -378,3 +378,28 @@ let выпускСреза = Result {
     await вторая.value
     #expect(вызовов == 2 && успехов == 1 && команда.проверкаЗаписи == nil)
 }
+
+@available(macOS 26, *)
+@MainActor @Test func остановкаВоВремяПуска() async throws {
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let выход = try ПриёмЭфира(источник: источник, открытие: 1, шкала: 48000) { _ in }
+    let (начало, сигнал) = AsyncStream<Void>.makeStream()
+    let (ожидание, разрешить) = AsyncStream<Void>.makeStream()
+    var след: [String] = []
+    let сеанс = СеансЭфира(приём: выход, пуск: {
+        сигнал.finish()
+        for await _ in ожидание {}
+        след.append("открыт")
+    }, стоп: { след.append("остановлен") })
+    let пуск = Task { try await сеанс.начать() }
+    for await _ in начало {}
+    let стоп = Task { try await сеанс.остановить() }
+    while !выход.буферы.закрыто { await Task.yield() }
+    #expect(след.isEmpty)
+    разрешить.finish()
+    await #expect(throws: БуферыЭфира.Ошибка.закрыто) { try await пуск.value }
+    try await стоп.value
+    try await сеанс.остановить()
+    #expect(след == ["открыт", "остановлен"])
+}

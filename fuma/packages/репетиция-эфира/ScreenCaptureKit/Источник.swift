@@ -102,26 +102,39 @@ public struct ИсточникЭфира: Decodable, Sendable {
 @available(macOS 15, *)
 @MainActor
 public final class СеансЭфира {
-    private let поток: SCStream
+    private let пуск: @MainActor () async throws -> Void
+    private let стоп: @MainActor () async throws -> Void
     private let приём: ПриёмЭфира
 
-    fileprivate init(поток: SCStream, приём: ПриёмЭфира) {
-        self.поток = поток
+    fileprivate convenience init(поток: SCStream, приём: ПриёмЭфира) {
+        self.init(приём: приём, пуск: { try await поток.startCapture() },
+                  стоп: { try await поток.stopCapture() })
+    }
+
+    init(приём: ПриёмЭфира, пуск: @escaping @MainActor () async throws -> Void,
+         стоп: @escaping @MainActor () async throws -> Void) {
         self.приём = приём
+        self.пуск = пуск
+        self.стоп = стоп
     }
 
     public var буферы: БуферыЭфира { приём.буферы }
     public nonisolated var команды: КомандыЭфира { приём.команды }
-    private var использован = false
+    private var запуск: Task<Void, Error>?
+    private var остановка: Task<Void, Error>?
 
     public func журнал(_ снимок: СнимокУправления) throws -> ЖурналВыдачи {
         try приём.журнал(снимок)
     }
 
     public func начать() async throws {
-        guard !использован else { throw БуферыЭфира.Ошибка.закрыто }
-        использован = true
-        do { try await поток.startCapture() }
+        guard запуск == nil, !буферы.закрыто else { throw БуферыЭфира.Ошибка.закрыто }
+        let задача = Task { [пуск] in try await пуск() }
+        запуск = задача
+        do {
+            try await задача.value
+            guard !буферы.закрыто else { throw БуферыЭфира.Ошибка.закрыто }
+        }
         catch {
             буферы.закрыть()
             throw error
@@ -138,10 +151,9 @@ public final class СеансЭфира {
 
     public func кнопкаПаузы(завершение: @escaping @MainActor (Result<Void, Error>) -> Void) -> NSButton {
         ПаузаЭфира(приём: приём) { [self] in
-            использован = true
             Task {
                 do {
-                    try await поток.stopCapture()
+                    try await остановить()
                     завершение(.success(()))
                 } catch {
                     завершение(.failure(error))
@@ -151,9 +163,15 @@ public final class СеансЭфира {
     }
 
     public func остановить() async throws {
-        использован = true
         буферы.закрыть()
-        try await поток.stopCapture()
+        guard let запуск else { return }
+        if let остановка { return try await остановка.value }
+        let задача = Task { [стоп] in
+            try await запуск.value
+            try await стоп()
+        }
+        остановка = задача
+        try await задача.value
     }
 }
 
