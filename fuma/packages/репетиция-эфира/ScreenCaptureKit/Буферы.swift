@@ -111,7 +111,7 @@ public final class БуферыЭфира: Sendable {
 
     @available(macOS 26, *)
     func собратьМикрофон(_ ключи: [ПорцияЭфира.Ссылка], граф: СтыкМикрофона, формат: AVAudioFormat,
-                         начало: Int64, длина: AVAudioFrameCount, ноль: CMTime, пауза: CMTime) throws -> AVAudioPCMBuffer {
+                         начало: Int64, длина: AVAudioFrameCount, ноль: CMTime, пауза: CMTime, использован: () -> Void = {}) throws -> AVAudioPCMBuffer {
         guard ключи.count <= глубина else { throw Ошибка.переполнение }
         let блоки = try ключи.map { ключ -> (CMTime, AVAudioPCMBuffer) in
             let (время, копия) = try память.withLockUnchecked { состояние -> (CMTime, AVAudioPCMBuffer) in
@@ -133,11 +133,32 @@ public final class БуферыЭфира: Sendable {
             }
             return (время, try СрезЗвука.преобразовать(копия, в: формат))
         }
-        let итог = try граф.собрать(блоки, формат: формат, начало: начало, длина: длина, ноль: ноль, пауза: пауза)
+        let итог = try граф.собрать(блоки, формат: формат, начало: начало, длина: длина, ноль: ноль, пауза: пауза, использован: использован)
         try память.withLockUnchecked { состояние in
             guard !состояние.закрыто else { throw Ошибка.закрыто }
             guard ключи.allSatisfy({ состояние.порции[$0.номер] != nil }) else { throw Ошибка.нетБуфера }
         }
         return итог
+    }
+
+    @available(macOS 26, *)
+    func звукКадра(граф: СтыкМикрофона, формат: AVAudioFormat, начало: Int64, длина: AVAudioFrameCount,
+                   ноль: CMTime, пауза: CMTime, позиция: CMTime) throws -> ЗаписьЭфира.Порция {
+        let ключи = try память.withLockUnchecked { состояние -> [ПорцияЭфира.Ссылка] in
+            guard !состояние.закрыто else { throw Ошибка.закрыто }
+            return try состояние.порции.compactMap { номер, p in
+                p.канал == .микрофон ? try p.ссылка(номер) : nil
+            }.sorted { $0.номер < $1.номер }
+        }
+        var израсходовано = 0
+        let итог = try собратьМикрофон(ключи, граф: граф, формат: формат, начало: начало,
+            длина: длина, ноль: ноль, пауза: пауза) { израсходовано += 1 }
+        let порция = try СрезЗвука.порция(итог, позиция: позиция)
+        try память.withLockUnchecked { состояние in
+            guard !состояние.закрыто else { throw Ошибка.закрыто }
+            guard ключи.allSatisfy({ состояние.порции[$0.номер] != nil }) else { throw Ошибка.нетБуфера }
+            for ключ in ключи.prefix(израсходовано) { состояние.порции[ключ.номер] = nil }
+        }
+        return порция
     }
 }

@@ -97,10 +97,15 @@ public struct СрезЗвука: Decodable, Sendable {
             копия.copyBytes(to: данные.assumingMemoryBound(to: UInt8.self), count: копия.count)
         }
         let итог = try Self.преобразовать(b, в: выход)
+        return try Self.порция(итог, позиция: позиция)
+    }
+
+    static func порция(_ итог: sending AVAudioPCMBuffer, позиция: CMTime) throws -> ЗаписьЭфира.Порция {
+        guard позиция.isNumeric, позиция.epoch == 0, позиция >= .zero else { throw ЗаписьЭфира.Ошибка.формат }
         var результат: CMSampleBuffer?
         guard CMAudioSampleBufferCreateWithPacketDescriptions(allocator: nil, dataBuffer: nil,
             dataReady: false, makeDataReadyCallback: nil, refcon: nil, formatDescription: итог.format.formatDescription,
-            sampleCount: длина, presentationTimeStamp: позиция, packetDescriptions: nil,
+            sampleCount: Int(итог.frameLength), presentationTimeStamp: позиция, packetDescriptions: nil,
             sampleBufferOut: &результат) == noErr, let готов = результат
         else { throw ЗаписьЭфира.Ошибка.формат }
         try готов.setDataBuffer(fromAudioBufferList: итог.audioBufferList)
@@ -131,7 +136,7 @@ struct СтыкМикрофона: Sendable {
     }
 
     func собрать(_ блоки: [(CMTime, AVAudioPCMBuffer)], формат: AVAudioFormat,
-                 начало: Int64, длина: AVAudioFrameCount, ноль: CMTime, пауза: CMTime) throws -> AVAudioPCMBuffer {
+                 начало: Int64, длина: AVAudioFrameCount, ноль: CMTime, пауза: CMTime, использован: () -> Void = {}) throws -> AVAudioPCMBuffer {
         guard ноль.isNumeric, ноль.epoch == 0, !ноль.hasBeenRounded, ноль >= .zero,
               let шкала = CMTimeScale(exactly: формат.sampleRate), шкала > 0
         else { throw ЗаписьЭфира.Ошибка.формат }
@@ -144,7 +149,7 @@ struct СтыкМикрофона: Sendable {
         }
         let граница = try отНачала(пауза).convertScale(шкала, method: .roundTowardNegativeInfinity)
         guard граница.isNumeric, граница.timescale == шкала else { throw ЗаписьЭфира.Ошибка.формат }
-        return try собрать(блоки, формат: формат, начало: начало, длина: длина, отзыв: граница.value) { метка in
+        return try собрать(блоки, формат: формат, начало: начало, длина: длина, отзыв: граница.value, использован: использован) { метка in
             let время = try отНачала(метка)
             let шаг = время.convertScale(шкала, method: .default)
             guard шаг.isNumeric, шаг.timescale == шкала else { throw ЗаписьЭфира.Ошибка.формат }
@@ -171,6 +176,7 @@ struct СтыкМикрофона: Sendable {
 
     private func собрать(_ блоки: [(CMTime, AVAudioPCMBuffer)], формат: AVAudioFormat,
                          начало: Int64, длина: AVAudioFrameCount, отзыв: Int64,
+                         использован: () -> Void = {},
                          привязать: (CMTime) throws -> (CMTime, Int64)) throws -> AVAudioPCMBuffer {
         let (конец, сбой) = начало.addingReportingOverflow(Int64(длина))
         guard !сбой, начало >= 0, отзыв >= 0, длина > 0, длина <= UInt32.max / 2,
@@ -196,6 +202,7 @@ struct СтыкМикрофона: Sendable {
             guard шаг.из <= Int(блок.frameLength) - шаг.число,
                   шаг.вКадр <= Int(длина) - шаг.число else { throw ЗаписьЭфира.Ошибка.формат }
             (выход + шаг.вКадр).update(from: вход + шаг.из, count: шаг.число)
+            if хвост <= конец { использован() }
             предыдущий = хвост
         }
         return итог
