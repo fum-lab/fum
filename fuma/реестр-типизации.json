@@ -861,5 +861,9 @@
   {
     "graph": "повтор-чтения-в-результате",
     "name": "fuma_repeat_result_read"
+  },
+  {
+    "graph": "скаляр-при-точной-длине",
+    "name": "fuma_exact_shape_scalar"
   }
 ]

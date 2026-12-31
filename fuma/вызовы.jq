@@ -2282,12 +2282,19 @@ def canonical_vector_result:
   else . end;
 
 # Привязка путей FUMA к позициям существующей среды.
+# Маску даёт распознать-скаляр, разрешение на замену — скаляр-при-точной-длине.
+def bind_exact_shape_scalars($n):
+  reduce (.shapes[]? | . as $shape | map(scalar_kind) as $mask |
+          to_entries[] | [.key,.value,$mask]) as [$i,$kind,$mask] (.;
+    ($i|tostring) as $key |
+    if fuma_exact_shape_scalar([$n,$mask,$i,{"тип":(.positions[$key] // .element // "любое")}])
+    then .positions[$key]=$kind else . end);
 def bind_field_lengths($steps):
   reduce $steps[] as $step (.;
     (["вход"]+[$step[0][] | "positions",tostring]) as $at |
     getpath($at) as $source |
     (["равно",["длина",["переменная","вход"]],$step[1]] |
-       branch_environment({"вход":$source};true)."вход") as $refined |
+       branch_environment({"вход":$source};true)."вход" | bind_exact_shape_scalars($step[1])) as $refined |
     if $source==null then . else setpath($at;$refined) end);
 def graph_kind($initial;$functions;$catalog):
   # Только у результата с пустой ветвью отказа оба чтения требуют ненулевой маски.
