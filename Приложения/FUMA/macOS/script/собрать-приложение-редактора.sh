@@ -23,6 +23,7 @@ resources=(
     fuma/packages/история-версий/переход.json
     fuma/packages/переход-сцены/{результат-холста,контекст-агента}.json
     fuma/packages/переход-сцены/проверить-показ-сцены.fuma
+    fuma/packages/переход-сцены/граница-показа.fuma
     fuma/packages/типизация/развернуть-правило.fuma
     fuma/packages/источники-состояния/навигация.json
     fuma/packages/обратная-связь/{состояние-чтений,продолжить-чтение}.json

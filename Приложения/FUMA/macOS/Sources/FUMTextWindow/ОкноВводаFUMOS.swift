@@ -47,6 +47,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var редакцияХолста = 0
     private var форматХолста = "пусто"
     private var запросХолста = 0
+    private(set) var неполныйПоказ = false
+    var состояниеПоказа: [Int] { [редакцияХолста, редакцияРисунка, запросХолста] }
     private var модельХолста: CodexCLIContinuation?
     private var задачаМодели: Task<Void, Never>?
     private var изменениеFUMA: ИзменениеFUMA?
@@ -250,6 +252,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     private func поставитьВОчередь(_ ввод: Ввод) {
+        guard !неполныйПоказ else { return }
         guard !завершение else { return }
         очередь.append(ввод)
         начатьОбработку()
@@ -790,6 +793,15 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     }
 
     // Свидетельство установки изображения в NSImageView. Сканирование экрана не измеряется.
+    private static func решениеПоказа(_ имя: String, _ вход: Data) throws -> String {
+        guard let каталог = Bundle.main.resourceURL else { throw ПотокВводаFUMOS.Отказ.недоступен }
+        let план = try Data(contentsOf: каталог.appending(path: "fuma/packages/переход-сцены/" + имя + ".fuma"))
+        let выпуск = try Data(contentsOf: каталог.appending(path: "fuma/packages/типизация/развернуть-правило.fuma"))
+        let граф = try ОпределениеОператора.развернутьПравило(имя, план, .разобрать(выпуск))
+        let ответ = try контекстАгента(вход, граф: граф, имя: имя)
+        return try JSONDecoder().decode(String.self, from: Data(ответ.utf8))
+    }
+
     private static func сверитьПоказ(_ запись: ЗаписьРезультата, _ журнал: ЖурналВводаFUMOS) throws -> Data? {
         let отказ = ПотокВводаFUMOS.Отказ.неверныйОтвет
         let предложение = запись.пакет.предложение
@@ -797,17 +809,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             guard запись.требуетсяПоказ != true else { throw отказ }
             return nil
         }
-        guard предложение.ресурс.формат == "image/png", let каталог = Bundle.main.resourceURL else { throw отказ }
-        let имя = "проверить-показ-сцены"
-        let план = try Data(contentsOf: каталог.appending(path: "fuma/packages/переход-сцены/проверить-показ-сцены.fuma"))
-        let выпуск = try Data(contentsOf: каталог.appending(path: "fuma/packages/типизация/развернуть-правило.fuma"))
-        let граф = try ОпределениеОператора.развернутьПравило(имя, план, .разобрать(выпуск))
+        guard предложение.ресурс.формат == "image/png" else { throw отказ }
         let адрес = запись.квитанцияМодели?.адресСцены ?? ""
         let источник = try прочитатьСцену(запись, журнал) == nil ? "" : адрес
         let строка: [Any] = [запись.редакция, предложение.запрос, предложение.ресурс.адрес, адрес]
         let вход = try JSONSerialization.data(withJSONObject: [строка, JSONSerialization.jsonObject(with: показ), источник] as [Any])
-        let ответ = try контекстАгента(вход, граф: граф, имя: имя)
-        switch try JSONDecoder().decode(String.self, from: Data(ответ.utf8)) {
+        switch try решениеПоказа("проверить-показ-сцены", вход) {
         case "сцена", "только растр": return показ
         default: throw отказ
         }
@@ -1102,7 +1109,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                   запрос >= предыдущийЗапрос, запрос <= редакцияЗапроса,
                   let байты = try содержимоеРезультата(запись.пакет)
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
-            _ = try Self.сверитьПоказ(запись, журнал)
+            let прежнийРисунок = рисунок
             try Self.проверитьВходАгента(запись, журнал: журнал, предыдущийФормат: последнее?.формат ?? "пусто", рисунок: &рисунок)
             if граф?.отпечаток != запись.sha256Графа {
                 let байты = try журнал.графХолста(отпечаток: запись.sha256Графа)
@@ -1114,12 +1121,26 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                   try Self.принять(предложение, редакция: редакция - 1, запрос: запрос,
                     граф: граф.определение).редакция == редакция
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+            if let обязателен = запись.требуетсяПоказ {
+                let признаки = [обязателен, предложение.ресурс.формат == "image/png",
+                                try журнал.показ(редакция) != nil, редакция == число]
+                switch try Self.решениеПоказа("граница-показа", JSONEncoder().encode(признаки)) {
+                case "префикс":
+                    рисунок = прежнийРисунок
+                    неполныйПоказ = true
+                    показатьСостояниеCodex("Показ последнего рисунка не подтверждён. Только чтение.")
+                case "сверить": break
+                default: throw ПотокВводаFUMOS.Отказ.неверныйОтвет
+                }
+                if неполныйПоказ { break }
+            }
+            _ = try Self.сверитьПоказ(запись, журнал)
             предыдущийЗапрос = запрос
             последнее = (предложение.ресурс.формат, байты)
         }
         guard let последнее else { return }
         let кадр = try await кадрРезультатаMetal(формат: последнее.формат, байты: последнее.байты)
-        предъявитьРезультат(кадр, редакция: число, формат: последнее.формат)
+        предъявитьРезультат(кадр, редакция: неполныйПоказ ? число - 1 : число, формат: последнее.формат)
         редакцияРисунка = рисунок
         запросХолста = предыдущийЗапрос
     }
@@ -1132,6 +1153,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
 
     private func принятьПакетХолста(_ пакет: ПакетРезультата,
                                     квитанцияМодели: КвитанцияМодели? = nil) async throws -> КвитанцияРезультата {
+        guard !неполныйПоказ else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         let байтыГрафа = try Self.байтыГрафаХолста()
         let sha256Графа = ЖурналВводаFUMOS.отпечаток(байтыГрафа)
         let граф = try Self.разобратьГрафХолста(байтыГрафа)

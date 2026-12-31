@@ -217,6 +217,7 @@ enum ЗапускОкнаТекста {
                 func подготовитьОкно() async throws {
                     try await окно.восстановить()
                     try await окно.восстановитьХолст()
+                    if окно.неполныйПоказ { return }
                     let имяВерсии = Bundle.main.object(forInfoDictionaryKey: "FUMACodexVersion") as? String ?? "0.174.0"
                     if историяРисунка || штатныйЗапускUnix || оконныйРисунок || команда == "--проверить-рисунок-codex" || пробаМодели || пробаПовтораМодели || пробаЗаменыЗапроса,
                        let cli = Bundle.main.object(forInfoDictionaryKey: "FUMACodexExecutable") as? String,
@@ -251,6 +252,7 @@ enum ЗапускОкнаТекста {
                             окно.добавитьМенюИзменения(приложение)
                             окно.showWindow(nil)
                             приложение.activate(ignoringOtherApps: true)
+                            if окно.неполныйПоказ { return }
                             if оконнаяПрокрутка {
                                 guard каталог != nil else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
                                 try await окно.проверитьПределПолосы(предъявление: true)
@@ -283,6 +285,10 @@ enum ЗапускОкнаТекста {
                     return
                 }
                 try await подготовитьОкно()
+                if окно.неполныйПоказ {
+                    print("FUMA:UNIX:CANVAS:PREFIX", окно.состояниеПоказа)
+                    exit(3)
+                }
                 if историяРисунка {
                     guard каталог != nil else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
                     try await окно.проверитьИсториюРисунка(подготовка: подготовкаРисунка)
