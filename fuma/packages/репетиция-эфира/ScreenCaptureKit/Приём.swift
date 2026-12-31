@@ -109,6 +109,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     }
 
     func доставить(_ sampleBuffer: CMSampleBuffer, _ type: SCStreamOutputType) {
+        if буферы.причинаОстановки as? БуферыЭфира.Ошибка == .переполнение { return }
         let состояние = type == .screen && sampleBuffer.isValid ? статус(sampleBuffer) : nil
         if состояние == .suspended || состояние == .blank || состояние == .stopped {
             остановка(ИсточникЭфира.Ошибка.отказ)
@@ -119,7 +120,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
             if t.isNumeric, t.epoch == 0, t >= .zero, !t.hasBeenRounded,
                let (кадр, номер) = буферы.повтор(t, открытие: открытие, экземпляр: экземпляр, шкала: шкала),
                let вход = наШкалеЗаписи(кадр, type) {
-                принять(событие(вход, type, после: номер))
+                передать(событие(вход, type, после: номер))
             } else {
                 буферы.пропускКадра()
                 принять(.пропуск(type, t))
@@ -131,7 +132,15 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
             принять(.пропуск(type, sampleBuffer.presentationTimeStamp))
             return
         }
-        принять(событие(вход, type))
+        передать(событие(вход, type))
+    }
+
+    private func передать(_ событие: Событие) {
+        if case .переполнение = событие {
+            остановка(БуферыЭфира.Ошибка.переполнение)
+        } else {
+            принять(событие)
+        }
     }
 
     private func наШкалеЗаписи(_ s: CMSampleBuffer, _ тип: SCStreamOutputType) -> CMSampleBuffer? {

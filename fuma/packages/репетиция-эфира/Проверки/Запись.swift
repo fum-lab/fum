@@ -1527,7 +1527,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     #expect(метки == [CMTime.zero, CMTime(value: 1439, timescale: 48000), CMTime(value: 1, timescale: 15)])
 }
 
-enum ОстановкаПотока: CaseIterable { case меню, пауза, сразу, приОжидании, смена, отменаСмены, сбойАрхива }
+enum ОстановкаПотока: CaseIterable { case меню, безКадров, безЗвука, пауза, сразу, приОжидании, смена, отменаСмены, сбойАрхива }
 
 @available(macOS 26, *)
 @MainActor @Test(arguments: ОстановкаПотока.allCases) func сеансИзМеню(_ режим: ОстановкаПотока) async throws {
@@ -1541,7 +1541,7 @@ enum ОстановкаПотока: CaseIterable { case меню, пауза, �
     let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     окно.кодСтыков = { try кодСтыков.get() }
     let двеЧасти = режим == .смена || режим == .пауза
-    let сАрхивом = двеЧасти || режим == .приОжидании
+    let сАрхивом = двеЧасти || режим == .приОжидании || режим == .безКадров || режим == .безЗвука
     var каталогМеню: URL?
     defer { if let каталогМеню { try? FileManager.default.removeItem(at: каталогМеню) } }
     let архив = режим == .сбойАрхива ? try СборкаРепетиции(каталог: каталог) : nil
@@ -1561,7 +1561,7 @@ enum ОстановкаПотока: CaseIterable { case меню, пауза, �
         let источник = try JSONDecoder().decode(ИсточникЭфира.self,
             from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
         let канал = AsyncStream<ПриёмЭфира.Событие>.makeStream()
-        let приём = try ПриёмЭфира(источник: источник, открытие: Int64(сцены.count * 1600), шкала: 48000) {
+        let приём = try ПриёмЭфира(источник: источник, открытие: Int64(сцены.count * 1600), шкала: 48000, глубина: 3) {
             канал.continuation.yield($0)
         }
         let сдвиг: Int64 = сцены.count == 2 ? 50_000_000 : 0
@@ -1611,6 +1611,25 @@ enum ОстановкаПотока: CaseIterable { case меню, пауза, �
                 }
             case .меню: меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
             case .сразу: приём.остановка(CocoaError(.fileReadUnknown))
+            case .безКадров, .безЗвука:
+                do {
+                    for i in 2..<6 {
+                        let t = CMTime(value: Int64(30 + i), timescale: 30)
+                        if режим == .безКадров {
+                            try блок(22, t).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
+                        } else {
+                            try растр(99, t).withUnsafeSampleBuffer {
+                                отметитьКадр($0)
+                                приём.доставить($0, .screen)
+                            }
+                        }
+                    }
+                    #expect(приём.буферы.закрыто)
+                    #expect(приём.буферы.причинаОстановки as? БуферыЭфира.Ошибка == .переполнение)
+                } catch {
+                    Issue.record(error)
+                    приём.остановка(error)
+                }
             case .приОжидании:
                 Task { @MainActor in
                     await Task.yield()
@@ -1641,6 +1660,9 @@ enum ОстановкаПотока: CaseIterable { case меню, пауза, �
         #expect(try Data(contentsOf: занято) == Data([77]))
         #expect(!FileManager.default.fileExists(atPath: каталог.appendingPathComponent("1.plist").path))
         #expect(принято == 2)
+    } else if режим == .безКадров || режим == .безЗвука {
+        await #expect(throws: БуферыЭфира.Ошибка.переполнение) { try await задача.value }
+        #expect(ошибки == [(БуферыЭфира.Ошибка.переполнение as NSError).code])
     } else {
         await #expect(throws: CocoaError.self) { try await задача.value }
         #expect(ошибки == [CocoaError.fileReadUnknown.rawValue])
