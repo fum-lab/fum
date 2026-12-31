@@ -889,5 +889,9 @@
   {
     "graph": "сторона-открытого-массива",
     "name": "fuma_open_array_side"
+  },
+  {
+    "graph": "прямая-проверка-метки",
+    "name": "fuma_direct_tag_test"
   }
 ]

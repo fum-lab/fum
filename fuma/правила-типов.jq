@@ -1718,4 +1718,14 @@ def fuma_position_conditions($arg):
   ($v3 == [1, 1, true]);
 def fuma_open_array_side($arg):
   ($arg | checked_array | map(. as $item1 | (if (($item1 == ["префикс", "префикс"]) | checked_condition) then "слева" else (if (($item1 == ["префикс", "массив"]) | checked_condition) then "слева" else (if (($item1 == ["массив", "префикс"]) | checked_condition) then "справа" else (if (($item1 == ["вектор", "массив"]) | checked_condition) then "слева" else (if (($item1 == ["массив", "вектор"]) | checked_condition) then "справа" else "пропуск" end) end) end) end) end)));
+def fuma_direct_tag_test($arg):
+  [false, "", 0] as $v0 |
+  ([$arg, 0, "условие"] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)) as $v1 |
+  ([([$v1, 1] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end))] | .[0] | exact_safe_integer) as $v2 |
+  ([$v1, (if ($v2 | checked_condition) then 2 else 1 end), 1, 1] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)) as $v3 |
+  ([$v1, (if ($v2 | checked_condition) then 1 else 2 end)] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)) as $v4 |
+  ["путь", ["переменная", $v3], 0] as $v5 |
+  (if ($v2 | checked_condition) then ($v1 == ["равно", $v4, $v5]) else ($v1 == ["равно", $v5, $v4]) end) as $v6 |
+  ([($arg | checked_item(1)), $v6] == [true, true]) as $v7 |
+  (if ($v7 | checked_condition) then (if ((([$v3] | .[0] | type as $kind | ["null","boolean","number","string","array","object"] | index($kind)) == 3) | checked_condition) then (if (([$v4] | .[0] | exact_safe_integer) | checked_condition) then [true, $v3, $v4] else $v0 end) else $v0 end) else $v0 end);
 def fuma_fixed_stream: true;

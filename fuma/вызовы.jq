@@ -1039,17 +1039,23 @@ def body_kind($initial; evaluate):
           (($guard|length_test(true)) or ($guard|length_facts!=[]) or (($guard|type)=="array" and $guard[0]=="если" and ($guard[1]|length_test(true))))
        then .[1]=$guard else . end
      else . end);
-  def checked_expression($env;$name):
+  def checked_expression($env;$name;$guards):
     expand_guard($env) |
     . as $expr |
     (if $stable and $name==null and ($expr|type)=="array" and $expr[0]=="если" then
        condition_trace($body."переменные"[3]."имя").branchesByResultCondition[0] as $selection |
        if $selection!=null then fuma_repeat_result_read([$body."переменные",{"результат":$expr},true,$selection]) else null end
      else null end) as $repeat |
-    try ({expr:.,env:$env,lengths:$lengths,binding:(if $stable then $name else null end),repeatRead:$repeat,final:($name==null)}|evaluate)
+    (if ($guards|length)>0 and ($expr|type)=="array" and $expr[0]=="если" then
+       fuma_direct_tag_test([{"условие":$expr[1]},$stable]) as [$ok,$id,$code] |
+       if $ok and $guards[$id].tagOf==$id and ($code|exact_safe_integer)
+       then $guards[$id]+{code:$code} else null end
+     else null end) as $direct |
+    try ({expr:.,direct:$direct,env:$env,lengths:$lengths,binding:(if $stable then $name else null end),repeatRead:$repeat,final:($name==null)}|evaluate)
     catch if type=="object" and has("operation") then
       error(.+{binding:$name}+(if .operation=="если" then condition_trace($name) else {} end))
     else error(.) end;
+  def checked_expression($env;$name): checked_expression($env;$name;{});
   # Две проверки с одним кодом отказа доказывают 0 ≤ индекс ≤ длина.
   def limits($defs;$tag):
     . as $e | (try $e[1][1] catch null) as $i |
@@ -1080,7 +1086,7 @@ def body_kind($initial; evaluate):
   (reduce ."переменные"[] as $v ({scope:$initial,guards:{},choices:{}};
     if $v."имя"=="вход" then error("Нельзя переопределять вход") else . end |
     .scope as $env | $v."имя" as $name | $v."значение" as $e |
-    ($e|checked_expression($env;$name)) as $kind |
+    (.guards as $guards | $e|checked_expression($env;$name;$guards)) as $kind |
     .scope |= with_entries(if (.value|type)=="object" and .value.tagOf==$name then .value="целое" else . end) |
     # После исключения −1 у индекса известна выбранная ветвь каждой связанной строки.
     (try $e[1][1][1] catch null) as $index |
@@ -1135,8 +1141,8 @@ def body_kind($initial; evaluate):
         ($e[1]|type)=="array" and $e[1][0]=="длина" and ($e[1][1]|type)=="array" and
         $e[1][1][0]=="переменная" and ($range.lower|exact_safe_integer) and $range.lower<9007199254740991
      then $range+{checkedLengthOf:$e[1][1][1]} else $range end) as $range |
-    .scope[$name]=($guard // $range // ($e|tail_info($defs)) // $kind)) | .scope) as $env |
-  ."результат"|checked_expression($env;null);
+    .scope[$name]=($guard // $range // ($e|tail_info($defs)) // $kind))) as $state |
+  ."результат"|checked_expression($state.scope;null;$state.guards);
 
 # Значение извлекается только после решения FUMA о доступности позиции.
 def path_access($known;$complete;$optional;read;$failure):
@@ -1341,9 +1347,9 @@ def bind_field_lengths($steps):
        branch_environment({"вход":$source};true)."вход" | bind_exact_shape_scalars($step[1])) as $refined |
     if $source==null then . else setpath($at;$refined) end);
 def evaluate_with_fields($rows;$catalog; evaluate):
-    .env as $scope |
+    .direct as $direct | .env as $scope |
     .lengths as $lengths | .binding as $name | .repeatRead as $repeat | .expr |
-    . as $expr | try ({expr:$expr,env:$scope,lengths:$lengths} | evaluate) catch (
+    . as $expr | try ({expr:$expr,env:$scope,direct:$direct,lengths:$lengths} | evaluate) catch (
       . as $failure |
       if ($catalog|length)>0 and ($repeat[0] or
           (($failure|type)=="object" and $failure.operation=="если" and $name!=null)) then
@@ -1369,13 +1375,13 @@ def evaluate_with_fields($rows;$catalog; evaluate):
                  else . end)) as $yes |
             (if $repeat[0] then $yes + {($binding):({expr:$read[2],env:$yes,lengths:$lengths} | evaluate)}
              else $yes end) as $active |
-            try ({expr:$expr,env:$scope,active:$active,lengths:$lengths} | evaluate)
+            try ({expr:$expr,env:$scope,active:$active,direct:$direct,lengths:$lengths} | evaluate)
             catch error((if type=="object" then . else {reason:.} end) +
               {conditionalFieldLength:{route:$route,field:$field,nested:$nested,neighbor:$neighbor,minimum:$minimum,binding:$binding,repeated:($repeat[0] // false)}})
           else error($failure) end
         else error($failure) end
       else error($failure) end);
-def infer_with($env;$strict;$functions;$lengths;$tree;$yesScope):
+def infer_with($env;$strict;$functions;$lengths;$tree;$context):
   def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{};$tree;null);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k):
@@ -1530,7 +1536,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree;$yesScope):
         def specialize_body($inputKind):
           ."переменные" as $rows |
           body_kind({"вход":$inputKind}; evaluate_with_fields($rows;($fn.catalog // []);
-            . as $ctx | .expr | infer_with($ctx.env;true;$functions;$ctx.lengths;$tree;$ctx.active)));
+            . as $ctx | .expr | infer_with($ctx.env;true;$functions;$ctx.lengths;$tree;$ctx)));
         def specialize:
           specialize_body($actual) |
           if fits_interface($fn.out) then . else error("Неверный тип уточнённого результата "+$key) end;
@@ -1765,8 +1771,12 @@ def infer_with($env;$strict;$functions;$lengths;$tree;$yesScope):
          if (.[3][1]|infer_kind($env;true)|fits_interface("массив")) then ["массив",[]]
          else error("Индекс требует массива") end
     else
-    (.[1]|branch_environment(($yesScope // $env);true)) as $yes |
-    (.[1]|branch_environment($env;false)) as $no |
+    def direct_tag($yes):
+      $context.direct as $fact |
+      if $fact!=null and fuma_code_refinement([$yes,$fact.code,false,0,0,true,$fact.tag==$fact.code,false])=="метка"
+      then .[$fact.tagOf]=$fact.other else . end;
+    (.[1]|branch_environment(($context.active // $env);true)|direct_tag(true)) as $yes |
+    (.[1]|branch_environment($env;false)|direct_tag(false)) as $no |
     (.[2]|infer_with($yes;$strict;$functions;$lengths;$tree;null)) as $a | (.[3]|infer_with($no;$strict;$functions;$lengths;$tree;null)) as $b |
     def unresolved_branches:
       if $strict then
@@ -2395,7 +2405,7 @@ def graph_kind($initial;$functions;$catalog):
     (if .final and all($ranges|keys[]; . as $k | ($initial|has($k)|not) and $base[$k]=="целое")
      then $base+$ranges else $base end) as $scope |
     .env=$scope | evaluate_with_fields($rows;$catalog;
-      . as $ctx | .expr | infer_with($ctx.env;true;$functions;$ctx.lengths;false;$ctx.active))) |
+      . as $ctx | .expr | infer_with($ctx.env;true;$functions;$ctx.lengths;false;$ctx))) |
   canonical_vector_result;
 def graph_kind($initial;$functions): graph_kind($initial;$functions;(."определения" // []));
 
