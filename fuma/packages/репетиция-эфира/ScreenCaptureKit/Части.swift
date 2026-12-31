@@ -1,3 +1,4 @@
+import Darwin
 import CoreMedia
 import CryptoKit
 import Foundation
@@ -28,11 +29,50 @@ public struct ЧастиРепетиции: Sendable {
     private struct Часть: Codable {
         let начало, конец: Int64
         let сумма: Data
+
+        static let размер = 16 + 2 * SHA256.byteCount
+        var запись: Data {
+            var данные = withUnsafeBytes(of: начало.littleEndian) { Data($0) }
+            withUnsafeBytes(of: конец.littleEndian) { данные.append(contentsOf: $0) }
+            данные.append(сумма)
+            данные.append(contentsOf: SHA256.hash(data: данные))
+            return данные
+        }
     }
 
     private struct Опись: Codable {
         let конец: Int64
         let части: [Часть]
+    }
+
+    private var журнал: FileHandle?
+
+    fileprivate mutating func начатьЖурнал() throws {
+        let путь = каталог.appendingPathComponent("части.bin")
+        let дескриптор = путь.withUnsafeFileSystemRepresentation { имя in
+            guard let имя else { return Int32(-1) }
+            return open(имя, O_WRONLY | O_CREAT | O_EXCL | O_APPEND | O_CLOEXEC, 0o600)
+        }
+        guard дескриптор >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        журнал = FileHandle(fileDescriptor: дескриптор, closeOnDealloc: true)
+    }
+
+    private static func прочитатьЖурнал(_ каталог: URL) throws -> Опись {
+        let данные = try Data(contentsOf: каталог.appendingPathComponent("части.bin"))
+        var части = [Часть]()
+        for номер in 0..<(данные.count / Часть.размер) {
+            try Task.checkCancellation()
+            let от = номер * Часть.размер
+            let запись = данные[от..<(от + Часть.размер)]
+            let тело = запись.dropLast(SHA256.byteCount)
+            guard SHA256.hash(data: тело).elementsEqual(запись.suffix(SHA256.byteCount))
+            else { throw CocoaError(.fileReadCorruptFile) }
+            let начало = тело.withUnsafeBytes { $0.loadUnaligned(as: Int64.self).littleEndian }
+            let конец = тело.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: 8, as: Int64.self).littleEndian }
+            части.append(Часть(начало: начало, конец: конец, сумма: Data(тело.suffix(SHA256.byteCount))))
+        }
+        guard let конец = части.last?.конец else { throw CocoaError(.fileReadCorruptFile) }
+        return Опись(конец: конец, части: части)
     }
 
     private let каталог: URL
@@ -68,14 +108,18 @@ public struct ЧастиРепетиции: Sendable {
             guard разрешено else { throw CocoaError(.fileWriteOutOfSpace) }
         }
         try данные.write(to: Self.путь(каталог, части.count), options: .withoutOverwriting)
-        части.append(Часть(начало: начало, конец: конец, сумма: Data(SHA256.hash(data: данные))))
+        let часть = Часть(начало: начало, конец: конец, сумма: Data(SHA256.hash(data: данные)))
+        try журнал?.write(contentsOf: часть.запись)
+        части.append(часть)
     }
 
     public func завершить(конец: Int64, выпуск: Data) throws {
         let опись = Опись(конец: конец, части: части)
         try Self.проверить(опись, выпуск)
-        try ОболочкаРепетиции.упаковать(опись).write(to: каталог.appendingPathComponent("опись.plist"),
-                                                     options: .withoutOverwriting)
+        let файл = try ФайлРепетиции(каталог.appendingPathComponent("опись.plist"))
+        defer { файл.очистить() }
+        try ОболочкаРепетиции.упаковать(опись).write(to: файл.черновик, options: .withoutOverwriting)
+        try файл.сохранить()
     }
 
     private static func проверить(_ опись: Опись, _ выпуск: Data) throws {
@@ -101,8 +145,13 @@ public struct ЧастиРепетиции: Sendable {
                            переходы: (([ПереходСцены]) throws -> Void)? = nil,
                            приём: (АрхивРепетиции.Пакет, ИсточникЧасти, ИсточникЧасти?) throws -> Void) throws {
         guard каталог.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
-        let данные = try Data(contentsOf: каталог.appendingPathComponent("опись.plist"))
-        let опись: Опись = try ОболочкаРепетиции.распаковать(данные)
+        let опись: Опись
+        do {
+            let данные = try Data(contentsOf: каталог.appendingPathComponent("опись.plist"))
+            опись = try ОболочкаРепетиции.распаковать(данные)
+        } catch CocoaError.fileReadNoSuchFile {
+            опись = try прочитатьЖурнал(каталог)
+        }
         try проверить(опись, стыки)
         let сцены = try ВыпускЭфира(выпуск: шкала)
         let длины = try ВыпускЭфира(выпуск: размер)
@@ -198,7 +247,10 @@ extension ЧастиРепетиции {
 actor СборкаРепетиции {
     private var части: ЧастиРепетиции
 
-    init(каталог: URL) throws { части = try ЧастиРепетиции(каталог: каталог) }
+    init(каталог: URL) throws {
+        части = try ЧастиРепетиции(каталог: каталог)
+        try части.начатьЖурнал()
+    }
 
     func добавить(_ архив: АрхивРепетиции, от: Int64, до: Int64, графы: ГрафыЗаписи) throws {
         let начало = части.началоШкалы ?? от

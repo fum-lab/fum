@@ -456,6 +456,27 @@ let выпускСреза = Result {
     await #expect {
         try await сборка.добавить(пауза, от: 48834, до: 49567, графы: пакет)
     } throws: { ($0 as? CocoaError)?.code == .fileWriteFileExists }
+    let опись = подкаталог.appendingPathComponent("опись.plist")
+    func прочитатьДоЗавершения() throws -> [Int] {
+        var размеры = [Int]()
+        try ЧастиРепетиции.воспроизвести(из: подкаталог, стыки: стыкиЧастей,
+            шкала: загрузить("шкала-повтора"), размер: загрузить("размер-архива")) { часть in
+            размеры.append(часть.звук.count)
+        }
+        return размеры
+    }
+    #expect(try прочитатьДоЗавершения() == [1466, 96000])
+    #expect(!FileManager.default.fileExists(atPath: опись.path))
+    let журнал = подкаталог.appendingPathComponent("части.bin")
+    let след = try Data(contentsOf: журнал)
+    #expect(след.count == 160)
+    try след.dropLast().write(to: журнал, options: .atomic)
+    #expect(try прочитатьДоЗавершения() == [1466])
+    var повреждение = след
+    повреждение[0] ^= 1
+    try повреждение.write(to: журнал, options: .atomic)
+    #expect(throws: CocoaError.self) { _ = try прочитатьДоЗавершения() }
+    try след.write(to: журнал, options: .atomic)
     try await сборка.завершить(стыкиЧастей)
     #expect(try Data(contentsOf: занято) == Data([77]))
     var длины = [Int]()
@@ -464,6 +485,8 @@ let выпускСреза = Result {
         длины.append(часть.звук.count)
     }
     #expect(длины == [1466, 96000])
+    try Data([0]).write(to: опись, options: .atomic)
+    #expect(throws: (any Error).self) { _ = try прочитатьДоЗавершения() }
     #expect(стык.пауза == 1600..<2333 && стык.часть == 2333..<3933)
     #expect(throws: CocoaError.self) { _ = try пакет.совместить(ноль: 3200, было: 4800, от: 4799, до: 6400) }
     let архив = try ВыпускЭфира(выпуск: стыкиЧастей)
