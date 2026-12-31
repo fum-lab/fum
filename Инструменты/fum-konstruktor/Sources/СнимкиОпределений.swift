@@ -3,18 +3,28 @@ import FUMStructuringOperatorMemory
 
 // Ввод снимков из одного каталога. Сопоставление версий и тел выполняет FUMA.
 extension Конструктор {
-    static func показатьСверку(_ корень: URL, _ путь: String, _ выпуск: Data) {
+    static func показатьСверку(_ корень: URL, _ путь: String, _ выпуск: Data) throws {
+        var строки: [[String]] = []
         do {
-            let строки = try сверитьСнимки(корень, путь, выпуск)
-            guard !строки.isEmpty else { return }
-            let запись = try JSONEncoder().encode([путь] + строки)
-            FileHandle.standardError.write(запись + Data([10]))
+            строки = try сверитьСнимки(корень, путь, выпуск)
+            if !строки.isEmpty {
+                let запись = try JSONEncoder().encode([[путь]] + строки)
+                FileHandle.standardError.write(запись + Data([10]))
+            }
         } catch {
             FileHandle.standardError.write(Data("Сверка вложенных определений недоступна — \(error)\n".utf8))
         }
+        let пакет = "fuma/packages/типизация/"
+        let имя = "обязательные-источники-определений"
+        let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: цель(корень, пакет + "развернуть-правило.fuma")))
+        let план = try Data(contentsOf: цель(корень, пакет + имя + ".fuma"))
+        let правило = try ОпределениеОператора.разобрать(ОпределениеОператора.развернутьПравило(имя, план, сборка))
+        let ввод = try JSONSerialization.data(withJSONObject: [путь.precomposedStringWithCanonicalMapping, строки] as [Any])
+        let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: ввод, as: UTF8.self)))
+        guard case .текст("true") = ответ.результат else { throw Отказ("Не подтверждены обязательные определения " + путь) }
     }
 
-    static func сверитьСнимки(_ корень: URL, _ путь: String, _ выпуск: Data) throws -> [String] {
+    static func сверитьСнимки(_ корень: URL, _ путь: String, _ выпуск: Data) throws -> [[String]] {
         func поле(_ запись: String, _ ключ: String) throws -> String {
             guard let значение = try ОпределениеОператора.фрагментыJSON(запись.utf8)[ключ]
             else { throw Отказ("Нет поля " + ключ) }
@@ -56,6 +66,6 @@ extension Конструктор {
         guard case .текст(let текст) = ответ.результат else { throw Отказ("Нет ответа сверки") }
         let строки = try JSONDecoder().decode([String].self, from: Data(текст.utf8))
         guard строки.count == имена.count else { throw Отказ("Неверное число ответов сверки") }
-        return zip(имена, строки).map { $0 + " — " + $1 }
+        return zip(имена, строки).map { [$0, $1] }
     }
 }
