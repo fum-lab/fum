@@ -11,6 +11,8 @@ public final class ПроигрывательАрхива {
     private var чтение: Чтение?
     var чтенийПриПоказе: Int { get async { await чтение?.число ?? 0 } }
     var чтенийНаГлавном: Int { get async { await чтение?.наГлавном ?? 0 } }
+    func дождатьсяЗапаса() async { await чтение?.дождаться() }
+    var попаданий: Int { get async { await чтение?.попадания ?? 0 } }
 
     private actor Чтение {
         var число = 0
@@ -37,19 +39,48 @@ public final class ПроигрывательАрхива {
             }
         }
 
-        private var текущая: (Версия, АрхивРепетиции)?
-        func очистить() { текущая = nil }
+        private typealias Снимок = (Версия, АрхивРепетиции)
+        private var текущая, запас: Снимок?
+        private var загрузка: Task<Void, Never>?
+        var попадания = 0
+        func дождаться() async { await загрузка?.value }
 
-        func получить(_ путь: URL, _ открыть: @Sendable () throws -> АрхивРепетиции) throws -> АрхивРепетиции {
-            let до = try Версия(путь)
-            if let текущая, текущая.0 == до { return текущая.1 }
-            очистить()
+        private func прочитать(_ файл: ЧастиРепетиции.ИсточникЧасти, _ до: Версия) throws -> Снимок {
             число += 1
             if Thread.isMainThread { наГлавном += 1 }
-            let архив = try открыть()
-            guard try Версия(путь) == до else { throw CocoaError(.fileReadCorruptFile) }
-            текущая = (до, архив)
-            return архив
+            let архив = try файл.открыть()
+            guard try Версия(файл.путь) == до else { throw CocoaError(.fileReadCorruptFile) }
+            return (до, архив)
+        }
+
+        func получить(_ файл: ЧастиРепетиции.ИсточникЧасти,
+                       _ следующий: ЧастиРепетиции.ИсточникЧасти?) throws -> АрхивРепетиции {
+            let до = try Версия(файл.путь)
+            if let текущая, текущая.0 == до { return текущая.1 }
+            загрузка?.cancel()
+            текущая = nil
+            let снимок: Снимок
+            if let запас, запас.0 == до {
+                снимок = запас
+                попадания += 1
+            } else {
+                запас = nil
+                снимок = try прочитать(файл, до)
+            }
+            запас = nil
+            текущая = снимок
+            if let следующий {
+                загрузка = Task { [weak self] in
+                    guard !Task.isCancelled else { return }
+                    await self?.загрузить(следующий)
+                }
+            }
+            return снимок.1
+        }
+
+        private func загрузить(_ файл: ЧастиРепетиции.ИсточникЧасти) {
+            guard !Task.isCancelled else { return }
+            запас = try? прочитать(файл, Версия(файл.путь))
         }
     }
     private final class Дорожка {
@@ -170,11 +201,11 @@ public final class ПроигрывательАрхива {
         case let .части(каталог, стыки, шкала, размер):
             let кэш = Чтение()
             чтение = кэш
-            try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, путь, открыть in
+            try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, файл, следующий in
                 try Task.checkCancellation()
                 try звук.добавить(пакет)
                 послеБлока?(звук.путь)
-                блоки.append(Задание(пакет) { try await кэш.получить(путь, открыть) })
+                блоки.append(Задание(пакет) { try await кэш.получить(файл, следующий) })
             }
         }
         try Task.checkCancellation()

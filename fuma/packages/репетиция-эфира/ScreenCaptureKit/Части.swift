@@ -52,8 +52,13 @@ public struct ЧастиРепетиции: Sendable {
         }
     }
 
+    struct ИсточникЧасти: Sendable {
+        let путь: URL
+        let открыть: @Sendable () throws -> АрхивРепетиции
+    }
+
     static func перебрать(из каталог: URL, стыки: Data, шкала: Data, размер: Data,
-                           приём: (АрхивРепетиции.Пакет, URL, @escaping @Sendable () throws -> АрхивРепетиции) throws -> Void) throws {
+                           приём: (АрхивРепетиции.Пакет, ИсточникЧасти, ИсточникЧасти?) throws -> Void) throws {
         guard каталог.isFileURL else { throw CocoaError(.fileReadUnsupportedScheme) }
         let данные = try Data(contentsOf: каталог.appendingPathComponent("опись.plist"))
         let опись: Опись = try ОболочкаРепетиции.распаковать(данные)
@@ -78,15 +83,20 @@ public struct ЧастиРепетиции: Sendable {
                 guard конец == часть.конец - часть.начало else { throw CocoaError(.fileReadCorruptFile) }
             }
         }
+        func источник(_ номер: Int) -> ИсточникЧасти {
+            let часть = опись.части[номер]
+            return ИсточникЧасти(путь: путь(каталог, номер)) { try читать(номер, часть) }
+        }
         for (номер, часть) in опись.части.enumerated() {
             try Task.checkCancellation()
             try autoreleasepool {
                 let архив = try читать(номер, часть)
+                let следующий = номер + 1 < опись.части.count ? источник(номер + 1) : nil
                 _ = try архив.воспроизвести(сцены, длины) { пакет in
                     let метка = CMTime(value: часть.начало + пакет.метка.value, timescale: пакет.метка.timescale)
                     let общий = АрхивРепетиции.Пакет(метка: метка, длительность: пакет.длительность,
                                                        кадр: пакет.кадр, звук: пакет.звук)
-                    try приём(общий, путь(каталог, номер)) { try читать(номер, часть) }
+                    try приём(общий, источник(номер), следующий)
                 }
             }
         }

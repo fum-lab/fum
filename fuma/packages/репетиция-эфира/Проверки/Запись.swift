@@ -671,7 +671,13 @@ private func проверитьЧасы(_ архив: АрхивРепетици
     #expect(данные.elementsEqual(ожидание))
 }
 
-enum ИсходПоказа: CaseIterable, Sendable { case удаление, замена, остановка }
+enum ИсходПоказа: CaseIterable, Sendable { case удаление, замена, остановка, подменаЗапаса }
+
+private func подменить(_ путь: URL) throws {
+    var файл = try Data(contentsOf: путь)
+    файл[файл.count / 2] ^= 1
+    try файл.write(to: путь, options: .atomic)
+}
 
 @MainActor
 @Test(.serialized, arguments: ИсходПоказа.allCases) func памятьПроигрывателя(исход: ИсходПоказа) async throws {
@@ -717,17 +723,36 @@ enum ИсходПоказа: CaseIterable, Sendable { case удаление, з�
     defer { двигатель.stop() }
     плеер.начать()
     let начало = ContinuousClock.now
+    var стыкиВремени = [Duration]()
     for i in 1...126 {
         try #require(try двигатель.renderOffline(6000, to: выход) == .success)
         let канал = try #require(выход.floatChannelData?[0])
         let эталон = Float(((i - 1) % 8 + 1) * 257) / 32768
         let блок = UnsafeBufferPointer(start: канал, count: Int(выход.frameLength))
         try #require(блок.count == 6000 && блок.allSatisfy { $0 == эталон })
+        let от = ContinuousClock.now
         let индекс = try await плеер.обновить(на: холст)
+        if i.isMultiple(of: 8) { стыкиВремени.append(от.duration(to: .now)) }
+        if i % 8 == 7 { await плеер.дождатьсяЗапаса() }
+        if i == 7 {
+            let заранее = await плеер.чтенийПриПоказе
+            #expect(заранее == 2)
+            if исход == .подменаЗапаса {
+                try подменить(каталог.appendingPathComponent("1.plist"))
+                try #require(try двигатель.renderOffline(6000, to: выход) == .success)
+                await #expect(throws: CocoaError(.fileReadCorruptFile)) { _ = try await плеер.обновить(на: холст) }
+                #expect(холст.image == nil)
+                #expect(плеер.адресЗвука == nil)
+                return
+            }
+        }
         #expect(индекс == i)
     }
+    print("peak boundary median", стыкиВремени.sorted()[7])
     print("peak display", начало.duration(to: .now))
     let чтения = await плеер.чтенийПриПоказе
+    let заранееПрочитано = await плеер.попаданий
+    #expect(заранееПрочитано == 15)
     print("peak reads", чтения)
     #expect(чтения == 16)
     let наГлавном = await плеер.чтенийНаГлавном
@@ -748,9 +773,7 @@ enum ИсходПоказа: CaseIterable, Sendable { case удаление, з�
         return
     }
     if исход == .замена {
-        var файл = try Data(contentsOf: последний)
-        файл[файл.count / 2] ^= 1
-        try файл.write(to: последний, options: .atomic)
+        try подменить(последний)
     } else {
         try FileManager.default.removeItem(at: последний)
     }
