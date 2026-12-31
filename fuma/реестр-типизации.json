@@ -651,6 +651,10 @@
     "name": "fuma_branch_edges"
   },
   {
+    "graph": "развилки-и-ширины",
+    "name": "fuma_fork_widths"
+  },
+  {
     "graph": "развилки-выражения",
     "name": "fuma_expression_forks"
   },
