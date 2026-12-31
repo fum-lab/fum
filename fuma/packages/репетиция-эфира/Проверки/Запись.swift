@@ -1414,7 +1414,34 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         } catch { return .остановка(error) }
     })
     let графы = try графыПары.get()
+    let петля = поЧасам && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_STREAM"] == "1" ? try ПетляЭфира() : nil
+    let части = try петля.map { _ in
+        ПетляЭфира.Фрагменты(порция: графы.порцияПаузы,
+            стык: try ВыпускЭфира(выпуск: вызватьКонструктор("выпустить-план", "стык-датаграмм.fuma", Data())),
+            ёмкость: 8192, пределБлока: Int64(ширина * высота * 4 + 3200))
+    }
+    let выход: ЗаписьЭфира.Выход?
+    if let петля, let части {
+        выход = try .init(графы: графыВыдачи.get(), сцена: .диалог, версия: 2, подключение: 3,
+            живойЭфир: true, разрешено: true, кодировать: части.кодировать,
+            приём: { try петля.отправитьЧасти($0, ёмкость: части.ёмкость) })
+    } else { выход = nil }
     let старт = ContinuousClock.now
+    let чтениеПетли = Task.detached {
+        guard let петля, let части else { return }
+        var максимум = Duration.zero
+        for i in 0..<число {
+            let пара = try петля.собрать(части, метка: Int64(i + 2) * 1600, байтов: Int(части.пределБлока), ожиданиеМС: 1000)
+            let прошло = старт.duration(to: .now)
+            if i == 0 { try #require(прошло < .seconds(секунд)) }
+            максимум = max(максимум, прошло - .nanoseconds(Int64(i + 1) * 1_000_000_000 / 30))
+            try #require(пара.first == UInt8(truncatingIfNeeded: i + 1))
+            let звук = пара.suffix(3200).withUnsafeBytes { $0.bindMemory(to: Int16.self).allSatisfy { $0 == Int16(i + 1) } }
+            try #require(звук)
+        }
+        print("loopback", число, максимум)
+    }
+    defer { чтениеПетли.cancel() }
     let источникПоЧасам: Task<Void, Error>? = поЧасам ? Task.detached {
         defer { канал.continuation.finish() }
         for номер in 0...число {
@@ -1432,10 +1459,11 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     if поЧасам {
         let принято = OSAllocatedUnfairLock(initialState: 0)
         try await ЗаписьЭфира.вести(адрес, ширина: ширина, высота: высота, графы: графы,
-            сцена: .диалог, приём: приём, события: канал.stream, архив: nil) {
+            сцена: .диалог, приём: приём, события: канал.stream, архив: nil, выход: выход) {
             принято.withLock { $0 += 1 }
         }
         try await источникПоЧасам?.value
+        try await чтениеПетли.value
         #expect(принято.withLock { $0 } == число)
     } else {
         let запись = try ЗаписьЭфира(адрес: адрес, ширина: ширина, высота: высота, частота: 48000, каналы: 1)

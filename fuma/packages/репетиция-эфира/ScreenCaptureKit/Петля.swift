@@ -108,6 +108,14 @@ extension ПетляЭфира {
         let ёмкость: Int
         let пределБлока: Int64
 
+        func кодировать(_ данные: Data, _ начало: Int64) throws -> Data {
+            var блок = Data()
+            for часть in try разделить(ПетляЭфира.кодировать(данные, начало)) {
+                блок.append(часть)
+            }
+            return блок
+        }
+
         func разделить(_ пакет: Data) throws -> [Data] {
             guard пакет.count > 8, ёмкость > 24 else { throw POSIXError(.EINVAL) }
             let всего = пакет.count - 8
@@ -126,6 +134,21 @@ extension ПетляЭфира {
                 от = до
             }
             return части
+        }
+    }
+
+    func отправитьЧасти(_ блок: Data, ёмкость: Int) throws -> ГоловаЭфира.Ответ {
+        guard ёмкость > 24, !блок.isEmpty else { throw POSIXError(.EINVAL) }
+        return try блок.withUnsafeBytes { байты in
+            var от = 0
+            while от < байты.count {
+                let размер = min(ёмкость, байты.count - от)
+                let n = send(передатчик.fd, байты.baseAddress?.advanced(by: от), размер, MSG_DONTWAIT)
+                if n < 0 && от == 0 { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+                guard n == размер else { return .частично }
+                от += размер
+            }
+            return .принято
         }
     }
 
