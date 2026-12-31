@@ -1024,7 +1024,7 @@ def body_kind($initial; evaluate):
      else . end);
   def checked_expression($env;$name):
     expand_guard($env) |
-    try ({expr:.,env:$env,lengths:$lengths,final:($name==null)}|evaluate)
+    try ({expr:.,env:$env,lengths:$lengths,binding:(if $stable then $name else null end),final:($name==null)}|evaluate)
     catch if type=="object" and has("operation") then
       error(.+{binding:$name}+(if .operation=="если" then condition_trace($name) else {} end))
     else error(.) end;
@@ -1303,8 +1303,8 @@ def fold_binding($initial):
   select($shape|accepts_result($initial)) |
   {foldKind:$shape,foldRead:$read[1]};
 def fuma_predict_shape($source): $source | walk(if .=="логическое" then ["массив",["строка"]] else . end);
-def infer_with($env;$strict;$functions;$lengths;$tree):
-  def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{};$tree);
+def infer_with($env;$strict;$functions;$lengths;$tree;$yesScope):
+  def infer_kind($scope;$mode): infer_with($scope;$mode;$functions;{};$tree;null);
   def arity($n): if length==$n+1 then . else error("Неверное число аргументов") end;
   def needs($k):
     if .==null or .==$k then .
@@ -1493,7 +1493,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
     if $mode=="отказ" then error("Нужно свободное имя узла")
     elif $mode=="источник" then $source
     else
-      (.[3]|infer_with($env+{($local):"любое"};true;$functions;{};true)) as $base |
+      (.[3]|infer_with($env+{($local):"любое"};true;$functions;{};true;null)) as $base |
       (try [.[3][2][1],.[3][3][2][1]] catch []) as $labels |
       if $base=="любое" and ($source|valid_shape(scalar_kind)) and
          ($labels|length==2 and all(.[];type=="string")) then
@@ -1689,9 +1689,9 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
          if (.[3][1]|infer_kind($env;true)|fits_interface("массив")) then ["массив",[]]
          else error("Индекс требует массива") end
     else
-    (.[1]|branch_environment($env;true)) as $yes |
+    (.[1]|branch_environment(($yesScope // $env);true)) as $yes |
     (.[1]|branch_environment($env;false)) as $no |
-    (.[2]|infer_with($yes;$strict;$functions;$lengths;$tree)) as $a | (.[3]|infer_with($no;$strict;$functions;$lengths;$tree)) as $b |
+    (.[2]|infer_with($yes;$strict;$functions;$lengths;$tree;null)) as $a | (.[3]|infer_with($no;$strict;$functions;$lengths;$tree;null)) as $b |
     def unresolved_branches:
       if $strict then
         error({reason:"Не выведен тип вложенного выражения",operation:"если",form:"array",
@@ -1760,6 +1760,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
            form:($expr|type)})
   else . end;
 
+def infer_with($env;$strict;$functions;$lengths;$tree): infer_with($env;$strict;$functions;$lengths;$tree;null);
 def infer_with($env;$strict;$functions;$lengths): infer_with($env;$strict;$functions;$lengths;false);
 def infer_with($env;$strict;$functions): infer_with($env;$strict;$functions;{});
 def infer_kind($env;$strict): infer_with($env;$strict;{});
@@ -2275,7 +2276,15 @@ def canonical_vector_result:
     then .positions={} else . end
   else . end;
 
-def graph_kind($initial;$functions):
+# Привязка путей FUMA к позициям существующей среды.
+def bind_field_lengths($steps):
+  reduce $steps[] as $step (.;
+    (["вход"]+[$step[0][] | "positions",tostring]) as $at |
+    getpath($at) as $source |
+    (["равно",["длина",["переменная","вход"]],$step[1]] |
+       branch_environment({"вход":$source};true)."вход") as $refined |
+    if $source==null then . else setpath($at;$refined) end);
+def graph_kind($initial;$functions;$catalog):
   # Только у результата с пустой ветвью отказа оба чтения требуют ненулевой маски.
   # Имена берём из связей графа. Незнакомая форма оставляет обычный вывод.
   def mask_ranges:
@@ -2311,13 +2320,29 @@ def graph_kind($initial;$functions):
     ) catch {};
   graph_order as $order |
   ."шаги"[0]."аргументы"."граф" |
+  ."переменные" as $rows |
   grouped_reads | (if any($functions[];has("rows")) then mask_ranges else {} end) as $ranges |
   body_kind($initial;
     .env as $base |
     (if .final and all($ranges|keys[]; . as $k | ($initial|has($k)|not) and $base[$k]=="целое")
      then $base+$ranges else $base end) as $scope |
-    .lengths as $lengths | .expr | infer_with($scope;true;$functions;$lengths)) |
+    .lengths as $lengths | .binding as $name | .expr |
+    . as $expr | try infer_with($scope;true;$functions;$lengths) catch (
+      . as $failure |
+      if ($failure|type)=="object" and $failure.operation=="если" and $name!=null and ($catalog|length)>0 then
+        fuma_conditional_read_route([$rows,$catalog,$name]) as [$route,$answer,$alias] |
+        if $route[0] then
+          [$catalog,$route,$answer,$alias] as $args |
+          fuma_branch_field_lengths([$rows,{"выражение":$expr},true,
+            fuma_input_field_by_tags($args),fuma_nested_field_by_tags($args)]) as $plan |
+          if $plan[0] then
+            ($scope | bind_field_lengths($plan[1:])) as $yes |
+            $expr | infer_with($scope;true;$functions;$lengths;false;$yes)
+          else error($failure) end
+        else error($failure) end
+      else error($failure) end)) |
   canonical_vector_result;
+def graph_kind($initial;$functions): graph_kind($initial;$functions;(."определения" // []));
 
 # Индекс хранится ключом. Большой индекс не требует заполнения промежутков.
 def definition_key: [."идентификатор",."версия"]|tojson;
@@ -2555,7 +2580,7 @@ def local_signatures($dynamic):
       ($cases.result // ($doc |
         (if $rules!=[] and ($arg=="JSON" or $rules[0].kind!="с-длиной") then environment_for($rules)."вход"
          elif $arg=="JSON" then "любое" else ($arg|open_input_form) end) as $initial |
-        try graph_kind({"вход":$initial};$known) catch
+        try graph_kind({"вход":$initial};$known;$program."определения") catch
           (. as $failure |
            if ($initial|type)=="object" and $initial.fields!=null and ($failure|type)=="object" and $failure.kind=="любое" and $failure.operation=="путь-или-null" then
              supplied_fields($d;$initial) as $fields |

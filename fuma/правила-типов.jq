@@ -1622,4 +1622,17 @@ def fuma_nested_field_by_tags($arg):
   ([$v7, 0, 4] | . as $args | reduce $args[1:][] as $i ($args[0]; if ($i|exact_safe_integer) then checked_array | checked_item($i) else error("Нужен целый индекс") end)) as $v10 |
   [true, $v5, $v8, $v9, $v10] as $v11 |
   (if (($v7 == [$v11, $v11]) | checked_condition) then [true, "вход", $v8, $v9, $v10] else $v0 end);
+def fuma_branch_field_lengths($arg):
+  [false, [[], 0], [[0], 0], [[0, 0], 0]] as $v0 |
+  ($arg | checked_item(0)) as $v1 |
+  ([$v1, 0, "значение", 1, 2] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)) as $v2 |
+  ([$v1, 2, "имя"] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)) as $v3 |
+  ([$arg, 1, "выражение"] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)) as $v4 |
+  ([$arg, 3, 2] | . as $args | reduce $args[1:][] as $i ($args[0]; if ($i|exact_safe_integer) then checked_array | checked_item($i) else error("Нужен целый индекс") end)) as $v5 |
+  ([$arg, 3, 3] | . as $args | reduce $args[1:][] as $i ($args[0]; if ($i|exact_safe_integer) then checked_array | checked_item($i) else error("Нужен целый индекс") end)) as $v6 |
+  ([$arg, 4, 3] | . as $args | reduce $args[1:][] as $i ($args[0]; if ($i|exact_safe_integer) then checked_array | checked_item($i) else error("Нужен целый индекс") end)) as $v7 |
+  ([$arg, 4, 4] | . as $args | reduce $args[1:][] as $i ($args[0]; if ($i|exact_safe_integer) then checked_array | checked_item($i) else error("Нужен целый индекс") end)) as $v8 |
+  ["если", ["переменная", $v3], ["путь", ["переменная", "вход"], $v5], ["массив"]] as $v9 |
+  ([($arg | checked_item(2)), $v4, ([$v1, 3, "значение"] | . as $args | reduce $args[1:][] as $i ($args[0]; if type=="object" and ($i|type)=="string" then .[$i] elif type=="array" and ($i|exact_safe_integer) and $i>=0 and $i<length then .[$i] else null end)), ($arg | checked_item(3)), ($arg | checked_item(4)), ([$v7,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end), ([$v7,$v6] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end), ([$v8,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end), ([$v5,0] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end)] == [true, $v9, $v9, [true, "вход", $v5, $v6], [true, "вход", $v5, $v7, $v8], false, true, false, false]) as $v10 |
+  (if ($v10 | checked_condition) then (if (([$v2] | .[0] | exact_safe_integer) | checked_condition) then (if (([$v5,$v2] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) | checked_condition) then [true, [[], $v2], [[$v5], $v6], [[$v5, $v7], $v8]] else $v0 end) else $v0 end) else $v0 end);
 def fuma_fixed_stream: true;

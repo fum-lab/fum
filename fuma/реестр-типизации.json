@@ -853,5 +853,9 @@
   {
     "graph": "вложенное-поле-по-меткам",
     "name": "fuma_nested_field_by_tags"
+  },
+  {
+    "graph": "условия-длины-поля-ветви",
+    "name": "fuma_branch_field_lengths"
   }
 ]
