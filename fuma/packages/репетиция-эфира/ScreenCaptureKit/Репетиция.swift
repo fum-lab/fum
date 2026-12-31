@@ -34,6 +34,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private var остановка: AsyncStream<Void>.Continuation?
     private var активныйСеанс: СеансЭфира?
     private var нужныИсточники = false
+    private(set) var сценаЗаписи = ЗаписьЭфира.Сцена.диалог
     private var записать: (@MainActor (URL, AsyncStream<Void>) async throws -> Void)?
     private let показать: (NSWindow) -> Void
 
@@ -144,10 +145,22 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     func добавитьЗапись(в меню: NSMenu, русский: Bool,
                         исполнитель: @escaping @MainActor (URL, AsyncStream<Void>) async throws -> Void) {
         записать = исполнитель
+        for (сцена, название) in [(ЗаписьЭфира.Сцена.диалог, русский ? "Сцена «Диалог»" : "Dialog Scene"),
+                                 (.холст, русский ? "Сцена «Холст»" : "Canvas Scene")] {
+            let пункт = меню.addItem(withTitle: название, action: #selector(выбратьСцену(_:)), keyEquivalent: "")
+            пункт.target = self
+            пункт.representedObject = сцена.rawValue
+        }
         меню.addItem(withTitle: русский ? "Начать запись" : "Start Recording",
                      action: #selector(начать), keyEquivalent: "").target = self
         меню.addItem(withTitle: русский ? "Остановить запись" : "Stop Recording",
                      action: #selector(остановить), keyEquivalent: "").target = self
+    }
+
+    @objc private func выбратьСцену(_ пункт: NSMenuItem) {
+        guard запись == nil, let имя = пункт.representedObject as? String,
+              let сцена = ЗаписьЭфира.Сцена(rawValue: имя) else { return }
+        сценаЗаписи = сцена
     }
 
     private func захватить(_ адрес: URL, _ стоп: AsyncStream<Void>) async throws {
@@ -162,7 +175,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         guard остановка != nil else { throw CancellationError() }
         активныйСеанс = сеанс
         defer { активныйСеанс = nil }
-        try await сеанс.записать(адрес, ширина: 1920, высота: 1080, графы: графы, канал: канал, стоп: стоп)
+        try await сеанс.записать(адрес, ширина: 1920, высота: 1080, графы: графы, канал: канал, стоп: стоп, сцена: сценаЗаписи)
     }
 
     @objc private func начать() {
@@ -225,6 +238,10 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     }
 
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(выбратьСцену(_:)) {
+            item.state = (item.representedObject as? String) == сценаЗаписи.rawValue ? .on : .off
+            return запись == nil
+        }
         if item.action == #selector(остановить) { return остановка != nil }
         if item.action == #selector(начать) {
             if нужныИсточники && (источник == nil || выбранныйID == nil) { return false }

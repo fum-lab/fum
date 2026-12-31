@@ -130,7 +130,7 @@ public final class СеансЭфира {
     @available(macOS 26, *)
     func записать(_ адрес: URL, ширина: Int, высота: Int, графы: ГрафыЗаписи,
                   канал: (stream: AsyncStream<ПриёмЭфира.Событие>, continuation: AsyncStream<ПриёмЭфира.Событие>.Continuation),
-                  стоп: AsyncStream<Void>, принято: @escaping @MainActor @Sendable () -> Void = {}) async throws {
+                  стоп: AsyncStream<Void>, сцена: ЗаписьЭфира.Сцена, принято: @escaping @MainActor @Sendable () -> Void = {}) async throws {
         let конец = Task {
             for await _ in стоп {}
             guard !Task.isCancelled else { return }
@@ -143,7 +143,7 @@ public final class СеансЭфира {
         }
         do {
             try await начать()
-            try await ЗаписьЭфира.вести(адрес, ширина: ширина, высота: высота, графы: графы,
+            try await ЗаписьЭфира.вести(адрес, ширина: ширина, высота: высота, графы: графы, сцена: сцена,
                                       приём: приём, события: канал.stream, принято: принято)
         } catch {
             try await остановить()

@@ -1135,6 +1135,11 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
         запусков += 1
         try await прогон(.пауза, адрес, стоп)
     }
+    let диалог = try #require(меню.item(withTitle: "Сцена «Диалог»"))
+    let холст = try #require(меню.item(withTitle: "Сцена «Холст»"))
+    #expect(окно.validateMenuItem(диалог) && диалог.state == .on)
+    меню.performActionForItem(at: меню.index(of: холст))
+    #expect(окно.validateMenuItem(холст) && холст.state == .on)
     let старт = меню.indexOfItem(withTitle: "Начать запись")
     let конец = меню.indexOfItem(withTitle: "Остановить запись")
     try #require(старт >= 0 && конец >= 0)
@@ -1142,6 +1147,8 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
     меню.performActionForItem(at: меню.indexOfItem(withTitle: "Папка для записи…"))
     меню.performActionForItem(at: старт)
     let задача = try #require(окно.запись)
+    #expect(!окно.validateMenuItem(диалог))
+    меню.performActionForItem(at: меню.index(of: диалог))
     меню.performActionForItem(at: старт)
     #expect(окно.validateMenuItem(меню.items[конец]))
     меню.performActionForItem(at: конец)
@@ -1149,6 +1156,7 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
     #expect(!окно.validateMenuItem(меню.items[старт]))
     try await задача.value
     #expect(запусков == 1)
+    #expect(окно.validateMenuItem(холст) && холст.state == .on)
     #expect(окно.validateMenuItem(меню.items[старт]))
 }
 
@@ -1472,7 +1480,7 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
                 try блок(11, время).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
             }
         }, стоп: { остановок += 1 })
-        try await сеанс.записать(адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп) {
+        try await сеанс.записать(адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп, сцена: окно.сценаЗаписи) {
             switch режим {
             case .меню: меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
             case .сразу: приём.остановка(CocoaError(.fileReadUnknown))
@@ -1485,6 +1493,10 @@ enum ОстановкаПотока: CaseIterable { case меню, сразу, �
         }
     }
     меню.performActionForItem(at: меню.indexOfItem(withTitle: "Папка для записи…"))
+    if режим == .сразу {
+        меню.performActionForItem(at: меню.indexOfItem(withTitle: "Сцена «Холст»"))
+        #expect(окно.сценаЗаписи == .холст)
+    }
     меню.performActionForItem(at: меню.indexOfItem(withTitle: "Начать запись"))
     let задача = try #require(окно.запись)
     if режим == .меню {

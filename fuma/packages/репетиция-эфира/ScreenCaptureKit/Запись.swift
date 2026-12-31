@@ -123,8 +123,10 @@ public final class ЗаписьЭфира {
         }
     }
 
+    enum Сцена: String, Sendable { case диалог, холст }
+
     @concurrent
-    static func вести(_ адрес: URL, ширина: Int, высота: Int, графы: ГрафыЗаписи,
+    static func вести(_ адрес: URL, ширина: Int, высота: Int, графы: ГрафыЗаписи, сцена: Сцена,
                       приём: ПриёмЭфира, события: AsyncStream<ПриёмЭфира.Событие>,
                       принято: @MainActor @Sendable () -> Void) async throws {
         let файл = try ЗаписьЭфира(адрес: адрес, ширина: ширина, высота: высота,
@@ -133,7 +135,7 @@ public final class ЗаписьЭфира {
         let выбор = приём.выбор
         do {
             while !приём.буферы.закрыто {
-                let пара = try await файл.следующий(из: приём, события: &поток, сцена: "диалог", графы: графы) { от, до in
+                let пара = try await файл.следующий(из: приём, события: &поток, сцена: сцена.rawValue, графы: графы) { от, до in
                     let сейчас = CMClockGetTime(CMClockGetHostTimeClock()).convertScale(приём.шкала, method: .roundTowardNegativeInfinity)
                     guard сейчас.isNumeric, сейчас.value >= до else { throw Ошибка.формат }
                     return СнимокУправления(выбор: выбор, сейчас: выбор, начало: от, конец: до,
