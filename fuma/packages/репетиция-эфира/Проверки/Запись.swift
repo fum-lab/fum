@@ -102,6 +102,7 @@ private let дорожкаРепетиции = Result {
     defer { try? FileManager.default.removeItem(at: каталогЧастей) }
     defer { try? FileManager.default.removeItem(at: адрес) }
     let запись = try ЗаписьЭфира(адрес: адрес, ширина: 64, высота: 64, частота: 48000, каналы: 1)
+    await #expect(throws: ЗаписьЭфира.Ошибка.запись) { try await запись.завершить() }
     let закрыто = [СценарийЗвука.подмена, .нетКадра, .отзыв, .разрыв, .остановка, .послеСреза, .междуКопиями].contains(сценарий)
     let допуск = try выпускДопуска.get()
     let открытия: [СнимокУправления.Открытие] = [
@@ -232,6 +233,12 @@ private let дорожкаРепетиции = Result {
         #expect(throws: ЗаписьЭфира.Ошибка.self) {
             _ = try принято.копияДляАрхива(ширина: 63, высота: 64, частота: 48000)
         }
+        if i == 7 {
+            await #expect(throws: ЗаписьЭфира.Ошибка.формат) {
+                try await запись.записать(кадр: часть.0, звук: часть.1, срез: часть.2,
+                                           допуск: допуск, журнал: журнал)
+            }
+        }
         let принятыйПакет = try принято.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
         try #require(принятыйПакет.метка == t && принятыйПакет.отсчётов == 1600)
         пакеты.append(принятыйПакет.данные)
@@ -252,13 +259,16 @@ private let дорожкаРепетиции = Result {
     }
     шкалаАрхива = ШкалаАрхива()
     пакеты.removeAll()
-    try await запись.завершить(до: CMTime(value: 8, timescale: 30))
+    let конецЗаписи = try await запись.завершить()
+    #expect(конецЗаписи == CMTime(value: 12800, timescale: 48000))
+    await #expect(throws: ЗаписьЭфира.Ошибка.запись) { try await запись.завершить() }
     let файл = AVURLAsset(url: адрес)
     let v = try await файл.loadTracks(withMediaType: .video)
     let a = try await файл.loadTracks(withMediaType: .audio)
     try #require(v.count == 1 && a.count == 1)
     let длительностьВидео = try await v[0].load(.timeRange)
     let длительностьЗвука = try await a[0].load(.timeRange)
+    #expect(длительностьЗвука.duration == конецЗаписи)
     #expect(длительностьВидео == длительностьЗвука)
     #expect(длительностьВидео.duration == CMTime(value: 8, timescale: 30))
     let чтение = try AVAssetReader(asset: файл)

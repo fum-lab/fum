@@ -8,6 +8,7 @@ public final class ЗаписьЭфира {
     private let ширина, высота: Int
     private let формат: AVAudioFormat
     private let шкала: CMTimeScale
+    private var конец: CMTime = .zero
 
     public init(адрес: URL, ширина: Int, высота: Int, частота: Double, каналы: Int) throws {
         guard адрес.isFileURL, ширина > 0, высота > 0, частота.isFinite, частота > 0, каналы > 0
@@ -79,10 +80,19 @@ public final class ЗаписьЭфира {
     public func записать(кадр: Порция, звук: Порция, срез: СрезПотока,
                          допуск: ДопускЭфира, журнал: ЖурналВыдачи, послеКадра: () -> Void = {}) async throws -> Принято {
         let позиция = кадр.presentationTimeStamp
-        guard позиция.isNumeric, позиция >= .zero, позиция == звук.presentationTimeStamp,
+        guard файл.status == .writing else { throw Ошибка.запись }
+        guard позиция.isNumeric, позиция.epoch == 0, позиция == конец, позиция == звук.presentationTimeStamp,
+              !позиция.hasBeenRounded, !звук.presentationTimeStamp.hasBeenRounded,
+              !кадр.duration.hasBeenRounded, !звук.duration.hasBeenRounded, кадр.duration.epoch == 0,
               кадр.duration.isNumeric, кадр.duration > .zero, кадр.duration == звук.duration,
               CMTime(value: Int64(срез.звук.длина), timescale: шкала) == звук.duration,
               срез.интервалы.last?.до == Int64(срез.звук.длина) else { throw Ошибка.формат }
+        let следующий = CMTimeAdd(позиция, кадр.duration)
+        guard следующий.isNumeric, !следующий.hasBeenRounded, следующий > позиция
+        else { throw Ошибка.формат }
+        defer {
+            if конец != следующий { отменить() }
+        }
         let принят = try await журнал.передать(допуск) { try принять(кадр, в: видео) }
         let изображение: Порция
         if принят {
@@ -94,11 +104,13 @@ public final class ЗаписьЭфира {
         }
         послеКадра()
         if принят, try await журнал.передать(допуск, приём: { try принять(звук, в: self.звук) }) {
+            конец = следующий
             return Принято(кадр: изображение, звук: звук)
         }
         let тишина = try срез.звук.замена(формат: формат, позиция: позиция)
         guard тишина.duration == звук.duration else { throw Ошибка.формат }
         try await self.звук.append(тишина)
+        конец = следующий
         return Принято(кадр: изображение, звук: тишина)
     }
 
@@ -107,13 +119,17 @@ public final class ЗаписьЭфира {
         return try канал.appendImmediately(порция)
     }
 
-    public func завершить(до конец: CMTime) async throws {
+    public func завершить() async throws -> CMTime {
+        guard файл.status == .writing, конец > .zero else { throw Ошибка.запись }
         видео.finish()
         звук.finish()
         файл.endSession(atSourceTime: конец)
         await файл.finishWriting()
         guard файл.status == .completed else { throw файл.error ?? Ошибка.запись }
+        return конец
     }
 
-    public func отменить() { файл.cancelWriting() }
+    public func отменить() {
+        if файл.status == .writing { файл.cancelWriting() }
+    }
 }
