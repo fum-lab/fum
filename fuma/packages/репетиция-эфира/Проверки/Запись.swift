@@ -1172,11 +1172,20 @@ private let графыПары = Result {
             отметитьКадр(s)
             приём.доставить(s, .screen)
         }
+        if полный {
+            try растр(93, CMTime(value: 4800, timescale: 48000)).withUnsafeSampleBuffer { s in
+                отметитьКадр(s)
+                приём.доставить(s, .screen)
+            }
+        }
     }
     if !сначалаЗвук { try изображение() }
     try блок(11, время, размер: 1024).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
     if полный {
-        try блок(25, CMTime(value: 4224, timescale: 48000), размер: 576).withUnsafeSampleBuffer {
+        try блок(25, CMTime(value: 4224, timescale: 48000), размер: 1024).withUnsafeSampleBuffer {
+            приём.доставить($0, .microphone)
+        }
+        try блок(31, CMTime(value: 5248, timescale: 48000), размер: 1152).withUnsafeSampleBuffer {
             приём.доставить($0, .microphone)
         }
     }
@@ -1202,8 +1211,21 @@ private let графыПары = Result {
     #expect(копия.данные.first == 77)
     let pcm = копия.данные.suffix(3200).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
     #expect(pcm == Array(repeating: Int16(11), count: 1024) + Array(repeating: Int16(25), count: 576))
+    do {
+        _ = try await запись.принять(из: приём, события: &поток, снимок: снимок,
+                                     сцена: "диалог", графы: графы)
+        Issue.record("Повторно записан первый интервал")
+    } catch ЗаписьЭфира.Ошибка.формат {}
+    let второй = СнимокУправления(выбор: (1600,"A"), сейчас: (1600,"A"), начало: 4800, конец: 6400,
+        подтверждено: 6400, учтено: 1, издано: 1, изменения: [])
+    let продолжение = try await запись.принять(из: приём, события: &поток, снимок: второй,
+                                              сцена: "диалог", графы: графы)
+    let следующая = try продолжение.копияДляАрхива(ширина: 64, высота: 64, частота: 48000)
+    #expect(следующая.данные.first == 93)
+    let хвост = следующая.данные.suffix(3200).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
+    #expect(хвост == Array(repeating: Int16(25), count: 448) + Array(repeating: Int16(31), count: 1152))
     let конец = try await запись.завершить()
-    #expect(конец == CMTime(value: 1, timescale: 30))
+    #expect(конец == CMTime(value: 2, timescale: 30))
     let файл = AVURLAsset(url: адрес)
     let (_, дорожки, _, _) = try await дорожкиЗаписи(файл, конец)
     let чтение = try AVAssetReader(asset: файл)
@@ -1224,7 +1246,7 @@ private let графыПары = Result {
         }
     }
     #expect(чтение.status == .completed)
-    #expect(данные == копия.данные.suffix(3200))
+    #expect(данные == копия.данные.suffix(3200) + следующая.данные.suffix(3200))
 }
 
 @available(macOS 26, *)
