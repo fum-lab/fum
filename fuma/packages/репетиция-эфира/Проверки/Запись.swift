@@ -1452,6 +1452,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     let узор: Data = петля != nil && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_DENSE"] == "1"
         ? (0..<262144).map { 0xff000000 | UInt32($0) }.withUnsafeBytes { Data($0) } : Data()
     let выдача = try ключСтенда.map { _ in try графыВыдачи.get() }
+    if mp4 { _ = try графПоказа.get() }
     let старт = ContinuousClock.now
     let замер = OSAllocatedUnfairLock(initialState: (число: 0, до: Duration.zero, пакет: Duration.zero))
     defer { if петля != nil { print("profile", замер.withLock { $0 }) } }
@@ -1484,12 +1485,16 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             if !окончено.withLock({ $0 }) { доЗакрытия += 1 }
             if n == 2 {
                 try #require(окно?.итог.кадры == 15)
+                try #require(окно?.готово == окно.map { min($0.итог.кадры, $0.итог.звук / 1600) })
+                print("fMP4 ready", окно?.готово ?? 0)
                 let прошло = старт.duration(to: .now)
                 print("fMP4 first", прошло)
                 try #require(прошло < .seconds(секунд))
             }
         }
         try #require(n >= 2)
+        try окно?.разрешить(закрыто: true)
+        try #require(окно?.готово == число)
         let итог = try #require(окно?.итог)
         print("fMP4 packets", n, всего, "window", максимум, "decode max", время, "before finish", доЗакрытия)
         try #require(доЗакрытия > 1)
@@ -2391,6 +2396,8 @@ enum ОтзывСегмента: CaseIterable, Sendable { case нет, стоп,
     try await проверитьСегменты(весь.reduce(into: Data()) { $0.append($1) }, кадров: 90)
     var окно = ОкноДекодирования(весь[0])
     for часть in весь.dropFirst() { try await окно.принять(часть, шкала: false) }
+    try окно.разрешить(закрыто: true)
+    #expect(окно.готово == 90)
     окно.итог.проверить(90)
 }
 
@@ -2413,7 +2420,20 @@ private struct ШкалаПриёма {
 }
 
 @available(macOS 26, *)
+private let графПоказа = Result {
+    try ВыпускЭфира(выпуск: вызватьКонструктор("выпустить-план", "готовность-показа.fuma", Data()))
+}
+
+@available(macOS 26, *)
 private struct ОкноДекодирования {
+    private(set) var готово = 0
+
+    mutating func разрешить(закрыто: Bool) throws {
+        let концы = (готово..<итог.кадры).map { Int64($0 + 1) * 1600 }
+        let решение = try ГотовностьПоказа.получить(графПоказа.get(), от: Int64(готово) * 1600,
+            концы: концы, звук: Int64(итог.звук), закрыто: закрыто)
+        готово += решение.кадров
+    }
     let заголовок: Data
     private var предыдущая = Data()
     private(set) var итог = ШкалаПриёма()
@@ -2441,6 +2461,7 @@ private struct ОкноДекодирования {
         }
         итог = try await декодироватьЧасть(префикс + часть, от: итог, шкала: шкала, пропуск: пропуск)
         предыдущая = часть
+        try разрешить(закрыто: false)
     }
 }
 

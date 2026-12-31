@@ -386,3 +386,26 @@ extension ПриёмЭфира {
         return try открытьСтенд(план, запрос: запрос, разрешение: разрешение).map { СтендСегментов(self, $0, части) }
     }
 }
+
+struct ГотовностьПоказа: Decodable, Sendable {
+    let кадров: Int
+    let до: Int64
+
+    init(from decoder: Decoder) throws {
+        var поля = try decoder.unkeyedContainer()
+        guard try поля.decode(Bool.self) else { throw CocoaError(.fileReadCorruptFile) }
+        кадров = try поля.decode(Int.self)
+        до = try поля.decode(Int64.self)
+        guard поля.isAtEnd else { throw CocoaError(.coderInvalidValue) }
+    }
+
+    static func получить(_ граф: ВыпускЭфира, от: Int64, концы: [Int64],
+                         звук: Int64, закрыто: Bool) throws -> Self {
+        let вход: [Any] = [от, концы, звук, закрыто]
+        let итог: Self = try граф.исполнить(JSONSerialization.data(withJSONObject: вход))
+        guard (0...концы.count).contains(итог.кадров),
+              итог.до == (итог.кадров == 0 ? от : концы[итог.кадров - 1]),
+              итог.до >= от, итог.до <= звук else { throw CocoaError(.coderInvalidValue) }
+        return итог
+    }
+}
