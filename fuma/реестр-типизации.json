@@ -557,5 +557,21 @@
   {
     "graph": "источник-имени",
     "name": "fuma_binding_source"
+  },
+  {
+    "graph": "имя-стороны-дерева",
+    "name": "fuma_tree_side_name"
+  },
+  {
+    "graph": "развести-имена-деревьев",
+    "name": "fuma_tree_rename"
+  },
+  {
+    "graph": "сравнить-формы-дерева",
+    "name": "fuma_tree_compare"
+  },
+  {
+    "graph": "включение-контрактов-дерева",
+    "name": "fuma_tree_inclusion"
   }
 ]
