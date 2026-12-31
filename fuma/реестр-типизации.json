@@ -657,5 +657,9 @@
   {
     "graph": "адреса-листьев-развилки",
     "name": "fuma_fork_addresses"
+  },
+  {
+    "graph": "открытая-форма-объекта",
+    "name": "fuma_open_object"
   }
 ]

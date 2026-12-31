@@ -825,6 +825,9 @@ def checked_element:
   elif accepts_elements($kind)
   then $kind else error("Неоднородные позиции массива") end;
 
+def open_input_form:
+  (strings | fuma_open_object(.)[0] // fuma_iteration_source(.)[0]) // .;
+
 def check_input($rules;$declared):
   if ($declared|valid_shape|not) or
      ($declared|type=="object" and has("minimum") and (.minimum|covers_length(0)|not))
@@ -832,7 +835,7 @@ def check_input($rules;$declared):
   # Закрытый объект и вход с известными полями проверяются по одной таблице.
   (if ($declared|type)=="array" and $declared[0]=="объект"
    then {fields:($declared[1]|keys),positions:$declared[1]}
-   else $declared end) as $declared |
+   else ($declared|open_input_form) end) as $declared |
   if ($declared|type)=="array" and $declared[0]=="варианты-массива" then
     reduce ($declared|array_shapes) as $shape (.;check_input($rules;["массив",$shape]))
   else
@@ -2464,9 +2467,7 @@ def local_signatures($dynamic):
       elif $decision!="допуск" then error("Неизвестный результат проверки входа определения") else . end |
       ($cases.result // ($doc|graph_kind({"вход":(if $rules!=[] and ($arg=="JSON" or $rules[0].kind!="с-длиной") then (environment_for($rules)."вход")
           elif $arg=="JSON" then "любое"
-          elif $arg=="массив" then {minimum:0,positions:{}}
-          elif $arg=="объект" then {fields:[],positions:{}}
-          else $arg end)};$known))) as $result |
+          else ($arg|open_input_form) end)};$known))) as $result |
       if ($result|fits_interface($out)|not) then
         error({conflict:(($result|closed_kind) and (any($result|alternatives; .==$out)|not)),reason:("Неверный тип выхода определения "+($d|key))})
       else ($d."граф"|finite_rows) as $rows |
