@@ -41,7 +41,21 @@ private func блок(_ уровень: Int16, _ время: CMTime) throws -> C
 }
 
 @available(macOS 26, *)
-enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый, подмена }
+private func получить(_ приём: ПриёмЭфира, _ s: CMSampleBuffer, _ тип: SCStreamOutputType,
+                      перегрузка: Bool) throws -> ПорцияЭфира.Ссылка {
+    if перегрузка {
+        let занято = try приём.буферы.сохранить(#require(приём.порция(s, тип)))
+        defer { приём.буферы.освободить(занято) }
+        guard case .переполнение(_, let ссылка, let число) = приём.событие(s, тип),
+              число == s.numSamples, ссылка.номер == 0 else { throw БуферыЭфира.Ошибка.нетБуфера }
+        return ссылка
+    }
+    guard case .данные(_, let ссылка, _) = приём.событие(s, тип) else { throw БуферыЭфира.Ошибка.нетБуфера }
+    return ссылка
+}
+
+@available(macOS 26, *)
+enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый, подмена, нетКадра, нетЗвука }
 
 @available(macOS 26, *)
 @Test(arguments: СценарийЗвука.allCases) func записьЭфира(сценарий: СценарийЗвука) async throws {
@@ -58,21 +72,21 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
         if i == 0 {
             let источник = try JSONDecoder().decode(ИсточникЭфира.self,
                 from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
-            let приём = try ПриёмЭфира(источник: источник, открытие: сценарий == .запоздалый ? 1599 : 1600, шкала: 48000) { _ in }
-            let экран = try ПриёмЭфира(источник: сценарий == .подмена ? JSONDecoder().decode(ИсточникЭфира.self, from: Data(#"[true,32,42,"B","fixture",64,64,30]"#.utf8)) : источник, открытие: 1600, шкала: 48000) { _ in }
+            let приём = try ПриёмЭфира(источник: источник, открытие: сценарий == .запоздалый ? 1599 : 1600, шкала: 48000, глубина: 1) { _ in }
+            let экран = try ПриёмЭфира(источник: сценарий == .подмена ? JSONDecoder().decode(ИсточникЭфира.self, from: Data(#"[true,32,42,"B","fixture",64,64,30]"#.utf8)) : источник, открытие: 1600, шкала: 48000, глубина: 1) { _ in }
             let видео = try растр(шаг[1] as! UInt8, CMTime(value: 3200, timescale: 48000))
             let ключКадра = try видео.withUnsafeSampleBuffer { s -> ПорцияЭфира.Ссылка in
                 let список = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: true)! as NSArray
                 let поля = список[0] as! NSMutableDictionary
                 поля[SCStreamFrameInfo.status.rawValue] = SCFrameStatus.complete.rawValue
-                return try экран.буферы.сохранить(#require(экран.порция(s, .screen)))
+                return try получить(экран, s, .screen, перегрузка: сценарий == .нетКадра)
             }
             defer { экран.буферы.освободить(ключКадра) }
             let вход = try блок(шаг[2] as! Int16, CMTime(value: 3200, timescale: 48000))
             let часть = try вход.withUnsafeSampleBuffer { s in
                 let p = try #require(приём.порция(s, .microphone))
                 let память = приём.буферы
-                let ключ = try память.сохранить(p)
+                let ключ = try получить(приём, s, .microphone, перегрузка: сценарий == .нетЗвука)
                 let ссылка = try JSONSerialization.jsonObject(with: JSONEncoder().encode(ключ))
                 let состояние: [Any] = [3200, 1600, "диалог", "A"]
                 let кадр = try JSONSerialization.jsonObject(with: JSONEncoder().encode(ключКадра))
@@ -83,13 +97,21 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
                 let срез = решение.звук
                 let интервал = CMTime(value: 1, timescale: 30)
                 let изображение = try экран.буферы.кадр(решение, ширина: 64, высота: 64, позиция: t, длительность: интервал)
-                if сценарий != .подмена {
+                if сценарий != .подмена && сценарий != .нетКадра {
                     #expect(throws: БуферыЭфира.Ошибка.нетБуфера) {
                         _ = try экран.буферы.кадр(решение, ширина: 64, высота: 64, позиция: t, длительность: интервал)
                     }
                 }
                 #expect(throws: ЗаписьЭфира.Ошибка.формат) {
                     _ = try срез.подготовить(p, адрес: ключ.номер + 1, позиция: t)
+                }
+                if ключ.номер == 0 {
+                    let формат = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16,
+                        sampleRate: 48000, channels: 1, interleaved: true))
+                    #expect(throws: ЗаписьЭфира.Ошибка.формат) {
+                        _ = try срез.тишина(для: ключ, отсчётов: 1599, формат: формат, позиция: t)
+                    }
+                    return (изображение, try срез.тишина(для: ключ, отсчётов: 1600, формат: формат, позиция: t))
                 }
                 let результат = try память.звук(срез, позиция: t)
                 #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try память.звук(срез, позиция: t) }
@@ -141,7 +163,7 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
                     }
                 }
             }
-            if [1, 2, 5, 6].contains(яркость.count) || (яркость.isEmpty && сценарий == .подмена) {
+            if [1, 2, 5, 6].contains(яркость.count) || (яркость.isEmpty && (сценарий == .подмена || сценарий == .нетКадра)) {
                 #expect(значение == 0 && разброс == 0)
             }
             #expect(разброс <= 1)
@@ -163,12 +185,12 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
     }
     #expect(чтение.status == .completed)
     #expect(яркость.count == 8)
-    for (x,y) in zip(яркость,[сценарий == .подмена ? 0 : 211,0,0,51,52,0,0,55]) { #expect(abs(x-y) <= 3) }
+    for (x,y) in zip(яркость,[(сценарий == .подмена || сценарий == .нетКадра) ? 0 : 211,0,0,51,52,0,0,55]) { #expect(abs(x-y) <= 3) }
     let эталон: [Int16] = [77,0,0,0,81,0,0,84]
     #expect(pcm.count == 12800)
     var ожидание = эталон.flatMap { Array(repeating: $0, count: 1600) }
     if сценарий == .пауза { ожидание.replaceSubrange(733..<1600, with: repeatElement(Int16(0), count: 867)) }
-    if сценарий == .запоздалый || сценарий == .подмена { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
+    if сценарий == .запоздалый || сценарий == .подмена || сценарий == .нетКадра || сценарий == .нетЗвука { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
     #expect(pcm.elementsEqual(ожидание))
     print("MOV", try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize!, яркость, pcm.count)
 }
@@ -238,13 +260,13 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
         var очередь = try (0..<глубина).map { _ in try память.сохранить(кадр) }
         guard case .переполнение(.кадр, let время, let число) = приём.событие(s, .screen)
         else { Issue.record("Потеря кадра не отмечена"); return }
-        #expect(время == шаг && число == 1)
+        #expect(время.время == 1600 && время.номер == 0 && число == 1)
         try звук.withUnsafeSampleBuffer { a in
             let p = try #require(приём.порция(a, .microphone))
             let ссылки = try (0..<глубина).map { _ in try память.сохранить(p) }
             guard case .переполнение(.микрофон, let время, let число) = приём.событие(a, .microphone)
             else { Issue.record("Потеря звука не отмечена"); return }
-            #expect(время == шаг && число == 1600)
+            #expect(время.время == 1600 && время.номер == 0 && число == 1600)
             ссылки.forEach(память.освободить)
         }
         let старый = очередь.removeFirst()

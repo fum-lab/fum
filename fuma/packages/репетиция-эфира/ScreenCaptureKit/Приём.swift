@@ -27,8 +27,13 @@ public struct ПорцияЭфира {
     }
 
     public func ссылка(_ номер: Int64) throws -> Ссылка {
+        guard номер > 0 else { throw ИсточникЭфира.Ошибка.отказ }
+        return try метка(номер)
+    }
+
+    fileprivate func метка(_ номер: Int64) throws -> Ссылка {
         let метка = время.convertScale(шкала, method: .default)
-        guard номер > 0, метка.isNumeric, метка == время else { throw ИсточникЭфира.Ошибка.отказ }
+        guard метка.isNumeric, метка == время else { throw ИсточникЭфира.Ошибка.отказ }
         return Ссылка(время: метка.value, открытие: открытие, экземпляр: экземпляр, номер: номер)
     }
 }
@@ -38,7 +43,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     public enum Событие {
         case данные(ПорцияЭфира.Канал, ПорцияЭфира.Ссылка, Int)
         case пропуск(SCStreamOutputType, CMTime)
-        case переполнение(ПорцияЭфира.Канал, CMTime, Int)
+        case переполнение(ПорцияЭфира.Канал, ПорцияЭфира.Ссылка, Int)
         case остановка(Error)
     }
     let буферы: БуферыЭфира
@@ -76,7 +81,10 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
             let ссылка = try буферы.сохранить(данные)
             return .данные(данные.канал, ссылка, sampleBuffer.numSamples)
         } catch БуферыЭфира.Ошибка.переполнение {
-            return .переполнение(данные.канал, данные.время, sampleBuffer.numSamples)
+            guard let пропуск = try? данные.метка(0) else {
+                return .пропуск(type, sampleBuffer.presentationTimeStamp)
+            }
+            return .переполнение(данные.канал, пропуск, sampleBuffer.numSamples)
         } catch {
             return .пропуск(type, sampleBuffer.presentationTimeStamp)
         }

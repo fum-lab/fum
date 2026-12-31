@@ -45,6 +45,19 @@ public struct СрезЗвука: Decodable, Sendable {
         return try упаковать(копии, параметры, позиция)
     }
 
+    public func тишина(для пропуска: ПорцияЭфира.Ссылка, отсчётов: Int, формат: AVAudioFormat,
+                       позиция: CMTime) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
+        let параметры = формат.streamDescription.pointee
+        guard номер == 0, копировать == 0, пропуска.номер == 0, пропуска.время == время,
+              пропуска.открытие == открытие, пропуска.экземпляр.utf8.elementsEqual(экземпляр.utf8),
+              отсчётов == длина, AVAudioFrameCount(exactly: длина) != nil,
+              позиция.isNumeric, позиция >= .zero, параметры.mFormatID == kAudioFormatLinearPCM,
+              параметры.mFormatFlags & (kAudioFormatFlagIsFloat | kAudioFormatFlagIsSignedInteger) != 0
+        else { throw ЗаписьЭфира.Ошибка.формат }
+        let плоскости = формат.isInterleaved ? 1 : Int(формат.channelCount)
+        return try упаковать(Array(repeating: Data(), count: плоскости), параметры, позиция)
+    }
+
     private func упаковать(_ копии: [Data], _ описание: AudioStreamBasicDescription, _ позиция: CMTime) throws
         -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
         var параметры = описание
