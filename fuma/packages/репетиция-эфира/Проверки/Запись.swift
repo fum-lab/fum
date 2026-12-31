@@ -170,9 +170,16 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
     let звук = чтение.outputProvider(for: AVAssetReaderTrackOutput(track: a[0], outputSettings: nil))
     try чтение.start()
     var яркость = [Int](), pcm = [Int16]()
+    var метки = [[Int64]]()
+    func измерить(_ время: CMTime, _ эталон: Int) throws {
+        let точка = время.convertScale(48000, method: .default)
+        try #require(точка.isNumeric && точка.epoch == 0 && точка == время)
+        метки.append([Int64(эталон), точка.value])
+    }
     while let кадр = try await кадры.next() {
         try кадр.withUnsafeSampleBuffer { s in
             #expect(s.presentationTimeStamp == CMTime(value: Int64(яркость.count), timescale: 30))
+            try измерить(s.presentationTimeStamp, яркость.count * 1600)
             let p = try #require(s.imageBuffer)
             try #require(CVPixelBufferLockBaseAddress(p, .readOnly) == 0)
             defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
@@ -195,6 +202,8 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
             яркость.append(значение)
         }
     }
+    try измерить(длительностьВидео.end, 12800)
+    try измерить(длительностьЗвука.end, 12800)
     while let пакет = try await звук.next() {
         try пакет.withUnsafeSampleBuffer { s in
             if s.numSamples == 0 {
@@ -202,6 +211,7 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
                 return
             }
             #expect(s.presentationTimeStamp == CMTime(value: Int64(pcm.count), timescale: 48000))
+            try измерить(s.presentationTimeStamp, pcm.count)
             let b = try #require(s.dataBuffer)
             var часть = [Int16](repeating: 0, count: s.numSamples)
             try часть.withUnsafeMutableBytes { try b.copyDataBytes(to: $0) }
@@ -217,6 +227,9 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
     if сценарий == .пауза { ожидание.replaceSubrange(733..<1600, with: repeatElement(Int16(0), count: 867)) }
     if закрыто || сценарий == .остановкаПослеКадра || сценарий == .между || сценарий == .запоздалый || сценарий == .подмена || сценарий == .нетКадра || сценарий == .нетЗвука { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
     #expect(pcm.elementsEqual(ожидание))
+    let отчёт: [Int64] = try выпускМеток.get().исполнить(JSONEncoder().encode(метки))
+    #expect(отчёт == [0, 0])
+    print("MOV timeline", сценарий, метки.count, отчёт)
     print("MOV", try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize!, яркость, pcm.count)
 }
 

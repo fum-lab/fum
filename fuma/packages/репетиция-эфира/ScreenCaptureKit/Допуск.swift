@@ -28,9 +28,9 @@ public struct СнимокУправления: Sendable {
     }
 }
 
-public struct ДопускЭфира: Sendable {
+struct ВыпускЭфира: Sendable {
     private let граф: ОпределениеОператора
-    public init(выпуск: Data) throws {
+    init(выпуск: Data) throws {
         if let готовый = try? ОпределениеОператора.разобрать(выпуск) {
             граф = готовый
         } else {
@@ -38,11 +38,21 @@ public struct ДопускЭфира: Sendable {
         }
     }
 
-    public func проверить(_ снимок: СнимокУправления) throws -> Bool {
-        let данные = try JSONSerialization.data(withJSONObject: снимок.поля)
+    func исполнить<T: Decodable>(_ данные: Data) throws -> T {
         let ответ = try AutomationExecutor.выполнить(граф, вход: .текст(String(decoding: данные, as: UTF8.self)))
         guard case let .текст(итог) = ответ.результат else { throw CocoaError(.coderInvalidValue) }
-        return try JSONDecoder().decode(Bool.self, from: Data(итог.utf8))
+        return try JSONDecoder().decode(T.self, from: Data(итог.utf8))
+    }
+}
+
+public struct ДопускЭфира: Sendable {
+    private let граф: ВыпускЭфира
+    public init(выпуск: Data) throws {
+        граф = try ВыпускЭфира(выпуск: выпуск)
+    }
+
+    public func проверить(_ снимок: СнимокУправления) throws -> Bool {
+        try граф.исполнить(JSONSerialization.data(withJSONObject: снимок.поля))
     }
 }
 
