@@ -885,5 +885,9 @@
   {
     "graph": "совместимость-условий-с-позициями",
     "name": "fuma_position_conditions"
+  },
+  {
+    "graph": "сторона-открытого-массива",
+    "name": "fuma_open_array_side"
   }
 ]

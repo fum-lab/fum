@@ -948,6 +948,23 @@ def common_prefix($a;$other):
   (if $a.whenLength!=null and $b.whenLength!=null then
      {whenLength:(($a.whenLength-($a.whenLength-$b.whenLength))|unique)} else {} end)
   end;
+# FUMA выбирает сторону для каждой пары. Оба варианта получают только общие гарантии.
+def bind_common_prefixes:
+  def form:
+    if type=="object" and has("minimum") and has("positions") then (if result_vector then "вектор" else "префикс" end)
+    elif type=="array" then .[0] else "прочее" end;
+  . as [$a,$b] |
+  if $a[0]=="массив" and $b[0]=="массив" then
+    fuma_open_array_side([range(0;([$a[1],$b[1]]|map(length)|min)) as $i |
+      if $a[1][$i]==$b[1][$i] then ["прочее","прочее"] else [($a[1][$i]|form),($b[1][$i]|form)] end]) as $sides |
+    reduce ($sides|to_entries[]|select(.value!="пропуск")) as $slot (.;
+      $slot.key as $i |
+      (if $slot.value=="слева" then common_prefix($a[1][$i];$b[1][$i])
+       elif $slot.value=="справа" then common_prefix($b[1][$i];$a[1][$i])
+       else error("Неизвестная сторона открытого массива") end) as $common |
+      .[0][1][$i]=$common | .[1][1][$i]=$common)
+  else . end;
+
 
 # Ветка отказа может заменить входной массив только пустым значением.
 def optional_source($a;$b):
@@ -1799,7 +1816,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree;$yesScope):
     elif $strict and optional_source($b;$a)!=null then optional_source($b;$a)
     elif $strict and ($a|within_shape($b)) then $b
     elif $strict and ($b|within_shape($a)) then $a
-    elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b]|join_branch_arrays
+    elif $strict and ($a|type)=="array" and ($b|type)=="array" then [$a,$b] | bind_common_prefixes | if .[0]==.[1] then .[0] else join_branch_arrays end
     elif $strict and all([$a,$b][];type=="object" and has("minimum") and has("positions")) then common_prefix($a;$b)
     elif $strict and ($a|type)=="object" and ($a|has("minimum")) and ($b|type)=="array" and $b[0]=="массив" then common_prefix($a;$b)
     elif $strict and ($b|type)=="object" and ($b|has("minimum")) and ($a|type)=="array" and $a[0]=="массив" then common_prefix($b;$a)
