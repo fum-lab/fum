@@ -4,7 +4,14 @@ import Synchronization
 
 @available(macOS 15, *)
 public final class БуферыЭфира: Sendable {
-    public enum Ошибка: Error { case исчерпано, закрыто, нетБуфера }
+    public enum Ошибка: Error { case исчерпано, закрыто, нетБуфера, переполнение }
+    private let глубина: Int
+
+    init(глубина: Int) throws {
+        guard глубина > 0 else { throw Ошибка.исчерпано }
+        self.глубина = глубина
+    }
+
     private static let последний = Mutex<Int64>(0)
     private struct Состояние {
         var закрыто = false
@@ -22,6 +29,8 @@ public final class БуферыЭфира: Sendable {
         let ссылка = try порция.ссылка(номер)
         try память.withLockUnchecked { состояние in
             guard !состояние.закрыто else { throw Ошибка.закрыто }
+            let занято = состояние.порции.values.count { $0.канал == порция.канал }
+            guard занято < глубина else { throw Ошибка.переполнение }
             состояние.порции[номер] = порция
         }
         return ссылка

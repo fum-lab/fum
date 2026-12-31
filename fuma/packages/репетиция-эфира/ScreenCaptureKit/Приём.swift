@@ -38,17 +38,20 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     public enum Событие {
         case данные(ПорцияЭфира.Канал, ПорцияЭфира.Ссылка, Int)
         case пропуск(SCStreamOutputType, CMTime)
+        case переполнение(ПорцияЭфира.Канал, CMTime, Int)
         case остановка(Error)
     }
-    let буферы = БуферыЭфира()
+    let буферы: БуферыЭфира
     private let экземпляр: String
     private let открытие: Int64
     private let шкала: CMTimeScale
     private let принять: @Sendable (Событие) -> Void
 
     init(источник: ИсточникЭфира, открытие: Int64, шкала: CMTimeScale,
+         глубина: Int = SCStreamConfiguration().queueDepth,
          принять: @escaping @Sendable (Событие) -> Void) throws {
         guard открытие > 0, шкала > 0 else { throw ИсточникЭфира.Ошибка.отказ }
+        буферы = try БуферыЭфира(глубина: глубина)
         self.экземпляр = источник.экземпляр
         self.открытие = открытие
         self.шкала = шкала
@@ -62,17 +65,20 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
 
     public func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer,
                        of type: SCStreamOutputType) {
+        принять(событие(sampleBuffer, type))
+    }
+
+    func событие(_ sampleBuffer: CMSampleBuffer, _ type: SCStreamOutputType) -> Событие {
         guard let данные = порция(sampleBuffer, type) else {
-            принять(.пропуск(type, sampleBuffer.presentationTimeStamp))
-            return
+            return .пропуск(type, sampleBuffer.presentationTimeStamp)
         }
         do {
-            let канал = данные.канал
-            let число = данные.буфер.numSamples
             let ссылка = try буферы.сохранить(данные)
-            принять(.данные(канал, ссылка, число))
+            return .данные(данные.канал, ссылка, sampleBuffer.numSamples)
+        } catch БуферыЭфира.Ошибка.переполнение {
+            return .переполнение(данные.канал, данные.время, sampleBuffer.numSamples)
         } catch {
-            принять(.пропуск(type, sampleBuffer.presentationTimeStamp))
+            return .пропуск(type, sampleBuffer.presentationTimeStamp)
         }
     }
 

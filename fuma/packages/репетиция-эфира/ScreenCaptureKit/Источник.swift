@@ -45,9 +45,11 @@ public struct ИсточникЭфира: Decodable, Sendable {
                             принять: @escaping @Sendable (ПриёмЭфира.Событие) -> Void) throws -> СеансЭфира {
         guard окно.windowID == номер, окно.owningApplication?.processID == процесс,
               метка.utf8.elementsEqual(экземпляр.utf8) else { throw Ошибка.подмена }
-        let выход = try ПриёмЭфира(источник: self, открытие: открытие, шкала: шкала, принять: принять)
+        let конфигурация = настройки()
+        let выход = try ПриёмЭфира(источник: self, открытие: открытие, шкала: шкала,
+                                  глубина: конфигурация.queueDepth, принять: принять)
         let поток = SCStream(filter: SCContentFilter(desktopIndependentWindow: окно),
-                             configuration: настройки(), delegate: выход)
+                             configuration: конфигурация, delegate: выход)
         let очередь = DispatchQueue(label: "fum.rehearsal")
         try поток.addStreamOutput(выход, type: .screen, sampleHandlerQueue: очередь)
         try поток.addStreamOutput(выход, type: .microphone, sampleHandlerQueue: очередь)

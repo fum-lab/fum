@@ -4,16 +4,16 @@ import Testing
 @testable import FUMRehearsal
 
 @available(macOS 26, *)
-private func растр(_ цвет: UInt8, _ время: CMTime) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
+private func растр(_ цвет: UInt8, _ время: CMTime, ширина: Int = 64, высота: Int = 64) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
     var p: CVPixelBuffer?
-    try #require(CVPixelBufferCreate(nil, 64, 64, kCVPixelFormatType_32BGRA, nil, &p) == 0)
+    try #require(CVPixelBufferCreate(nil, ширина, высота, kCVPixelFormatType_32BGRA, nil, &p) == 0)
     let b = try #require(p)
     try #require(CVPixelBufferLockBaseAddress(b, []) == 0)
     let пиксель = 0xff000000 | UInt32(цвет) * 0x010101
     let основа = try #require(CVPixelBufferGetBaseAddress(b))
-    for y in 0..<64 {
+    for y in 0..<высота {
         let ряд = основа.advanced(by: y * CVPixelBufferGetBytesPerRow(b))
-        ряд.assumingMemoryBound(to: UInt32.self).update(repeating: пиксель, count: 64)
+        ряд.assumingMemoryBound(to: UInt32.self).update(repeating: пиксель, count: ширина)
     }
     CVPixelBufferUnlockBaseAddress(b, [])
     var f: CMVideoFormatDescription?
@@ -216,5 +216,62 @@ enum СценарийЗвука: CaseIterable, Sendable { case полный, п�
         #expect(позднее[2] as? Int == 0)
         #expect(текущее[1] as? Int == 11)
         #expect(текущее[2] as? Int == 12)
+    }
+}
+
+@available(macOS 26, *)
+@MainActor @Test func очередьЭфира() throws {
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",1920,1080,30]"#.utf8))
+    let глубина = источник.настройки().queueDepth
+    try #require(глубина > 0)
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1, шкала: 48000) { _ in }
+    let память = приём.буферы
+    let шаг = CMTime(value: 1, timescale: 30)
+    let звук = try блок(84, шаг)
+    let видео = try растр(55, шаг, ширина: 1920, высота: 1080)
+    try видео.withUnsafeSampleBuffer { s in
+        let список = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: true)! as NSArray
+        let поля = список[0] as! NSMutableDictionary
+        поля[SCStreamFrameInfo.status.rawValue] = SCFrameStatus.complete.rawValue
+        let кадр = try #require(приём.порция(s, .screen))
+        var очередь = try (0..<глубина).map { _ in try память.сохранить(кадр) }
+        guard case .переполнение(.кадр, let время, let число) = приём.событие(s, .screen)
+        else { Issue.record("Потеря кадра не отмечена"); return }
+        #expect(время == шаг && число == 1)
+        try звук.withUnsafeSampleBuffer { a in
+            let p = try #require(приём.порция(a, .microphone))
+            let ссылки = try (0..<глубина).map { _ in try память.сохранить(p) }
+            guard case .переполнение(.микрофон, let время, let число) = приём.событие(a, .microphone)
+            else { Issue.record("Потеря звука не отмечена"); return }
+            #expect(время == шаг && число == 1600)
+            ссылки.forEach(память.освободить)
+        }
+        let старый = очередь.removeFirst()
+        память.освободить(старый)
+        память.освободить(старый)
+        очередь.append(try память.сохранить(кадр))
+        #expect(throws: БуферыЭфира.Ошибка.переполнение) { _ = try память.сохранить(кадр) }
+        очередь.forEach(память.освободить)
+        var замеры = [Duration]()
+        for i in 0..<60 {
+            let ключ = try память.сохранить(кадр)
+            let ответ = Data("[\(ключ.номер),[[1600,1,\"A\",1],1600,0]]".utf8)
+            let решение = try JSONDecoder().decode(СрезПотока.self, from: ответ)
+            let t = CMTime(value: Int64(i), timescale: 30)
+            let начало = ContinuousClock.now
+            let копия = try память.кадр(решение, ширина: 1920, высота: 1080, позиция: t, длительность: шаг)
+            замеры.append(начало.duration(to: .now))
+            try копия.withUnsafeSampleBuffer { b in
+                #expect(b.presentationTimeStamp == t)
+                let пиксели = try #require(b.imageBuffer)
+                try #require(CVPixelBufferLockBaseAddress(пиксели, .readOnly) == 0)
+                defer { CVPixelBufferUnlockBaseAddress(пиксели, .readOnly) }
+                let конец = 1079 * CVPixelBufferGetBytesPerRow(пиксели) + 1919 * 4
+                #expect(CVPixelBufferGetBaseAddress(пиксели)!.load(fromByteOffset: конец, as: UInt32.self) == 0xff373737)
+            }
+        }
+        замеры.sort()
+        print("MOV 1080p depth", глубина, "median", замеры[29], "p95", замеры[56], "max", замеры[59])
     }
 }
