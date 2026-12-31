@@ -1,3 +1,4 @@
+import AppKit
 import ScreenCaptureKit
 import AVFoundation
 import Testing
@@ -316,13 +317,18 @@ private let дорожкаРепетиции = Result {
     var номер = 0
     let граф = try выпускШкалы.get()
     let размер = try выпускРазмера.get()
+    var дляХолста = [АрхивРепетиции.Пакет]()
     let границы = try копия.воспроизвести(граф, размер) { пакет in
+        if сценарий == .полный { дляХолста.append(пакет) }
         #expect(пакет.метка == CMTime(value: Int64(номер), timescale: 30))
         #expect(пакет.длительность == CMTime(value: 1, timescale: 30))
         #expect(пакет.кадр.count == 16384 && пакет.звук.count == 3200)
         повтор.append(пакет.кадр)
         повтор.append(пакет.звук)
         номер += 1
+    }
+    if сценарий == .полный {
+        try await проверитьХолст(копия, дляХолста, цвета)
     }
     #expect(номер == 8)
     if сценарий == .полный {
@@ -548,4 +554,41 @@ private func проверитьТишину(_ блок: ЗаписьЭфира.�
         try pcm.withUnsafeMutableBytes { try данные.copyDataBytes(to: $0) }
         #expect(pcm.allSatisfy { $0 == 0 })
     }
+}
+
+@MainActor
+private func проверитьХолст(_ архив: АрхивРепетиции, _ кадры: [АрхивРепетиции.Пакет], _ цвета: [Int]) throws {
+    _ = NSApplication.shared
+    let окно = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 64, height: 64),
+                        styleMask: [.borderless], backing: .buffered, defer: false)
+    окно.colorSpace = .sRGB
+    let холст = NSImageView(frame: окно.contentLayoutRect)
+    окно.contentView = холст
+    try #require(кадры.count == цвета.count)
+    func проверить(_ пакет: АрхивРепетиции.Пакет, _ цвет: [Int]) throws {
+        try архив.показать(пакет, на: холст)
+        let снимок = try #require(холст.bitmapImageRepForCachingDisplay(in: холст.bounds))
+        холст.cacheDisplay(in: холст.bounds, to: снимок)
+        let изображение = try #require(снимок.cgImage)
+        let пространство = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let контекст = try #require(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+            bytesPerRow: 4, space: пространство, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        контекст.draw(изображение, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let данные = try #require(контекст.data).assumingMemoryBound(to: UInt8.self)
+        for канал in 0..<3 { #expect(Int(данные[канал]) == цвет[канал]) }
+        #expect(данные[3] == 255)
+    }
+    for (пакет, цвет) in zip(кадры, цвета) {
+        try проверить(пакет, [цвет, цвет, цвет])
+    }
+    #expect(!окно.isVisible)
+    let пакет = try #require(кадры.last)
+    var растр = Data()
+    for _ in 0..<4096 { растр.append(contentsOf: [17, 83, 211, 255]) }
+    try проверить(.init(метка: пакет.метка, длительность: пакет.длительность,
+                        кадр: растр, звук: пакет.звук), [211, 83, 17])
+    let сбой = АрхивРепетиции.Пакет(метка: пакет.метка, длительность: пакет.длительность,
+                                      кадр: пакет.кадр.dropLast(), звук: пакет.звук)
+    #expect(throws: CocoaError.self) { try архив.показать(сбой, на: холст) }
+    #expect(холст.image == nil)
 }
