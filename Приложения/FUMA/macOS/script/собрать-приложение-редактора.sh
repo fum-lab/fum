@@ -50,6 +50,7 @@ unix_replay_sources=(
 )
 
 sources_to_build=(
+    fuma/packages/репетиция-эфира/{Package.swift,ScreenCaptureKit}
     fuma/packages/типизация/{развернуть-правило,тип-бинарной-операции,допуск-операндов,тип-ветвей}.fuma
     "${unix_replay_sources[@]}"
     "$url_graph"/{адрес.mjs,поле.json}
