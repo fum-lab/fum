@@ -15,6 +15,7 @@ public final class БуферыЭфира: Sendable {
     private static let последний = Mutex<Int64>(0)
     private struct Состояние {
         var закрыто = false
+        var причина: Error?
         var порции = [Int64: ПорцияЭфира]()
         var последнийКадр: Int64?
         var концы = [Int64: Int64]()
@@ -102,8 +103,12 @@ public final class БуферыЭфира: Sendable {
         }
     }
 
-    func закрыть() {
+    var причинаОстановки: Error? { память.withLockUnchecked { $0.причина } }
+
+    func закрыть(с ошибкой: Error? = nil) {
         память.withLockUnchecked { состояние in
+            guard !состояние.закрыто else { return }
+            состояние.причина = ошибкой
             состояние.закрыто = true
             состояние.порции.removeAll()
             состояние.концы.removeAll()

@@ -99,7 +99,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     }
 
     func остановка(_ error: Error) {
-        буферы.закрыть()
+        буферы.закрыть(с: error)
         принять(.остановка(error))
     }
 

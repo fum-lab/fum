@@ -1421,11 +1421,15 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     #expect(метки == [CMTime.zero, CMTime(value: 1439, timescale: 48000), CMTime(value: 1, timescale: 15)])
 }
 
+enum ОстановкаПотока: CaseIterable { case меню, сразу, приОжидании }
+
 @available(macOS 26, *)
-@MainActor @Test func сеансИзМеню() async throws {
+@MainActor @Test(arguments: ОстановкаПотока.allCases) func сеансИзМеню(_ режим: ОстановкаПотока) async throws {
     _ = NSApplication.shared
     let графы = try графыПары.get()
     let окно = ОкноРепетиции(выбрать: { nil }, показать: { _ in }, папка: { FileManager.default.temporaryDirectory })
+    var ошибки: [Int] = []
+    окно.ошибкаЗаписи = { ошибки.append(($0 as NSError).code) }
     let меню = NSMenu()
     окно.подключить(в: меню, русский: true)
     var файл: URL?
@@ -1450,13 +1454,27 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             }
         }, стоп: { остановок += 1 })
         try await сеанс.записать(адрес, ширина: 64, высота: 64, графы: графы, канал: канал, стоп: стоп) {
-            меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
+            switch режим {
+            case .меню: меню.performActionForItem(at: меню.indexOfItem(withTitle: "Остановить запись"))
+            case .сразу: приём.остановка(CocoaError(.fileReadUnknown))
+            case .приОжидании:
+                Task { @MainActor in
+                    await Task.yield()
+                    приём.остановка(CocoaError(.fileReadUnknown))
+                }
+            }
         }
     }
     меню.performActionForItem(at: меню.indexOfItem(withTitle: "Папка для записи…"))
     меню.performActionForItem(at: меню.indexOfItem(withTitle: "Начать запись"))
     let задача = try #require(окно.запись)
-    try await задача.value
+    if режим == .меню {
+        try await задача.value
+        #expect(ошибки.isEmpty)
+    } else {
+        await #expect(throws: CocoaError.self) { try await задача.value }
+        #expect(ошибки == [CocoaError.fileReadUnknown.rawValue])
+    }
     #expect(остановок == 1)
     let адрес = try #require(файл)
     _ = try await дорожкиЗаписи(AVURLAsset(url: адрес), CMTime(value: 1, timescale: 30))
