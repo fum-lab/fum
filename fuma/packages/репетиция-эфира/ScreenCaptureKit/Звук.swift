@@ -45,6 +45,10 @@ public struct СрезЗвука: Decodable, Sendable {
         return try упаковать(копии, параметры, позиция)
     }
 
+    public var ссылка: ПорцияЭфира.Ссылка {
+        .init(время: время, открытие: открытие, экземпляр: экземпляр, номер: номер)
+    }
+
     public func тишина(для пропуска: ПорцияЭфира.Ссылка, отсчётов: Int, формат: AVAudioFormat,
                        позиция: CMTime) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
         let параметры = формат.streamDescription.pointee

@@ -40,6 +40,12 @@ private func блок(_ уровень: Int16, _ время: CMTime) throws -> C
     return .init(unsafeBuffer: готов)
 }
 
+private func отметитьКадр(_ s: CMSampleBuffer) {
+    let список = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: true)! as NSArray
+    let поля = список[0] as! NSMutableDictionary
+    поля[SCStreamFrameInfo.status.rawValue] = SCFrameStatus.complete.rawValue
+}
+
 @available(macOS 26, *)
 private func получить(_ приём: ПриёмЭфира, _ s: CMSampleBuffer, _ тип: SCStreamOutputType,
                       перегрузка: Bool) throws -> ПорцияЭфира.Ссылка {
@@ -129,9 +135,7 @@ private let дорожкаРепетиции = Result {
         прошлыйЭкран = экран
         let видео = try растр(изображениеВхода[3] as! UInt8, время)
         let ключКадра = try видео.withUnsafeSampleBuffer { s -> ПорцияЭфира.Ссылка in
-            let список = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: true)! as NSArray
-            let поля = список[0] as! NSMutableDictionary
-            поля[SCStreamFrameInfo.status.rawValue] = SCFrameStatus.complete.rawValue
+            отметитьКадр(s)
             return try получить(экран, s, .screen, перегрузка: сценарий == .нетКадра)
         }
         defer { экран.буферы.освободить(ключКадра) }
@@ -142,7 +146,7 @@ private let дорожкаРепетиции = Result {
             let ключ = try получить(приём, s, .microphone, перегрузка: сценарий == .нетЗвука)
             let события: [(Int64, String)] = сценарий == .пауза ? [(4100, "диалог"), (3933, "пауза")] : []
             let решение = try выпускСреза.get().выполнить(
-                начало: начало, выбор: выбор, сцена: шаг[0] as! String, кадр: ключКадра, звук: ключ,
+                начало: начало, выбор: выбор, сцена: шаг[0] as! String, кадр: (экран.буферы, ключКадра), звук: (память, ключ),
                 отсчётов: s.numSamples, подтверждено: начало + 1600, события: события)
             if i > 0 {
                 #expect((решение.номерКадра != 0) == ((шаг[1] as! UInt8) != 0))
@@ -158,7 +162,7 @@ private let дорожкаРепетиции = Result {
             #expect(throws: ЗаписьЭфира.Ошибка.формат) {
                 _ = try срез.подготовить(p, адрес: ключ.номер + 1, позиция: t)
             }
-            if ключ.номер == 0 {
+            if срез.ссылка.номер == 0 {
                 let формат = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16,
                     sampleRate: 48000, channels: 1, interleaved: true))
                 #expect(throws: ЗаписьЭфира.Ошибка.формат) {
@@ -329,9 +333,7 @@ private let дорожкаРепетиции = Result {
     let звук = try блок(84, шаг)
     let видео = try растр(55, шаг, ширина: 1920, высота: 1080)
     try видео.withUnsafeSampleBuffer { s in
-        let список = CMSampleBufferGetSampleAttachmentsArray(s, createIfNecessary: true)! as NSArray
-        let поля = список[0] as! NSMutableDictionary
-        поля[SCStreamFrameInfo.status.rawValue] = SCFrameStatus.complete.rawValue
+        отметитьКадр(s)
         let кадр = try #require(приём.порция(s, .screen))
         var очередь = try (0..<глубина).map { _ in try память.сохранить(кадр) }
         guard case .переполнение(.кадр, let время, let число) = приём.событие(s, .screen)
@@ -372,4 +374,89 @@ private let дорожкаРепетиции = Result {
         замеры.sort()
         print("MOV 1080p depth", глубина, "median", замеры[29], "p95", замеры[56], "max", замеры[59])
     }
+}
+
+enum ПорядокДоставки: CaseIterable, Sendable { case кадрПервым, звукПервым, одновременно }
+
+@available(macOS 26, *)
+@Test(arguments: ПорядокДоставки.allCases, [false, true])
+func доставкаЭфира(порядок: ПорядокДоставки, остановка: Bool) async throws {
+    let (события, выход) = AsyncStream<ПриёмЭфира.Событие>.makeStream()
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: 1) {
+        выход.yield($0)
+    }
+    let время = CMTime(value: 3200, timescale: 48000)
+    @Sendable func отправить(_ видео: Bool) throws {
+        if видео {
+            try растр(211, время).withUnsafeSampleBuffer { s in
+                отметитьКадр(s)
+                приём.доставить(s, .screen)
+            }
+        } else {
+            try блок(77, время).withUnsafeSampleBuffer { приём.доставить($0, .microphone) }
+        }
+    }
+    if порядок == .одновременно {
+        async let кадр: Void = отправить(true)
+        async let звук: Void = отправить(false)
+        _ = try await (кадр, звук)
+        if остановка { приём.остановка(CocoaError(.userCancelled)) }
+    } else {
+        try await Task { try отправить(порядок == .кадрПервым) }.value
+        if остановка { приём.остановка(CocoaError(.userCancelled)) }
+        try await Task { try отправить(порядок == .звукПервым) }.value
+    }
+    выход.finish()
+    var видео, звук: ПорцияЭфира.Ссылка?
+    var остановки = 0
+    for await событие in события {
+        switch событие {
+        case .данные(let канал, let ключ, let число), .послеОстановки(let канал, let ключ, let число):
+            #expect(ключ.время == 3200)
+            if канал == .кадр {
+                #expect(число == 1 && видео == nil)
+                видео = ключ
+            } else {
+                #expect(число == 1600 && звук == nil)
+                звук = ключ
+            }
+        case .остановка: остановки += 1
+        default: Issue.record("Неожиданное событие")
+        }
+    }
+    #expect(остановки == (остановка ? 1 : 0))
+    let v = try #require(видео), a = try #require(звук)
+    let срез = try выпускСреза.get().выполнить(начало: 3200, выбор: (1600,"A"), сцена: "диалог",
+        кадр: (приём.буферы, v), звук: (приём.буферы, a), отсчётов: 1600, подтверждено: 4800, события: [])
+    #expect(срез.номерКадра == (остановка ? 0 : v.номер))
+    #expect(срез.звук.номер == (остановка ? 0 : a.номер))
+    #expect(срез.звук.ссылка.время == a.время)
+    if !остановка {
+        #expect(throws: БуферыЭфира.Ошибка.нетБуфера) {
+            _ = try приём.буферы.актуальная(a, канал: .кадр)
+        }
+    }
+    if остановка {
+        let формат = try #require(AVAudioFormat(commonFormat: .pcmFormatInt16,
+            sampleRate: 48000, channels: 1, interleaved: true))
+        let тишина = try срез.звук.тишина(для: срез.звук.ссылка, отсчётов: 1600, формат: формат, позиция: .zero)
+        try тишина.withUnsafeSampleBuffer { s in
+            let данные = try #require(s.dataBuffer)
+            var pcm = [Int16](repeating: 1, count: 1600)
+            try pcm.withUnsafeMutableBytes { try данные.copyDataBytes(to: $0) }
+            #expect(pcm.allSatisfy { $0 == 0 })
+        }
+        let кадр = try приём.буферы.кадр(срез, ширина: 64, высота: 64, позиция: .zero,
+                                        длительность: CMTime(value: 1, timescale: 30))
+        try кадр.withUnsafeSampleBuffer { s in
+            let p = try #require(s.imageBuffer)
+            try #require(CVPixelBufferLockBaseAddress(p, .readOnly) == 0)
+            defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
+            let база = try #require(CVPixelBufferGetBaseAddress(p))
+            #expect(база.load(as: UInt8.self) == 0)
+        }
+    }
+    приём.буферы.закрыть()
 }

@@ -51,7 +51,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
         }
     }
 
-    public enum Событие {
+    public enum Событие: Sendable {
         case пауза(МеткаПаузы)
         case данные(ПорцияЭфира.Канал, ПорцияЭфира.Ссылка, Int)
         case пропуск(SCStreamOutputType, CMTime)
@@ -104,6 +104,10 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
 
     public func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer,
                        of type: SCStreamOutputType) {
+        доставить(sampleBuffer, type)
+    }
+
+    func доставить(_ sampleBuffer: CMSampleBuffer, _ type: SCStreamOutputType) {
         принять(событие(sampleBuffer, type))
     }
 
