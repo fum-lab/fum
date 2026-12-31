@@ -1,3 +1,4 @@
+import os
 import AppKit
 import ScreenCaptureKit
 import AVFoundation
@@ -374,6 +375,7 @@ private let дорожкаРепетиции = Result {
     #expect(повтор.elementsEqual(контроль))
     if сценарий == .полный {
         try части.завершить(конец: 12800, выпуск: кодСтыков.get())
+        try await проверитьОтмену(каталогЧастей)
         try await проверитьЧасы(копия, ожидание, каталог: каталогЧастей)
         var собранные = Data()
         var времена = [Int64]()
@@ -641,10 +643,10 @@ private func проверитьЧасы(_ архив: АрхивРепетици
     try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 4096)
     let плеер: ПроигрывательАрхива
     if let каталог {
-        плеер = try ПроигрывательАрхива(каталог: каталог, двигатель: двигатель,
+        плеер = try await ПроигрывательАрхива(каталог: каталог, двигатель: двигатель,
             стыки: кодСтыков.get(), шкала: кодШкалы.get(), размер: кодРазмера.get(), выбор: выпускЧасов.get())
     } else {
-        плеер = try ПроигрывательАрхива(архив: архив, двигатель: двигатель,
+        плеер = try await ПроигрывательАрхива(архив: архив, двигатель: двигатель,
             граф: выпускШкалы.get(), размер: выпускРазмера.get(), выбор: выпускЧасов.get())
     }
     let холст = NSImageView(frame: NSRect(x: 0, y: 0, width: 64, height: 64))
@@ -702,7 +704,7 @@ enum ИсходПоказа: CaseIterable, Sendable { case удаление, з�
     let формат = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
     try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 6000)
     let до = try пик()
-    let плеер = try ПроигрывательАрхива(каталог: каталог, двигатель: двигатель, стыки: стыки,
+    let плеер = try await ПроигрывательАрхива(каталог: каталог, двигатель: двигатель, стыки: стыки,
                                        шкала: шкала, размер: размер, выбор: выбор)
     #expect(плеер.назначений == 1)
     let адресЗвука = try #require(плеер.адресЗвука)
@@ -756,4 +758,29 @@ enum ИсходПоказа: CaseIterable, Sendable { case удаление, з�
     await #expect(throws: (any Error).self) { _ = try await плеер.обновить(на: холст) }
     #expect(холст.image == nil)
     #expect(плеер.адресЗвука == nil)
+}
+
+@MainActor
+private func проверитьОтмену(_ каталог: URL) async throws {
+    let двигатель = AVAudioEngine()
+    let до = двигатель.attachedNodes
+    let запись = OSAllocatedUnfairLock(initialState: [URL]())
+    let задача = Task { @MainActor in
+        try await ПроигрывательАрхива(каталог: каталог, двигатель: двигатель,
+            стыки: кодСтыков.get(), шкала: кодШкалы.get(), размер: кодРазмера.get(),
+            выбор: выпускЧасов.get()) { путь in
+                #expect(!Thread.isMainThread)
+                #expect(FileManager.default.fileExists(atPath: путь.path))
+                запись.withLock { $0.append(путь) }
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
+    }
+    do {
+        _ = try await задача.value
+        Issue.record("Подключён проигрыватель после отмены")
+    } catch is CancellationError {}
+    let пути = запись.withLock { $0 }
+    try #require(пути.count == 1)
+    #expect(!FileManager.default.fileExists(atPath: пути[0].deletingLastPathComponent().path))
+    #expect(двигатель.attachedNodes == до)
 }

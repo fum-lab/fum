@@ -67,6 +67,7 @@ public struct ЧастиРепетиции: Sendable {
             return try ОболочкаРепетиции.распаковать(файл)
         }
         for (номер, часть) in опись.части.enumerated() {
+            try Task.checkCancellation()
             try autoreleasepool {
                 let архив = try читать(номер, часть)
                 let поля = [архив.ширина, архив.высота, архив.частота]
@@ -78,6 +79,7 @@ public struct ЧастиРепетиции: Sendable {
             }
         }
         for (номер, часть) in опись.части.enumerated() {
+            try Task.checkCancellation()
             try autoreleasepool {
                 let архив = try читать(номер, часть)
                 _ = try архив.воспроизвести(сцены, длины) { пакет in

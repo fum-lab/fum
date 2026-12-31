@@ -54,7 +54,7 @@ public final class ПроигрывательАрхива {
     }
     private final class Дорожка {
         private let каталог: URL
-        private let путь: URL
+        let путь: URL
         private var запись: AVAudioFile?
 
         init() throws {
@@ -118,39 +118,67 @@ public final class ПроигрывательАрхива {
     private(set) var назначений = 0
 
     public convenience init(архив: АрхивРепетиции, двигатель: AVAudioEngine,
-                            шкала: Data, размер: Data, позиция: Data) throws {
-        try self.init(архив: архив, двигатель: двигатель, граф: ВыпускЭфира(выпуск: шкала),
+                            шкала: Data, размер: Data, позиция: Data) async throws {
+        try await self.init(архив: архив, двигатель: двигатель, граф: ВыпускЭфира(выпуск: шкала),
                       размер: ВыпускЭфира(выпуск: размер), выбор: ВыпускЭфира(выпуск: позиция))
     }
 
     convenience init(архив: АрхивРепетиции, двигатель: AVAudioEngine, граф: ВыпускЭфира,
-         размер: ВыпускЭфира, выбор: ВыпускЭфира) throws {
-        let звук = try Дорожка()
-        var блоки = [Задание]()
-        _ = try архив.воспроизвести(граф, размер) { пакет in
-            try звук.добавить(пакет)
-            блоки.append(Задание(пакет) { архив })
-        }
-        try self.init(блоки: блоки, двигатель: двигатель, выбор: выбор, файл: звук.завершить())
+         размер: ВыпускЭфира, выбор: ВыпускЭфира) async throws {
+        let итог = try await Self.подготовить(.архив(архив, граф, размер))
+        try self.init(блоки: итог.блоки, двигатель: двигатель, выбор: выбор, файл: итог.файл)
     }
 
     public convenience init(каталог: URL, двигатель: AVAudioEngine, стыки: Data,
-                            шкала: Data, размер: Data, позиция: Data) throws {
-        try self.init(каталог: каталог, двигатель: двигатель, стыки: стыки, шкала: шкала,
+                            шкала: Data, размер: Data, позиция: Data) async throws {
+        try await self.init(каталог: каталог, двигатель: двигатель, стыки: стыки, шкала: шкала,
                       размер: размер, выбор: ВыпускЭфира(выпуск: позиция))
     }
 
     convenience init(каталог: URL, двигатель: AVAudioEngine, стыки: Data,
-                     шкала: Data, размер: Data, выбор: ВыпускЭфира) throws {
+                     шкала: Data, размер: Data, выбор: ВыпускЭфира, послеБлока: (@Sendable (URL) -> Void)? = nil) async throws {
+        let итог = try await Self.подготовить(.части(каталог, стыки, шкала, размер), послеБлока: послеБлока)
+        try self.init(блоки: итог.блоки, двигатель: двигатель, выбор: выбор, файл: итог.файл)
+        self.чтение = итог.чтение
+    }
+
+    private enum Источник: Sendable {
+        case архив(АрхивРепетиции, ВыпускЭфира, ВыпускЭфира)
+        case части(URL, Data, Data, Data)
+    }
+
+    private struct Подготовка {
+        let блоки: [Задание]
+        let файл: AVAudioFile
+        let чтение: Чтение?
+    }
+
+    @concurrent
+    private static func подготовить(_ источник: Источник, послеБлока: (@Sendable (URL) -> Void)? = nil) async throws -> sending Подготовка {
+        try Task.checkCancellation()
         let звук = try Дорожка()
         var блоки = [Задание]()
-        let чтение = Чтение()
-        try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, путь, открыть in
-            try звук.добавить(пакет)
-            блоки.append(Задание(пакет) { try await чтение.получить(путь, открыть) })
+        let чтение: Чтение?
+        switch источник {
+        case let .архив(архив, граф, размер):
+            чтение = nil
+            _ = try архив.воспроизвести(граф, размер) { пакет in
+                try Task.checkCancellation()
+                try звук.добавить(пакет)
+                блоки.append(Задание(пакет) { архив })
+            }
+        case let .части(каталог, стыки, шкала, размер):
+            let кэш = Чтение()
+            чтение = кэш
+            try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, путь, открыть in
+                try Task.checkCancellation()
+                try звук.добавить(пакет)
+                послеБлока?(звук.путь)
+                блоки.append(Задание(пакет) { try await кэш.получить(путь, открыть) })
+            }
         }
-        try self.init(блоки: блоки, двигатель: двигатель, выбор: выбор, файл: звук.завершить())
-        self.чтение = чтение
+        try Task.checkCancellation()
+        return try Подготовка(блоки: блоки, файл: звук.завершить(), чтение: чтение)
     }
 
     private var дорожка: AVAudioFile?
@@ -163,6 +191,7 @@ public final class ПроигрывательАрхива {
         guard концы.last == файл.length, файл.length > 0 else { throw CocoaError(.coderInvalidValue) }
         формат = файл.processingFormat
         дорожка = файл
+        try Task.checkCancellation()
         двигатель.attach(узел)
         двигатель.connect(узел, to: двигатель.mainMixerNode, format: формат)
         узел.scheduleFile(файл, at: nil, completionHandler: nil)
