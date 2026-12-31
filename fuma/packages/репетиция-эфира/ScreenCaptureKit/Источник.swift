@@ -131,7 +131,7 @@ public final class СеансЭфира {
     @available(macOS 26, *)
     func записать(_ адрес: URL, ширина: Int, высота: Int, графы: ГрафыЗаписи,
                   канал: (stream: AsyncStream<ПриёмЭфира.Событие>, continuation: AsyncStream<ПриёмЭфира.Событие>.Continuation),
-                  стоп: AsyncStream<Void>, сцена: ЗаписьЭфира.Сцена, архив: СборкаРепетиции? = nil, принято: @escaping @MainActor @Sendable () -> Void = {}) async throws {
+                  стоп: AsyncStream<Void>, сцена: ЗаписьЭфира.Сцена, архив: СборкаРепетиции? = nil, принято: @escaping @Sendable () async -> Void = {}) async throws {
         let конец = Task {
             for await _ in стоп {}
             guard !Task.isCancelled else { return }

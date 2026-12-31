@@ -158,7 +158,7 @@ public final class ЗаписьЭфира {
     static func вести(_ адрес: URL, ширина: Int, высота: Int, графы: ГрафыЗаписи, сцена: Сцена,
                       приём: ПриёмЭфира, события: AsyncStream<ПриёмЭфира.Событие>,
                       архив: СборкаРепетиции?, выход: Выход? = nil,
-                      принято: @MainActor @Sendable () -> Void) async throws {
+                      принято: @Sendable () async -> Void) async throws {
         let выбор = приём.выбор
         let начало = try графы.перейти(из: nil, время: выбор.0, команды: [сцена.rawValue], окно: выбор.1)
         guard начало.открытие == выбор.0, начало.окно.utf8.elementsEqual(выбор.1.utf8),

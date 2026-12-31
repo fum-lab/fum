@@ -1,3 +1,4 @@
+import os
 import AppKit
 import AVFoundation
 
@@ -83,10 +84,14 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private var остановка: AsyncStream<Void>.Continuation?
     private var ожидание: (stream: AsyncStream<Void>, continuation: AsyncStream<Void>.Continuation)?
     private var активныйСеанс: СеансЭфира?
-    private var естьПара = false
+    private nonisolated let готовность = OSAllocatedUnfairLock(initialState: false)
+    private var естьПара: Bool {
+        get { готовность.withLock { $0 } }
+        set { готовность.withLock { $0 = newValue } }
+    }
     private var следующаяСцена: ЗаписьЭфира.Сцена?
     private var прошлыйИнтервал: ГрафыЗаписи.Интервал?
-    func принятьПару() { естьПара = true }
+    nonisolated func принятьПару() { готовность.withLock { $0 = true } }
     private var нужныИсточники = false
     private(set) var сценаЗаписи = ЗаписьЭфира.Сцена.диалог
     private var записать: (@MainActor (URL, AsyncStream<Void>) async throws -> Void)?
@@ -275,13 +280,13 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     func вести(_ сеанс: СеансЭфира, _ адрес: URL, ширина: Int, высота: Int, графы: ГрафыЗаписи,
                канал: (stream: AsyncStream<ПриёмЭфира.Событие>, continuation: AsyncStream<ПриёмЭфира.Событие>.Continuation),
                стоп: AsyncStream<Void>, архив: СборкаРепетиции? = nil,
-               принято: @escaping @MainActor @Sendable () -> Void = {}) async throws {
+               принято: (@MainActor @Sendable () -> Void)? = nil) async throws {
         активныйСеанс = сеанс
         defer { активныйСеанс = nil }
         try await сеанс.записать(адрес, ширина: ширина, высота: высота, графы: графы,
             канал: канал, стоп: стоп, сцена: сценаЗаписи, архив: архивЗаписи ?? архив) {
             self.принятьПару()
-            принято()
+            if let принято { await принято() }
         }
     }
 

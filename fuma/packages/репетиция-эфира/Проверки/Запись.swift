@@ -1430,15 +1430,28 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             стык: try ВыпускЭфира(выпуск: вызватьКонструктор("выпустить-план", "стык-датаграмм.fuma", Data())),
             ёмкость: ПетляЭфира.ёмкостьIPv4, пределБлока: Int64(ширина * высота * 4 + 3200))
     }
-    let выход: ЗаписьЭфира.Выход?
-    if let петля, let части {
-        выход = try .init(графы: графыВыдачи.get(), сцена: .диалог, версия: 2, подключение: 3,
-            живойЭфир: true, разрешено: true, кодировать: { try петля.подготовить(части, данные: $0, начало: $1) },
-            приём: { try петля.отправитьЧасти($0, ёмкость: части.ёмкость) })
-    } else { выход = nil }
     let узор: Data = петля != nil && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_DENSE"] == "1"
         ? (0..<262144).map { 0xff000000 | UInt32($0) }.withUnsafeBytes { Data($0) } : Data()
+    let выдача = try петля.map { _ in try графыВыдачи.get() }
     let старт = ContinuousClock.now
+    let замер = OSAllocatedUnfairLock(initialState: (число: 0, до: Duration.zero, пакет: Duration.zero))
+    defer { if петля != nil { print("profile", замер.withLock { $0 }) } }
+    let выход: ЗаписьЭфира.Выход?
+    if let петля, let части, let выдача {
+        выход = .init(графы: выдача, сцена: .диалог, версия: 2, подключение: 3,
+            живойЭфир: true, разрешено: true, кодировать: { данные, метка in
+                let t = ContinuousClock.now
+                let блок = try петля.подготовить(части, данные: данные, начало: метка)
+                let срок = Duration.nanoseconds((метка / 1600 - 1) * 1_000_000_000 / 30)
+                замер.withLock { m in
+                    m.число += 1
+                    m.до = max(m.до, старт.duration(to: t) - срок)
+                    m.пакет = max(m.пакет, t.duration(to: .now))
+                }
+                return блок
+            },
+            приём: { try петля.отправитьЧасти($0, ёмкость: части.ёмкость) })
+    } else { выход = nil }
     let чтениеПетли = Task.detached {
         guard let петля, let части else { return }
         var максимум = Duration.zero
