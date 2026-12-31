@@ -684,9 +684,14 @@ private func проверитьЧасы(_ архив: АрхивРепетици
     let размер = try кодРазмера.get()
     let выбор = try выпускЧасов.get()
     let байтов = 8 * 512 * 512 * 4 + 96000
+    var образец = Data()
+    for номер in 1...8 {
+        образец.append(Data(count: 512 * 512 * 4))
+        образец.append(Data(repeating: UInt8(номер), count: 12000))
+    }
     let часть = АрхивРепетиции(ширина: 512, высота: 512, частота: 48000, формат: "BGRA-PCM16LE-mono-2",
         отсчёты: Array(repeating: 6000, count: 8),
-        шкала: Data(#"[[],48000,[[0,48000,"холст"]]]"#.utf8), пакеты: Data(count: байтов))
+        шкала: Data(#"[[],48000,[[0,48000,"холст"]]]"#.utf8), пакеты: образец)
     for i in 0..<16 {
         try autoreleasepool { try части.записать(часть, от: Int64(i * 48000), до: Int64((i + 1) * 48000)) }
     }
@@ -697,6 +702,10 @@ private func проверитьЧасы(_ архив: АрхивРепетици
     let до = try пик()
     let плеер = try ПроигрывательАрхива(каталог: каталог, двигатель: двигатель, стыки: стыки,
                                        шкала: шкала, размер: размер, выбор: выбор)
+    #expect(плеер.назначений == 1)
+    let адресЗвука = try #require(плеер.адресЗвука)
+    #expect(!FileManager.default.fileExists(atPath: адресЗвука.path))
+    #expect(!FileManager.default.fileExists(atPath: адресЗвука.deletingLastPathComponent().path))
     let после = try пик()
     let холст = NSImageView(frame: NSRect(x: 0, y: 0, width: 512, height: 512))
     let выход = try #require(AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: 6000))
@@ -706,6 +715,10 @@ private func проверитьЧасы(_ архив: АрхивРепетици
     let начало = ContinuousClock.now
     for i in 1...126 {
         try #require(try двигатель.renderOffline(6000, to: выход) == .success)
+        let канал = try #require(выход.floatChannelData?[0])
+        let эталон = Float(((i - 1) % 8 + 1) * 257) / 32768
+        let блок = UnsafeBufferPointer(start: канал, count: Int(выход.frameLength))
+        try #require(блок.count == 6000 && блок.allSatisfy { $0 == эталон })
         try autoreleasepool {
             let индекс = try плеер.обновить(на: холст)
             #expect(индекс == i)
@@ -726,4 +739,5 @@ private func проверитьЧасы(_ архив: АрхивРепетици
     try #require(try двигатель.renderOffline(6000, to: выход) == .success)
     #expect(throws: (any Error).self) { _ = try плеер.обновить(на: холст) }
     #expect(холст.image == nil)
+    #expect(плеер.адресЗвука == nil)
 }

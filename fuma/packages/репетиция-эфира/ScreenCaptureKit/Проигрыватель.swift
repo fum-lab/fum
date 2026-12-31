@@ -48,15 +48,54 @@ public final class ПроигрывательАрхива {
             return архив
         }
     }
+    private final class Дорожка {
+        private let каталог: URL
+        private let путь: URL
+        private var запись: AVAudioFile?
+
+        init() throws {
+            let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
+                                                    attributes: [.posixPermissions: 0o700])
+            self.каталог = каталог
+            путь = каталог.appendingPathComponent("audio.caf")
+        }
+
+        deinit { try? FileManager.default.removeItem(at: каталог) }
+
+        func добавить(_ пакет: АрхивРепетиции.Пакет) throws {
+            if запись == nil {
+                guard let вход = AVAudioFormat(commonFormat: .pcmFormatInt16,
+                    sampleRate: Double(пакет.метка.timescale), channels: 1, interleaved: true)
+                else { throw CocoaError(.coderInvalidValue) }
+                запись = try AVAudioFile(forWriting: путь, settings: вход.settings,
+                                         commonFormat: .pcmFormatInt16, interleaved: true)
+            }
+            guard let запись, запись.framePosition == пакет.метка.value,
+                  let длина = AVAudioFrameCount(exactly: пакет.длительность.value),
+                  let pcm = AVAudioPCMBuffer(pcmFormat: запись.processingFormat, frameCapacity: длина),
+                  let канал = pcm.int16ChannelData?[0], пакет.звук.count == Int(длина) * 2
+            else { throw CocoaError(.coderInvalidValue) }
+            pcm.frameLength = длина
+            пакет.звук.copyBytes(to: UnsafeMutableRawPointer(канал).assumingMemoryBound(to: UInt8.self), count: пакет.звук.count)
+            try запись.write(from: pcm)
+        }
+
+        func завершить() throws -> AVAudioFile {
+            запись = nil
+            let файл = try AVAudioFile(forReading: путь)
+            try FileManager.default.removeItem(at: путь)
+            return файл
+        }
+    }
+
     private struct Задание {
         let метка, длительность: CMTime
-        let звук: Data
         let показ: Показ
 
         init(_ пакет: АрхивРепетиции.Пакет, _ открыть: @escaping @MainActor () throws -> АрхивРепетиции) {
             метка = пакет.метка
             длительность = пакет.длительность
-            звук = пакет.звук.withUnsafeBytes { Data($0) }
             let диапазон = пакет.кадр.indices
             показ = { [метка, длительность] холст in
                 let архив = try открыть()
@@ -72,6 +111,7 @@ public final class ПроигрывательАрхива {
     private let выбор: ВыпускЭфира
     private let узел = AVAudioPlayerNode()
     private let формат: AVAudioFormat
+    private(set) var назначений = 0
 
     public convenience init(архив: АрхивРепетиции, двигатель: AVAudioEngine,
                             шкала: Data, размер: Data, позиция: Data) throws {
@@ -81,11 +121,13 @@ public final class ПроигрывательАрхива {
 
     convenience init(архив: АрхивРепетиции, двигатель: AVAudioEngine, граф: ВыпускЭфира,
          размер: ВыпускЭфира, выбор: ВыпускЭфира) throws {
+        let звук = try Дорожка()
         var блоки = [Задание]()
         _ = try архив.воспроизвести(граф, размер) { пакет in
+            try звук.добавить(пакет)
             блоки.append(Задание(пакет) { архив })
         }
-        try self.init(блоки: блоки, двигатель: двигатель, выбор: выбор)
+        try self.init(блоки: блоки, двигатель: двигатель, выбор: выбор, файл: звук.завершить())
     }
 
     public convenience init(каталог: URL, двигатель: AVAudioEngine, стыки: Data,
@@ -96,46 +138,31 @@ public final class ПроигрывательАрхива {
 
     convenience init(каталог: URL, двигатель: AVAudioEngine, стыки: Data,
                      шкала: Data, размер: Data, выбор: ВыпускЭфира) throws {
+        let звук = try Дорожка()
         var блоки = [Задание]()
         let чтение = Чтение()
         try ЧастиРепетиции.перебрать(из: каталог, стыки: стыки, шкала: шкала, размер: размер) { пакет, путь, открыть in
+            try звук.добавить(пакет)
             блоки.append(Задание(пакет) { try чтение.получить(путь, открыть) })
         }
-        try self.init(блоки: блоки, двигатель: двигатель, выбор: выбор)
+        try self.init(блоки: блоки, двигатель: двигатель, выбор: выбор, файл: звук.завершить())
         self.чтение = чтение
     }
 
-    private init(блоки: [Задание], двигатель: AVAudioEngine, выбор: ВыпускЭфира) throws {
+    private var дорожка: AVAudioFile?
+    var адресЗвука: URL? { дорожка?.url }
+
+    private init(блоки: [Задание], двигатель: AVAudioEngine, выбор: ВыпускЭфира, файл: AVAudioFile) throws {
         self.выбор = выбор
         кадры = блоки.map(\.показ)
         концы = блоки.map { $0.метка.value + $0.длительность.value }
-        guard let первый = блоки.first else { throw CocoaError(.coderInvalidValue) }
-        let частота = Double(первый.метка.timescale)
-        guard let вход = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: частота,
-                                       channels: 1, interleaved: true),
-              let выход = AVAudioFormat(standardFormatWithSampleRate: частота, channels: 1),
-              let перевод = AVAudioConverter(from: вход, to: выход)
-        else { throw CocoaError(.coderInvalidValue) }
-        формат = выход
+        guard концы.last == файл.length, файл.length > 0 else { throw CocoaError(.coderInvalidValue) }
+        формат = файл.processingFormat
+        дорожка = файл
         двигатель.attach(узел)
-        двигатель.connect(узел, to: двигатель.mainMixerNode, format: выход)
-        do {
-            for блок in блоки {
-                guard let длина = AVAudioFrameCount(exactly: блок.длительность.value),
-                      let pcm = AVAudioPCMBuffer(pcmFormat: вход, frameCapacity: длина),
-                      let канал = pcm.int16ChannelData?[0],
-                      let звук = AVAudioPCMBuffer(pcmFormat: выход, frameCapacity: длина)
-                else { throw CocoaError(.coderInvalidValue) }
-                pcm.frameLength = длина
-                блок.звук.copyBytes(to: UnsafeMutableRawPointer(канал).assumingMemoryBound(to: UInt8.self), count: блок.звук.count)
-                try перевод.convert(to: звук, from: pcm)
-                guard звук.frameLength == длина else { throw CocoaError(.coderInvalidValue) }
-                узел.scheduleBuffer(звук, at: AVAudioTime(sampleTime: блок.метка.value, atRate: частота))
-            }
-        } catch {
-            двигатель.detach(узел)
-            throw error
-        }
+        двигатель.connect(узел, to: двигатель.mainMixerNode, format: формат)
+        узел.scheduleFile(файл, at: nil, completionHandler: nil)
+        назначений += 1
     }
 
     public func начать() { узел.play() }
@@ -143,6 +170,7 @@ public final class ПроигрывательАрхива {
     public func остановить(на холсте: NSImageView) {
         узел.stop()
         узел.engine?.detach(узел)
+        дорожка = nil
         чтение?.очистить()
         холсте.image = nil
     }
