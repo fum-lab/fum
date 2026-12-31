@@ -567,6 +567,10 @@
     "name": "fuma_tree_rename"
   },
   {
+    "graph": "алгебра-форм-дерева",
+    "name": "fuma_tree_algebra"
+  },
+  {
     "graph": "сравнить-формы-дерева",
     "name": "fuma_tree_compare"
   },

@@ -817,7 +817,7 @@ def fuma_tree_rename($arg):
   ($v1 | checked_item(0)) as $v2 |
   ($v1 | checked_item(1)) as $v3 |
   [([($v2 | checked_item(0)), ($v3 | checked_item(0))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end), ([($v2 | checked_item(1)), ($v3 | checked_item(1))] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end), ($v2 | checked_item(2)), ($v3 | checked_item(2))];
-def fuma_tree_compare($arg):
+def fuma_tree_algebra($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |
   ($arg | checked_item(2)) as $v2 |
@@ -848,9 +848,12 @@ def fuma_tree_compare($arg):
   ($v26 | checked_item(1)) as $v27 |
   ($v27 | checked_array | map(. as $item29 | ([$v2, $v3] | checked_array | map(. as $item30 | ([$item29,false] | if (.[0]|type)=="array" then reduce .[0][] as $item31 (.[1]; . as $state31 | (if ($state31 | checked_condition) then true else ($item31 == $item30) end)) else error("Свёртка требует массив") end))))) as $v28 |
   ($v28 | checked_array | map(. as $item30 | [(if (($item30 | checked_item(0)) | checked_condition) then true else ($item30 | checked_item(1)) end), (if (($item30 | checked_item(0)) | checked_condition) then ($item30 | checked_item(1)) else false end), (if (($item30 | checked_item(1)) | checked_condition) then false else ($item30 | checked_item(0)) end)])) as $v29 |
-  ([$v29,false] | if (.[0]|type)=="array" then reduce .[0][] as $item31 (.[1]; . as $state31 | (if ($state31 | checked_condition) then true else ($item31 | checked_item(2)) end)) else error("Свёртка требует массив") end) as $v30 |
-  (if (($v26 | checked_item(0)) | checked_condition) then ([0,($v27 | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end)] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else false end) as $v31 |
-  (if ($v6 | checked_condition) then (if ($v30 | checked_condition) then "опровергнуто" else (if ($v31 | checked_condition) then "доказано" else "неизвестно" end) end) else "отказ" end);
+  (if (($v26 | checked_item(0)) | checked_condition) then ([0,($v27 | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end)] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else false end) as $v30 |
+  ([0, 1, 2] | checked_array | map(. as $item32 | (if ($v6 | checked_condition) then (if (([$v29,false] | if (.[0]|type)=="array" then reduce .[0][] as $item33 (.[1]; . as $state33 | (if ($state33 | checked_condition) then true else ([$item33, ([$item32, 0, 2] | if all(.[]; exact_safe_integer) and .[1]<=.[0] and .[0]<=.[2] then .[0] else error("Целое вне объявленного диапазона") end)] | if (.[1]|exact_safe_integer) then .[1] as $i | .[0] | checked_array | checked_item($i) else error("Нужен целый индекс") end) end)) else error("Свёртка требует массив") end) | checked_condition) then "непусто" else (if ($v30 | checked_condition) then "пусто" else "неизвестно" end) end) else "отказ" end)));
+def fuma_tree_compare($arg):
+  fuma_tree_algebra($arg) as $v0 |
+  (if ((($v0 | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end) == 3) | checked_condition) then ($v0 | checked_item(2)) else "отказ" end) as $v1 |
+  (if (($v1 == "пусто") | checked_condition) then "доказано" else (if (($v1 == "непусто") | checked_condition) then "опровергнуто" else $v1 end) end);
 def fuma_tree_inclusion($arg):
   fuma_tree_compare(fuma_tree_rename($arg));
 def fuma_tree_return($arg):
