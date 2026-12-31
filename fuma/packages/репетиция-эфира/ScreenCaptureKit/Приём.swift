@@ -56,6 +56,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
         case данные(ПорцияЭфира.Канал, ПорцияЭфира.Ссылка, Int)
         case пропуск(SCStreamOutputType, CMTime)
         case переполнение(ПорцияЭфира.Канал, ПорцияЭфира.Ссылка, Int)
+        case послеОстановки(ПорцияЭфира.Канал, ПорцияЭфира.Ссылка, Int)
         case остановка(Error)
     }
     let буферы: БуферыЭфира
@@ -113,11 +114,13 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
         do {
             let ссылка = try буферы.сохранить(данные)
             return .данные(данные.канал, ссылка, sampleBuffer.numSamples)
-        } catch БуферыЭфира.Ошибка.переполнение {
+        } catch let ошибка as БуферыЭфира.Ошибка where ошибка == .закрыто || ошибка == .переполнение {
             guard let пропуск = try? данные.метка(0) else {
                 return .пропуск(type, sampleBuffer.presentationTimeStamp)
             }
-            return .переполнение(данные.канал, пропуск, sampleBuffer.numSamples)
+            return ошибка == .закрыто
+                ? .послеОстановки(данные.канал, пропуск, sampleBuffer.numSamples)
+                : .переполнение(данные.канал, пропуск, sampleBuffer.numSamples)
         } catch {
             return .пропуск(type, sampleBuffer.presentationTimeStamp)
         }
