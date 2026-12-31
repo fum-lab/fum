@@ -845,6 +845,37 @@ def fuma_tree_states($arg):
   ($v23 | checked_item(1)) as $v24 |
   (if (($v23 | checked_item(0)) | checked_condition) then ([0,($v24 | if (type|IN("array","object","string")) then length else error("Нет длины у скаляра") end)] | if length==2 and all(.[]; exact_safe_integer) then .[0]<.[1] else error("Для сравнения нужны два точных целых числа") end) else false end) as $v25 |
   [(($v2 | checked_item(0)) == "готово"), $v3, $v25, $v24];
+def fuma_tree_composite_step($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($v0 | checked_item(0)) as $v2 |
+  ($v0 | checked_item(1)) as $v3 |
+  ($v0 | checked_item(2)) as $v4 |
+  ($v1 | checked_item(0)) as $v5 |
+  ($v1 | checked_item(1)) as $v6 |
+  ([$v3, $v4] | checked_array | map(. as $item8 | ($v1 | checked_array | map(. as $item9 | ([$item8,false] | if (.[0]|type)=="array" then reduce .[0][] as $item10 (.[1]; . as $state10 | (if ($state10 | checked_condition) then true else ($item10 == $item9) end)) else error("Свёртка требует массив") end))))) as $v7 |
+  ($v7 | checked_item(0)) as $v8 |
+  ($v7 | checked_item(1)) as $v9 |
+  ($v9 | checked_item(2)) as $v10 |
+  ($v9 | checked_item(3)) as $v11 |
+  ($v6 == "объединение") as $v12 |
+  ($v6 == "пересечение") as $v13 |
+  (if ($v12 | checked_condition) then (if ($v10 | checked_condition) then true else $v11 end) else (if ($v10 | checked_condition) then ($v11 == $v13) else false end) end) as $v14 |
+  (if (($v2 == "готово") | checked_condition) then (if (($v5 == "") | checked_condition) then "пустое-имя" else (if (($v8 | checked_item(0)) | checked_condition) then "повтор-имени" else (if (($v8 | checked_item(2)) | checked_condition) then (if (($v8 | checked_item(3)) | checked_condition) then (if ($v12 | checked_condition) then "готово" else (if ($v13 | checked_condition) then "готово" else (if (($v6 == "разность") | checked_condition) then "готово" else "операция" end) end) end) else "ссылка-формы" end) else "ссылка-формы" end) end) end) else $v2 end) as $v15 |
+  (if (($v15 == "готово") | checked_condition) then [$v15, ([$v3, [$v5]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end), (if ($v14 | checked_condition) then ([$v4, [$v5]] | if all(.[]; type=="array") then add // [] else error("Нужны массивы") end) else $v4 end)] else [$v15, $v3, $v4] end);
+def fuma_tree_composite_emptiness($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  ($arg | checked_item(2)) as $v2 |
+  ($arg | checked_item(3)) as $v3 |
+  fuma_tree_states([$v0, $v1]) as $v4 |
+  ($v4 | checked_item(1)) as $v5 |
+  ($v4 | checked_item(2)) as $v6 |
+  ($v4 | checked_item(3)) as $v7 |
+  ($v7 | checked_array | map(. as $item9 | ([$v2,["готово", $v5, $item9]] | if (.[0]|type)=="array" then reduce .[0][] as $item10 (.[1]; . as $state10 | fuma_tree_composite_step([$state10, $item10])) else error("Свёртка требует массив") end))) as $v8 |
+  ($v8 | checked_array | map(. as $item10 | ([($item10 | checked_item(1)), ($item10 | checked_item(2))] | checked_array | map(. as $item11 | ([$item11,false] | if (.[0]|type)=="array" then reduce .[0][] as $item12 (.[1]; . as $state12 | (if ($state12 | checked_condition) then true else ($item12 == $v3) end)) else error("Свёртка требует массив") end))))) as $v9 |
+  ([$v8,($v4 | checked_item(0))] | if (.[0]|type)=="array" then reduce .[0][] as $item11 (.[1]; . as $state11 | (if ($state11 | checked_condition) then (($item11 | checked_item(0)) == "готово") else false end)) else error("Свёртка требует массив") end) as $v10 |
+  ([$v9,(if ($v10 | checked_condition) then (if ($v6 | checked_condition) then "пусто" else "неизвестно" end) else "отказ" end)] | if (.[0]|type)=="array" then reduce .[0][] as $item12 (.[1]; . as $state12 | (if (($state12 == "отказ") | checked_condition) then "отказ" else (if (($item12 | checked_item(0)) | checked_condition) then (if (($item12 | checked_item(1)) | checked_condition) then "непусто" else $state12 end) else "отказ" end) end)) else error("Свёртка требует массив") end);
 def fuma_tree_algebra($arg):
   ($arg | checked_item(0)) as $v0 |
   ($arg | checked_item(1)) as $v1 |

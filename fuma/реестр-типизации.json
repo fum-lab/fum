@@ -571,6 +571,14 @@
     "name": "fuma_tree_states"
   },
   {
+    "graph": "шаг-составной-формы",
+    "name": "fuma_tree_composite_step"
+  },
+  {
+    "graph": "пустота-составной-формы",
+    "name": "fuma_tree_composite_emptiness"
+  },
+  {
     "graph": "алгебра-форм-дерева",
     "name": "fuma_tree_algebra"
   },
