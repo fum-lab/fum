@@ -3065,7 +3065,9 @@ def exact_result($arg):
       [(["",$body],(."определения"[]?|[definition_key,."граф"])) as [$parent,$graph] |
         [$parent,[$graph|..|arrays|select(.[0]=="вызвать")|.[2:4]|tojson],
          [($graph."переменные"[]?."значение",$graph."результат")|arrays|
-          getpath(fuma_call_check_paths(.[0])[])|arrays|select(.[0]=="вызвать")|.[2:4]|tojson]]],[]])
+          # Пустой путь уже выдан самим обходом. Каждый спуск ведёт в строгое подвыражение.
+          recurse(arrays | getpath(fuma_call_check_paths(.[0])[] | select(length>0)) | arrays) |
+          select(.[0]=="вызвать")|.[2:4]|tojson]]],[]])
   then check_input(graph_requirements(false;$context;$arg);$arg) |
        graph_kind({"вход":$arg};$context) |
        if closed_kind then . else error("Не определена полная форма результата") end
