@@ -14,6 +14,23 @@ extension Конструктор {
         } catch {
             FileHandle.standardError.write(Data("Сверка вложенных определений недоступна — \(error)\n".utf8))
         }
+        let потребители = try зависимости(корень, путь, строки)
+        for адрес in потребители {
+            do {
+                let файл = try цель(корень, адрес)
+                let план = try Data(contentsOf: файл)
+                let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+                let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")))
+                let снимок = try ОпределениеОператора.развернутьПравило(имя, план, сборка)
+                let записи = try сверитьСнимки(корень, адрес, снимок, кандидаты: [путь: выпуск])
+                _ = try зависимости(корень, адрес, записи)
+            } catch {
+                FileHandle.standardError.write(Data("Нужна сверка потребителя \(адрес) — \(error)\n".utf8))
+            }
+        }
+    }
+
+    static func зависимости(_ корень: URL, _ путь: String, _ строки: [[String]]) throws -> [String] {
         let пакет = "fuma/packages/типизация/"
         let имя = "обязательные-источники-определений"
         let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: цель(корень, пакет + "развернуть-правило.fuma")))
@@ -21,10 +38,15 @@ extension Конструктор {
         let правило = try ОпределениеОператора.разобрать(ОпределениеОператора.развернутьПравило(имя, план, сборка))
         let ввод = try JSONSerialization.data(withJSONObject: [путь.precomposedStringWithCanonicalMapping, строки] as [Any])
         let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: ввод, as: UTF8.self)))
-        guard case .текст("true") = ответ.результат else { throw Отказ("Не подтверждены обязательные определения " + путь) }
+        guard case .текст(let текст) = ответ.результат else { throw Отказ("Нет решения по определениям") }
+        let поля = try ОпределениеОператора.фрагментыJSON(текст.utf8)
+        guard поля.count == 2, поля["0"] == "true", let список = поля["1"]
+        else { throw Отказ("Не подтверждены обязательные определения " + путь) }
+        return try JSONDecoder().decode([String].self, from: Data(список.utf8))
     }
 
-    static func сверитьСнимки(_ корень: URL, _ путь: String, _ выпуск: Data) throws -> [[String]] {
+    static func сверитьСнимки(_ корень: URL, _ путь: String, _ выпуск: Data,
+                              кандидаты: [String: Data] = [:]) throws -> [[String]] {
         func поле(_ запись: String, _ ключ: String) throws -> String {
             guard let значение = try ОпределениеОператора.фрагментыJSON(запись.utf8)[ключ]
             else { throw Отказ("Нет поля " + ключ) }
@@ -37,6 +59,7 @@ extension Конструктор {
         let пакет = "fuma/packages/типизация/"
         let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: цель(корень, пакет + "развернуть-правило.fuma")))
         func прочитать(_ адрес: String) throws -> Data {
+            if let кандидат = кандидаты[адрес] { return кандидат }
             let файл = try цель(корень, адрес)
             let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
             let данные = try Data(contentsOf: файл)
