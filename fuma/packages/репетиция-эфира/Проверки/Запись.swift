@@ -6,7 +6,7 @@ import Testing
 @testable import FUMRehearsal
 
 @available(macOS 26, *)
-private func растр(_ цвет: UInt8, _ время: CMTime, ширина: Int = 64, высота: Int = 64, срок: CMTime = CMTime(value: 1, timescale: 30)) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
+private func растр(_ цвет: UInt8, _ время: CMTime, ширина: Int = 64, высота: Int = 64, срок: CMTime = CMTime(value: 1, timescale: 30), узор: Data = Data()) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
     var p: CVPixelBuffer?
     try #require(CVPixelBufferCreate(nil, ширина, высота, kCVPixelFormatType_32BGRA, nil, &p) == 0)
     let b = try #require(p)
@@ -16,6 +16,16 @@ private func растр(_ цвет: UInt8, _ время: CMTime, ширина: I
     for y in 0..<высота {
         let ряд = основа.advanced(by: y * CVPixelBufferGetBytesPerRow(b))
         ряд.assumingMemoryBound(to: UInt32.self).update(repeating: пиксель, count: ширина)
+    }
+    if !узор.isEmpty {
+        let шаг = CVPixelBufferGetBytesPerRow(b)
+        let ряд = ширина * 4
+        try #require(узор.count <= (высота - 1) * ряд)
+        узор.withUnsafeBytes { p in
+            for i in stride(from: 0, to: p.count, by: ряд) {
+                основа.advanced(by: (i / ряд + 1) * шаг).copyMemory(from: p.baseAddress!.advanced(by: i), byteCount: min(ряд, p.count - i))
+            }
+        }
     }
     CVPixelBufferUnlockBaseAddress(b, [])
     var f: CMVideoFormatDescription?
@@ -1418,7 +1428,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
     let части = try петля.map { _ in
         ПетляЭфира.Фрагменты(порция: графы.порцияПаузы,
             стык: try ВыпускЭфира(выпуск: вызватьКонструктор("выпустить-план", "стык-датаграмм.fuma", Data())),
-            ёмкость: 8192, пределБлока: Int64(ширина * высота * 4 + 3200))
+            ёмкость: ПетляЭфира.ёмкостьIPv4, пределБлока: Int64(ширина * высота * 4 + 3200))
     }
     let выход: ЗаписьЭфира.Выход?
     if let петля, let части {
@@ -1426,6 +1436,8 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             живойЭфир: true, разрешено: true, кодировать: { try петля.подготовить(части, данные: $0, начало: $1) },
             приём: { try петля.отправитьЧасти($0, ёмкость: части.ёмкость) })
     } else { выход = nil }
+    let узор: Data = петля != nil && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_DENSE"] == "1"
+        ? (0..<262144).map { 0xff000000 | UInt32($0) }.withUnsafeBytes { Data($0) } : Data()
     let старт = ContinuousClock.now
     let чтениеПетли = Task.detached {
         guard let петля, let части else { return }
@@ -1436,6 +1448,9 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             if i == 0 { try #require(прошло < .seconds(секунд)) }
             максимум = max(максимум, прошло - .nanoseconds(Int64(i + 1) * 1_000_000_000 / 30))
             try #require(пара.first == UInt8(truncatingIfNeeded: i + 1))
+            if !узор.isEmpty {
+                try #require(пара[ширина * 4..<(ширина * 4 + узор.count)] == узор)
+            }
             let звук = пара.suffix(3200).withUnsafeBytes { $0.bindMemory(to: Int16.self).allSatisfy { $0 == Int16(i + 1) } }
             try #require(звук)
         }
@@ -1447,7 +1462,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         for номер in 0...число {
             try await Task.sleep(until: старт + .nanoseconds(Int64(номер) * 1_000_000_000 / 30), clock: .continuous)
             let t = CMTime(value: Int64(номер + 2), timescale: 30)
-            try растр(UInt8(truncatingIfNeeded: номер + 1), t, ширина: ширина, высота: высота, срок: .invalid).withUnsafeSampleBuffer { s in
+            try растр(UInt8(truncatingIfNeeded: номер + 1), t, ширина: ширина, высота: высота, срок: .invalid, узор: узор).withUnsafeSampleBuffer { s in
                 отметитьКадр(s)
                 приём.доставить(s, .screen)
             }

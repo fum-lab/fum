@@ -44,8 +44,14 @@ final class ПетляЭфира: Sendable {
     private let передатчик: Сокет
     private let получатель: Сокет
 
+    // Максимум полезной нагрузки UDP/IPv4 без опций на локальной петле.
+    static let ёмкостьIPv4 = 65535 - 20 - 8
+
     init() throws {
         передатчик = try Сокет()
+        var предел = Int32(Self.ёмкостьIPv4)
+        guard setsockopt(передатчик.fd, SOL_SOCKET, SO_SNDBUF, &предел, socklen_t(MemoryLayout<Int32>.size)) == 0
+        else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         получатель = try Сокет()
         let от = try передатчик.привязать()
         let до = try получатель.привязать()
