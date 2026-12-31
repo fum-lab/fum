@@ -717,5 +717,9 @@
   {
     "graph": "поля-по-чтению-накопителя",
     "name": "fuma_fold_read_fields"
+  },
+  {
+    "graph": "условия-цепочки-индексов",
+    "name": "fuma_index_chain"
   }
 ]

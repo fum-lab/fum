@@ -1378,10 +1378,14 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
         elif ($index|bounded_integer|not) then error("Не доказан диапазон индекса")
         else index_type($index) end
       elif ($i|exact_safe_integer|not) then error("Нужен целый индекс")
-      elif open_read(true)!="" then open_read(true)
+      # Привязка шага FUMA к текущей форме. Пропуск сохраняется в обходе выше.
+      elif open_read(true)!="" then
+        if fuma_index_chain([["массив",0,false,$i]])[1]=="нет" then "пропуск-пути" else open_read(true) end
       elif type=="object" and has("minimum") then
-        if $optional and $i<0 then "пропуск-пути"
-        elif $optional and $i>=.minimum and .element!=null then (checked_element,"пропуск-пути")
+        (if $optional then fuma_index_chain([["массив",.minimum,false,$i]]) else null end) as $proof |
+        if $optional and $proof[0]!="безопасно" then error("Не подтверждена форма массива")
+        elif $proof[1]=="нет" then "пропуск-пути"
+        elif $proof[1]=="неизвестно" and .element!=null then (checked_element,"пропуск-пути")
         elif (fuma_index([$i,$i,.minimum])|not) then error("Индекс вне гарантированной части входа")
         else at_position($i) end
       elif type=="array" and .[0]=="варианты-массива" then
