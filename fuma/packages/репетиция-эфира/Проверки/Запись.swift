@@ -6,7 +6,7 @@ import Testing
 @testable import FUMRehearsal
 
 @available(macOS 26, *)
-private func растр(_ цвет: UInt8, _ время: CMTime, ширина: Int = 64, высота: Int = 64) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
+private func растр(_ цвет: UInt8, _ время: CMTime, ширина: Int = 64, высота: Int = 64, срок: CMTime = CMTime(value: 1, timescale: 30)) throws -> CMReadySampleBuffer<CMSampleBuffer.DynamicContent> {
     var p: CVPixelBuffer?
     try #require(CVPixelBufferCreate(nil, ширина, высота, kCVPixelFormatType_32BGRA, nil, &p) == 0)
     let b = try #require(p)
@@ -22,7 +22,7 @@ private func растр(_ цвет: UInt8, _ время: CMTime, ширина: I
     try #require(CMVideoFormatDescriptionCreateForImageBuffer(allocator: nil, imageBuffer: b, formatDescriptionOut: &f) == 0)
     let формат = try #require(f)
     let s = try CMSampleBuffer(imageBuffer: b, formatDescription: формат,
-        sampleTiming: .init(duration: CMTime(value: 1, timescale: 30), presentationTimeStamp: время, decodeTimeStamp: .invalid))
+        sampleTiming: .init(duration: срок, presentationTimeStamp: время, decodeTimeStamp: .invalid))
     return .init(unsafeBuffer: s)
 }
 
@@ -1037,4 +1037,47 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
     #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { _ = try кадр([a]) }
     приём.остановка(CocoaError(.userCancelled))
     #expect(throws: БуферыЭфира.Ошибка.закрыто) { _ = try кадр([b]) }
+}
+
+@available(macOS 26, *)
+@Test func кадрБезСрока() throws {
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",640,360,30]"#.utf8))
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1, шкала: 48000, глубина: 5) { _ in }
+    let память = приём.буферы
+    func кадр(_ t: Int64, полный: Bool = true) throws -> ПриёмЭфира.Событие {
+        try растр(44, CMTime(value: t, timescale: 48000), срок: .invalid).withUnsafeSampleBuffer { s in
+            if полный { отметитьКадр(s) }
+            return приём.событие(s, .screen)
+        }
+    }
+    var история = try ДоставкаКадра(выпуск: кодДоставки.get(), начало: 1600)
+    let первый = try кадр(1600)
+    #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { try память.подтвердить(первый, в: &история, шкала: 48000) }
+    let второй = try кадр(3200)
+    try память.подтвердить(первый, в: &история, шкала: 48000)
+    try история.принять(окно: [], звук: [.данные(1600..<3200)])
+    let снимок = СнимокУправления(выбор: (1,"A"), сейчас: (1,"A"), начало: 1600, конец: 3200,
+        подтверждено: 3200, учтено: 1, издано: 1, изменения: [])
+    let граф = try ГотовностьКадра(выпуск: кодГотовности.get())
+    #expect(try история.решить(граф, снимок, память) == .сборка)
+    _ = try кадр(4000, полный: false)
+    _ = try кадр(4800)
+    #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { try память.подтвердить(второй, в: &история, шкала: 48000) }
+    guard case .данные(_, let старый, _) = первый else { throw БуферыЭфира.Ошибка.нетБуфера }
+    let передСменой = try кадр(6400)
+    try растр(99, CMTime(value: 8000, timescale: 48000), срок: .invalid).withUnsafeSampleBuffer { s in
+        _ = try память.сохранить(.init(канал: .кадр, буфер: s, время: s.presentationTimeStamp,
+            открытие: 2, экземпляр: "B", шкала: 48000))
+    }
+    var смена = try ДоставкаКадра(выпуск: кодДоставки.get(), начало: 6400)
+    #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { try память.подтвердить(передСменой, в: &смена, шкала: 48000) }
+    память.освободить(старый)
+    let передПотерей = try кадр(9600)
+    guard case .переполнение = try кадр(11200) else { throw БуферыЭфира.Ошибка.нетБуфера }
+    guard case .данные(_, let второйКлюч, _) = второй else { throw БуферыЭфира.Ошибка.нетБуфера }
+    память.освободить(второйКлюч)
+    _ = try кадр(12800)
+    var потеря = try ДоставкаКадра(выпуск: кодДоставки.get(), начало: 9600)
+    #expect(throws: БуферыЭфира.Ошибка.нетБуфера) { try память.подтвердить(передПотерей, в: &потеря, шкала: 48000) }
 }

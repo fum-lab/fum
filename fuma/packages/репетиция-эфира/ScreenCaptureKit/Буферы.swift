@@ -16,9 +16,15 @@ public final class БуферыЭфира: Sendable {
     private struct Состояние {
         var закрыто = false
         var порции = [Int64: ПорцияЭфира]()
+        var последнийКадр: Int64?
+        var концы = [Int64: Int64]()
     }
     // Заимствованные объекты Core Media не покидают защищённое состояние.
     private let память = OSAllocatedUnfairLock(uncheckedState: Состояние())
+
+    func пропускКадра() {
+        память.withLockUnchecked { $0.последнийКадр = nil }
+    }
 
     func сохранить(_ порция: ПорцияЭфира) throws -> ПорцияЭфира.Ссылка {
         let номер = try Self.последний.withLock { n in
@@ -31,6 +37,15 @@ public final class БуферыЭфира: Sendable {
             guard !состояние.закрыто else { throw Ошибка.закрыто }
             let занято = состояние.порции.values.count { $0.канал == порция.канал }
             guard занято < глубина else { throw Ошибка.переполнение }
+            if порция.канал == .кадр {
+                if let номерДо = состояние.последнийКадр, let до = состояние.порции[номерДо],
+                   до.открытие == порция.открытие, до.шкала == порция.шкала,
+                   до.экземпляр.utf8.elementsEqual(порция.экземпляр.utf8),
+                   номерДо < номер, до.время < порция.время, !до.буфер.duration.isValid {
+                    состояние.концы[номерДо] = ссылка.время
+                }
+                состояние.последнийКадр = номер
+            }
             состояние.порции[номер] = порция
         }
         return ссылка
@@ -57,6 +72,7 @@ public final class БуферыЭфира: Sendable {
             guard let порция = состояние.порции[ссылка.номер],
                   совпадает(ссылка, с: порция) else { return }
             состояние.порции[ссылка.номер] = nil
+            состояние.концы[ссылка.номер] = nil
         }
     }
 
@@ -75,6 +91,8 @@ public final class БуферыЭфира: Sendable {
         память.withLockUnchecked { состояние in
             состояние.закрыто = true
             состояние.порции.removeAll()
+            состояние.концы.removeAll()
+            состояние.последнийКадр = nil
         }
     }
 
@@ -87,6 +105,7 @@ public final class БуферыЭфира: Sendable {
             guard let p = состояние.порции[номер], p.канал == канал else { throw Ошибка.нетБуфера }
             let результат = try копия(p)
             состояние.порции[номер] = nil
+            состояние.концы[номер] = nil
             return результат
         }
     }
@@ -172,6 +191,11 @@ public final class БуферыЭфира: Sendable {
                   p.буфер.presentationTimeStamp == p.время, число > 0, p.буфер.numSamples == число
             else { throw Ошибка.нетБуфера }
             let срок = p.буфер.duration
+            if канал == .кадр && !срок.isValid {
+                guard let конец = состояние.концы[ключ.номер], конец > ключ.время
+                else { throw Ошибка.нетБуфера }
+                return ключ.время..<конец
+            }
             guard срок.isNumeric, срок.epoch == 0, !срок.hasBeenRounded, срок > .zero
             else { throw Ошибка.нетБуфера }
             let шаг = срок.convertScale(шкала, method: .default)

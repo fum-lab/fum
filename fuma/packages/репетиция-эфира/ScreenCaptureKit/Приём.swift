@@ -113,12 +113,14 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
 
     func событие(_ sampleBuffer: CMSampleBuffer, _ type: SCStreamOutputType) -> Событие {
         guard let данные = порция(sampleBuffer, type) else {
+            if type == .screen { буферы.пропускКадра() }
             return .пропуск(type, sampleBuffer.presentationTimeStamp)
         }
         do {
             let ссылка = try буферы.сохранить(данные)
             return .данные(данные.канал, ссылка, sampleBuffer.numSamples)
         } catch let ошибка as БуферыЭфира.Ошибка where ошибка == .закрыто || ошибка == .переполнение {
+            if type == .screen { буферы.пропускКадра() }
             guard let пропуск = try? данные.метка(0) else {
                 return .пропуск(type, sampleBuffer.presentationTimeStamp)
             }
@@ -126,6 +128,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
                 ? .послеОстановки(данные.канал, пропуск, sampleBuffer.numSamples)
                 : .переполнение(данные.канал, пропуск, sampleBuffer.numSamples)
         } catch {
+            if type == .screen { буферы.пропускКадра() }
             return .пропуск(type, sampleBuffer.presentationTimeStamp)
         }
     }
