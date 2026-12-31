@@ -1569,7 +1569,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         let повтор = параметры.first == "воспроизвести"
         let просмотрЗамены = параметры.first == "показать-замену"
         if просмотрЗамены && параметры.count != 2 { throw Отказ("fum-konstruktor показать-замену путь.fuma < запрос") }
-        guard просмотрЗамены || (параметры.count >= 2 && ["перенести", "проверить-перенос"].contains(параметры[0])) || (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
+        let записьПакета = параметры.first == "записать-связанные"
+        let связанный = записьПакета || параметры.first == "проверить-связанные"
+        let ширина = записьПакета ? 4 : 3
+        if связанный && (параметры.count < 1 + ширина || (параметры.count - 1) % ширина != 0) {
+            throw Отказ("Для каждого графа нужны путь, снимок, кандидат и при записи проверенная копия")
+        }
+        guard связанный || просмотрЗамены || (параметры.count >= 2 && ["перенести", "проверить-перенос"].contains(параметры[0])) || (параметры.count >= 5 && параметры.count % 2 == 1 && (повтор || параметры[0] == "программа")) ||
               (параметры.count == 3 && (запрос != nil || ["создать", "создать-исходник", "прочитать"].contains(параметры[0]))) ||
               (параметры.count == 4 && ["показать", "показать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
               (параметры.count == 5 && ["записать", "записать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
@@ -1764,8 +1770,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
             return
         }
+        @discardableResult
         func проверитьИсходник(_ путь: String, _ файл: URL, _ снимок: Data,
-                              _ кандидат: Data, _ проверено: Data) throws {
+                              _ кандидат: Data, _ проверено: Data) throws -> Data {
             let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
                 attributes: [.posixPermissions: 0o700])
@@ -1799,9 +1806,36 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 адресБайтов(Data(contentsOf: цель(корень, путь))), адресБайтов(кандидат),
                 имя, адресБайтов(проверено), true, примеры.count, примеры.count] as [Any])
             let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: вход, as: UTF8.self)))
-            try показатьСверку(корень, путь, граф)
+            if !связанный { try показатьСверку(корень, путь, граф) }
             guard case .текст("true") = ответ.результат, кандидат == проверено
             else { throw Отказ("Нет допуска составной правки") }
+            return граф
+        }
+        if связанный {
+            var выпуски: [String: Data] = [:]
+            var файлы: [(String, Data, Data)] = []
+            for i in stride(from: 1, to: параметры.count, by: ширина) {
+                let имя = параметры[i]
+                guard выпуски[имя] == nil else { throw Отказ("Повтор пути " + имя) }
+                let файл = try исходник(имя)
+                let до = try Data(contentsOf: URL(fileURLWithPath: параметры[i+1]))
+                let после = try Data(contentsOf: URL(fileURLWithPath: параметры[i+2]))
+                let копия = try записьПакета ? Data(contentsOf: URL(fileURLWithPath: параметры[i+3])) : после
+                guard String(data: до, encoding: .utf8) != nil, try Data(contentsOf: файл) == до
+                else { throw Отказ("Устарел снимок " + имя) }
+                выпуски[имя] = try проверитьИсходник(имя, файл, до, после, копия)
+                файлы.append((имя, до, после))
+            }
+            try сверитьПакет(корень, выпуски)
+            for (имя, до, _) in файлы {
+                guard try Data(contentsOf: исходник(имя)) == до else { throw Отказ("Изменён снимок " + имя) }
+            }
+            if записьПакета {
+                try записатьПакет(корень, файлы)
+                for (имя, _, _) in файлы { принять(имя) }
+            }
+            try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode(файлы.map { [$0.0, адресБайтов($0.2)] }))
+            return
         }
         if просмотрЗамены {
             let файл = try исходник(путь)

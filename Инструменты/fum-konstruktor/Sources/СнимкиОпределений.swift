@@ -3,6 +3,45 @@ import FUMStructuringOperatorMemory
 
 // Ввод снимков из одного каталога. Сопоставление версий и тел выполняет FUMA.
 extension Конструктор {
+    static func записатьПакет(_ корень: URL, _ файлы: [(String, Data, Data)]) throws {
+        var записано = 0
+        do {
+            for (имя, до, после) in файлы {
+                try записать(корень, имя, до, после)
+                записано += 1
+            }
+            for (имя, _, после) in файлы {
+                guard try Data(contentsOf: цель(корень, имя)) == после else { throw Отказ("Изменён итог " + имя) }
+            }
+        } catch {
+            var остаток: [String] = []
+            for (имя, до, после) in файлы.prefix(записано).reversed() {
+                do { try записать(корень, имя, после, до) }
+                catch { остаток.append(имя) }
+            }
+            guard остаток.isEmpty else { throw Отказ("Нужна сверка после сбоя записи " + остаток.joined(separator: ", ")) }
+            throw error
+        }
+    }
+
+    // Для пакета все новые выпуски доступны до первого обращения к соседнему файлу.
+    static func сверитьПакет(_ корень: URL, _ выпуски: [String: Data]) throws {
+        var соседи = Set<String>()
+        for (путь, выпуск) in выпуски {
+            let строки = try сверитьСнимки(корень, путь, выпуск, кандидаты: выпуски)
+            соседи.formUnion(try зависимости(корень, путь, строки))
+        }
+        let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")))
+        for путь in соседи.subtracting(выпуски.keys).sorted() {
+            let файл = try цель(корень, путь)
+            let план = try Data(contentsOf: файл)
+            let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+            let выпуск = try ОпределениеОператора.развернутьПравило(имя, план, сборка)
+            let строки = try сверитьСнимки(корень, путь, выпуск, кандидаты: выпуски)
+            _ = try зависимости(корень, путь, строки)
+        }
+    }
+
     static func показатьСверку(_ корень: URL, _ путь: String, _ выпуск: Data) throws {
         var строки: [[String]] = []
         do {

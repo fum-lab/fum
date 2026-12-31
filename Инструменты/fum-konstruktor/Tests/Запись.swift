@@ -209,3 +209,20 @@ import Testing
     let строки = try Конструктор.сверитьСнимки(корень, путь, снимок, кандидаты: [источник: кандидат])
     #expect(строки == [["пути-проверки-вызовов", "совпадает"]])
 }
+
+@Test func возвратЗаписанногоПрефикса() throws {
+    let корень = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let каталог = "fuma/packages/проба/"
+    try FileManager.default.createDirectory(at: корень.appendingPathComponent(каталог), withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: корень) }
+    let а = каталог + "а.fuma", б = каталог + "б.fuma"
+    let до = Data("до".utf8), после = Data("после".utf8), чужое = Data("другая версия".utf8)
+    try до.write(to: корень.appendingPathComponent(а))
+    try чужое.write(to: корень.appendingPathComponent(б))
+    #expect(throws: Отказ.self) { try Конструктор.записатьПакет(корень, [(а, до, после), (б, до, после)]) }
+    #expect(try Data(contentsOf: корень.appendingPathComponent(а)) == до)
+    #expect(try Data(contentsOf: корень.appendingPathComponent(б)) == чужое)
+    try Конструктор.записатьПакет(корень, [(а, до, после), (б, чужое, после)])
+    #expect(try Data(contentsOf: корень.appendingPathComponent(а)) == после)
+    #expect(try Data(contentsOf: корень.appendingPathComponent(б)) == после)
+}
