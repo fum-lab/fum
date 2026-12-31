@@ -310,10 +310,37 @@ private let дорожкаРепетиции = Result {
     if закрыто || сценарий == .остановкаПослеКадра || сценарий == .между || сценарий == .запоздалый || сценарий == .подмена || сценарий == .нетКадра || сценарий == .нетЗвука { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
     #expect(pcm.elementsEqual(ожидание))
     let копия = try АрхивРепетиции.прочитать(из: архив)
-    let повтор = копия.пакеты
+    var повтор = Data()
     try #require(копия.ширина == 64 && копия.высота == 64 && копия.частота == 48000)
-    try #require(копия.формат == "BGRA-PCM16LE-mono-1")
-    let границы = try копия.переходы(выпускШкалы.get())
+    try #require(копия.формат == "BGRA-PCM16LE-mono-2")
+    var номер = 0
+    let граф = try выпускШкалы.get()
+    let размер = try выпускРазмера.get()
+    let границы = try копия.воспроизвести(граф, размер) { пакет in
+        #expect(пакет.метка == CMTime(value: Int64(номер), timescale: 30))
+        #expect(пакет.длительность == CMTime(value: 1, timescale: 30))
+        #expect(пакет.кадр.count == 16384 && пакет.звук.count == 3200)
+        повтор.append(пакет.кадр)
+        повтор.append(пакет.звук)
+        номер += 1
+    }
+    #expect(номер == 8)
+    if сценарий == .полный {
+        for байты in [копия.пакеты.dropLast(), копия.пакеты + Data([1])] {
+            let сбой = АрхивРепетиции(ширина: 64, высота: 64, частота: 48000, формат: копия.формат,
+                                       отсчёты: копия.отсчёты, шкала: копия.шкала, пакеты: байты)
+            #expect(throws: CocoaError.self) {
+                _ = try сбой.воспроизвести(граф, размер) { _ in Issue.record("Выдан повреждённый пакет") }
+            }
+        }
+        let путь = архив.appendingPathExtension("bad")
+        defer { try? FileManager.default.removeItem(at: путь) }
+        var файл = try Data(contentsOf: архив)
+        let место = try #require(файл.range(of: копия.пакеты))
+        файл[место.lowerBound] ^= 1
+        try файл.write(to: путь, options: .withoutOverwriting)
+        #expect(throws: CocoaError(.fileReadCorruptFile)) { _ = try АрхивРепетиции.прочитать(из: путь) }
+    }
     #expect(границы.map(\.время) == [0,сценарий == .пауза ? 733 : 1600,4800,8000,11200])
     #expect(границы.map(\.сцена) == ["диалог","пауза","холст","пауза","холст"])
     let эталонЗвука = ожидание.withUnsafeBytes { Data($0) }
