@@ -41,7 +41,10 @@ private func блок(_ уровень: Int16, _ время: CMTime) throws -> C
 }
 
 @available(macOS 26, *)
-@Test(arguments: [false, true]) func записьЭфира(пауза: Bool) async throws {
+enum СценарийЗвука: CaseIterable, Sendable { case полный, пауза, запоздалый }
+
+@available(macOS 26, *)
+@Test(arguments: СценарийЗвука.allCases) func записьЭфира(сценарий: СценарийЗвука) async throws {
     let путь = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
     let граф = try JSONSerialization.jsonObject(with: Data(contentsOf: путь.appendingPathComponent("дорожка.fuma"))) as! [String: Any]
     let пример = (граф["cases"] as! [[String: Any]])[0]
@@ -53,16 +56,19 @@ private func блок(_ уровень: Int16, _ время: CMTime) throws -> C
     for (i, шаг) in шаги.enumerated() {
         let t = CMTime(value: Int64(i), timescale: 30)
         try await запись.кадр(растр(шаг[1] as! UInt8, t))
-        if пауза && i == 0 {
+        if i == 0 {
             let источник = try JSONDecoder().decode(ИсточникЭфира.self,
                 from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
-            let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000) { _ in }
+            let приём = try ПриёмЭфира(источник: источник, открытие: сценарий == .запоздалый ? 1599 : 1600, шкала: 48000) { _ in }
             let вход = try блок(шаг[2] as! Int16, CMTime(value: 3200, timescale: 48000))
             let часть = try вход.withUnsafeSampleBuffer { s in
                 let p = try #require(приём.порция(s, .microphone))
                 let ссылка = try JSONSerialization.jsonObject(with: JSONEncoder().encode(p.ссылка(12)))
-                let запрос: [Any] = [ссылка, 12, s.numSamples, 3933]
-                let ответ = try выполнитьГраф("граница-звука.fuma", входные: JSONSerialization.data(withJSONObject: запрос))
+                let состояние: [Any] = [3200, 1600, "диалог", "A"]
+                let кадр: [Any] = [3200, 1600, "A", 11]
+                let события: [[Any]] = сценарий == .пауза ? [[4100, "диалог"], [3933, "пауза"]] : []
+                let запрос: [Any] = [состояние, кадр, ссылка, s.numSamples, 4800, события]
+                let ответ = try выполнитьГраф("срез-потока.fuma", входные: JSONSerialization.data(withJSONObject: запрос))
                 let срез = try JSONDecoder().decode(СрезЗвука.self, from: ответ)
                 #expect(throws: ЗаписьЭфира.Ошибка.формат) {
                     _ = try срез.подготовить(p, адрес: 13, позиция: t)
@@ -133,7 +139,8 @@ private func блок(_ уровень: Int16, _ время: CMTime) throws -> C
     let эталон: [Int16] = [77,0,0,0,81,0,0,84]
     #expect(pcm.count == 12800)
     var ожидание = эталон.flatMap { Array(repeating: $0, count: 1600) }
-    if пауза { ожидание.replaceSubrange(733..<1600, with: repeatElement(Int16(0), count: 867)) }
+    if сценарий == .пауза { ожидание.replaceSubrange(733..<1600, with: repeatElement(Int16(0), count: 867)) }
+    if сценарий == .запоздалый { ожидание.replaceSubrange(0..<1600, with: repeatElement(Int16(0), count: 1600)) }
     #expect(pcm.elementsEqual(ожидание))
     print("MOV", try адрес.resourceValues(forKeys: [.fileSizeKey]).fileSize!, яркость, pcm.count)
 }
