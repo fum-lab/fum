@@ -2352,12 +2352,14 @@ def graph_kind($initial;$functions;$catalog):
           fuma_nested_field_by_tags($args) as $nested |
           fuma_branch_field_lengths([$rows,{"выражение":$read},true,$field,$nested]) as $plan |
           if $plan[0] then
-            ($scope | bind_field_lengths($plan[1:])) as $yes |
+            fuma_neighbor_field_by_tags($args + [$field]) as $neighbor |
+            fuma_branch_field_lengths([$rows,{"выражение":$read},true,$field,$neighbor]) as $extra |
+            ($scope | bind_field_lengths($plan[1:] + (if $extra[0] then [$extra[3]] else [] end))) as $yes |
             (if $repeat[0] then $yes + {($binding):($read[2]|infer_with($yes;true;$functions;$lengths))}
              else $yes end) as $active |
             try ($expr | infer_with($scope;true;$functions;$lengths;false;$active))
             catch error((if type=="object" then . else {reason:.} end) +
-              {conditionalFieldLength:{route:$route,field:$field,nested:$nested,binding:$binding,repeated:($repeat[0] // false)}})
+              {conditionalFieldLength:{route:$route,field:$field,nested:$nested,neighbor:$neighbor,binding:$binding,repeated:($repeat[0] // false)}})
           else error($failure) end
         else error($failure) end
       else error($failure) end)) |
@@ -2772,8 +2774,9 @@ def conditional_field_trace($doc):
       fuma_input_field_by_tags($args) as $field |
       if $field[0] then
         fuma_nested_field_by_tags($args) as $nested |
+        fuma_neighbor_field_by_tags($args + [$field]) as $neighbor |
         {conditionalFieldLength:({route:$route,field:$field} +
-          (if $nested[0] then {nested:$nested} else {} end))}
+           (if $neighbor[0] then {neighbor:$neighbor} else {} end) + (if $nested[0] then {nested:$nested} else {} end))}
       else {} end
     else {} end
   end;

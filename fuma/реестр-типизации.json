@@ -865,5 +865,17 @@
   {
     "graph": "скаляр-при-точной-длине",
     "name": "fuma_exact_shape_scalar"
+  },
+  {
+    "graph": "номер-обязательного-вызова",
+    "name": "fuma_required_call_index"
+  },
+  {
+    "graph": "поле-обязательной-цепочки",
+    "name": "fuma_required_chain_field"
+  },
+  {
+    "graph": "соседнее-поле-по-меткам",
+    "name": "fuma_neighbor_field_by_tags"
   }
 ]
