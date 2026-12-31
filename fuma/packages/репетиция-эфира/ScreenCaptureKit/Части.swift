@@ -36,6 +36,11 @@ public struct ЧастиРепетиции: Sendable {
     }
 
     private let каталог: URL
+    var свободно: @Sendable (URL) throws -> Int64 = { адрес in
+        guard let байты = try адрес.resourceValues(forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
+        else { throw CocoaError(.fileReadUnknown) }
+        return Int64(байты)
+    }
     private var части = [Часть]()
     private var началоШкалы: Int64?
 
@@ -50,7 +55,17 @@ public struct ЧастиРепетиции: Sendable {
     }
 
     public mutating func записать(_ архив: АрхивРепетиции, от начало: Int64, до конец: Int64) throws {
+        try записать(архив, от: начало, до: конец, место: nil)
+    }
+
+    private mutating func записать(_ архив: АрхивРепетиции, от начало: Int64, до конец: Int64,
+                                   место: ВыпускЭфира?) throws {
         let данные = try архив.сжатьЧасть().упаковать()
+        if let место {
+            let вход = [try свободно(каталог), Int64(данные.count), Int64(архив.пакеты.count)]
+            let разрешено: Bool = try место.исполнить(JSONEncoder().encode(вход))
+            guard разрешено else { throw CocoaError(.fileWriteOutOfSpace) }
+        }
         try данные.write(to: Self.путь(каталог, части.count), options: .withoutOverwriting)
         части.append(Часть(начало: начало, конец: конец, сумма: Data(SHA256.hash(data: данные))))
     }
@@ -159,9 +174,9 @@ extension ЧастиРепетиции {
         let стык = try графы.совместить(ноль: ноль, было: было, от: от, до: до)
         if !стык.пауза.isEmpty {
             let заставка = try графы.заставка(стык.пауза, ширина: архив.ширина, высота: архив.высота, частота: частота)
-            try записать(заставка, от: стык.пауза.lowerBound, до: стык.пауза.upperBound)
+            try записать(заставка, от: стык.пауза.lowerBound, до: стык.пауза.upperBound, место: графы.место)
         }
-        try записать(архив, от: стык.часть.lowerBound, до: стык.часть.upperBound)
+        try записать(архив, от: стык.часть.lowerBound, до: стык.часть.upperBound, место: графы.место)
         началоШкалы = ноль
     }
 }

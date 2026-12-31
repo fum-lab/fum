@@ -420,6 +420,19 @@ let выпускСреза = Result {
     #expect(try пакет.допуск.проверить(снимок))
     #expect(ресурсы.contains("граница-записи"))
     #expect(ресурсы.contains("стык-сцен"))
+    #expect(ресурсы.contains("место-архива"))
+    let папка = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    var записьЧастей = try ЧастиРепетиции(каталог: папка)
+    defer { try? FileManager.default.removeItem(at: папка) }
+    let пауза = try пакет.заставка(0..<733, ширина: 64, высота: 64, частота: 48000)
+    записьЧастей.свободно = { _ in 1 }
+    #expect {
+        try записьЧастей.добавитьСцену(пауза, ноль: 0, от: 0, до: 733, графы: пакет)
+    } throws: { ($0 as? CocoaError)?.code == .fileWriteOutOfSpace }
+    #expect(try FileManager.default.contentsOfDirectory(atPath: папка.path).isEmpty)
+    записьЧастей.свободно = { _ in Int64.max }
+    try записьЧастей.добавитьСцену(пауза, ноль: 0, от: 0, до: 733, графы: пакет)
+    #expect(try FileManager.default.contentsOfDirectory(atPath: папка.path) == ["0.plist"])
     let стык = try пакет.совместить(ноль: 3200, было: 4800, от: 5533, до: 7133)
     #expect(стык.пауза == 1600..<2333 && стык.часть == 2333..<3933)
     #expect(throws: CocoaError.self) { _ = try пакет.совместить(ноль: 3200, было: 4800, от: 4799, до: 6400) }
