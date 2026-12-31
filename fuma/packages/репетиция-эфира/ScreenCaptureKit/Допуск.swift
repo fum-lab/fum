@@ -80,6 +80,8 @@ public final class ЖурналВыдачи: Sendable {
                    приём: () throws -> Bool) async throws -> Bool {
         while true {
             try Task.checkCancellation()
+            // Закрытие необратимо. Для открытого канала повторяем проверку под замком при выдаче.
+            guard !буферы.закрыто else { return false }
             let исход = try команды.память.withLock { поток -> Bool? in
                 var s = снимок
                 if let сейчас = поток.сейчас, let последнее = поток.изменения.last {

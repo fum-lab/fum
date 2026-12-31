@@ -116,9 +116,11 @@ let выпускДопуска = Result {
     #expect(до)
     var вызовы = 0
     var закрыто = false
+    var закрытие: ContinuousClock.Instant?
     let кнопка = ПаузаЭфира(приём: сеанс, время: { CMTime(value: 11, timescale: 96000) }) {
         вызовы += 1
         закрыто = сеанс.буферы.покаОткрыто { true } == false
+        закрытие = .now
     }
     let окно = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 360),
                         styleMask: [.titled], backing: .buffered, defer: false)
@@ -128,9 +130,11 @@ let выпускДопуска = Result {
     let начало = часы.now
     try #require(кнопка.sendAction(кнопка.action, to: кнопка.target))
     let граница = часы.now
-    let после = try await журнал.передать(граф) { @Sendable in true }
+    let (после, вход, выход) = try await замерОтказа(журнал, граф)
     let конец = часы.now
-    print("MOV pause dispatch", начало.duration(to: граница), "denied", начало.duration(to: конец))
+    print("MOV pause closed", начало.duration(to: try #require(закрытие)), "dispatch", начало.duration(to: граница),
+          "schedule", граница.duration(to: вход), "gate", вход.duration(to: выход),
+          "return", выход.duration(to: конец), "total", начало.duration(to: конец))
     _ = кнопка.sendAction(кнопка.action, to: кнопка.target)
     #expect(закрыто)
     #expect(!после)
@@ -144,4 +148,25 @@ let выпускДопуска = Result {
     let ответ = try выполнитьГраф("граница-записи.fuma", входные: повтор.входГраницы(прошлое: 2, сцена: "диалог"))
     let состояние = try JSONSerialization.jsonObject(with: ответ) as! NSArray
     #expect(состояние.isEqual(to: [5, 0, "пауза", ""] as [Any]))
+}
+
+@available(macOS 26, *)
+private func замерОтказа(_ журнал: ЖурналВыдачи, _ граф: ДопускЭфира) async throws
+    -> (Bool, ContinuousClock.Instant, ContinuousClock.Instant) {
+    let вход = ContinuousClock.now
+    let принято = try await журнал.передать(граф) { true }
+    return (принято, вход, .now)
+}
+
+@available(macOS 26, *)
+@Test func закрытыйКаналБезВычисления() async throws {
+    let чужойГраф = try ДопускЭфира(выпуск: вызватьКонструктор("выпустить-план", "граница-записи.fuma", Data()))
+    let буферы = try БуферыЭфира(глубина: 1)
+    let журнал = ЖурналВыдачи(.init(выбор: (1,"A"), сейчас: (1,"A"), начало: 2, конец: 8,
+                                   подтверждено: 8, учтено: 0, издано: 0, изменения: []),
+                              буферы: буферы, команды: КомандыЭфира())
+    await #expect(throws: (any Error).self) { try await журнал.передать(чужойГраф) { true } }
+    буферы.закрыть()
+    let принято = try await журнал.передать(чужойГраф) { true }
+    #expect(!принято)
 }
