@@ -699,7 +699,19 @@
     "name": "fuma_initial_record"
   },
   {
+    "graph": "проверить-ссылку-записи",
+    "name": "fuma_record_link"
+  },
+  {
     "graph": "ширина-проверенной-базы",
     "name": "fuma_verified_base_width"
+  },
+  {
+    "graph": "добавление-по-ширине",
+    "name": "fuma_append_by_width"
+  },
+  {
+    "graph": "роль-индекса-в-свёртке",
+    "name": "fuma_fold_index_roles"
   }
 ]
