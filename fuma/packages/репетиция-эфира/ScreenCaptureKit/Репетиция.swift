@@ -79,6 +79,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     var ошибкаЗаписи: @MainActor (Error) -> Void = { NSAlert(error: $0).runModal() }
     private(set) var запись: Task<Void, Error>?
     private var остановка: AsyncStream<Void>.Continuation?
+    private var ожидание: (stream: AsyncStream<Void>, continuation: AsyncStream<Void>.Continuation)?
     private var активныйСеанс: СеансЭфира?
     private var естьПара = false
     private var следующаяСцена: ЗаписьЭфира.Сцена?
@@ -205,6 +206,10 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         }
         меню.addItem(withTitle: русский ? "Начать запись" : "Start Recording",
                      action: #selector(начать), keyEquivalent: "").target = self
+        меню.addItem(withTitle: русский ? "Приостановить запись" : "Pause Recording",
+                     action: #selector(приостановить), keyEquivalent: "").target = self
+        меню.addItem(withTitle: русский ? "Продолжить запись" : "Resume Recording",
+                     action: #selector(продолжить), keyEquivalent: "").target = self
         меню.addItem(withTitle: русский ? "Остановить запись" : "Stop Recording",
                      action: #selector(остановить), keyEquivalent: "").target = self
     }
@@ -214,14 +219,33 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         сохранятьАрхив.toggle()
     }
 
+    private var можноПрервать: Bool {
+        естьПара && остановка != nil && следующаяСцена == nil
+    }
+
+    @objc private func приостановить() {
+        guard можноПрервать else { return }
+        ожидание = AsyncStream<Void>.makeStream()
+        закрытьЧасть(затем: сценаЗаписи)
+    }
+
+    private func закрытьЧасть(затем сцена: ЗаписьЭфира.Сцена) {
+        следующаяСцена = сцена
+        активныйСеанс?.буферы.закрыть()
+        остановка?.finish()
+    }
+
+    @objc private func продолжить() {
+        ожидание?.continuation.finish()
+        ожидание = nil
+    }
+
     @objc private func выбратьСцену(_ пункт: NSMenuItem) {
         guard let имя = пункт.representedObject as? String,
               let сцена = ЗаписьЭфира.Сцена(rawValue: имя) else { return }
         if запись != nil {
-            guard естьПара, остановка != nil, следующаяСцена == nil, сцена != сценаЗаписи else { return }
-            следующаяСцена = сцена
-            активныйСеанс?.буферы.закрыть()
-            остановка?.finish()
+            guard можноПрервать, сцена != сценаЗаписи else { return }
+            закрытьЧасть(затем: сцена)
             return
         }
         сценаЗаписи = сцена
@@ -268,6 +292,10 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
                         архивЗаписи = try СборкаРепетиции(каталог: адрес.deletingPathExtension())
                     }
                     try await записать(адрес, поток)
+                    if let ожидание {
+                        for await _ in ожидание.stream {}
+                        try Task.checkCancellation()
+                    }
                     guard let далее = следующаяСцена, остановка != nil else { break }
                     следующаяСцена = nil
                     сценаЗаписи = далее
@@ -285,6 +313,7 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     }
 
     @objc private func остановить() {
+        продолжить()
         следующаяСцена = nil
         естьПара = false
         активныйСеанс?.буферы.закрыть()
@@ -333,8 +362,10 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         }
         if item.action == #selector(выбратьСцену(_:)) {
             item.state = (item.representedObject as? String) == сценаЗаписи.rawValue ? .on : .off
-            return запись == nil || (естьПара && остановка != nil && следующаяСцена == nil && item.state == .off)
+            return запись == nil || (можноПрервать && item.state == .off)
         }
+        if item.action == #selector(приостановить) { return можноПрервать }
+        if item.action == #selector(продолжить) { return ожидание != nil }
         if item.action == #selector(остановить) { return остановка != nil }
         if item.action == #selector(начать) {
             if нужныИсточники && (источник == nil || выбранныйID == nil) { return false }

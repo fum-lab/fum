@@ -1125,6 +1125,41 @@ private func проверитьМеню(_ архив: URL, _ каталог: URL
 }
 
 @available(macOS 26, *)
+@MainActor @Test(arguments: [true, false]) func паузаИзМеню(_ продолжить: Bool) async throws {
+    _ = NSApplication.shared
+    let окно = ОкноРепетиции(выбрать: { nil }, показать: { _ in }, папка: { FileManager.default.temporaryDirectory })
+    let меню = NSMenu()
+    окно.подключить(в: меню, русский: true)
+    окно.ошибкаЗаписи = { _ in }
+    var адреса = Set<URL>()
+    окно.добавитьЗапись(в: меню, русский: true) { адрес, стоп in
+        адреса.insert(адрес)
+        окно.принятьПару()
+        let пауза = try #require(меню.item(withTitle: "Приостановить запись"))
+        let далее = try #require(меню.item(withTitle: "Продолжить запись"))
+        let конец = try #require(меню.item(withTitle: "Остановить запись"))
+        #expect(окно.validateMenuItem(пауза))
+        #expect(!окно.validateMenuItem(далее))
+        if адреса.count == 1 {
+            меню.performActionForItem(at: меню.index(of: пауза))
+            #expect(!окно.validateMenuItem(пауза))
+            #expect(окно.validateMenuItem(далее))
+            Task { @MainActor in
+                меню.performActionForItem(at: меню.index(of: продолжить ? далее : конец))
+            }
+        } else {
+            меню.performActionForItem(at: меню.index(of: конец))
+        }
+        for await _ in стоп {}
+    }
+    меню.performActionForItem(at: меню.indexOfItem(withTitle: "Папка для записи…"))
+    меню.performActionForItem(at: меню.indexOfItem(withTitle: "Начать запись"))
+    let задача = try #require(окно.запись)
+    try await задача.value
+    #expect(адреса.count == (продолжить ? 2 : 1))
+}
+
+@available(macOS 26, *)
 @MainActor @Test func записьИзМеню() async throws {
     _ = NSApplication.shared
     let окно = ОкноРепетиции(выбрать: { nil }, показать: { _ in }, папка: { FileManager.default.temporaryDirectory })
