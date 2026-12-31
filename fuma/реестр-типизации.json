@@ -665,5 +665,41 @@
   {
     "graph": "открытая-форма-объекта",
     "name": "fuma_open_object"
+  },
+  {
+    "graph": "адреса-полей-результата-шага",
+    "name": "fuma_step_field_addresses"
+  },
+  {
+    "graph": "адреса-полей-по-шагу",
+    "name": "fuma_step_fields"
+  },
+  {
+    "graph": "значения-листьев-шага",
+    "name": "fuma_step_leaf_values"
+  },
+  {
+    "graph": "происхождение-индекса-накопителя",
+    "name": "fuma_accumulator_origin"
+  },
+  {
+    "graph": "сохранение-префикса-накопителя",
+    "name": "fuma_accumulator_prefix"
+  },
+  {
+    "graph": "рост-памяти-шага",
+    "name": "fuma_step_growth"
+  },
+  {
+    "graph": "проверить-рост-памяти-свёртки",
+    "name": "fuma_fold_growth"
+  },
+  {
+    "graph": "проверить-начальную-запись",
+    "name": "fuma_initial_record"
+  },
+  {
+    "graph": "ширина-проверенной-базы",
+    "name": "fuma_verified_base_width"
   }
 ]

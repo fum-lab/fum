@@ -93,8 +93,12 @@ def lower($env):
     "(["+(.[1:]|map(lower($env))|join(", "))+"] | if (.[0]|type)==\"string\" and (.[1]|type)==\"array\" and all(.[1][];type==\"string\") then .[0] as $sep | .[1] | join($sep) else error(\"Нужны разделитель и строки\") end)"
   elif .[0]=="потребовать-диапазон" and length==4 then
     "(["+(.[1:]|map(lower($env))|join(", "))+"] | if all(.[]; exact_safe_integer) and .[1]<=.[0] and .[0]<=.[2] then .[0] else error(\"Целое вне объявленного диапазона\") end)"
-  elif .[0]=="путь" and length==3 and (.[2]|type)=="array" then
-    "(["+(.[1:]|map(lower($env))|join(", "))+"] | if (.[1]|exact_safe_integer) then .[1] as $i | .[0] | checked_array | checked_item($i) else error(\"Нужен целый индекс\") end)"
+  elif .[0]=="путь" and length>=3 then
+    "(["+(.[1:]|map(lower($env))|join(", "))+"] | . as $args | reduce $args[1:][] as $i ($args[0]; if ($i|exact_safe_integer) then checked_array | checked_item($i) else error(\"Нужен целый индекс\") end))"
+  elif .[0]=="код-вида" and length==2 then
+    "(["+(.[1:]|map(lower($env))|join(", "))+"] | .[0] | type as $kind | [\"null\",\"boolean\",\"number\",\"string\",\"array\",\"object\"] | index($kind))"
+  elif .[0]=="сложить" and length==3 then
+    "(["+(.[1:]|map(lower($env))|join(", "))+"] | if all(.[]; exact_safe_integer) and ((.[0]+.[1])|fabs<=9007199254740991) then .[0]+.[1] else error(\"Нужна точная целая сумма\") end)"
   # FUMA END выпустить-операции-правил
   elif .[0]=="путь-или-null" and length==3 and (.[2]|type)=="array" then
     "((\(.[1]|lower($env)) | checked_array) as $array | (\(.[2]|lower($env))) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error(\"Нужен целый индекс\") end)"
