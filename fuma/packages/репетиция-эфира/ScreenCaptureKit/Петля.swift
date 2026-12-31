@@ -53,6 +53,28 @@ final class ПетляЭфира: Sendable {
         try передатчик.связать(до)
     }
 
+    func подготовить(_ части: Фрагменты, данные: Data, начало: Int64) throws -> Data {
+        let блок = try части.кодировать(данные, начало)
+        let число = (блок.count - 1) / части.ёмкость + 1
+        let адреса = число * MemoryLayout<sockaddr_storage>.stride
+        guard var нужно = Int32(exactly: блок.count + адреса) else { throw POSIXError(.EMSGSIZE) }
+        func доступно() throws -> Int32 {
+            var размер: Int32 = 0
+            var длина = socklen_t(MemoryLayout<Int32>.size)
+            guard getsockopt(получатель.fd, SOL_SOCKET, SO_RCVBUF, &размер, &длина) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            return размер
+        }
+        if try доступно() < нужно {
+            guard setsockopt(получатель.fd, SOL_SOCKET, SO_RCVBUF, &нужно, socklen_t(MemoryLayout<Int32>.size)) == 0 else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
+            guard try доступно() >= нужно else { throw POSIXError(.ENOBUFS) }
+        }
+        return блок
+    }
+
     static func кодировать(_ данные: Data, _ начало: Int64) throws -> Data {
         var пакет = withUnsafeBytes(of: начало.bigEndian) { Data($0) }
         пакет.append(try (данные as NSData).compressed(using: .lz4) as Data)
