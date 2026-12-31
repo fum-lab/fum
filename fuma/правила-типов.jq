@@ -1155,4 +1155,8 @@ def fuma_index_chain($arg):
   ["безопасно", "да", 0] as $v1 |
   ([$v0,$v1] | if (.[0]|type)=="array" then reduce .[0][] as $item3 (.[1]; . as $state3 | (if ((($state3 | checked_item(0)) == "безопасно") | checked_condition) then (if ((($state3 | checked_item(1)) == "нет") | checked_condition) then $state3 else (if (($item3 == "пропуск") | checked_condition) then ["безопасно", "нет", ($state3 | checked_item(2))] else (if (($item3 == "чтение") | checked_condition) then ["безопасно", ($state3 | checked_item(1)), (($state3 | checked_item(2)) | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end)] else (if (($item3 == "возможно") | checked_condition) then ["безопасно", "неизвестно", (($state3 | checked_item(2)) | if exact_safe_integer and fabs<9007199254740991 then .+1 else error("Нужен точный целый аргумент приращения") end)] else [(if (([$item3, ($state3 | checked_item(1))] == ["ошибка", "да"]) | checked_condition) then "отказ" else "неизвестно" end), "неизвестно", ($state3 | checked_item(2))] end) end) end) end) else $state3 end)) else error("Свёртка требует массив") end) as $v2 |
   $v2;
+def fuma_match_path_kind($arg):
+  ($arg | checked_item(0)) as $v0 |
+  ($arg | checked_item(1)) as $v1 |
+  (if (($v0 == "путь-при-совпадении") | checked_condition) then (if ($v1 | checked_condition) then "любое" else "ошибка-арности" end) else "неприменимо" end);
 def fuma_fixed_stream: true;

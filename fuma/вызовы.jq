@@ -1302,6 +1302,10 @@ def infer_with($env;$strict;$functions;$lengths;$tree):
     else error({reason:.,operation:$request[0]}) end
   elif .[0]=="массив" then (.[1:]|map(infer_kind($env;$strict))) as $children |
     if $strict then ["массив",$children] else "массив" end
+  elif .[0]=="путь-при-совпадении" then
+    fuma_match_path_kind([.[0],fuma_path_length(length-2)]) as $kind |
+    if $kind=="любое" then (.[1:]|map(infer_kind($env;$strict))) as $checked | $kind
+    else error({reason:$kind,operation:.[0]}) end
   elif $strict and (.[0]=="путь" or .[0]=="путь-или-null") then
     if fuma_path_length(length-2) then . else error("Нужно от одного до девяти индексов") end |
     # На границе A ++ B индекс длина(A) равен нулю относительно B.

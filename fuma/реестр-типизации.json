@@ -721,5 +721,9 @@
   {
     "graph": "условия-цепочки-индексов",
     "name": "fuma_index_chain"
+  },
+  {
+    "graph": "тип-условного-пути",
+    "name": "fuma_match_path_kind"
   }
 ]
