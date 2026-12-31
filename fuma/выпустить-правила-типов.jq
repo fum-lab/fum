@@ -86,6 +86,16 @@ def lower($env):
     "(\(.[1]|lower($env)) | if (type|IN(\"array\",\"object\",\"string\")) then length else error(\"Нет длины у скаляра\") end)"
   elif .[0]=="путь" and length==3 and (.[2]|exact_safe_integer and .>=0) then
     "(\(.[1]|lower($env)) | checked_item(\(.[2])))"
+  # FUMA BEGIN выпустить-операции-правил
+  elif .[0]=="скаляры-строки" and length==2 then
+    "(["+(.[1:]|map(lower($env))|join(", "))+"] | if (.[0]|type)==\"string\" then .[0]|explode else error(\"Нужна строка\") end)"
+  elif .[0]=="соединить-строки" and length==3 then
+    "(["+(.[1:]|map(lower($env))|join(", "))+"] | if (.[0]|type)==\"string\" and (.[1]|type)==\"array\" and all(.[1][];type==\"string\") then .[0] as $sep | .[1] | join($sep) else error(\"Нужны разделитель и строки\") end)"
+  elif .[0]=="потребовать-диапазон" and length==4 then
+    "(["+(.[1:]|map(lower($env))|join(", "))+"] | if all(.[]; exact_safe_integer) and .[1]<=.[0] and .[0]<=.[2] then .[0] else error(\"Целое вне объявленного диапазона\") end)"
+  elif .[0]=="путь" and length==3 and (.[2]|type)=="array" then
+    "(["+(.[1:]|map(lower($env))|join(", "))+"] | if (.[1]|exact_safe_integer) then .[1] as $i | .[0] | checked_array | checked_item($i) else error(\"Нужен целый индекс\") end)"
+  # FUMA END выпустить-операции-правил
   elif .[0]=="путь-или-null" and length==3 and (.[2]|type)=="array" then
     "((\(.[1]|lower($env)) | checked_array) as $array | (\(.[2]|lower($env))) as $index | $array | if ($index | exact_safe_integer) then try checked_item($index) catch null else error(\"Нужен целый индекс\") end)"
   elif .[0]=="равно" and length==3 then
