@@ -42,7 +42,8 @@ public struct ЧастиРепетиции: Sendable {
         return Int64(байты)
     }
     private var части = [Часть]()
-    private var началоШкалы: Int64?
+    fileprivate private(set) var началоШкалы: Int64?
+    fileprivate var записанныйКонец: Int64? { части.last?.конец }
 
     public init(каталог: URL) throws {
         guard каталог.isFileURL else { throw CocoaError(.fileWriteUnsupportedScheme) }
@@ -196,22 +197,18 @@ extension ЧастиРепетиции {
 @available(macOS 26, *)
 actor СборкаРепетиции {
     private var части: ЧастиРепетиции
-    private var ноль: Int64?
-    private var конец: Int64?
 
     init(каталог: URL) throws { части = try ЧастиРепетиции(каталог: каталог) }
 
     func добавить(_ архив: АрхивРепетиции, от: Int64, до: Int64, графы: ГрафыЗаписи) throws {
-        let начало = ноль ?? от
+        let начало = части.началоШкалы ?? от
         try части.добавитьСцену(архив, ноль: начало, от: от, до: до, графы: графы)
-        ноль = начало
-        конец = до
     }
 
-    var естьЗапись: Bool { конец != nil }
+    var естьЗапись: Bool { части.записанныйКонец != nil }
 
     func завершить(_ выпуск: Data) throws {
-        guard let ноль, let конец else { throw CocoaError(.coderInvalidValue) }
-        try части.завершить(конец: конец - ноль, выпуск: выпуск)
+        guard let конец = части.записанныйКонец else { throw CocoaError(.coderInvalidValue) }
+        try части.завершить(конец: конец, выпуск: выпуск)
     }
 }

@@ -405,7 +405,7 @@ let выпускСреза = Result {
 }
 
 @available(macOS 26, *)
-@Test func ресурсыЗаписи() throws {
+@Test func ресурсыЗаписи() async throws {
     let каталог = ProcessInfo.processInfo.environment["FUMA_REHEARSAL_RESOURCES"]
     var ресурсы: [String] = []
     func загрузить(_ имя: String) throws -> Data {
@@ -448,6 +448,22 @@ let выпускСреза = Result {
         #expect(часть.звук == Data(count: часть.звук.count))
     }
     #expect(начала == [0, 733, 48733, 48734])
+    let подкаталог = папка.appendingPathComponent("прерывание")
+    let сборка = try СборкаРепетиции(каталог: подкаталог)
+    try await сборка.добавить(пауза, от: 100, до: 833, графы: пакет)
+    let занято = подкаталог.appendingPathComponent("2.plist")
+    try Data([77]).write(to: занято, options: .withoutOverwriting)
+    await #expect {
+        try await сборка.добавить(пауза, от: 48834, до: 49567, графы: пакет)
+    } throws: { ($0 as? CocoaError)?.code == .fileWriteFileExists }
+    try await сборка.завершить(стыкиЧастей)
+    #expect(try Data(contentsOf: занято) == Data([77]))
+    var длины = [Int]()
+    try ЧастиРепетиции.воспроизвести(из: подкаталог, стыки: стыкиЧастей,
+        шкала: загрузить("шкала-повтора"), размер: загрузить("размер-архива")) { часть in
+        длины.append(часть.звук.count)
+    }
+    #expect(длины == [1466, 96000])
     #expect(стык.пауза == 1600..<2333 && стык.часть == 2333..<3933)
     #expect(throws: CocoaError.self) { _ = try пакет.совместить(ноль: 3200, было: 4800, от: 4799, до: 6400) }
     let архив = try ВыпускЭфира(выпуск: стыкиЧастей)
