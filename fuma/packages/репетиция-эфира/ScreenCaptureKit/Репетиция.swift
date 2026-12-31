@@ -10,6 +10,9 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     private let выбрать: () -> URL?
     private let показать: (NSWindow) -> Void
 
+    private(set) var проверкаЗаписи: Task<Void, Never>?
+    private let проверка: @MainActor (ОкноРепетиции) async throws -> Void
+    private let сообщить: @MainActor () -> Void
     private let предложить: @MainActor (ВыборОкна) throws -> Void
     private let устройства: () -> [(String, String)]
     private var выбранныйID: String?
@@ -30,7 +33,19 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
                  mediaType: .audio, position: .unspecified).devices
                  .filter { $0.isConnected }.map { ($0.uniqueID, $0.localizedName) }
          },
+         проверка: @escaping @MainActor (ОкноРепетиции) async throws -> Void = { окно in
+             _ = try await окно.подготовитьЗапись(ширина: 1920, высота: 1080, частота: 30,
+                 открытие: 1, шкала: 1_000_000_000, принять: { _ in })
+         },
+         сообщить: @escaping @MainActor () -> Void = {
+             let ответ = NSAlert()
+             ответ.messageText = "Параметры окна и микрофона проверены"
+             ответ.informativeText = "Поток подготовлен без запуска. Запись не ведётся."
+             ответ.runModal()
+         },
          предложить: @escaping @MainActor (ВыборОкна) throws -> Void = { try $0.показать() }) {
+        self.проверка = проверка
+        self.сообщить = сообщить
         self.устройства = устройства
         self.предложить = предложить
         self.выбрать = выбрать
@@ -54,6 +69,10 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         let пункт = меню.addItem(withTitle: заголовок, action: nil, keyEquivalent: "")
         пункт.representedObject = русский ? "Сбросить выбор" : "Clear Selection"
         пункт.submenu = звук
+        меню.addItem(withTitle: русский ? "Проверить источники записи…" : "Check Recording Sources…",
+                     action: #selector(проверитьИсточники), keyEquivalent: "").target = self
+        меню.addItem(withTitle: русский ? "Отменить проверку источников" : "Cancel Source Check",
+                     action: #selector(отменитьПроверку), keyEquivalent: "").target = self
     }
 
     public func menuNeedsUpdate(_ menu: NSMenu) {
@@ -75,12 +94,35 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
         if !найден { выбранныйID = nil }
     }
 
+    @objc private func проверитьИсточники() {
+        guard проверкаЗаписи == nil, запрос == nil else { return }
+        проверкаЗаписи = Task {
+            defer { проверкаЗаписи = nil }
+            do {
+                try Task.checkCancellation()
+                try await проверка(self)
+                try Task.checkCancellation()
+                сообщить()
+            } catch {
+                if !Task.isCancelled { NSAlert(error: error).runModal() }
+            }
+        }
+    }
+
+    @objc private func отменитьПроверку() {
+        проверкаЗаписи?.cancel()
+    }
+
     @objc private func выбратьВход(_ пункт: NSMenuItem) {
         выбранныйID = пункт.representedObject as? String
         _ = микрофон
     }
 
     public func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(отменитьПроверку) { return проверкаЗаписи?.isCancelled == false }
+        if item.action == #selector(проверитьИсточники) {
+            return проверкаЗаписи == nil && запрос == nil && источник != nil && выбранныйID != nil
+        }
         if item.action == #selector(сброситьОкно) { return источник != nil && запрос == nil }
         if item.action == #selector(выбратьОкно) {
             item.state = источник == nil ? .off : .on

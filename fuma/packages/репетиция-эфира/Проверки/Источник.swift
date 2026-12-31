@@ -346,3 +346,35 @@ let выпускСреза = Result {
     память.закрыть()
     #expect(try каналы.решить(граф, снимок, память) == .замена)
 }
+
+@available(macOS 26, *)
+@MainActor @Test func отменаПроверкиЗаписи() async throws {
+    _ = NSApplication.shared
+    var вызовов = 0
+    var ответ: CheckedContinuation<Void, Never>?
+    let (начало, сигнал) = AsyncStream<Void>.makeStream()
+    var успехов = 0
+    let команда = ОкноРепетиции(выбрать: { nil }, показать: { _ in Issue.record("Открыт архив") },
+        проверка: { _ in
+            вызовов += 1
+            if вызовов == 1 { await withCheckedContinuation { ответ = $0; сигнал.yield(()); сигнал.finish() } }
+        }, сообщить: { успехов += 1 })
+    let меню = NSMenu()
+    команда.подключить(в: меню, русский: true)
+    let пуск = меню.indexOfItem(withTitle: "Проверить источники записи…")
+    let стоп = меню.indexOfItem(withTitle: "Отменить проверку источников")
+    try #require(пуск >= 0 && стоп >= 0)
+    меню.performActionForItem(at: пуск)
+    let первая = try #require(команда.проверкаЗаписи)
+    for await _ in начало { break }
+    меню.performActionForItem(at: пуск)
+    меню.performActionForItem(at: стоп)
+    #expect(первая.isCancelled)
+    try #require(ответ).resume()
+    await первая.value
+    #expect(вызовов == 1 && успехов == 0)
+    меню.performActionForItem(at: пуск)
+    let вторая = try #require(команда.проверкаЗаписи)
+    await вторая.value
+    #expect(вызовов == 2 && успехов == 1 && команда.проверкаЗаписи == nil)
+}
