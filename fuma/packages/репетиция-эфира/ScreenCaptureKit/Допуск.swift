@@ -61,6 +61,7 @@ public struct ДопускЭфира: Sendable {
 public final class КомандыЭфира: Sendable {
     fileprivate struct Поток: Sendable {
         var занятВыход = false
+        var открытСтенд = false
         var сейчас: СнимокУправления.Открытие?
         var изменения: [(Int64, Int64)] = []
     }
@@ -289,5 +290,31 @@ final class ГоловаЭфира: Sendable {
                 return true
             }
         }
+    }
+}
+
+@available(macOS 15, *)
+extension ПриёмЭфира {
+    struct КлючСтенда: Sendable {
+        let открытие, сцена, профиль, попытка: Int64
+        var поля: [Int64] { [открытие, сцена, 1, профиль, попытка] }
+    }
+
+    @available(macOS 26, *)
+    func открытьСтенд(_ план: ВыпускЭфира, запрос: КлючСтенда, разрешение: КлючСтенда) throws -> ПетляЭфира? {
+        let резерв = try команды.память.withLock { поток -> Bool in
+            guard поток.изменения.isEmpty, !поток.занятВыход else { return false }
+            guard let сейчас = стенд, сейчас.открытие == выбор.0 else { return false }
+            let вход: [Any] = ["стенд", запрос.поля, сейчас.поля, разрешение.поля,
+                               стенд != nil, false, false, !поток.открытСтенд]
+            let исход: String = try план.исполнить(JSONSerialization.data(withJSONObject: вход))
+            guard исход == "локально" else { return false }
+            return буферы.покаОткрыто {
+                поток.открытСтенд = true
+                return true
+            } ?? false
+        }
+        guard резерв else { return nil }
+        return try ПетляЭфира()
     }
 }

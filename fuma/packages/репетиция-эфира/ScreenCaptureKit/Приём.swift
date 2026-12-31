@@ -61,6 +61,7 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     }
     let буферы: БуферыЭфира
     let команды = КомандыЭфира()
+    let стенд: КлючСтенда?
     private let экземпляр: String
     var выбор: СнимокУправления.Открытие { (открытие, экземпляр) }
     private let открытие: Int64
@@ -69,10 +70,11 @@ public final class ПриёмЭфира: NSObject, SCStreamOutput, SCStreamDeleg
     let срокОжидания: Duration
 
     init(источник: ИсточникЭфира, открытие: Int64, шкала: CMTimeScale,
-         глубина: Int = SCStreamConfiguration().queueDepth,
+         глубина: Int = SCStreamConfiguration().queueDepth, стенд: КлючСтенда? = nil,
          принять: @escaping @Sendable (Событие) -> Void) throws {
         guard открытие > 0, шкала > 0 else { throw ИсточникЭфира.Ошибка.отказ }
         буферы = try БуферыЭфира(глубина: глубина)
+        self.стенд = стенд
         срокОжидания = .seconds(Double(глубина) / Double(источник.частота))
         self.экземпляр = источник.экземпляр
         self.открытие = открытие

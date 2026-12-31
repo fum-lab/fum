@@ -1405,7 +1405,9 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         from: JSONSerialization.data(withJSONObject: [true,31,42,"A","fixture",ширина,высота,30] as [Any]))
     let поЧасам = fullHD && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_CLOCK"] == "1"
     let канал = AsyncStream<ПриёмЭфира.Событие>.makeStream()
-    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: поЧасам ? SCStreamConfiguration().queueDepth : 2) { канал.continuation.yield($0) }
+    let ключСтенда = поЧасам && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_STREAM"] == "1"
+        ? ПриёмЭфира.КлючСтенда(открытие: 1600, сцена: 2, профиль: 1, попытка: 3) : nil
+    let приём = try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, глубина: поЧасам ? SCStreamConfiguration().queueDepth : 2, стенд: ключСтенда) { канал.continuation.yield($0) }
     let индекс = OSAllocatedUnfairLock(initialState: 0)
     let секунд = fullHD && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_LONG"] == "1" ? 180 : 10
     let число = секунд * 30
@@ -1424,7 +1426,11 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         } catch { return .остановка(error) }
     })
     let графы = try графыПары.get()
-    let петля = поЧасам && ProcessInfo.processInfo.environment["FUMA_REHEARSAL_STREAM"] == "1" ? try ПетляЭфира() : nil
+    let петля: ПетляЭфира?
+    if let ключСтенда {
+        let открытая = try приём.открытьСтенд(планСтенда.get(), запрос: ключСтенда, разрешение: ключСтенда)
+        петля = try #require(открытая)
+    } else { петля = nil }
     let части = try петля.map { _ in
         ПетляЭфира.Фрагменты(порция: графы.порцияПаузы,
             стык: try ВыпускЭфира(выпуск: вызватьКонструктор("выпустить-план", "стык-датаграмм.fuma", Data())),
@@ -2191,4 +2197,42 @@ enum ИсходПередачи: CaseIterable, Sendable { case частично,
     let pcm = try await прочитатьPCM(файл, звук[0])
     let образец: [Int16] = (1...3).flatMap { Array(repeating: Int16($0), count: 1600) }
     #expect(pcm == образец.withUnsafeBytes { Data($0) })
+}
+
+private let планСтенда = Result {
+    try ВыпускЭфира(выпуск: вызватьКонструктор("выпустить-план", "план-подключения.fuma", Data()))
+}
+
+@available(macOS 26, *)
+@Test func однократноеОткрытие() async throws {
+    let граф = try планСтенда.get()
+    let источник = try JSONDecoder().decode(ИсточникЭфира.self,
+        from: Data(#"[true,31,42,"A","fixture",64,64,30]"#.utf8))
+    let ключ = ПриёмЭфира.КлючСтенда(открытие: 1600, сцена: 2, профиль: 1, попытка: 3)
+    func канал(_ пример: Bool = true) throws -> ПриёмЭфира {
+        try ПриёмЭфира(источник: источник, открытие: 1600, шкала: 48000, стенд: пример ? ключ : nil) { _ in }
+    }
+    let чужой = ПриёмЭфира.КлючСтенда(открытие: 1601, сцена: 2, профиль: 1, попытка: 3)
+    let приём = try канал()
+    let замена = ПриёмЭфира.КлючСтенда(открытие: 1600, сцена: 8, профиль: 1, попытка: 3)
+    #expect(try приём.открытьСтенд(граф, запрос: замена, разрешение: замена) == nil)
+    #expect(try приём.открытьСтенд(граф, запрос: чужой, разрешение: чужой) == nil)
+    #expect(try приём.открытьСтенд(граф, запрос: ключ, разрешение: чужой) == nil)
+    let закрытый = try канал()
+    закрытый.буферы.закрыть()
+    let смена = try канал()
+    смена.команды.опубликовать(номер: 2, время: 1700, сейчас: (1600,"B"))
+    for отказ in [закрытый, смена, try канал(false)] {
+        #expect(try отказ.открытьСтенд(граф, запрос: ключ, разрешение: ключ) == nil)
+    }
+    let число = try await withThrowingTaskGroup(of: Bool.self) { группа in
+        for _ in 0..<2 {
+            группа.addTask { try приём.открытьСтенд(граф, запрос: ключ, разрешение: ключ) != nil }
+        }
+        var n = 0
+        for try await открыт in группа where открыт { n += 1 }
+        return n
+    }
+    #expect(число == 1)
+    #expect(try приём.открытьСтенд(граф, запрос: ключ, разрешение: ключ) == nil)
 }
