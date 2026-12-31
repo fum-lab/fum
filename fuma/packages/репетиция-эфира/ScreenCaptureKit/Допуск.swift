@@ -108,3 +108,22 @@ public final class ЖурналВыдачи: Sendable {
         }
     }
 }
+
+@available(macOS 15, *)
+struct ГотовностьКадра: Sendable {
+    enum Решение: String, Decodable, Sendable {
+        case ожидание, сборка, замена, ошибка
+    }
+
+    private let граф: ВыпускЭфира
+
+    init(выпуск: Data) throws {
+        граф = try ВыпускЭфира(выпуск: выпуск)
+    }
+
+    func решить(_ снимок: СнимокУправления, _ память: БуферыЭфира,
+                окноДо: Int64, звукДо: Int64) throws -> Решение {
+        let поля: [Any] = [снимок.начало, снимок.конец, окноДо, звукДо, снимок.подтверждено, память.закрыто]
+        return try граф.исполнить(JSONSerialization.data(withJSONObject: поля))
+    }
+}
