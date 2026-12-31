@@ -2,6 +2,25 @@ import AppKit
 import AVFoundation
 
 @available(macOS 26, *)
+struct ГрафыЗаписи: Sendable {
+    let источник: ВыборИсточника
+    let стык: СтыкМикрофона
+    let готовность: ГотовностьКадра
+    var доставка: ДоставкаКадра
+    let срез: РасчётСреза
+    let допуск: ДопускЭфира
+
+    init(открытие: Int64, читать: (String) throws -> Data) throws {
+        источник = try ВыборИсточника(выпуск: читать("источник-окна"))
+        стык = try СтыкМикрофона(выпуск: читать("стык-микрофона"))
+        готовность = try ГотовностьКадра(выпуск: читать("готовность-кадра"))
+        доставка = try ДоставкаКадра(выпуск: читать("граница-доставки"), начало: открытие)
+        срез = try РасчётСреза(выпуск: читать("срез-потока"))
+        допуск = try ДопускЭфира(выпуск: читать("допуск-кодирования"))
+    }
+}
+
+@available(macOS 26, *)
 @MainActor
 public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMenuItemValidation, NSMenuDelegate {
     private static let команда = ОкноРепетиции(выбрать: { панель() }, показать: { $0.makeKeyAndOrderFront(nil) })
@@ -290,10 +309,10 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
     }
 
     func подготовитьЗапись(ширина: Int, высота: Int, частота: Int32, открытие: Int64, шкала: CMTimeScale,
-                           принять: @escaping @Sendable (ПриёмЭфира.Событие) -> Void) async throws -> СеансЭфира {
+                           принять: @escaping @Sendable (ПриёмЭфира.Событие) -> Void) async throws -> (СеансЭфира, ГрафыЗаписи) {
         guard запрос == nil, let источник, let микрофон else { throw ИсточникЭфира.Ошибка.отказ }
-        let граф = try ВыборИсточника(выпуск: Self.граф("источник-окна"))
-        let параметры = try await Self.разрешить(граф, окно: источник.выбор, микрофон: микрофон,
+        let графы = try ГрафыЗаписи(открытие: открытие, читать: Self.граф)
+        let параметры = try await Self.разрешить(графы.источник, окно: источник.выбор, микрофон: микрофон,
             ширина: ширина, высота: высота, частота: частота,
             доступ: { await AVCaptureDevice.requestAccess(for: .audio) },
             сейчас: {
@@ -301,7 +320,8 @@ public final class ОкноРепетиции: NSObject, NSWindowDelegate, NSMen
                 else { return nil }
                 return (выбор, вход)
             })
-        return try источник.подготовить(открытие: открытие, шкала: шкала, принять: принять) { _ in параметры }
+        let сеанс = try источник.подготовить(открытие: открытие, шкала: шкала, принять: принять) { _ in параметры }
+        return (сеанс, графы)
     }
 
     private static func подготовить(_ адрес: URL, _ двигатель: AVAudioEngine) async throws -> ПроигрывательАрхива {
