@@ -1,0 +1,61 @@
+import Foundation
+import FUMStructuringOperatorMemory
+
+// Ввод снимков из одного каталога. Сопоставление версий и тел выполняет FUMA.
+extension Конструктор {
+    static func показатьСверку(_ корень: URL, _ путь: String, _ выпуск: Data) {
+        do {
+            let строки = try сверитьСнимки(корень, путь, выпуск)
+            guard !строки.isEmpty else { return }
+            let запись = try JSONEncoder().encode([путь] + строки)
+            FileHandle.standardError.write(запись + Data([10]))
+        } catch {
+            FileHandle.standardError.write(Data("Сверка вложенных определений недоступна — \(error)\n".utf8))
+        }
+    }
+
+    static func сверитьСнимки(_ корень: URL, _ путь: String, _ выпуск: Data) throws -> [String] {
+        func поле(_ запись: String, _ ключ: String) throws -> String {
+            guard let значение = try ОпределениеОператора.фрагментыJSON(запись.utf8)[ключ]
+            else { throw Отказ("Нет поля " + ключ) }
+            return значение
+        }
+        let список = try поле(String(decoding: выпуск, as: UTF8.self), "определения")
+        let части = try ОпределениеОператора.фрагментыJSON(список.utf8)
+        guard !части.isEmpty else { return [] }
+        let каталог = (путь as NSString).deletingLastPathComponent
+        let пакет = "fuma/packages/типизация/"
+        let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: цель(корень, пакет + "развернуть-правило.fuma")))
+        func прочитать(_ адрес: String) throws -> Data {
+            let файл = try цель(корень, адрес)
+            let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+            let данные = try Data(contentsOf: файл)
+            if (try? ОпределениеОператора.разобрать(данные)) != nil { return данные }
+            return try ОпределениеОператора.развернутьПравило(имя, данные, сборка)
+        }
+        var имена: [String] = [], копии: [String] = [], источники: [String] = []
+        for индекс in 0..<части.count {
+            guard let запись = части[String(индекс)] else { throw Отказ("Нет определения") }
+            let имя = try поле(запись, "идентификатор")
+            имена.append(try JSONDecoder().decode(String.self, from: Data(имя.utf8)))
+            копии.append(try "[\(имя),\(поле(запись, "версия")),\(поле(запись, "граф"))]")
+        }
+        let файлы = Set(имена.map { $0 + ".fuma" })
+        for файл in try FileManager.default.contentsOfDirectory(atPath: корень.appendingPathComponent(каталог).path)
+            where файлы.contains(файл) && файл != (путь as NSString).lastPathComponent {
+            let текст = String(decoding: try прочитать(каталог + "/" + файл), as: UTF8.self)
+            let шаги = try поле(текст, "шаги")
+            let записи = try ОпределениеОператора.фрагментыJSON(шаги.utf8)
+            guard записи.count == 1, let шаг = записи["0"] else { throw Отказ("Нужен одношаговый выпуск " + файл) }
+            let граф = try поле(поле(шаг, "аргументы"), "граф")
+            источники.append(try "[\(поле(текст, "идентификатор")),\(поле(текст, "версия")),\(граф)]")
+        }
+        let правило = try ОпределениеОператора.разобрать(прочитать(пакет + "сверка-вложенных-определений.fuma"))
+        let ввод = "[[\(источники.joined(separator: ","))],[\(копии.joined(separator: ","))]]"
+        let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(ввод))
+        guard case .текст(let текст) = ответ.результат else { throw Отказ("Нет ответа сверки") }
+        let строки = try JSONDecoder().decode([String].self, from: Data(текст.utf8))
+        guard строки.count == имена.count else { throw Отказ("Неверное число ответов сверки") }
+        return zip(имена, строки).map { $0 + " — " + $1 }
+    }
+}

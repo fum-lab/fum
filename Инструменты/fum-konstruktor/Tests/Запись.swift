@@ -175,3 +175,14 @@ import Testing
     try фс.createSymbolicLink(at: план, withDestinationURL: выпуск)
     #expect(throws: Отказ.self) { try Конструктор.состояниеПары(пара) }
 }
+
+@Test func чтениеСоседнегоСнимка() throws {
+    let корень = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let путь = "fuma/packages/типизация/допуск-пути-вызова.fuma"
+    let выпуск = Data(#"{"определения":[{"идентификатор":"пути-проверки-вызовов","версия":1,"граф":{}},{"идентификатор":"локальное-имя-пробы","версия":1,"граф":{}}]}"#.utf8)
+    let ответ = try Конструктор.сверитьСнимки(корень, путь, выпуск)
+    #expect(ответ == ["пути-проверки-вызовов — отличается", "локальное-имя-пробы — нет источника"])
+    let пустой = Data(#"{"определения":[]}"#.utf8)
+    #expect(try Конструктор.сверитьСнимки(корень, путь, пустой).isEmpty)
+}
