@@ -5,12 +5,15 @@ image=$2
 program=$3
 work=$(mktemp -d "$4/load.XXXXXXXX")
 echo "$work"
+# Последний байт заявки должен быть нужен для разбора графа.
+payload=$(cat "$program")
+payload_bytes=$(printf '%s' "$payload" | wc -c)
 while read -r budget n result; do
     disk="$work/$budget-$n.raw"
     printf '[%s,%s]' "$budget" "$n" > "$disk"
     truncate -s 4096 "$disk"
-    cat "$program" >> "$disk"
-    printf '%*s' "$((n-$(wc -c < "$program")))" '' >> "$disk"
+    printf '%*s' "$((n-payload_bytes))" '' >> "$disk"
+    printf '%s' "$payload" >> "$disk"
     truncate -s 20480 "$disk"
     cp "$disk" "$work/control"
     for sector in 2 3; do
@@ -48,9 +51,15 @@ check_rejection() {
 }
 check_rejection "$work/moved.raw"
 
+# Без истории граница проходит перед последней скобкой того же графа.
+cp "$work/4-12287.raw" "$work/truncated.raw"
+dd if=/dev/zero of="$work/truncated.raw" bs=512 seek=2 count=2 conv=notrunc 2>/dev/null
+printf '[4,12286]' | dd of="$work/truncated.raw" conv=notrunc 2>/dev/null
+check_rejection "$work/truncated.raw"
+
 # Иная программа с той же длиной, адресом и результатом.
 cp "$work/4-8192.raw" "$work/changed.raw"
-sed 's/40,2/41,1/' "$program" | dd of="$work/changed.raw" bs=1 seek=4096 conv=notrunc 2>/dev/null
+printf '%s' "$(sed 's/40,2/41,1/' "$program")" | dd of="$work/changed.raw" bs=1 seek=$((4096+8192-payload_bytes)) conv=notrunc 2>/dev/null
 if cmp -s "$work/changed.raw" "$work/4-8192.raw"; then exit 1; fi
 check_rejection "$work/changed.raw"
 # Без истории другой граф сам по себе допустим.
