@@ -636,7 +636,8 @@ extension ОпределениеОператора {
           let данные = try JSONSerialization.data(withJSONObject: значение, options: [.fragmentsAllowed, .sortedKeys, .withoutEscapingSlashes])
           return String(decoding: данные, as: UTF8.self)
       }
-      let поля = try ОпределениеОператора.фрагментыJSON(план)
+      // План приходит как входной JSON. После удаления отступов действуют пределы определения.
+      let поля = try ОпределениеОператора.фрагментыJSON(компактноеЗначениеJSON(план))
       guard let создание = поля["create"], let итог = поля["result"] else { throw ОшибкаИсполнения("схема", "Нет плана правила " + имя) }
       let строки = try ОпределениеОператора.фрагментыJSON(создание.utf8)
       let связки = try (0..<строки.count).map { номер in
