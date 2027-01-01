@@ -249,6 +249,12 @@ fuma_call_slots:
 #ifdef FUMA_VZ_STATE_PROGRAM
     .section .rodata.cases, "a"
 .LstateProgram:
+#ifdef FUMA_VZ_LOAD_PROGRAM
+    .long .LreserveEnd - .LreserveStart
+.LreserveStart:
+    .incbin FUMA_VZ_RESERVE_PROGRAM
+.LreserveEnd:
+#endif
     .incbin FUMA_VZ_STATE_PROGRAM
 .LstateProgramEnd:
     .text

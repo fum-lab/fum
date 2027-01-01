@@ -50,6 +50,13 @@ check_rejection() {
     cmp "$1" "$work/before"
 }
 check_rejection "$work/moved.raw"
+# Переключение между выдачей и отказом не меняет прежние снимки.
+cp "$work/4-8191.raw" "$work/revoked.raw"
+printf 2 | dd of="$work/revoked.raw" bs=1 seek=1 conv=notrunc 2>/dev/null
+check_rejection "$work/revoked.raw"
+cp "$work/2-8191.raw" "$work/restored.raw"
+printf 4 | dd of="$work/restored.raw" bs=1 seek=1 conv=notrunc 2>/dev/null
+check_rejection "$work/restored.raw"
 
 # Без истории граница проходит перед последней скобкой того же графа.
 cp "$work/4-12287.raw" "$work/truncated.raw"
