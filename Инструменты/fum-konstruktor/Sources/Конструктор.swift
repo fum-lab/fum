@@ -1555,7 +1555,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         // Git и точные фрагменты файла остаются на границе платформы.
         // Область действия и обязательные адреса задаёт принятая программа FUMA.
         var опорыПримеров: ОпределениеОператора?
-        func сверитьОпоры(_ путь: String, _ данные: Data) throws {
+        func сверитьОпоры(_ исходныйПуть: String, _ данные: Data,
+                          запрос: ПотокВызовов.Назначение = .общий) throws -> ПотокВызовов.Назначение {
             if опорыПримеров == nil {
                 let git = ["-C", корень.path, "--literal-pathspecs", "cat-file", "blob"]
                 let сборка = try ОпределениеОператора.разобрать(выполнить("git", git + [
@@ -1565,6 +1566,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     ОпределениеОператора.развернутьПравило("обязательные-примеры", план, сборка))
             }
             guard let опорыПримеров else { throw Отказ("Нет правила обязательных примеров") }
+            let поля = try ОпределениеОператора.фрагментыJSON(данные)
+            let эталон = try выполнить("git", ["-C", корень.path, "--literal-pathspecs", "cat-file", "blob",
+                "HEAD:fuma/packages/типизация/исполнить-место-свёртки.fuma"])
+            guard let образец = try ОпределениеОператора.фрагментыJSON(эталон)["contract"]
+            else { throw Отказ("Нет контракта свёртки в принятом плане") }
+            let роль = try ПотокВызовов.назначениеПлана(поля["contract"] ?? "{}", образец: образец, запрос: запрос)
+            let путь = роль == .свёртка ? "исполнить-место-свёртки" : исходныйПуть
             func допущено(_ адреса: [String]) throws -> Bool {
                 let ввод = try JSONSerialization.data(withJSONObject: [путь.precomposedStringWithCanonicalMapping, адреса] as [Any])
                 let ответ = try AutomationExecutor.выполнить(опорыПримеров, вход: .текст(String(decoding: ввод, as: UTF8.self)))
@@ -1574,12 +1582,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 default: throw Отказ("Нет решения об обязательных примерах")
                 }
             }
-            if try допущено([]) { return }
-            guard let список = try ОпределениеОператора.фрагментыJSON(данные)["cases"],
+            if try допущено([]) { return роль }
+            guard let список = поля["cases"],
                   список.first == "[" else { throw Отказ("Нет массива обязательных примеров") }
             let примеры = try ОпределениеОператора.фрагментыJSON(список.utf8)
             let адреса = примеры.values.map { адресБайтов(Data($0.utf8)) }
             guard try допущено(адреса) else { throw Отказ("Не сохранены обязательные примеры " + путь) }
+            return роль
         }
         var параметры = параметры
         let назначение: ПотокВызовов.Назначение
@@ -1606,17 +1615,17 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let план = URL(fileURLWithPath: параметры[1])
             let имя = план.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
             let снимок = try Data(contentsOf: план)
-            try сверитьОпоры(назначение == .свёртка ? "исполнить-место-свёртки" : имя, снимок)
+            let роль = try сверитьОпоры(имя, снимок, запрос: назначение)
             if параметры[0] == "выпустить-план" {
                 let (данные, граф) = try выпускПлана(имя, снимок)
                 let итог = try адресовать ? сАдресамиМест(данные) : данные
-                try ПотокВызовов.проверитьВыпуск(итог, граф, назначение: назначение)
+                try ПотокВызовов.проверитьВыпуск(итог, граф, назначение: роль)
                 try FileHandle.standardOutput.write(contentsOf: итог)
                 return
             }
             let поток = try режим.map { try ПотокВызовов($0, наблюдатель: КонечныйВвод.определение(параметры[3])) }
             try FileHandle.standardOutput.write(contentsOf: исполнитьВвод(имя, снимок, FileHandle.standardInput.readToEnd(),
-                                                                        поток: поток, адресовать: адресовать, назначение: назначение))
+                                                                        поток: поток, адресовать: адресовать, назначение: роль))
             return
         }
         let запрос = параметры.first.flatMap(Запрос.init(rawValue:))
@@ -1655,14 +1664,18 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 }
                 try свободно()
                 данные = try Data(contentsOf: план)
-                try сверитьОпоры(имя, данные)
+                let роль = try сверитьОпоры(имя, данные)
                 guard (try? ОпределениеОператора.разобрать(данные)) == nil else { throw Отказ("Нужен план с примерами") }
-                try показатьСверку(корень, путь, try выпускСнимка(имя, данные).0)
+                let выпуск = try выпускСнимка(имя, данные)
+                try ПотокВызовов.проверитьВыпуск(выпуск.0, выпуск.1, назначение: роль)
+                try показатьСверку(корень, путь, выпуск.0)
                 try свободно()
             } else {
                 let снимок = try Data(contentsOf: план)
-                try сверитьОпоры(имя, снимок)
-                данные = try выпускПлана(имя, снимок).0
+                let роль = try сверитьОпоры(имя, снимок)
+                let выпуск = try выпускПлана(имя, снимок)
+                try ПотокВызовов.проверитьВыпуск(выпуск.0, выпуск.1, назначение: роль)
+                данные = выпуск.0
             }
             guard try цель(корень, путь, создание: true) == файл
             else { throw Отказ("Не подтверждено создание") }
@@ -1834,7 +1847,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             guard let канон = try файл.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath,
                   let база = try корень.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath,
                   канон.hasPrefix(база + "/") else { throw Отказ("Нет пути исходника внутри корня") }
-            try сверитьОпоры(String(канон.dropFirst(база.count + 1)), проверено)
+            let роль = try сверитьОпоры(String(канон.dropFirst(база.count + 1)), проверено)
             let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
                 attributes: [.posixPermissions: 0o700])
@@ -1845,7 +1858,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let правило = try правилоИзGit("сверка-составной-правки", выполнить("git", git + [
                 "HEAD:fuma/packages/конструктор/сверка-составной-правки.fuma"]))
             try проверено.write(to: копия, options: .withoutOverwriting)
-            let (граф, _) = try выпуск(имя, копия)
+            let (граф, определение) = try выпуск(имя, копия)
+            try ПотокВызовов.проверитьВыпуск(граф, определение, назначение: роль)
             guard try Data(contentsOf: копия) == проверено,
                   let поля = try JSONSerialization.jsonObject(with: проверено) as? [String: Any],
                   let примеры = поля["cases"] as? [Any] else { throw Отказ("Не подтверждён снимок примеров") }

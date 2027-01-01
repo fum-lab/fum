@@ -53,6 +53,17 @@ public struct ПотокВызовов {
 
   public enum Назначение: String, Decodable, Sendable { case общий, свёртка }
 
+  public static func назначениеПлана(_ контракт: String, образец: String, запрос: Назначение) throws -> Назначение {
+    guard let адрес = Bundle.module.resourceURL?.appendingPathComponent("Определения/назначение-контракта-свёртки.fuma")
+    else { throw OperatorMemoryError.invalidFixture("Нет правила назначения контракта") }
+    let правило = try ОпределениеОператора.разобрать(Data(contentsOf: адрес))
+    let режим = String(decoding: try JSONEncoder().encode(запрос.rawValue), as: UTF8.self)
+    let ответ = try AutomationExecutor.выполнить(правило, вход: .текст("[\(контракт),\(образец),\(режим)]"))
+    guard case .текст(let текст) = ответ.результат
+    else { throw OperatorMemoryError.invalidFixture("Нет назначения контракта") }
+    return try JSONDecoder().decode(Назначение.self, from: Data(текст.utf8))
+  }
+
   public static func проверитьДопускВыпуска(имя: String, вложенные: [String], отпечаток: String, назначение: Назначение) throws {
     guard let адрес = Bundle.module.url(forResource: "допуск-готового-выпуска", withExtension: "fuma", subdirectory: "Определения")
     else { throw OperatorMemoryError.invalidFixture("Нет правила допуска готового выпуска") }
