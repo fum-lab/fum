@@ -619,7 +619,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     // Связываем исходные срезы JSON с файлами Git, сохраняя представление строк и целых.
-    static func таблицаВыпуска(_ выпуск: Data, план: Data, читать: (String) throws -> (Data, Data),
+    static func таблицаВыпуска(_ выпуск: Data, план: Data, читать: ([String]) throws -> [(Data, Data)],
                               подтвердить: (String, String) throws -> Void) throws -> Data {
         func поле(_ текст: String, _ ключ: String) throws -> String {
             guard let часть = try ОпределениеОператора.фрагментыJSON(текст.utf8)[ключ]
@@ -640,12 +640,16 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         var тройки: [String] = []
         var строки = ["[\"\",0,\(граф),\(основа)]"]
         var пары: [String] = []
-        for индекс in 0..<набор.count {
+        let тела = try (0..<набор.count).map { индекс -> (String, String, String) in
             guard let тело = набор[String(индекс)] else { throw Отказ("Нет определения") }
             let ключ = try поле(тело, "идентификатор")
             let имя = try JSONDecoder().decode(String.self, from: Data(ключ.utf8))
             guard !имя.isEmpty, !имя.contains("/"), !имя.utf8.contains(0) else { throw Отказ("Неверное имя плана") }
-            let (планТела, выпускТела) = try читать(имя.precomposedStringWithCanonicalMapping)
+            return (тело, ключ, имя.precomposedStringWithCanonicalMapping)
+        }
+        let снимки = try тела.isEmpty ? [] : читать(тела.map { $0.2 })
+        guard снимки.count == тела.count else { throw Отказ("Неполный набор выпусков") }
+        for ((тело, ключ, _), (планТела, выпускТела)) in zip(тела, снимки) {
             let исходник = try ОпределениеОператора.компактноеЗначениеJSON(планТела)
             let тип = try контракт(исходник)
             пары.append("[\(ключ),\(тип)]")
@@ -1189,17 +1193,15 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             if ошибка { throw Отказ("Не все входы подтверждены") }
             return
         }
-        if параметры.first == "проверить-пакет" || параметры.first == "проверить-снимки" {
-            let снимки = параметры.first == "проверить-снимки"
-            let список = Array(параметры.dropFirst(снимки ? 2 : 1))
+        func выпускиПакета(_ список: [String], правило: (String) throws -> Data, источник: (String) throws -> Data,
+                            отчётПакета: (Data) throws -> Void) throws -> [(Data, Data)] {
             guard !список.isEmpty else { throw Отказ("Нужны пути .fuma") }
             let фс = FileManager.default
-            let корень = URL(fileURLWithPath: снимки ? параметры[1] : фс.currentDirectoryPath).resolvingSymlinksInPath()
-            let начальный = try цель(корень, "fuma/packages/типизация/развернуть-правило.fuma")
-            let сборка = try ОпределениеОператора.разобрать(Data(contentsOf: начальный))
+            var результат: [(Data, Data)] = []
+            let сборка = try ОпределениеОператора.разобрать(правило("типизация/развернуть-правило"))
             func оператор(_ имя: String) throws -> ([Int]) throws -> String {
-                let источник = try цель(корень, "fuma/packages/сверка-результата-теста/\(имя).fuma")
-                let выпуск = try ОпределениеОператора.развернутьПравило(имя, Data(contentsOf: источник), сборка)
+                let данные = try правило("сверка-результата-теста/" + имя)
+                let выпуск = try ОпределениеОператора.развернутьПравило(имя, данные, сборка)
                 let правило = try ОпределениеОператора.разобрать(выпуск)
                 return { числа in
                     let вход = String(decoding: try JSONEncoder().encode(числа), as: UTF8.self)
@@ -1219,8 +1221,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
             var размеры: [Int] = [], пути: [String] = [], исходники: [Data] = []
             for (номер, путь) in список.enumerated() {
-                let файл = try цель(корень, путь)
-                let данные = try Data(contentsOf: файл)
+                let файл = URL(fileURLWithPath: путь)
+                let данные = try источник(путь)
                 let снимок = каталог.appendingPathComponent(String(номер), isDirectory: true)
                 try фс.createDirectory(at: снимок, withIntermediateDirectories: false)
                 let копия = снимок.appendingPathComponent(файл.lastPathComponent.precomposedStringWithCanonicalMapping)
@@ -1251,7 +1253,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     начало += число
                     код += число
                 }
-                try FileHandle.standardOutput.write(contentsOf: Data(отчёт.utf8))
+                try отчётПакета(Data(отчёт.utf8))
                 let вход = входПакета(пути[диапазон], связка)
                 let поток = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh", "--пакет-графов", "--имена"] + пути[диапазон], вход)
                 let записи = поток.split(separator: 0, omittingEmptySubsequences: false)
@@ -1267,8 +1269,21 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     let ожидаемый = try ОпределениеОператора.развернутьПравило(граф.идентификатор, исходники[индекс], сборка)
                     guard try ОпределениеОператора.компактныйВыпуск(ожидаемый) ==
                         ОпределениеОператора.компактныйВыпуск(байты) else { throw отказ }
+                    результат.append((исходники[индекс], байты))
                 }
             }
+            return результат
+        }
+        if параметры.first == "проверить-пакет" || параметры.first == "проверить-снимки" {
+            let снимки = параметры.first == "проверить-снимки"
+            let список = Array(параметры.dropFirst(снимки ? 2 : 1))
+            guard !список.isEmpty else { throw Отказ("Нужны пути .fuma") }
+            let корень = URL(fileURLWithPath: снимки ? параметры[1] : FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+            _ = try выпускиПакета(список, правило: { имя in
+                try Data(contentsOf: цель(корень, "fuma/packages/" + имя + ".fuma"))
+            }, источник: { путь in
+                try Data(contentsOf: цель(корень, путь))
+            }) { try FileHandle.standardOutput.write(contentsOf: $0) }
             return
         }
         if параметры.first == "проверить-пару" {
@@ -1753,10 +1768,23 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     let выпуск = try проверенныйВыпуск(имя, план, роль, false)
                     let сверка = try загрузить("сверить-таблицу-тел-выпуска")
                     let набор = try загрузить("проверить-набор-контрактов")
-                    return try таблицаВыпуска(выпуск, план: план, читать: { имя in
-                        let исходник = try источникПравила("типизация/" + имя)
-                        let назначение = try сверитьОпоры(имя, исходник)
-                        return (исходник, try проверенныйВыпуск(имя, исходник, назначение, false))
+                    return try таблицаВыпуска(выпуск, план: план, читать: { имена in
+                        let начало = профиль ? DispatchTime.now().uptimeNanoseconds : nil
+                        var роли: [ПотокВызовов.Назначение] = []
+                        let пары = try выпускиПакета(имена.map { $0 + ".fuma" }, правило: источникПравила, источник: { путь in
+                            let имя = String(путь.dropLast(5))
+                            let исходник = try источникПравила("типизация/" + имя)
+                            роли.append(try сверитьОпоры(имя, исходник))
+                            return исходник
+                        }, отчётПакета: { _ in })
+                        guard пары.count == роли.count else { throw Отказ("Не все роли выпусков проверены") }
+                        for ((_, данные), роль) in zip(пары, роли) {
+                            try ПотокВызовов.проверитьВыпуск(данные, ОпределениеОператора.разобрать(данные), назначение: роль)
+                        }
+                        if let начало {
+                            замеры.append(("пакет-тел-свёртки", DispatchTime.now().uptimeNanoseconds - начало))
+                        }
+                        return пары
                     }) { таблица, источники in
                         let итог = try AutomationExecutor.выполнить(сверка, вход: .текст(таблица))
                         guard case .текст("true") = итог.результат else { throw Отказ("Таблица не подтверждена") }
