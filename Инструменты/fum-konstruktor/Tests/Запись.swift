@@ -323,3 +323,11 @@ import Testing
     let вход = Конструктор.входПакета([путь, "/tmp/два слова.fuma"], "suite")
     #expect(вход == Data("свёртка\0два слова\0suite".utf8))
 }
+
+@Test func страницыСледовГостя() throws {
+    let диск = Data(repeating: 1, count: 4096) + Data(repeating: 2, count: 4096)
+    #expect(try ПакетСледов.страница(диск, номер: 1, всего: 2) == Data(repeating: 2, count: 4096))
+    #expect(throws: Отказ.self) { try ПакетСледов.страница(диск, номер: 2, всего: 2) }
+    #expect(throws: Отказ.self) { try ПакетСледов.страница(диск, номер: 0, всего: 1) }
+    #expect(throws: Отказ.self) { try ПакетСледов.страница(диск.dropLast(), номер: 0, всего: 2) }
+}

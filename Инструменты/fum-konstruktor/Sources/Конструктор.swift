@@ -155,7 +155,7 @@ func планЗапроса(_ снимок: Data, _ запрос: Запрос) 
         """#], снимок)
 }
 
-private func выполнить(_ команда: String, _ параметры: [String], _ вход: Data? = nil, каталог: URL? = nil) throws -> Data {
+func выполнить(_ команда: String, _ параметры: [String], _ вход: Data? = nil, каталог: URL? = nil) throws -> Data {
     let процесс = Process()
     if let каталог {
         процесс.currentDirectoryURL = каталог
@@ -220,7 +220,7 @@ private func сверитьВыпускПослеДопуска(_ копия: UR
         #"include "вызовы"; verify_creation_plan_after_input_check($plan[0])"#, выпуск.path])
 }
 
-private func путьПравилаОперандов(_ имя: String) -> String {
+func путьПравилаОперандов(_ имя: String) -> String {
     "Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemoryProbe/" + имя + ".fuma"
 }
 
@@ -1685,7 +1685,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         // Область действия и обязательные адреса задаёт принятая программа FUMA.
         var опорыПримеров: ОпределениеОператора?
         let изВыпуска = параметры.first == "проверить-вызовы-свёртки"
-        let профиль = изВыпуска && параметры.count == 2 && параметры[1] == "--профиль"
+        let поОдному = изВыпуска && параметры.dropFirst().elementsEqual(["--по-одному", "--профиль"])
+        let профиль = поОдному || (изВыпуска && параметры.count == 2 && параметры[1] == "--профиль")
         let старт = профиль ? DispatchTime.now().uptimeNanoseconds : nil
         var замеры: [(String, UInt64)] = []
         let покрытие = изВыпуска || параметры.first == "проверить-покрытие-свёртки"
@@ -1793,6 +1794,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     let доСледов = профиль ? DispatchTime.now().uptimeNanoseconds : nil
                     try сверитьСледы(план, выпуск: выпуск, граница: граница)
                     if let доСледов { замеры.append(("свежие-следы", DispatchTime.now().uptimeNanoseconds - доСледов)) }
+                    let доГостя = DispatchTime.now().uptimeNanoseconds
+                    try ПакетСледов.сверить(план, выпуск: выпуск, корень: корень, поОдному: поОдному, читать: источникПравила)
+                    if профиль { замеры.append(("следы-Apple-VM", DispatchTime.now().uptimeNanoseconds - доГостя)) }
                     let сверка = try загрузить("сверить-таблицу-тел-выпуска")
                     let набор = try загрузить("проверить-набор-контрактов")
                     return try таблицаВыпуска(выпуск, план: план, читать: { имена in
