@@ -644,6 +644,54 @@ missing=$(git -C "$trial" write-tree)
 .build/release/fum-kommit допуск-путей "$trial" "$base" "$missing"
 ~~~
 
+#### Изменения вне начала вызова
+
+[Позиционная сверка](../../сверка-результата-теста/изменения-строк.fuma)
+сопоставляет две версии одного сценария. Для каждой позиции ключом
+служит пара из номера и текста. Внутри одной версии ключ уникален.
+В последовательности из двух версий ключ второй части встречался
+в первой тогда и только тогда, когда первый индекс меньше длины первой
+части. Повтор с обменом сторон даёт номера затронутых строк до и после
+изменения, начиная с единицы. Вариант без номера пропустил перестановку
+в третьем примере. Семь примеров прошли с позиционным ключом.
+
+Адаптер передаёт фрагменты между LF с сохранением последнего пустого
+фрагмента и связывает отчёт с двумя идентификаторами объектов Git.
+Код сценария не исполняется. Вставка может пометить весь сдвинутый
+хвост. Изменение комментария тоже видно. Сравнение не устанавливает
+истинность условия и не разрешает пропустить тест.
+
+На двух листах Unicode и в сценарии сборки в каталоге RISC-V
+совпали списки из четырёх, трёх и восьми вызовов до и после подмен.
+Сверка показала изменение заголовка цикла в строке 60, аргумента в 49,
+условия в 184 и продолжения вызова в 194. Девять тестов адаптера
+прошли. Повтор в отдельном репозитории с собранным fum-kommit.
+
+~~~sh
+u=fuma/packages/правила-unicode
+rv=fuma/packages/три-исполнителя/RISC-V
+delta=fuma/packages/сверка-результата-теста/изменения-строк.fuma
+trial=$(mktemp -d)
+echo "$trial"
+git -C "$trial" init -q
+git -C "$PWD" rev-parse --path-format=absolute --git-path objects > "$trial/.git/objects/info/alternates"
+base=$(git -C "$PWD" rev-parse HEAD)
+git -C "$trial" read-tree "$base"
+plan=$(git -C "$trial" hash-object -w --stdin < "$delta")
+git -C "$trial" update-index --add --cacheinfo "100644,$plan,$delta"
+bt=$(git -C "$trial" write-tree)
+base=$(git -C "$trial" -c user.name=Fixture -c user.email=test@example.invalid commit-tree "$bt" -m fixture)
+for file in "$rv/проверить-сборку-aarch64.sh" "$u/проверить-ограниченный-лист.sh" "$u/проверить-потоковый-лист.sh"; do
+    blob=$(git -C "$trial" cat-file blob "$base:$file" |
+        sed '184s/-ge 2/-ge 3/;194s/recipe_crc/other_crc/;60s/таблицы графемы/таблицы/;49s/исчезнувшаяГраница(6)/исчезнувшаяГраница(7)/' |
+        git -C "$trial" hash-object -w --stdin)
+    mode=$(git -C "$trial" ls-files -s -- "$file"|cut -d' ' -f1)
+    git -C "$trial" update-index --cacheinfo "$mode,$blob,$file"
+done
+tree=$(git -C "$trial" write-tree)
+.build/release/fum-kommit допуск-путей "$trial" "$base" "$tree"
+~~~
+
 #### Разметка исходного сценария
 
 [Вызовы отказа](../../сверка-результата-теста/вызовы-отказа.fuma)
@@ -1388,6 +1436,6 @@ bash "$pkg/повторить-ввод.sh" "$новый_абсолютный_п�
 Полная проверка журнала UCD в Apple VM прошла за 53,96 с.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2027-01-01 10:02:46 MSK -->
-<!-- content-sha256: sha256:a17007449221db19260f9ae07f670d712247f8985096e3bf9b4e89f06f205b97 -->
+<!-- last-content-edit: 2027-01-01 10:08:01 MSK -->
+<!-- content-sha256: sha256:47be9889754667df6b821e604248084bf0a95d284a24fab8623ab84d5df4df1c -->
 <!-- FUM-MD-RECENCY:END -->

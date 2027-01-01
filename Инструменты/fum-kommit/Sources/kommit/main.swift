@@ -273,17 +273,23 @@ struct Repozitorij {
         let допуск = try правило("допуск-изменения")
         // Привязка двух версий Git к графам FUMA из базы. Сценарий не исполняется.
         var разметка: (ОпределениеОператора, ОпределениеОператора)?
-        func показатьОхват(_ путь: String, _ сторона: String, _ объект: String, _ данные: Data) throws {
+        var сравнениеСтрок: ОпределениеОператора?
+        func показатьОхват(_ путь: String, _ сторона: String, _ объект: String, _ данные: Data) throws -> [String] {
             if разметка == nil {
                 let каталог = "fuma/packages/сверка-результата-теста/"
                 разметка = try (определениеИзGit(база, каталог + "вызовы-отказа.fuma", принято: true),
                                 определениеИзGit(база, каталог + "охват-сценария.fuma", принято: true))
+                let адрес = каталог + "изменения-строк.fuma"
+                if try !git("ls-tree", "-z", база, "--", ":(literal)" + адрес).isEmpty {
+                    сравнениеСтрок = try определениеИзGit(база, адрес, принято: true)
+                }
             }
             guard let (вызовы, охват) = разметка else { throw Oshibka.sostoyaniye }
             var строки = try данные.split(separator: 10, omittingEmptySubsequences: false).map { часть in
                 guard let строка = String(data: часть, encoding: .utf8) else { throw Oshibka.git }
                 return строка
             }
+            let всеСтроки = строки
             if данные.isEmpty || данные.last == 10 { строки.removeLast() }
             let метки = try исполнить(вызовы, JSONEncoder().encode(строки))
             let список = try JSONDecoder().decode([String].self, from: Data(метки.utf8))
@@ -291,6 +297,7 @@ struct Repozitorij {
             let пары = zip(строки, список).map { [$0, $1] }
             let отчёт = try исполнить(охват, JSONEncoder().encode(пары))
             FileHandle.standardError.write(Data("FUMA охват-сценария \(сторона) \(объект) \(путь.debugDescription) \(отчёт)\n".utf8))
+            return всеСтроки
         }
         var ответы: [Data: String] = [:]
         var проверки: [(String, Data)] = []
@@ -300,8 +307,9 @@ struct Repozitorij {
             let ответ = try JSONDecoder().decode(String.self, from: Data(исполнить(снятие, факт.вход).utf8))
             let суффикс = (путь as NSString).pathExtension.lowercased()
             let сценарий = путь.hasPrefix("fuma/packages/") && суффикс == "sh"
+            var прежниеСтроки: [String] = []
             if сценарий, let прежний = факт.прежний {
-                try показатьОхват(путь, "до", прежний, git("cat-file", "blob", прежний))
+                прежниеСтроки = try показатьОхват(путь, "до", прежний, git("cat-file", "blob", прежний))
             }
             var граф = false, текст = false, записи = false, совпадает = false
             var метаданныеРаздачи: Data?
@@ -311,7 +319,13 @@ struct Repozitorij {
                 do { байты = try git("cat-file", "blob", факт.объект) }
                 catch { throw Oshibka.чтениеОбъекта(факт.объект) }
                 текст = !байты.contains(0) && String(data: байты, encoding: .utf8) != nil
-                if сценарий { try показатьОхват(путь, "после", факт.объект, байты) }
+                if сценарий {
+                    let новыеСтроки = try показатьОхват(путь, "после", факт.объект, байты)
+                    if let прежний = факт.прежний, let сравнениеСтрок {
+                        let номера = try исполнить(сравнениеСтрок, JSONEncoder().encode([прежниеСтроки, новыеСтроки]))
+                        FileHandle.standardError.write(Data("FUMA изменения-строк \(прежний) \(факт.объект) \(путь.debugDescription) \(номера)\n".utf8))
+                    }
+                }
                 if суффикс == "torrent" {
                     // Тот же blob, что и у факта Git. Реестр читает правило из базового коммита.
                     let адрес = SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
