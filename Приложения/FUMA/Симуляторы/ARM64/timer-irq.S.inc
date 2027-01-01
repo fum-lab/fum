@@ -59,6 +59,15 @@
 #endif
     adr x13, .LtimerLog
     mov x0, #0
+#ifdef FUMA_VZ_QUOTA_TIMER
+    isb
+    mrs x9, CNTVCT_EL0
+    add x10, x9, x5
+    msr CNTV_CVAL_EL0, x10
+    isb
+    mrs x10, CNTV_CVAL_EL0
+    stp x9, x10, [x1]
+#else
     mov x12, #4096
 #ifdef FUMA_VZ
     isb
@@ -78,6 +87,7 @@
     b.ls .Lfailure
 #else
     b.hi .Lfailure
+#endif
 #endif
 #endif
     msr CNTV_CTL_EL0, x11
@@ -103,6 +113,18 @@
     b .Lstop
 #elif FUMA_TIMER_IRQ > 0
     msr DAIFClr, #2
+#ifdef FUMA_VZ_QUOTA_TIMER
+.LquotaWork:
+    add x2, x2, #1
+    b .LquotaWork
+.LquotaResume:
+    msr VBAR_EL1, x4
+    isb
+    stp x12, x2, [x1, #16]
+    str x9, [x1, #32]
+    msr DAIF, x3
+    ret
+#endif
 #ifdef FUMA_VZ
     isb
     mrs x14, DAIF
@@ -184,6 +206,13 @@
     msr ICC_EOIR1_EL1, x11
 #else
     str w11, [x10, #0x10] // EOIR
+#endif
+#ifdef FUMA_VZ_QUOTA_TIMER
+    adr x10, .LquotaResume
+    msr ELR_EL1, x10
+    mrs x10, SPSR_EL1
+    orr x10, x10, #128
+    msr SPSR_EL1, x10
 #endif
     sev
     eret

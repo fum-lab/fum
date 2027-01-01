@@ -590,6 +590,19 @@ _start:
 .Lwait:
     wfe
     b .Lwait
+#ifdef FUMA_VZ_QUOTA_TIMER
+#define FUMA_VZ 1
+#define FUMA_GIC_VERSION 3
+#define FUMA_TIMER_IRQ 1
+#define FUMA_TIMER_EVENTS 1
+    .global fuma_quota_tick
+fuma_quota_tick:
+    mrs x3, DAIF
+    mrs x4, VBAR_EL1
+    mov x5, x0
+    mov x2, #0
+#include "timer-irq.S.inc"
+#endif
 #ifdef FUMA_VZ_SITE_PAGES
     .balign 8
 .LsiteNotify:
