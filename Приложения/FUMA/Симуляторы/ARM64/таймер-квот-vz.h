@@ -7,6 +7,9 @@
 #include "квант.h"
 #undef graph_main
 #ifdef FUMA_VZ_CONTEXT
+#define graph_main quota_transition
+#include "переход.h"
+#undef graph_main
 enum { TRACE_WORDS = 10 };
 // Один контекст на адрес журнала и корень в пределах загрузочного окна ARM64.
 static int64_t contexts[1+15*35][3];
@@ -43,7 +46,20 @@ static int quota_run(volatile int64_t *p, int64_t incoming) {
 #ifdef FUMA_VZ_CONTEXT
         uint64_t parent = p[263+7*i];
         if (!parent || parent > sizeof contexts / sizeof contexts[0]) return 1;
-        fuma_quota_context_tick(granted, trace, contexts[parent-1]);
+        int64_t *state = contexts[parent-1];
+        int64_t previous[] = {state[0], state[1], state[2]};
+        fuma_quota_context_tick(granted, trace, state);
+        int64_t stopped[] = {trace[3], trace[8], trace[9]};
+        cursor = 0;
+        Value transition = reserve(ARRAY, 4);
+        if (failed) return 1;
+        cells[transition.data] = quota_words(previous, 3);
+        cells[transition.data+1] = quota_words(trace+5, 3);
+        cells[transition.data+2] = quota_words(stopped, 3);
+        cells[transition.data+3] = quota_words(state, 3);
+        if (failed) return 1;
+        Value valid = quota_transition(transition);
+        if (failed || valid.kind != BOOL || valid.data != 1) return 1;
 #else
         fuma_quota_tick(granted, trace);
 #endif
