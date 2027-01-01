@@ -1700,6 +1700,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             return try выполнить("git", ["-C", корень.path, "--literal-pathspecs", "cat-file", "blob",
                 версияПравил + ":fuma/packages/" + название + ".fuma"])
         }
+        var опорыКорня: (контракт: String, адреса: [String])?
+        func адресаПримеров(_ поля: [String: String]) throws -> [String] {
+            guard let список = поля["cases"], список.first == "[" else { throw Отказ("Нет массива обязательных примеров") }
+            return try ОпределениеОператора.фрагментыJSON(список.utf8).values.map { адресБайтов(Data($0.utf8)) }
+        }
         func сверитьОпоры(_ исходныйПуть: String, _ данные: Data,
                           запрос: ПотокВызовов.Назначение = .общий) throws -> ПотокВызовов.Назначение {
             if опорыПримеров == nil {
@@ -1713,11 +1718,22 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let эталон = try источникПравила("типизация/исполнить-место-свёртки")
             guard let образец = try ОпределениеОператора.фрагментыJSON(эталон)["contract"]
             else { throw Отказ("Нет контракта свёртки в принятом плане") }
-            let роль = try ПотокВызовов.назначениеПлана(поля["contract"] ?? "{}", образец: образец, запрос: запрос)
-            let путь = роль == .свёртка ? "исполнить-место-свёртки" : исходныйПуть
+            let контракт = поля["contract"] ?? "{}"
+            let роль = try ПотокВызовов.назначениеПлана(контракт, образец: образец, запрос: запрос)
+            if опорыКорня == nil {
+                let корень = try ОпределениеОператора.фрагментыJSON(источникПравила("типизация/исполнить-корень-экстремума"))
+                guard let форма = корень["contract"] else { throw Отказ("Нет контракта экстремума") }
+                опорыКорня = (форма, try адресаПримеров(корень))
+            }
+            guard let опорыКорня else { throw Отказ("Нет опор экстремума") }
+            let путь = исходныйПуть.precomposedStringWithCanonicalMapping
+            func текст<T: Encodable>(_ значение: T) throws -> String {
+                String(decoding: try JSONEncoder().encode(значение), as: UTF8.self)
+            }
             func допущено(_ адреса: [String]) throws -> Bool {
-                let ввод = try JSONSerialization.data(withJSONObject: [путь.precomposedStringWithCanonicalMapping, адреса] as [Any])
-                let ответ = try AutomationExecutor.выполнить(опорыПримеров, вход: .текст(String(decoding: ввод, as: UTF8.self)))
+                let ввод = try [текст(путь), текст(адреса), контракт, опорыКорня.контракт,
+                                текст(опорыКорня.адреса), текст(роль.rawValue)].joined(separator: ",")
+                let ответ = try AutomationExecutor.выполнить(опорыПримеров, вход: .текст("[\(ввод)]"))
                 switch ответ.результат {
                 case .текст("true"): return true
                 case .текст("false"): return false
@@ -1725,10 +1741,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 }
             }
             if try допущено([]) { return роль }
-            guard let список = поля["cases"],
-                  список.first == "[" else { throw Отказ("Нет массива обязательных примеров") }
-            let примеры = try ОпределениеОператора.фрагментыJSON(список.utf8)
-            let адреса = примеры.values.map { адресБайтов(Data($0.utf8)) }
+            let адреса = try адресаПримеров(поля)
             guard try допущено(адреса) else { throw Отказ("Не сохранены обязательные примеры " + путь) }
             return роль
         }
