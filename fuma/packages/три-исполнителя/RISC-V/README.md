@@ -553,6 +553,50 @@ AArch64, таблиц Unicode и ограниченного листа пока�
 основания. Этот опыт проверяет только базовый план. Для подключения
 двух версий нужны рёбра кандидата в виде данных без исполнения его кода.
 
+#### Два снимка в Git
+
+[Реестр рёбер](../../сверка-результата-теста/рёбра-сценариев.json)
+содержит данные для обхода. Начальные 17 пар получены из значения
+«связи» прежнего плана на FUMA. При наличии реестра в базе именно он
+задаёт связи. Встроенный список прежнего плана оставлен для исторических
+снимков. Swift связывает Git с FUMA, проверяет режим файла и формат пар,
+передаёт пути из diff-tree и два снимка с метками коммита и дерева.
+Отбор оснований и обход выполняет план «версии-сценариев» из базы.
+Отсутствие реестра в кандидате отмечается отдельно. Неизвестный путь
+остаётся в отчёте. Изменение только реестра пока не добавляет сами
+начала изменённых рёбер к путям из diff-tree.
+
+Повтор из корня с собранным fum-kommit. В отдельном репозитории
+изменяются таблицы Unicode и перечень связей. Прежний адаптер показал
+только две пары, новый показал оба листа для базы и пустой список
+для таблиц кандидата. Потребитель «другой.sh» недостижим из таблиц.
+Второе дерево с одноэлементной записью получило отказ. Девять тестов
+swift test --filter proverkikommita прошли.
+
+~~~sh
+edges=fuma/packages/сверка-результата-теста/рёбра-сценариев.json
+trial=$(mktemp -d)
+git -C "$trial" init -q
+git -C "$PWD" rev-parse --path-format=absolute --git-path objects > "$trial/.git/objects/info/alternates"
+base=$(git -C "$PWD" rev-parse HEAD)
+git -C "$trial" read-tree "$base"
+git -C "$trial" update-index --add --cacheinfo "100644,$(git -C "$trial" hash-object -w --stdin < "$edges"),$edges"
+bt=$(git -C "$trial" write-tree)
+old=$(git -C "$trial" -c user.name=Fixture -c user.email=test@example.invalid commit-tree "$bt" -m fixture)
+newblob=$(printf '%s' '[["fuma/packages/правила-unicode/проверить-ограниченный-лист.sh","другой.sh"]]'|git -C "$trial" hash-object -w --stdin)
+git -C "$trial" update-index --cacheinfo "100644,$newblob,$edges"
+file=fuma/packages/правила-unicode/таблицы.json
+oid=$( { git -C "$PWD" cat-file blob "$base:$file"; printf '\n'; } |git -C "$trial" hash-object -w --stdin)
+git -C "$trial" update-index --cacheinfo "100644,$oid,$file"
+tree=$(git -C "$trial" write-tree)
+echo "$trial $old $tree"
+.build/release/fum-kommit допуск-путей "$trial" "$old" "$tree"
+bad=$(printf '%s' '[["a"]]'|git -C "$trial" hash-object -w --stdin)
+git -C "$trial" update-index --cacheinfo "100644,$bad,$edges"
+badTree=$(git -C "$trial" write-tree)
+if .build/release/fum-kommit допуск-путей "$trial" "$old" "$badTree";then exit 1;else echo "отказ $?";fi
+~~~
+
 #### Разметка исходного сценария
 
 [Вызовы отказа](../../сверка-результата-теста/вызовы-отказа.fuma)
@@ -1297,6 +1341,6 @@ bash "$pkg/повторить-ввод.sh" "$новый_абсолютный_п�
 Полная проверка журнала UCD в Apple VM прошла за 53,96 с.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2027-01-01 09:55:18 MSK -->
-<!-- content-sha256: sha256:72296c3353deff8cb3b2fae5b54034d28ff4198010d2a9842f638b3646209458 -->
+<!-- last-content-edit: 2027-01-01 09:58:24 MSK -->
+<!-- content-sha256: sha256:335e16c085f55c94dacd94b2eed4867da1b8f6c3ad471cf11115b5ace86d8971 -->
 <!-- FUM-MD-RECENCY:END -->

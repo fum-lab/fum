@@ -357,8 +357,30 @@ struct Repozitorij {
             ответы[ключ] = вывод
         }
         // Передаём пути из того же diff-tree. Связи и затронутые сценарии определяет FUMA.
-        let связи = "fuma/packages/сверка-результата-теста/зависимые-сценарии.fuma"
-        if try !git("ls-tree", "-z", база, "--", ":(literal)" + связи).isEmpty {
+        let каталогСвязей = "fuma/packages/сверка-результата-теста/"
+        let реестр = каталогСвязей + "рёбра-сценариев.json"
+        let связи = каталогСвязей + "зависимые-сценарии.fuma"
+        if try !git("ls-tree", "-z", база, "--", ":(literal)" + реестр).isEmpty {
+            // Исполняемый план всегда из базы. Из кандидата читаются только пары строк.
+            let обход = try определениеИзGit(база, каталогСвязей + "версии-сценариев.fuma", принято: true)
+            let пути = факты.keys.sorted { $0.lexicographicallyPrecedes($1) }.map { String(decoding: $0, as: UTF8.self) }
+            var снимки: [[Any]] = []
+            for версия in [база, дерево] {
+                let запись = try git("ls-tree", "-z", версия, "--", ":(literal)" + реестр)
+                if запись.isEmpty {
+                    FileHandle.standardError.write(Data("FUMA нет реестра сценариев \(версия)\n".utf8))
+                    continue
+                }
+                guard запись.starts(with: "100644 blob ".utf8) else { throw Oshibka.sostoyaniye }
+                let данные = try git("cat-file", "blob", версия + ":" + реестр)
+                let пары = try JSONDecoder().decode([[String]].self, from: данные)
+                guard пары.allSatisfy({ $0.count == 2 }) else { throw Oshibka.sostoyaniye }
+                снимки.append([версия, пары])
+            }
+            let вход = try JSONSerialization.data(withJSONObject: [пути, снимки] as [Any])
+            let отчёт = try исполнить(обход, вход)
+            FileHandle.standardError.write(Data("FUMA версии-сценариев \(отчёт)\n".utf8))
+        } else if try !git("ls-tree", "-z", база, "--", ":(literal)" + связи).isEmpty {
             let правилоСвязей = try определениеИзGit(база, связи, принято: true)
             let пути = факты.keys.map { String(decoding: $0, as: UTF8.self) }
             let пары = try исполнить(правилоСвязей, JSONEncoder().encode(пути))
