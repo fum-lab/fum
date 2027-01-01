@@ -112,11 +112,40 @@
     msr CNTV_CTL_EL0, xzr
     b .Lstop
 #elif FUMA_TIMER_IRQ > 0
+#ifdef FUMA_VZ_CONTEXT
+    // Вход через ERET открывает IRQ точно на границе возобновления.
+    cmp x8, #12
+    b.hi .Lfailure
+    tst x8, #3
+    b.ne .Lfailure
+    adr x10, .LquotaWork
+    add x10, x10, x8
+    msr ELR_EL1, x10
+    mrs x10, SPSel
+    orr x10, x10, #4
+    bic x14, x3, #128
+    orr x10, x10, x14
+    msr SPSR_EL1, x10
+    eret
+#else
     msr DAIFClr, #2
+#endif
 #ifdef FUMA_VZ_QUOTA_TIMER
 .LquotaWork:
+#ifdef FUMA_VZ_CONTEXT
+    // Однократный вход. При повторном старте вместо продолжения разность вырастет.
     add x2, x2, #1
+.LquotaPair:
+#endif
+    add x2, x2, #1
+#ifdef FUMA_VZ_CONTEXT
+    add x7, x7, #1
+#endif
+#ifdef FUMA_VZ_CONTEXT
+    b .LquotaPair
+#else
     b .LquotaWork
+#endif
 .LquotaResume:
     msr VBAR_EL1, x4
     isb
@@ -208,6 +237,14 @@
     str w11, [x10, #0x10] // EOIR
 #endif
 #ifdef FUMA_VZ_QUOTA_TIMER
+#ifdef FUMA_VZ_CONTEXT
+    mrs x10, ELR_EL1
+    adr x8, .LquotaWork
+    sub x10, x10, x8
+    stp x2, x7, [x6]
+    str x10, [x6, #16]
+    stp x7, x10, [x1, #64]
+#endif
     adr x10, .LquotaResume
     msr ELR_EL1, x10
     mrs x10, SPSR_EL1

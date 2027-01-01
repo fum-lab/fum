@@ -6,13 +6,21 @@
 #define graph_main quota_ticks
 #include "квант.h"
 #undef graph_main
+#ifdef FUMA_VZ_CONTEXT
+enum { TRACE_WORDS = 10 };
+// Один контекст на адрес журнала и корень в пределах загрузочного окна ARM64.
+static int64_t contexts[1+15*35][3];
+extern void fuma_quota_context_tick(uint64_t ticks, volatile int64_t *trace, int64_t *context);
+#else
+enum { TRACE_WORDS = 5 };
 extern void fuma_quota_tick(uint64_t ticks, volatile int64_t *trace);
+#endif
 
 static int quota_run(volatile int64_t *p, int64_t incoming) {
     uint64_t count = p[261];
     // Журнал заканчивается перед сводкой. Подробные замеры занимают свободный хвост.
     if (count > (507-262)/7) return 1;
-    unsigned available = (507-262-7*count)/5;
+    unsigned available = (507-262-7*count)/TRACE_WORDS;
     unsigned traces = count < available ? count : available;
     unsigned started = 0;
     int64_t granted = 0, spent = incoming;
@@ -30,9 +38,15 @@ static int quota_run(volatile int64_t *p, int64_t incoming) {
         granted = pair[0];
         spent = pair[1];
         if (!granted) continue;
-        int64_t local[5];
-        volatile int64_t *trace = i < traces ? p+507-5*traces+5*i : local;
+        int64_t local[TRACE_WORDS];
+        volatile int64_t *trace = i < traces ? p+507-TRACE_WORDS*traces+TRACE_WORDS*i : local;
+#ifdef FUMA_VZ_CONTEXT
+        uint64_t parent = p[263+7*i];
+        if (!parent || parent > sizeof contexts / sizeof contexts[0]) return 1;
+        fuma_quota_context_tick(granted, trace, contexts[parent-1]);
+#else
         fuma_quota_tick(granted, trace);
+#endif
         uint64_t elapsed = (uint64_t)trace[2] - (uint64_t)trace[0];
         if (elapsed > INT64_MAX) return 1;
         spent = elapsed;
@@ -41,7 +55,11 @@ static int quota_run(volatile int64_t *p, int64_t incoming) {
     p[508] = started;
     p[509] = spent;
     p[510] = traces;
+#ifdef FUMA_VZ_CONTEXT
+    p[507] = 0x34545146; // FQT4
+#else
     p[507] = 0x33545146; // FQT3
+#endif
     return 0;
 }
 
