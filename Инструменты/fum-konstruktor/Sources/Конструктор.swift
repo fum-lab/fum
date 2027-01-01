@@ -601,6 +601,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return try выпускПлана(имя, данные)
     }
 
+    static func данныеПрофиля(_ замеры: [(String, UInt64)], всего: UInt64) throws -> Data {
+        let строки = замеры.map { [$0.0, $0.1] as [Any] }
+        return try JSONSerialization.data(withJSONObject: [всего, строки] as [Any])
+    }
+
     // Связываем исходные срезы JSON с файлами Git, сохраняя представление строк и целых.
     static func таблицаВыпуска(_ выпуск: Data, план: Data, читать: (String) throws -> (Data, Data),
                               подтвердить: (String, String) throws -> Void) throws -> Data {
@@ -1617,6 +1622,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         // Область действия и обязательные адреса задаёт принятая программа FUMA.
         var опорыПримеров: ОпределениеОператора?
         let изВыпуска = параметры.first == "проверить-вызовы-свёртки"
+        let профиль = изВыпуска && параметры.count == 2 && параметры[1] == "--профиль"
+        let старт = профиль ? DispatchTime.now().uptimeNanoseconds : nil
+        var замеры: [(String, UInt64)] = []
         let покрытие = изВыпуска || параметры.first == "проверить-покрытие-свёртки"
         var версияПравил: String?
         func источникПравила(_ название: String) throws -> Data {
@@ -1662,14 +1670,18 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
         func проверенныйВыпуск(_ имя: String, _ снимок: Data, _ роль: ПотокВызовов.Назначение,
                                _ адресовать: Bool) throws -> Data {
+            let начало = профиль ? DispatchTime.now().uptimeNanoseconds : nil
             let (данные, граф) = try выпускПлана(имя, снимок)
             let итог = try адресовать ? сАдресамиМест(данные) : данные
             try ПотокВызовов.проверитьВыпуск(итог, граф, назначение: роль)
+            if let начало {
+                замеры.append((имя, DispatchTime.now().uptimeNanoseconds - начало))
+            }
             return итог
         }
         let проверятьПару = параметры.first == "проверить-выпущенную-пару"
         if покрытие || проверятьПару || параметры.first == "снимок-выпущенной-пары" {
-            let автоматически = изВыпуска && параметры.count == 1
+            let автоматически = изВыпуска && (параметры.count == 1 || профиль)
             guard автоматически || (проверятьПару ? параметры.count >= 6 : параметры.count == 3) else {
                 throw Отказ(проверятьПару ? "Нужны два пути планов, граф приёма и цепочка графов"
                     : "Нужны только два пути планов")
@@ -1732,6 +1744,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         "дополнить-ответы-областью", "дополнить-ответы-планами"],
                     проверка: "принять-покрытие-вызовов", загрузка: загрузить
                 ) { пара }
+                if let старт {
+                    let запись = try данныеПрофиля(замеры, всего: DispatchTime.now().uptimeNanoseconds - старт)
+                    try FileHandle(fileDescriptor: 3, closeOnDealloc: false).write(contentsOf: запись)
+                }
                 try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
             }
             return
