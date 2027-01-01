@@ -6,7 +6,10 @@ public enum КонечныйВвод {
     guard let текст = String(data: данные, encoding: .utf8) else {
       throw CocoaError(.fileReadInapplicableStringEncoding)
     }
-    let вход = "[\(пара),\(текст)]"
+    let вставка = пара.utf8.count + данные.count + 3 <= 262_144
+      ? текст
+      : String(decoding: try ОпределениеОператора.компактноеЗначениеJSON(данные), as: UTF8.self)
+    let вход = "[\(пара),\(вставка)]"
     guard вход.utf8.count <= 262_144 else {
       throw ОшибкаИсполнения("предел-ввода", "Пара с данными превышает предел ввода")
     }

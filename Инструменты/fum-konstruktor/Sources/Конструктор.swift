@@ -601,6 +601,17 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return try выпускПлана(имя, данные)
     }
 
+    static func снимокПары(_ первый: String, _ второй: String,
+                           проверить: (String, Data) throws -> Void) throws -> Data {
+        func прочитать(_ путь: String) throws -> Data {
+            let файл = URL(fileURLWithPath: путь)
+            let снимок = try Data(contentsOf: файл)
+            try проверить(файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping, снимок)
+            return снимок
+        }
+        return try Data("[".utf8) + прочитать(первый) + Data(",".utf8) + прочитать(второй) + Data("]".utf8)
+    }
+
     fileprivate static func выпускПлана(_ имя: String, _ данные: Data) throws -> (Data, ОпределениеОператора) {
         let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
@@ -1590,6 +1601,22 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             guard try допущено(адреса) else { throw Отказ("Не сохранены обязательные примеры " + путь) }
             return роль
         }
+        func проверенныйВыпуск(_ имя: String, _ снимок: Data, _ роль: ПотокВызовов.Назначение,
+                               _ адресовать: Bool) throws -> Data {
+            let (данные, граф) = try выпускПлана(имя, снимок)
+            let итог = try адресовать ? сАдресамиМест(данные) : данные
+            try ПотокВызовов.проверитьВыпуск(итог, граф, назначение: роль)
+            return итог
+        }
+        if параметры.first == "снимок-выпущенной-пары" {
+            guard параметры.count == 3 else { throw Отказ("Нужны два пути планов") }
+            let пара = try снимокПары(параметры[1], параметры[2]) { имя, снимок in
+                let роль = try сверитьОпоры(имя, снимок)
+                _ = try проверенныйВыпуск(имя, снимок, роль, false)
+            }
+            try FileHandle.standardOutput.write(contentsOf: пара)
+            return
+        }
         var параметры = параметры
         let назначение: ПотокВызовов.Назначение
         switch параметры.first {
@@ -1617,9 +1644,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let снимок = try Data(contentsOf: план)
             let роль = try сверитьОпоры(имя, снимок, запрос: назначение)
             if параметры[0] == "выпустить-план" {
-                let (данные, граф) = try выпускПлана(имя, снимок)
-                let итог = try адресовать ? сАдресамиМест(данные) : данные
-                try ПотокВызовов.проверитьВыпуск(итог, граф, назначение: роль)
+                let итог = try проверенныйВыпуск(имя, снимок, роль, адресовать)
                 try FileHandle.standardOutput.write(contentsOf: итог)
                 return
             }

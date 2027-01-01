@@ -53,3 +53,12 @@ private func графСнимка() throws -> ПодготовленныйГра
   let вход = try КонечныйВвод.дополнить("[{},true]", из: канал.fileHandleForReading)
   #expect(вход == "[[{},true],[1,2]\n]")
 }
+
+@Test func снимокДвухГрафовСОтступамиНаГранице() throws {
+  let пара = "[" + String(repeating: " ", count: 262_129) + "]"
+  let канал = Pipe()
+  try канал.fileHandleForWriting.write(contentsOf: Data(#"[    "а б"    ]"#.utf8))
+  try канал.fileHandleForWriting.close()
+  let вход = try КонечныйВвод.дополнить(пара, из: канал.fileHandleForReading)
+  #expect(вход.hasSuffix(",[\"а б\"]]"))
+}

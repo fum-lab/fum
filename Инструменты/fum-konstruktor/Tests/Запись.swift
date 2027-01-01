@@ -227,3 +227,16 @@ import Testing
     #expect(try Data(contentsOf: корень.appendingPathComponent(а)) == после)
     #expect(try Data(contentsOf: корень.appendingPathComponent(б)) == после)
 }
+
+@Test func снимокВыпущеннойПары() throws {
+    let файл = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: файл) }
+    try Data(" { }".utf8).write(to: файл, options: .withoutOverwriting)
+    let пара = try Конструктор.снимокПары(файл.path, файл.path) { _, _ in
+        try Data("[]".utf8).write(to: файл, options: .atomic)
+    }
+    #expect(пара == Data("[ { },[]]".utf8))
+    #expect(throws: Отказ.self) {
+        try Конструктор.снимокПары(файл.path, файл.path) { _, _ in throw Отказ("Отказ выпуска") }
+    }
+}
