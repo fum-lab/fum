@@ -1,6 +1,27 @@
 import Foundation
 
 public enum КонечныйВвод {
+  public static func входДиагностики(_ план: Data) throws -> String {
+    typealias О = ОпределениеОператора
+    let поля = try О.фрагментыJSON(О.компактноеЗначениеJSON(план))
+    guard let контракт = поля["contract"], let тип = try О.фрагментыJSON(контракт.utf8)["вход"],
+          let состав = поля["definitions"], состав.first == "[",
+          let связи = поля["create"], связи.first == "[",
+          let примеры = поля["cases"], примеры.first == "[",
+          let пример = try О.фрагментыJSON(примеры.utf8)["0"],
+          let вход = try О.фрагментыJSON(пример.utf8)["вход"]
+    else { throw CocoaError(.fileReadCorruptFile) }
+    let строки = try О.фрагментыJSON(связи.utf8)
+    let пары = try (0..<строки.count).map { номер -> [String] in
+      guard let запись = строки[String(номер)], запись.first == "[" else { throw CocoaError(.fileReadCorruptFile) }
+      let пара = try О.фрагментыJSON(запись.utf8)
+      guard пара.count == 2, let ключ = пара["0"] else { throw CocoaError(.fileReadCorruptFile) }
+      return [try JSONDecoder().decode(String.self, from: Data(ключ.utf8)), запись]
+    }
+    let данные = try JSONSerialization.data(withJSONObject: [тип, состав, пары, вход] as [Any], options: .withoutEscapingSlashes)
+    return String(decoding: данные, as: UTF8.self)
+  }
+
   public static func исполнитьСоСнимком(
     _ поток: FileHandle, пути: [String], проверка: String?, дополнение: () throws -> Data?
   ) throws -> String {

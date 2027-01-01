@@ -635,6 +635,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return Data(таблица.utf8)
     }
 
+    static func диагностическаяПара(_ текст: String, проверить: (String, Data) throws -> Void) throws -> Data {
+        let планы = try JSONDecoder().decode([String].self, from: Data(текст.utf8))
+        guard планы.count == 2, планы.allSatisfy({ !$0.isEmpty }) else { throw Отказ("Нужны два полных плана") }
+        try проверить("префикс-свёртки", Data(планы[0].utf8))
+        try проверить("ветви-свёртки", Data(планы[1].utf8))
+        return Data(("[" + планы.joined(separator: ",") + "]").utf8)
+    }
+
     static func снимокПары(_ первый: String, _ второй: String,
                            проверить: (String, Data) throws -> Void) throws -> Data {
         func прочитать(_ путь: String) throws -> Data {
@@ -1653,19 +1661,44 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
         let проверятьПару = параметры.first == "проверить-выпущенную-пару"
         if покрытие || проверятьПару || параметры.first == "снимок-выпущенной-пары" {
-            guard проверятьПару ? параметры.count >= 6 : параметры.count == 3 else {
+            let автоматически = изВыпуска && параметры.count == 1
+            guard автоматически || (проверятьПару ? параметры.count >= 6 : параметры.count == 3) else {
                 throw Отказ(проверятьПару ? "Нужны два пути планов, граф приёма и цепочка графов"
                     : "Нужны только два пути планов")
             }
-            let пара = try снимокПары(параметры[1], параметры[2]) { имя, снимок in
+            func проверитьПлан(_ имя: String, _ снимок: Data) throws {
                 let роль = try сверитьОпоры(имя, снимок)
                 _ = try проверенныйВыпуск(имя, снимок, роль, false)
             }
-            if покрытие {
+            func прочитатьПару() throws -> Data {
+                try снимокПары(параметры[1], параметры[2], проверить: проверитьПлан)
+            }
+            if !покрытие {
+                let пара = try прочитатьПару()
+                if проверятьПару {
+                    let ответ = try КонечныйВвод.исполнитьСоСнимком(
+                        .standardInput, пути: Array(параметры.dropFirst(4)), проверка: параметры[3]
+                    ) { пара }
+                    try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
+                } else {
+                    try FileHandle.standardOutput.write(contentsOf: пара)
+                }
+                return
+            } else {
                 func загрузить(_ имя: String) throws -> ОпределениеОператора {
                     let план = try источникПравила("типизация/" + имя)
                     let роль = try сверитьОпоры(имя, план)
                     return try ОпределениеОператора.разобрать(проверенныйВыпуск(имя, план, роль, false))
+                }
+                let пара: Data
+                if автоматически {
+                    let правило = try загрузить("планы-диагностики-свёртки")
+                    let план = try источникПравила("типизация/исполнить-место-свёртки")
+                    let итог = try AutomationExecutor.выполнить(правило, вход: .текст(КонечныйВвод.входДиагностики(план)))
+                    guard case .текст(let текст) = итог.результат else { throw Отказ("Нет диагностических планов") }
+                    пара = try диагностическаяПара(текст, проверить: проверитьПлан)
+                } else {
+                    пара = try прочитатьПару()
                 }
                 func таблица() throws -> Data {
                     guard изВыпуска else { return try КонечныйВвод.прочитать(.standardInput, предел: 262_144) }
@@ -1685,13 +1718,6 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     проверка: "принять-покрытие-вызовов", загрузка: загрузить
                 ) { пара }
                 try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
-            } else if проверятьПару {
-                let ответ = try КонечныйВвод.исполнитьСоСнимком(
-                    .standardInput, пути: Array(параметры.dropFirst(4)), проверка: параметры[3]
-                ) { пара }
-                try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
-            } else {
-                try FileHandle.standardOutput.write(contentsOf: пара)
             }
             return
         }
