@@ -241,6 +241,10 @@ public struct ОпределениеОператора: Equatable, Sendable {
   }
 
   public static func разобрать(_ данные: Data) throws -> ОпределениеОператора {
+    try разобрать(данные, части: nil)
+  }
+
+  private static func разобрать(_ данные: Data, части: [Data]?) throws -> ОпределениеОператора {
     var разбор = try РазборОпределения(данные)
     let владелец = try ВладелецВложенияJSON(чтение: &разбор)
     defer { withExtendedLifetime(владелец) {} }
@@ -261,13 +265,46 @@ public struct ОпределениеОператора: Equatable, Sendable {
       правила: try поля["правила"]!.массив().map(ПравилоБайтов.разобрать),
       шаги: try поля["шаги"]!.массив().map { try ШагОператора.разобрать($0, владелец: владелец) })
     определение.схема = схема
-    if схема == "fum.определение-оператора.2" {
+    if let части {
+      guard схема == "fum.определение-оператора.2",
+            let адрес = Bundle.module.url(forResource: "связать-выпуск-пакета",
+              withExtension: "fuma", subdirectory: "Определения")
+      else { throw OperatorMemoryError.invalidFixture("Нет привязки выпуска") }
+      let ссылки = try поля["определения"]!.массив().map { try $0.строка() }
+      let снимки = части.enumerated().map { [sha256Hex($0.element), String($0.offset)] }
+      let запрос = try JSONSerialization.data(withJSONObject: [sha256Hex(данные), ссылки, снимки] as [Any])
+      let правило = try разобрать(Data(contentsOf: адрес))
+      let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: запрос, as: UTF8.self)))
+      guard case .текст(let json) = ответ.результат,
+            let ряд = try? JSONDecoder().decode([String].self, from: Data(json.utf8)),
+            let выпуск = ряд.first, ряд.count == ссылки.count + 1
+      else { throw OperatorMemoryError.invalidFixture("Не подтверждены адреса выпуска") }
+      определение.определения = try ряд.dropFirst().map { место in
+        guard let номер = Int(место), части.indices.contains(номер)
+        else { throw OperatorMemoryError.invalidFixture("Нет снимка части") }
+        var чтение = try РазборОпределения(части[номер])
+        let часть = try ВладелецВложенияJSON(чтение: &чтение)
+        return try ЧистоеОпределение.разобрать(часть.корень, владелец: часть)
+      }
+      try ПотокВызовов.проверитьДопускВыпуска(имя: определение.идентификатор,
+        вложенные: определение.определения.map(\.идентификатор), отпечаток: выпуск, назначение: .свёртка)
+    } else if схема == "fum.определение-оператора.2" {
       определение.определения = try поля["определения"]!.массив().map {
         try ЧистоеОпределение.разобрать($0, владелец: владелец)
       }
     }
     try определение.проверить()
     return определение
+  }
+
+  public static func прочитатьПакет(_ путь: String, части: [String],
+    правило: (String) throws -> Data) throws -> ОпределениеОператора {
+    guard части.count <= 32 else { throw OperatorMemoryError.invalidFixture("Слишком много частей") }
+    let снимок = try КонечныйВвод.определение(путь)
+    let пакет = try разобрать(снимок, части: части.map(КонечныйВвод.определение))
+    try пакет.проверитьОперанды(бинарная: правило("тип-бинарной-операции"),
+      допуск: правило("допуск-операндов"), ветви: правило("тип-ветвей"))
+    return пакет
   }
 
   func проверить() throws {

@@ -352,6 +352,14 @@ struct FUMStructuringOperatorMemoryProbe {
         try FileHandle.standardOutput.write(contentsOf: Data(текст.utf8))
         return
       }
+      if arguments.first == "исполнить-свёртку-по-ссылкам", arguments.count >= 2 {
+        let пакет = try ОпределениеОператора.прочитатьПакет(arguments[1],
+          части: Array(arguments.dropFirst(2)), правило: правилоПроверки)
+        let вход = try КонечныйВвод.прочитать(.standardInput, предел: 262_144)
+        guard let текст = String(data: вход, encoding: .utf8) else { throw CocoaError(.fileReadInapplicableStringEncoding) }
+        try вывестиНаблюдение(AutomationExecutor.выполнить(пакет, вход: .текст(текст)))
+        return
+      }
       let назначения: [String: ПотокВызовов.Назначение] = [
         "исполнить": .общий, "исполнить-свёртку": .свёртка,
         "исполнить-место-свёртки": .местоСвёртки,
@@ -476,6 +484,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --происхождение|--дерево-источников|--места-вызовов <граф FUMA> 3>происхождение.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --места-с-входом <граф FUMA> 3>история 4>вход
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --места-с-ответом <граф FUMA> 3>история 4>вход 5>ответ
+            FUMStructuringOperatorMemoryProbe исполнить-свёртку-по-ссылкам <корень> <часть> ...
             FUMStructuringOperatorMemoryProbe исполнить-свёртку --определение <JSON> --вход текст --места-с-передачами <граф FUMA> 3>история 4>передачи
             FUMStructuringOperatorMemoryProbe (исполнить-место-свёртки|исполнить-корень-экстремума) --определение <JSON> --вход текст
             FUMStructuringOperatorMemoryProbe перевести-вызовы <определение> >main.swift
@@ -658,6 +667,10 @@ struct FUMStructuringOperatorMemoryProbe {
       }
     }
     let наблюдение = try AutomationExecutor.выполнить(определение, вход: вход) { замеры.append($0) }
+    try вывестиНаблюдение(наблюдение)
+  }
+
+  private static func вывестиНаблюдение(_ наблюдение: some Encodable) throws {
     try FileHandle.standardOutput.write(contentsOf: каноническиеДанные(наблюдение) + Data([10]))
   }
 
