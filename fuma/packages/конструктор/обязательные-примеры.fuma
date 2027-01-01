@@ -22,20 +22,20 @@
       "опорыМеста",
       [
         "массив",
-        "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
-        "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE=",
-        "EqTtutf4eLGMzfNt0xL5l4x3ZRnMeuw9iBaqnKaEvE8=",
-        "TgPxKfqybG+FBOTM7Buy5IdTCuT0vrNRWNq5CNZuP4c=",
-        "pWB7T42nmP7Tx3qhOBj7enJ1QmqvyLzhEU4L9e9Rrvs=",
-        "4DptKg2HAHE6/QgA2luH+uxLDZs5MoIiu7/O6Vyyix4=",
-        "0OFK1Gnp7XkNBF+717iNFIwJMS06u51p/sWXfxJzUlA=",
-        "Adtv+TsSCHK5/a8gVRq7wus7mS7Plg/rr6+HF/Ys2bQ=",
-        "Sx07a10qp9nzZEnZDSgd9cHdDdUcZLgkH3DGkrgpFq4=",
-        "vU/ZNHwJfq/p3XS3yZyIbgq1L0NB+GgKMCAN2tYTblQ=",
-        "lusjgRyqH+zsqNl2dJB1qNuQQzxcyFng63qa/ggVxSs=",
-        "L9VAaa87CEBeGCdTtzLPfejXuohfSMbj0/qs69EbxZo=",
-        "wlwL1CsyIToUrbS05h3pjwJQHBzPrw7M/VDU1pbrkGk=",
-        "xQ5T+J5OnKGQZvfOO+uuE9waLcvs06zP8erygaSAWT0="
+        "Fh29B9jRcskUaHQPKO3Ovdt52Xk5Nw48gzpNxtrjkxQ=",
+        "UEnh9G5LO0C/bGhFjQiejjpnFRz1dP2IjwU5XKazu6I=",
+        "ELmLsfi1RfAPx7V4/sVk1VtEzxGtfs7DiiYOOtpf/ZI=",
+        "1i0wiRut5OsI3U+sWGKWibuMQOcw5pKn/2+E2duzs4g=",
+        "mzLjU7UTxUpvATfsY0s5FP88wSl/dwHdMK0EymMKwKg=",
+        "fM7DTF1isfz6Ode6aCDLOjMCKyGPXj5etYsrjXVU9xE=",
+        "myFuT7hpF5m8MtTjwxl1kqBcrYTWGRGMzijBhE2estE=",
+        "xt33xIyyAxVXpbZwawmg03VExblCZOVF1lAH7Wmhrk0=",
+        "/sfwK2lxzd0b52c+lG+zEyOdpHOE3tndXdTxnOrL0pA=",
+        "Y//i4qzzXbH+YUUp75+baQzCKPmk/qFwpoQxv7xyXDg=",
+        "gkUtMEC/QOVJKfkwMspVPTsdj2q/HeXUPLrwOnfjHv8=",
+        "RbsqL1xhgrI6vFWIcIHfx1n0YgRb1xPjmuBS4MW8erk=",
+        "aiSajZmZwG8HZv1jwLxSsKw4hc2D/WFwQWTuPNwyLPk=",
+        "Gp8i8TxwRPjYapJrE+2DX4a2QLyC8vEPoCtGDBYp5TQ="
       ]
     ],
     ["путь",["путь",["переменная","вход"],0]],
@@ -44,7 +44,7 @@
     ["имяКорня",["если",["равно",["переменная","путь"],"исполнить-корень-экстремума"],["истина"],["равно",["переменная","путь"],"fuma/packages/типизация/исполнить-корень-экстремума.fuma"]]],
     ["имяМеста",["если",["равно",["переменная","путь"],"исполнить-место-свёртки"],["истина"],["равно",["переменная","путь"],["переменная","цель"]]]],
     ["пакет",["если",["равно",["переменная","путь"],"исполнить-пакет-по-графу"],["истина"],["равно",["переменная","путь"],"fuma/packages/типизация/исполнить-пакет-по-графу.fuma"]]],
-    ["опорыПакета",["массив","1thfFfYYyXj574rAtkA5cHJ+5kcUjTDaKtqkMGKOUNw=","OHLW7GPyvAjx2htqWADBSWXgAXgQsYqxjTxjnvpxav8=","tm4KT958w6W4MztSzRVakqxqOg6rRa7f9qNXTZCIBow=","vNB1brWnow38Ka6kANGHXZtNtigL7Uks0HnD2H6ugpI=","JIfgIiI0oM1cNf9PWQTNX7rhPcrJf0RbKxamxCPDzPM="]],
+    ["опорыПакета",["массив","SbHRolx1bXD+uLQjDgmKSUAzt6FZYkLtD+kGI1hyNOo=","ZGmjjyQ5L9X48zOEaFTaqjwKY+AgfeeeY0Qq3tbRXb0=","kgAmc0c1azAlvV7OpvVRPGcggkKmhnu8HTeCO0TOYQE=","4iD5ou+T5qCNCBxkegTGys/cRcxhhaolGDm+QDFNz14=","/LcamNLts1e4wo7GmSxckdVBjMg8z6x/wsEM95kxJM4="]],
     ["опоры",["если",["переменная","экстремум"],["путь",["переменная","вход"],4],["если",["переменная","пакет"],["переменная","опорыПакета"],["переменная","опорыМеста"]]]],
     ["требуются",["если",["переменная","экстремум"],["истина"],["если",["если",["переменная","пакет"],["истина"],["переменная","имяМеста"]],["истина"],["равно",["переменная","роль"],"свёртка"]]]],
     ["допустим",["если",["равно",["переменная","экстремум"],["переменная","имяКорня"]],
@@ -54,7 +54,7 @@
 ["свернуть-массив",["переменная","опоры"],["истина"],"опора","все",["если",["переменная","все"],["свернуть-массив",["путь",["переменная","вход"],1],["ложь"],"адрес","есть",["если",["переменная","есть"],["истина"],["равно",["переменная","адрес"],["переменная","опора"]]]],["ложь"]]]
   ,["истина"]],["ложь"]],
   "cases":[
-    {"вход":["исполнить-пакет-по-графу",["1thfFfYYyXj574rAtkA5cHJ+5kcUjTDaKtqkMGKOUNw=","OHLW7GPyvAjx2htqWADBSWXgAXgQsYqxjTxjnvpxav8=","tm4KT958w6W4MztSzRVakqxqOg6rRa7f9qNXTZCIBow=","vNB1brWnow38Ka6kANGHXZtNtigL7Uks0HnD2H6ugpI=","JIfgIiI0oM1cNf9PWQTNX7rhPcrJf0RbKxamxCPDzPM="],{},{"а":1},[],"свёртка"],"ожидание":true},
+    {"вход":["исполнить-пакет-по-графу",["SbHRolx1bXD+uLQjDgmKSUAzt6FZYkLtD+kGI1hyNOo=","ZGmjjyQ5L9X48zOEaFTaqjwKY+AgfeeeY0Qq3tbRXb0=","kgAmc0c1azAlvV7OpvVRPGcggkKmhnu8HTeCO0TOYQE=","4iD5ou+T5qCNCBxkegTGys/cRcxhhaolGDm+QDFNz14=","/LcamNLts1e4wo7GmSxckdVBjMg8z6x/wsEM95kxJM4="],{},{"а":1},[],"свёртка"],"ожидание":true},
     {"вход":["fuma/packages/типизация/исполнить-пакет-по-графу.fuma",[],{},{"а":1},[],"общий"],"ожидание":false},
     {"вход":["иной",["х","у"],{"а":1},{"а":1},["х","у"],"общий"],"ожидание":false},
     {"вход":["иной",["х","у"],{"а":1},{"а":1},["х","у"],"свёртка"],"ожидание":false},
@@ -72,8 +72,8 @@
       "вход": [
         "fuma/packages/типизация/исполнить-место-свёртки.fuma",
         [
-          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
-          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE="
+          "Fh29B9jRcskUaHQPKO3Ovdt52Xk5Nw48gzpNxtrjkxQ=",
+          "UEnh9G5LO0C/bGhFjQiejjpnFRz1dP2IjwU5XKazu6I="
         ]
       ,{},{"а":1},["х"],"общий"],
       "ожидание": false
@@ -82,20 +82,20 @@
       "вход": [
         "fuma/packages/типизация/исполнить-место-свёртки.fuma",
         [
-          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
-          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE=",
-          "EqTtutf4eLGMzfNt0xL5l4x3ZRnMeuw9iBaqnKaEvE8=",
-          "TgPxKfqybG+FBOTM7Buy5IdTCuT0vrNRWNq5CNZuP4c=",
-          "pWB7T42nmP7Tx3qhOBj7enJ1QmqvyLzhEU4L9e9Rrvs=",
-          "4DptKg2HAHE6/QgA2luH+uxLDZs5MoIiu7/O6Vyyix4=",
-          "0OFK1Gnp7XkNBF+717iNFIwJMS06u51p/sWXfxJzUlA=",
-          "Adtv+TsSCHK5/a8gVRq7wus7mS7Plg/rr6+HF/Ys2bQ=",
-          "Sx07a10qp9nzZEnZDSgd9cHdDdUcZLgkH3DGkrgpFq4=",
-          "vU/ZNHwJfq/p3XS3yZyIbgq1L0NB+GgKMCAN2tYTblQ=",
-          "lusjgRyqH+zsqNl2dJB1qNuQQzxcyFng63qa/ggVxSs=",
-          "L9VAaa87CEBeGCdTtzLPfejXuohfSMbj0/qs69EbxZo=",
-          "wlwL1CsyIToUrbS05h3pjwJQHBzPrw7M/VDU1pbrkGk=",
-          "xQ5T+J5OnKGQZvfOO+uuE9waLcvs06zP8erygaSAWT0="
+          "Fh29B9jRcskUaHQPKO3Ovdt52Xk5Nw48gzpNxtrjkxQ=",
+          "UEnh9G5LO0C/bGhFjQiejjpnFRz1dP2IjwU5XKazu6I=",
+          "ELmLsfi1RfAPx7V4/sVk1VtEzxGtfs7DiiYOOtpf/ZI=",
+          "1i0wiRut5OsI3U+sWGKWibuMQOcw5pKn/2+E2duzs4g=",
+          "mzLjU7UTxUpvATfsY0s5FP88wSl/dwHdMK0EymMKwKg=",
+          "fM7DTF1isfz6Ode6aCDLOjMCKyGPXj5etYsrjXVU9xE=",
+          "myFuT7hpF5m8MtTjwxl1kqBcrYTWGRGMzijBhE2estE=",
+          "xt33xIyyAxVXpbZwawmg03VExblCZOVF1lAH7Wmhrk0=",
+          "/sfwK2lxzd0b52c+lG+zEyOdpHOE3tndXdTxnOrL0pA=",
+          "Y//i4qzzXbH+YUUp75+baQzCKPmk/qFwpoQxv7xyXDg=",
+          "gkUtMEC/QOVJKfkwMspVPTsdj2q/HeXUPLrwOnfjHv8=",
+          "RbsqL1xhgrI6vFWIcIHfx1n0YgRb1xPjmuBS4MW8erk=",
+          "aiSajZmZwG8HZv1jwLxSsKw4hc2D/WFwQWTuPNwyLPk=",
+          "Gp8i8TxwRPjYapJrE+2DX4a2QLyC8vEPoCtGDBYp5TQ="
         ]
       ,{},{"а":1},["х"],"общий"],
       "ожидание": true
@@ -104,20 +104,20 @@
       "вход": [
         "fuma/packages/типизация/исполнить-место-свёртки.fuma",
         [
-          "xQ5T+J5OnKGQZvfOO+uuE9waLcvs06zP8erygaSAWT0=",
-          "wlwL1CsyIToUrbS05h3pjwJQHBzPrw7M/VDU1pbrkGk=",
-          "L9VAaa87CEBeGCdTtzLPfejXuohfSMbj0/qs69EbxZo=",
-          "lusjgRyqH+zsqNl2dJB1qNuQQzxcyFng63qa/ggVxSs=",
-          "vU/ZNHwJfq/p3XS3yZyIbgq1L0NB+GgKMCAN2tYTblQ=",
-          "Sx07a10qp9nzZEnZDSgd9cHdDdUcZLgkH3DGkrgpFq4=",
-          "Adtv+TsSCHK5/a8gVRq7wus7mS7Plg/rr6+HF/Ys2bQ=",
-          "0OFK1Gnp7XkNBF+717iNFIwJMS06u51p/sWXfxJzUlA=",
-          "4DptKg2HAHE6/QgA2luH+uxLDZs5MoIiu7/O6Vyyix4=",
-          "pWB7T42nmP7Tx3qhOBj7enJ1QmqvyLzhEU4L9e9Rrvs=",
-          "TgPxKfqybG+FBOTM7Buy5IdTCuT0vrNRWNq5CNZuP4c=",
-          "EqTtutf4eLGMzfNt0xL5l4x3ZRnMeuw9iBaqnKaEvE8=",
-          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE=",
-          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
+          "Gp8i8TxwRPjYapJrE+2DX4a2QLyC8vEPoCtGDBYp5TQ=",
+          "aiSajZmZwG8HZv1jwLxSsKw4hc2D/WFwQWTuPNwyLPk=",
+          "RbsqL1xhgrI6vFWIcIHfx1n0YgRb1xPjmuBS4MW8erk=",
+          "gkUtMEC/QOVJKfkwMspVPTsdj2q/HeXUPLrwOnfjHv8=",
+          "Y//i4qzzXbH+YUUp75+baQzCKPmk/qFwpoQxv7xyXDg=",
+          "/sfwK2lxzd0b52c+lG+zEyOdpHOE3tndXdTxnOrL0pA=",
+          "xt33xIyyAxVXpbZwawmg03VExblCZOVF1lAH7Wmhrk0=",
+          "myFuT7hpF5m8MtTjwxl1kqBcrYTWGRGMzijBhE2estE=",
+          "fM7DTF1isfz6Ode6aCDLOjMCKyGPXj5etYsrjXVU9xE=",
+          "mzLjU7UTxUpvATfsY0s5FP88wSl/dwHdMK0EymMKwKg=",
+          "1i0wiRut5OsI3U+sWGKWibuMQOcw5pKn/2+E2duzs4g=",
+          "ELmLsfi1RfAPx7V4/sVk1VtEzxGtfs7DiiYOOtpf/ZI=",
+          "UEnh9G5LO0C/bGhFjQiejjpnFRz1dP2IjwU5XKazu6I=",
+          "Fh29B9jRcskUaHQPKO3Ovdt52Xk5Nw48gzpNxtrjkxQ=",
           "ещё"
         ]
       ,{},{"а":1},["х"],"общий"],
@@ -127,20 +127,20 @@
       "вход": [
         "fuma/packages/типизация/исполнить-место-свёртки.fuma",
         [
-          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
-          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE=",
-          "EqTtutf4eLGMzfNt0xL5l4x3ZRnMeuw9iBaqnKaEvE8=",
-          "TgPxKfqybG+FBOTM7Buy5IdTCuT0vrNRWNq5CNZuP4c=",
-          "pWB7T42nmP7Tx3qhOBj7enJ1QmqvyLzhEU4L9e9Rrvs=",
-          "4DptKg2HAHE6/QgA2luH+uxLDZs5MoIiu7/O6Vyyix4=",
-          "0OFK1Gnp7XkNBF+717iNFIwJMS06u51p/sWXfxJzUlA=",
-          "Adtv+TsSCHK5/a8gVRq7wus7mS7Plg/rr6+HF/Ys2bQ=",
-          "Sx07a10qp9nzZEnZDSgd9cHdDdUcZLgkH3DGkrgpFq4=",
-          "vU/ZNHwJfq/p3XS3yZyIbgq1L0NB+GgKMCAN2tYTblQ=",
-          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
-          "L9VAaa87CEBeGCdTtzLPfejXuohfSMbj0/qs69EbxZo=",
-          "wlwL1CsyIToUrbS05h3pjwJQHBzPrw7M/VDU1pbrkGk=",
-          "xQ5T+J5OnKGQZvfOO+uuE9waLcvs06zP8erygaSAWT0="
+          "Fh29B9jRcskUaHQPKO3Ovdt52Xk5Nw48gzpNxtrjkxQ=",
+          "UEnh9G5LO0C/bGhFjQiejjpnFRz1dP2IjwU5XKazu6I=",
+          "ELmLsfi1RfAPx7V4/sVk1VtEzxGtfs7DiiYOOtpf/ZI=",
+          "1i0wiRut5OsI3U+sWGKWibuMQOcw5pKn/2+E2duzs4g=",
+          "mzLjU7UTxUpvATfsY0s5FP88wSl/dwHdMK0EymMKwKg=",
+          "fM7DTF1isfz6Ode6aCDLOjMCKyGPXj5etYsrjXVU9xE=",
+          "myFuT7hpF5m8MtTjwxl1kqBcrYTWGRGMzijBhE2estE=",
+          "xt33xIyyAxVXpbZwawmg03VExblCZOVF1lAH7Wmhrk0=",
+          "/sfwK2lxzd0b52c+lG+zEyOdpHOE3tndXdTxnOrL0pA=",
+          "Y//i4qzzXbH+YUUp75+baQzCKPmk/qFwpoQxv7xyXDg=",
+          "Fh29B9jRcskUaHQPKO3Ovdt52Xk5Nw48gzpNxtrjkxQ=",
+          "RbsqL1xhgrI6vFWIcIHfx1n0YgRb1xPjmuBS4MW8erk=",
+          "aiSajZmZwG8HZv1jwLxSsKw4hc2D/WFwQWTuPNwyLPk=",
+          "Gp8i8TxwRPjYapJrE+2DX4a2QLyC8vEPoCtGDBYp5TQ="
         ]
       ,{},{"а":1},["х"],"общий"],
       "ожидание": false
@@ -163,8 +163,8 @@
       "вход": [
         "исполнить-место-свёртки",
         [
-          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
-          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE="
+          "Fh29B9jRcskUaHQPKO3Ovdt52Xk5Nw48gzpNxtrjkxQ=",
+          "UEnh9G5LO0C/bGhFjQiejjpnFRz1dP2IjwU5XKazu6I="
         ]
       ,{},{"а":1},["х"],"общий"],
       "ожидание": false
@@ -173,20 +173,20 @@
       "вход": [
         "исполнить-место-свёртки",
         [
-          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
-          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE=",
-          "EqTtutf4eLGMzfNt0xL5l4x3ZRnMeuw9iBaqnKaEvE8=",
-          "TgPxKfqybG+FBOTM7Buy5IdTCuT0vrNRWNq5CNZuP4c=",
-          "pWB7T42nmP7Tx3qhOBj7enJ1QmqvyLzhEU4L9e9Rrvs=",
-          "4DptKg2HAHE6/QgA2luH+uxLDZs5MoIiu7/O6Vyyix4=",
-          "0OFK1Gnp7XkNBF+717iNFIwJMS06u51p/sWXfxJzUlA=",
-          "Adtv+TsSCHK5/a8gVRq7wus7mS7Plg/rr6+HF/Ys2bQ=",
-          "Sx07a10qp9nzZEnZDSgd9cHdDdUcZLgkH3DGkrgpFq4=",
-          "vU/ZNHwJfq/p3XS3yZyIbgq1L0NB+GgKMCAN2tYTblQ=",
-          "lusjgRyqH+zsqNl2dJB1qNuQQzxcyFng63qa/ggVxSs=",
-          "L9VAaa87CEBeGCdTtzLPfejXuohfSMbj0/qs69EbxZo=",
-          "wlwL1CsyIToUrbS05h3pjwJQHBzPrw7M/VDU1pbrkGk=",
-          "xQ5T+J5OnKGQZvfOO+uuE9waLcvs06zP8erygaSAWT0="
+          "Fh29B9jRcskUaHQPKO3Ovdt52Xk5Nw48gzpNxtrjkxQ=",
+          "UEnh9G5LO0C/bGhFjQiejjpnFRz1dP2IjwU5XKazu6I=",
+          "ELmLsfi1RfAPx7V4/sVk1VtEzxGtfs7DiiYOOtpf/ZI=",
+          "1i0wiRut5OsI3U+sWGKWibuMQOcw5pKn/2+E2duzs4g=",
+          "mzLjU7UTxUpvATfsY0s5FP88wSl/dwHdMK0EymMKwKg=",
+          "fM7DTF1isfz6Ode6aCDLOjMCKyGPXj5etYsrjXVU9xE=",
+          "myFuT7hpF5m8MtTjwxl1kqBcrYTWGRGMzijBhE2estE=",
+          "xt33xIyyAxVXpbZwawmg03VExblCZOVF1lAH7Wmhrk0=",
+          "/sfwK2lxzd0b52c+lG+zEyOdpHOE3tndXdTxnOrL0pA=",
+          "Y//i4qzzXbH+YUUp75+baQzCKPmk/qFwpoQxv7xyXDg=",
+          "gkUtMEC/QOVJKfkwMspVPTsdj2q/HeXUPLrwOnfjHv8=",
+          "RbsqL1xhgrI6vFWIcIHfx1n0YgRb1xPjmuBS4MW8erk=",
+          "aiSajZmZwG8HZv1jwLxSsKw4hc2D/WFwQWTuPNwyLPk=",
+          "Gp8i8TxwRPjYapJrE+2DX4a2QLyC8vEPoCtGDBYp5TQ="
         ]
       ,{},{"а":1},["х"],"общий"],
       "ожидание": true
@@ -195,20 +195,20 @@
       "вход": [
         "исполнить-место-свёртки",
         [
-          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
-          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE=",
-          "EqTtutf4eLGMzfNt0xL5l4x3ZRnMeuw9iBaqnKaEvE8=",
-          "TgPxKfqybG+FBOTM7Buy5IdTCuT0vrNRWNq5CNZuP4c=",
-          "pWB7T42nmP7Tx3qhOBj7enJ1QmqvyLzhEU4L9e9Rrvs=",
-          "4DptKg2HAHE6/QgA2luH+uxLDZs5MoIiu7/O6Vyyix4=",
-          "0OFK1Gnp7XkNBF+717iNFIwJMS06u51p/sWXfxJzUlA=",
-          "Adtv+TsSCHK5/a8gVRq7wus7mS7Plg/rr6+HF/Ys2bQ=",
-          "Sx07a10qp9nzZEnZDSgd9cHdDdUcZLgkH3DGkrgpFq4=",
-          "vU/ZNHwJfq/p3XS3yZyIbgq1L0NB+GgKMCAN2tYTblQ=",
-          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
-          "L9VAaa87CEBeGCdTtzLPfejXuohfSMbj0/qs69EbxZo=",
-          "wlwL1CsyIToUrbS05h3pjwJQHBzPrw7M/VDU1pbrkGk=",
-          "xQ5T+J5OnKGQZvfOO+uuE9waLcvs06zP8erygaSAWT0="
+          "Fh29B9jRcskUaHQPKO3Ovdt52Xk5Nw48gzpNxtrjkxQ=",
+          "UEnh9G5LO0C/bGhFjQiejjpnFRz1dP2IjwU5XKazu6I=",
+          "ELmLsfi1RfAPx7V4/sVk1VtEzxGtfs7DiiYOOtpf/ZI=",
+          "1i0wiRut5OsI3U+sWGKWibuMQOcw5pKn/2+E2duzs4g=",
+          "mzLjU7UTxUpvATfsY0s5FP88wSl/dwHdMK0EymMKwKg=",
+          "fM7DTF1isfz6Ode6aCDLOjMCKyGPXj5etYsrjXVU9xE=",
+          "myFuT7hpF5m8MtTjwxl1kqBcrYTWGRGMzijBhE2estE=",
+          "xt33xIyyAxVXpbZwawmg03VExblCZOVF1lAH7Wmhrk0=",
+          "/sfwK2lxzd0b52c+lG+zEyOdpHOE3tndXdTxnOrL0pA=",
+          "Y//i4qzzXbH+YUUp75+baQzCKPmk/qFwpoQxv7xyXDg=",
+          "Fh29B9jRcskUaHQPKO3Ovdt52Xk5Nw48gzpNxtrjkxQ=",
+          "RbsqL1xhgrI6vFWIcIHfx1n0YgRb1xPjmuBS4MW8erk=",
+          "aiSajZmZwG8HZv1jwLxSsKw4hc2D/WFwQWTuPNwyLPk=",
+          "Gp8i8TxwRPjYapJrE+2DX4a2QLyC8vEPoCtGDBYp5TQ="
         ]
       ,{},{"а":1},["х"],"общий"],
       "ожидание": false
