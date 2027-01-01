@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tables as unicodeTables } from '../../../../fuma/packages/правила-unicode/исполнить-правила.mjs';
 import { createHash } from 'node:crypto';
@@ -606,6 +607,9 @@ if (Array.isArray(cases) && cases.some(row => row?.байтыСеанса))
   source.push('#include "сеанс-jsonl.h"');
 // Проверяем тот же разобранный граф, который будет выпущен. При неполном
 // выводе остаются все динамические проверки, включая вход и выход вызова.
+const constructorPath = process.env.FUMA_CONSTRUCTOR?.includes('/')
+  ? resolve(process.env.FUMA_CONSTRUCTOR)
+  : process.env.FUMA_CONSTRUCTOR || fileURLToPath(new URL('../../../../.build/release/fum-konstruktor', import.meta.url));
 function checkDefinitions(program) {
   const input = JSON.stringify(program, (_, value) =>
     typeof value === 'bigint' ? JSON.rawJSON(value.toString()) : value);
@@ -615,6 +619,10 @@ function checkDefinitions(program) {
   const result = JSON.parse(verdict);
   if (result.status === 'conflict') throw new Error(result.reason);
   require(result.status === 'checked' || result.status === 'dynamic', 'Нет результата типизации');
+  const operands = execFileSync(constructorPath, ['проверить-операнды-выпуска', '-'], {
+    cwd: fileURLToPath(new URL('../../../../', import.meta.url)), input, encoding: 'utf8'
+  });
+  require(operands === 'true', 'Нет подтверждения проверки операндов');
 }
 
 function emitProgram(program, entry, nestedOnly = false) {
@@ -685,8 +693,6 @@ if (ldml) {
 // Разбор и привязка истории используют один снимок исходника.
 const programBytes = readFileSync(process.argv[2]);
 const program = parse(programBytes.toString('utf8'));
-const constructorPath = process.env.FUMA_CONSTRUCTOR ||
-  fileURLToPath(new URL('../../../../.build/release/fum-konstruktor', import.meta.url));
 const admission = execFileSync(constructorPath, ['проверить-допуск-выпуска', '-'], {
   input: JSON.stringify({
     назначение: new Map([
