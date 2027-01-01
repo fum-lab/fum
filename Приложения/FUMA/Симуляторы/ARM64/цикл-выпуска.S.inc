@@ -5798,12 +5798,14 @@
 .Lreserve: .space FUMA_RESERVE_SIZE
 .LslotMask: .space FUMA_SLOT_MASK_SIZE
 .LprogramPayloadEnd:
-    FUMA_FRAME_PAD .LprogramFrame
 #ifdef FUMA_AUTO_ADVANCE
-    .if (. - .LprogramFrame + 1) > (512 - 3 * FUMA_CODE_BANKS) * 4096
+    // До .zero разность меток абсолютна. Окно кратно странице,
+    // поэтому достаточно проверить полезные байты с маркером и минимум.
+    .if (512 - 3 * FUMA_CODE_BANKS) < 3 || (. - .LprogramFrame + 1) > (512 - 3 * FUMA_CODE_BANKS) * 4096
     .error "Program exceeds mapping window"
     .endif
 #endif
+    FUMA_FRAME_PAD .LprogramFrame
 .LgroupSize: .space 1
 #ifdef FUMA_AUTO_ADVANCE
 .section .bss.probe, "aw", %nobits
