@@ -1,0 +1,15 @@
+{
+  "contract":{"вход":{"minimum":1,"positions":{},"element":["массив",["логическое","логическое","логическое"]]},"выход":{"minimum":1,"positions":{},"element":"целое"}},
+  "create":[
+    ["образы",["отобразить",["переменная","вход"],"ряд",
+      ["отобразить",["переменная","ряд"],"бит",["равно",["переменная","бит"],["путь",["переменная","ряд"],0]]]]]
+  ],
+  "result":["индекс-равных",["переменная","образы"]],
+  "cases":[
+    {"вход":[[false,false,false]],"ожидание":[0]},
+    {"вход":[[false,false,false],[true,true,true]],"ожидание":[0,0]},
+    {"вход":[[true,false,true],[true,false,true],[true,true,true]],"ожидание":[0,0,2]},
+    {"вход":[[false,false,false],[false,false,true],[false,true,false],[false,true,true],[true,false,false],[true,false,true],[true,true,false],[true,true,true]],"ожидание":[0,1,2,3,3,2,1,0]},
+    {"вход":[[true,false,true],[true,false,false],[false,true,false],[false,true,true]],"ожидание":[0,1,0,1]}
+  ]
+}
