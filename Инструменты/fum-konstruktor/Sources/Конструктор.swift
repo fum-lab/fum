@@ -1216,7 +1216,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             if ошибка { throw Отказ("Не все входы подтверждены") }
             return
         }
+        func образецСвёртки(_ правило: (String) throws -> Data) throws -> String {
+            let эталон = try правило("типизация/исполнить-место-свёртки")
+            guard let образец = try ОпределениеОператора.фрагментыJSON(эталон)["contract"]
+            else { throw Отказ("Нет контракта свёртки в принятом плане") }
+            return образец
+        }
         func выпускиПакета(_ список: [String], правило: (String) throws -> Data, источник: (String) throws -> Data,
+                            назначение: (String, Data) throws -> ПотокВызовов.Назначение,
                             отчётПакета: (Data) throws -> Void) throws -> [(Data, Data)] {
             guard !список.isEmpty else { throw Отказ("Нужны пути .fuma") }
             let фс = FileManager.default
@@ -1242,17 +1249,23 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 struct Пример: Decodable {}
                 let cases: [Пример]
             }
-            var размеры: [Int] = [], пути: [String] = [], исходники: [Data] = []
+            var размеры: [Int] = [], пути: [String] = []
+            var допущенные: [(план: Data, выпуск: Data, роль: ПотокВызовов.Назначение)] = []
             for (номер, путь) in список.enumerated() {
                 let файл = URL(fileURLWithPath: путь)
                 let данные = try источник(путь)
+                let имя = файл.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+                let роль = try назначение(имя, данные)
+                let выпуск = try ОпределениеОператора.развернутьПравило(имя, данные, сборка)
+                let эталон = try ОпределениеОператора.компактныйВыпуск(выпуск)
+                try ПотокВызовов.проверитьВыпуск(эталон, ОпределениеОператора.разобрать(эталон), назначение: роль)
+                допущенные.append((данные, эталон, роль))
                 let снимок = каталог.appendingPathComponent(String(номер), isDirectory: true)
                 try фс.createDirectory(at: снимок, withIntermediateDirectories: false)
                 let копия = снимок.appendingPathComponent(файл.lastPathComponent.precomposedStringWithCanonicalMapping)
                 try данные.write(to: копия, options: .withoutOverwriting)
                 размеры.append(try JSONDecoder().decode(План.self, from: данные).cases.count)
                 пути.append(копия.path)
-                исходники.append(данные)
             }
             let границы = try JSONDecoder().decode([Int].self, from: Data(разбить(размеры).utf8))
             guard границы.last == пути.count else { throw Отказ("Нужно от 1 до 254 примеров в каждом плане") }
@@ -1287,12 +1300,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     let имя = копия.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
                     let (байты, граф) = try разобратьВыпуск(Data(запись))
                     let отказ = Отказ("Выпуск \(индекс + 1) расходится со снимком \(список[индекс])")
+                    let снимок = допущенные[индекс]
                     guard граф.идентификатор.precomposedStringWithCanonicalMapping.utf8.elementsEqual(имя.utf8),
-                          try Data(contentsOf: копия) == исходники[индекс] else { throw отказ }
-                    let ожидаемый = try ОпределениеОператора.развернутьПравило(граф.идентификатор, исходники[индекс], сборка)
-                    guard try ОпределениеОператора.компактныйВыпуск(ожидаемый) ==
-                        ОпределениеОператора.компактныйВыпуск(байты) else { throw отказ }
-                    результат.append((исходники[индекс], байты))
+                          try Data(contentsOf: копия) == снимок.план,
+                          try ОпределениеОператора.компактныйВыпуск(байты) == снимок.выпуск else { throw отказ }
+                    if байты != снимок.выпуск {
+                        try ПотокВызовов.проверитьВыпуск(байты, граф, назначение: снимок.роль)
+                    }
+                    результат.append((снимок.план, байты))
                 }
             }
             return результат
@@ -1302,10 +1317,15 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let список = Array(параметры.dropFirst(снимки ? 2 : 1))
             guard !список.isEmpty else { throw Отказ("Нужны пути .fuma") }
             let корень = URL(fileURLWithPath: снимки ? параметры[1] : FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
-            _ = try выпускиПакета(список, правило: { имя in
+            func правилоСнимка(_ имя: String) throws -> Data {
                 try Data(contentsOf: цель(корень, "fuma/packages/" + имя + ".fuma"))
-            }, источник: { путь in
+            }
+            let образец = try образецСвёртки(правилоСнимка)
+            _ = try выпускиПакета(список, правило: правилоСнимка, источник: { путь in
                 try Data(contentsOf: цель(корень, путь))
+            }, назначение: { _, данные in
+                let контракт = try ОпределениеОператора.фрагментыJSON(данные)["contract"] ?? "{}"
+                return try ПотокВызовов.назначениеПлана(контракт, образец: образец, запрос: .общий)
             }) { try FileHandle.standardOutput.write(contentsOf: $0) }
             return
         }
@@ -1717,9 +1737,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
             guard let опорыПримеров else { throw Отказ("Нет правила обязательных примеров") }
             let поля = try ОпределениеОператора.фрагментыJSON(данные)
-            let эталон = try источникПравила("типизация/исполнить-место-свёртки")
-            guard let образец = try ОпределениеОператора.фрагментыJSON(эталон)["contract"]
-            else { throw Отказ("Нет контракта свёртки в принятом плане") }
+            let образец = try образецСвёртки(источникПравила)
             let контракт = поля["contract"] ?? "{}"
             let роль = try ПотокВызовов.назначениеПлана(контракт, образец: образец, запрос: запрос)
             if опорыКорня == nil {
@@ -1816,17 +1834,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     let набор = try загрузить("проверить-набор-контрактов")
                     return try таблицаВыпуска(выпуск, план: план, читать: { имена in
                         let начало = профиль ? DispatchTime.now().uptimeNanoseconds : nil
-                        var роли: [ПотокВызовов.Назначение] = []
                         let пары = try выпускиПакета(имена.map { $0 + ".fuma" }, правило: источникПравила, источник: { путь in
-                            let имя = String(путь.dropLast(5))
-                            let исходник = try источникПравила("типизация/" + имя)
-                            роли.append(try сверитьОпоры(имя, исходник))
-                            return исходник
+                            try источникПравила("типизация/" + String(путь.dropLast(5)))
+                        }, назначение: { имя, данные in
+                            try сверитьОпоры(имя, данные)
                         }, отчётПакета: { _ in })
-                        guard пары.count == роли.count else { throw Отказ("Не все роли выпусков проверены") }
-                        for ((_, данные), роль) in zip(пары, роли) {
-                            try ПотокВызовов.проверитьВыпуск(данные, ОпределениеОператора.разобрать(данные), назначение: роль)
-                        }
                         if let начало {
                             замеры.append(("пакет-тел-свёртки", DispatchTime.now().uptimeNanoseconds - начало))
                         }

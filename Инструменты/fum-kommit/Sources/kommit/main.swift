@@ -189,7 +189,8 @@ struct Repozitorij {
         guard !проверки.isEmpty else { return }
         let правила = ["fuma/packages/типизация/развернуть-правило.fuma",
                        "fuma/packages/сверка-результата-теста/разбиение-проверок.fuma",
-                       "fuma/packages/сверка-результата-теста/связать-проверки.fuma"]
+                       "fuma/packages/сверка-результата-теста/связать-проверки.fuma",
+                       "fuma/packages/типизация/исполнить-место-свёртки.fuma"]
         if try проверки.count == 1 || git("ls-tree", "-z", база, "--", правила[1]).isEmpty {
             for (путь, данные) in проверки { _ = try выпуститьИзGit(путь, данные) }
             return
