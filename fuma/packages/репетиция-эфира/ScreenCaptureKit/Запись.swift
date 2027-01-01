@@ -539,6 +539,7 @@ extension ГрафыЗаписи {
 
 @available(macOS 26, *)
 final class СегментыЭфира {
+    static let интервал = CMTime(value: 1, timescale: 2)
     private let стенд: ПриёмЭфира.СтендСегментов
     private final class Получатель: NSObject, AVAssetWriterDelegate, Sendable {
         let принять: @Sendable (Data) -> Void
@@ -561,7 +562,7 @@ final class СегментыЭфира {
         получатель = Получатель(стенд.отправить)
         файл.delegate = получатель
         файл.outputFileTypeProfile = .mpeg4AppleHLS
-        файл.preferredOutputSegmentInterval = CMTime(value: 1, timescale: 2)
+        файл.preferredOutputSegmentInterval = Self.интервал
         файл.initialSegmentStartTime = .zero
         let v = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: ширина, AVVideoHeightKey: высота,

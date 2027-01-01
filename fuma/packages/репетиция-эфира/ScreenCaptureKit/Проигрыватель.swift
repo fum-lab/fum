@@ -375,6 +375,13 @@ final class ПроигрывательПотока {
         return до
     }
 
+    func можноНачать(_ запас: ВыпускЭфира, интервал: CMTime) throws -> Bool {
+        let шаг = интервал.convertScale(48000, method: .default)
+        guard шаг.isNumeric, шаг == интервал, узел.engine != nil, !узел.isPlaying else { return false }
+        let вход: [Any] = [до, шаг.value, закрыто]
+        return try запас.исполнить(JSONSerialization.data(withJSONObject: вход))
+    }
+
     func начать() { узел.play() }
 
     func обновить(на холсте: NSImageView) throws -> Int? {

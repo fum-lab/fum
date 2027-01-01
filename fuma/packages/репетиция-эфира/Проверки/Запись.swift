@@ -1453,6 +1453,8 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         ? (0..<262144).map { 0xff000000 | UInt32($0) }.withUnsafeBytes { Data($0) } : Data()
     let выдача = try ключСтенда.map { _ in try графыВыдачи.get() }
     if mp4 { _ = try графПоказа.get() }
+    let показ = mp4 ? try await СтендПоказа() : nil
+    defer { if let показ { Task { await показ.остановить() } } }
     let старт = ContinuousClock.now
     let замер = OSAllocatedUnfairLock(initialState: (число: 0, до: Duration.zero, пакет: Duration.zero))
     defer { if петля != nil { print("profile", замер.withLock { $0 }) } }
@@ -1474,11 +1476,12 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
             всего += часть.count
             n += 1
             if n == 1 {
-                окно = ОкноДекодирования(часть)
+                окно = ОкноДекодирования(часть, сохранить: true)
                 continue
             }
             let t = ContinuousClock.now
             try await окно?.принять(часть, шкала: true)
+            if let окно { try await показ?.добавить(окно.итог, всего: число) }
             время = max(время, t.duration(to: .now))
             максимум = max(максимум, размер + часть.count + (окно?.заголовок.count ?? 0))
             размер = часть.count
@@ -1495,6 +1498,7 @@ private func дорожкиЗаписи(_ файл: AVURLAsset, _ конецЗа
         try #require(n >= 2)
         try окно?.разрешить(закрыто: true)
         try #require(окно?.готово == число)
+        try await показ?.завершить(число)
         let итог = try #require(окно?.итог)
         print("fMP4 packets", n, всего, "window", максимум, "decode max", время, "before finish", доЗакрытия)
         try #require(доЗакрытия > 1)
@@ -2502,9 +2506,12 @@ private func декодироватьЧасть(_ пакет: Data, от нач�
             let p = try #require(CVPixelBufferGetBaseAddress(b))
             try #require(abs(Int(p.load(as: UInt8.self)) - (шкала ? Int(UInt8(truncatingIfNeeded: итог.кадры + 1)) : 77 + итог.кадры)) <= 3)
             if итог.сохранить {
-                try #require(CVPixelBufferGetWidth(b) == 64 && CVPixelBufferGetHeight(b) == 64)
-                var данные = Data()
-                for y in 0..<64 { данные.append(p.advanced(by: y * CVPixelBufferGetBytesPerRow(b)).assumingMemoryBound(to: UInt8.self), count: 256) }
+                let строка = CVPixelBufferGetWidth(b) * 4
+                let высота = CVPixelBufferGetHeight(b)
+                var данные = Data(capacity: строка * высота)
+                for y in 0..<высота {
+                    данные.append(p.advanced(by: y * CVPixelBufferGetBytesPerRow(b)).assumingMemoryBound(to: UInt8.self), count: строка)
+                }
                 итог.растр.append(данные)
             }
             итог.кадры += 1
@@ -2536,6 +2543,98 @@ private func декодироватьЧасть(_ пакет: Data, от нач�
 
 @available(macOS 26, *)
 @MainActor
+private func проверитьТакт(_ двигатель: AVAudioEngine, _ плеер: ПроигрывательПотока,
+    _ холст: NSImageView, _ выход: AVAudioPCMBuffer, _ показано: Int, _ цвет: Int,
+    _ отдано: inout [Int16], _ импульсы: inout [Int]) throws {
+    try #require(try двигатель.renderOffline(1, to: выход) == .success)
+    let номер = try плеер.обновить(на: холст)
+    try #require(номер == показано)
+    let изображение = try #require(холст.image?.cgImage(forProposedRect: nil, context: nil, hints: nil))
+    let данные = try #require(изображение.dataProvider?.data) as Data
+    try #require(abs(Int(данные[0]) - цвет) <= 3)
+    let канал = try #require(выход.floatChannelData?[0])
+    отдано.append(Int16(clamping: Int((канал[0] * 32768).rounded())))
+    if канал[0] * 32768 > 8000 { импульсы.append(показано) }
+    try #require(try двигатель.renderOffline(1599, to: выход) == .success)
+    let хвост = try #require(выход.floatChannelData?[0])
+    for i in 0..<1599 { отдано.append(Int16(clamping: Int((хвост[i] * 32768).rounded()))) }
+}
+
+@available(macOS 26, *)
+@MainActor
+private final class СтендПоказа {
+    let двигатель = AVAudioEngine()
+    let запас: ВыпускЭфира
+    var сбой = false
+    let плеер: ПроигрывательПотока
+    let выход: AVAudioPCMBuffer
+    let холст = NSImageView(frame: NSRect(x: 0, y: 0, width: 1920, height: 1080))
+    var задача: Task<Void, Error>?
+    var готово = 0, показано = 0, максимум = 0
+    var pcm = Data()
+
+    init() throws {
+        запас = try ВыпускЭфира(выпуск: вызватьКонструктор("выпустить-план", "запас-показа.fuma", Data()))
+        let формат = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
+        try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 1600)
+        выход = try #require(AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: 1600))
+        плеер = try ПроигрывательПотока(двигатель, ширина: 1920, высота: 1080,
+            готовность: графПоказа.get(), выбор: выпускЧасов.get())
+        try двигатель.start()
+    }
+
+    func добавить(_ итог: ШкалаПриёма, всего: Int) async throws {
+        if сбой { try await задача?.value }
+        let концы = ((итог.кадры - итог.растр.count)..<итог.кадры).map { Int64($0 + 1) * 1600 }
+        let до = try плеер.добавить(итог.растр, концы: концы, звук: итог.pcm, конец: false)
+        готово = Int(до / 1600)
+        максимум = max(максимум, итог.кадры - показано)
+        pcm.append(итог.pcm)
+        try запустить(всего)
+    }
+
+    private func запустить(_ всего: Int) throws {
+        guard задача == nil, try плеер.можноНачать(запас, интервал: СегментыЭфира.интервал) else { return }
+        print("fMP4 start frames", готово)
+        задача = Task {
+            let старт = ContinuousClock.now
+            плеер.начать()
+            var импульсы = [Int]()
+            var задержка = Duration.zero
+            for i in 0..<всего {
+                let срок = старт + .nanoseconds(Int64(i) * 1_000_000_000 / 30)
+                try await Task.sleep(until: срок, clock: .continuous)
+                if i >= готово { сбой = true; print("fMP4 starvation", i, готово) }
+                try #require(i < готово)
+                var звук = [Int16]()
+                try проверитьТакт(двигатель, плеер, холст, выход, i, Int(UInt8(truncatingIfNeeded: i + 1)), &звук, &импульсы)
+                try #require(звук.withUnsafeBytes { pcm.prefix(3200).elementsEqual($0) })
+                pcm.removeFirst(3200)
+                показано += 1
+                задержка = max(задержка, срок.duration(to: .now))
+            }
+            print("fMP4 played", показано, максимум, задержка, импульсы)
+            #expect(импульсы == [6, всего - 1])
+        }
+    }
+
+    func завершить(_ число: Int) async throws {
+        _ = try плеер.добавить([], концы: [], звук: Data(), конец: true)
+        try запустить(число)
+        try await задача?.value
+        #expect(показано == число)
+        #expect(try плеер.обновить(на: холст) == nil)
+    }
+
+    func остановить() {
+        задача?.cancel()
+        плеер.остановить(на: холст)
+        двигатель.stop()
+    }
+}
+
+@available(macOS 26, *)
+@MainActor
 private func проверитьПоказ(_ части: [Data]) async throws {
     let двигатель = AVAudioEngine()
     let формат = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
@@ -2560,18 +2659,7 @@ private func проверитьПоказ(_ части: [Data]) async throws {
         try #require(до == Int64(окно.готово) * 1600)
         if показано == 0 { плеер.начать() }
         while показано < окно.готово {
-            try #require(try двигатель.renderOffline(1, to: выход) == .success)
-            let номер = try плеер.обновить(на: холст)
-            try #require(номер == показано)
-            let изображение = try #require(холст.image?.cgImage(forProposedRect: nil, context: nil, hints: nil))
-            let данные = try #require(изображение.dataProvider?.data) as Data
-            try #require(abs(Int(данные[0]) - (77 + показано)) <= 3)
-            let канал = try #require(выход.floatChannelData?[0])
-            отдано.append(Int16(clamping: Int((канал[0] * 32768).rounded())))
-            if канал[0] * 32768 > 8000 { импульсы.append(показано) }
-            try #require(try двигатель.renderOffline(1599, to: выход) == .success)
-            let хвост = try #require(выход.floatChannelData?[0])
-            for i in 0..<1599 { отдано.append(Int16(clamping: Int((хвост[i] * 32768).rounded()))) }
+            try проверитьТакт(двигатель, плеер, холст, выход, показано, 77 + показано, &отдано, &импульсы)
             показано += 1
         }
         try #require(показано == окно.готово)
