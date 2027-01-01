@@ -51,23 +51,29 @@ public struct ПотокВызовов {
     версияГраницы = режим == .граница ? nil : sha256Digest(наблюдатель)
   }
 
-  public static func проверитьДопускВыпуска(имя: String, вложенные: [String], отпечаток: String) throws {
+  public enum Назначение: String, Decodable, Sendable { case общий, свёртка }
+
+  public static func проверитьДопускВыпуска(имя: String, вложенные: [String], отпечаток: String, назначение: Назначение) throws {
     guard let адрес = Bundle.module.url(forResource: "допуск-готового-выпуска", withExtension: "fuma", subdirectory: "Определения")
     else { throw OperatorMemoryError.invalidFixture("Нет правила допуска готового выпуска") }
     let допуск = try ОпределениеОператора.разобрать(Data(contentsOf: адрес))
     let запрос = try JSONSerialization.data(withJSONObject: [
       имя.precomposedStringWithCanonicalMapping, отпечаток,
-      вложенные.map { $0.precomposedStringWithCanonicalMapping }
+      вложенные.map { $0.precomposedStringWithCanonicalMapping }, назначение.rawValue
     ])
     let ответ = try AutomationExecutor.выполнить(допуск, вход: .текст(String(decoding: запрос, as: UTF8.self)))
     guard case .текст("true") = ответ.результат
     else { throw OperatorMemoryError.invalidFixture("Нет допуска готового выпуска") }
   }
 
-  public static func проверенноеОпределение(_ данные: Data, правило: (String) throws -> Data) throws -> ОпределениеОператора {
-    let определение = try ОпределениеОператора.разобрать(данные)
+  public static func проверитьВыпуск(_ данные: Data, _ определение: ОпределениеОператора, назначение: Назначение) throws {
     try проверитьДопускВыпуска(имя: определение.идентификатор,
-      вложенные: определение.определения.map { $0.идентификатор }, отпечаток: sha256Digest(данные))
+      вложенные: определение.определения.map { $0.идентификатор }, отпечаток: sha256Digest(данные), назначение: назначение)
+  }
+
+  public static func проверенноеОпределение(_ данные: Data, назначение: Назначение = .общий, правило: (String) throws -> Data) throws -> ОпределениеОператора {
+    let определение = try ОпределениеОператора.разобрать(данные)
+    try проверитьВыпуск(данные, определение, назначение: назначение)
     try определение.проверитьОперанды(
       бинарная: правило("тип-бинарной-операции"), допуск: правило("допуск-операндов"),
       ветви: правило("тип-ветвей"))
@@ -75,8 +81,8 @@ public struct ПотокВызовов {
   }
 
   public func выполнить(_ данные: Data, вход: ЗначениеОператора, канал: FileHandle,
-                        правило: (String) throws -> Data) throws -> НаблюдениеОператора {
-    let определение = try Self.проверенноеОпределение(данные, правило: правило)
+                        назначение: Назначение = .общий, правило: (String) throws -> Data) throws -> НаблюдениеОператора {
+    let определение = try Self.проверенноеОпределение(данные, назначение: назначение, правило: правило)
     return try наблюдать(версия: sha256Digest(данные), вход: вход, канал: канал, значение: { (итог: НаблюдениеОператора) in
       guard case .текст(let ответ) = итог.результат else { throw CocoaError(.coderInvalidValue) }
       return ответ

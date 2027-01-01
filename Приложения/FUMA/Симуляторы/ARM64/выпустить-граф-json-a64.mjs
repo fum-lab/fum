@@ -689,6 +689,7 @@ const constructorPath = process.env.FUMA_CONSTRUCTOR ||
   fileURLToPath(new URL('../../../../.build/release/fum-konstruktor', import.meta.url));
 const admission = execFileSync(constructorPath, ['проверить-допуск-выпуска', '-'], {
   input: JSON.stringify({
+    назначение: process.argv[4] === '--свёртка' ? 'свёртка' : 'общий',
     имя: program.идентификатор,
     вложенные: (program.определения ?? []).map(definition => definition.идентификатор),
     отпечаток: siteDigest(programBytes)

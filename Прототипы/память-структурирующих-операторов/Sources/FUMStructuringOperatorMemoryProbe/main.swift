@@ -336,13 +336,14 @@ struct FUMStructuringOperatorMemoryProbe {
         try FileHandle.standardOutput.write(contentsOf: Data(текст.utf8))
         return
       }
-      if arguments.first == "исполнить" {
+      if arguments.first == "исполнить" || arguments.first == "исполнить-свёртку" {
+        let назначение: ПотокВызовов.Назначение = arguments.first == "исполнить-свёртку" ? .свёртка : .общий
         if arguments.count == 7, let режим = ПотокВызовов.Режим(rawValue: arguments[5]) {
           let поток = try ПотокВызовов(режим, наблюдатель: КонечныйВвод.определение(arguments[6]))
-          try исполнить(Array(arguments[1...4]), поток: поток)
+          try исполнить(Array(arguments[1...4]), назначение: назначение, поток: поток)
           return
         }
-        try исполнить(Array(arguments.dropFirst()))
+        try исполнить(Array(arguments.dropFirst()), назначение: назначение)
         return
       }
       if arguments.first == "повторить-с-сечением" {
@@ -592,7 +593,7 @@ struct FUMStructuringOperatorMemoryProbe {
     try ПотокВызовов.проверенноеОпределение(данные, правило: правилоПроверки)
   }
 
-  private static func исполнить(_ аргументы: [String], поток: ПотокВызовов? = nil) throws {
+  private static func исполнить(_ аргументы: [String], назначение: ПотокВызовов.Назначение, поток: ПотокВызовов? = nil) throws {
     let параметры = try ПараметрыИсполнения.разобрать(аргументы)
     let начало = DispatchTime.now().uptimeNanoseconds
     let данные = try КонечныйВвод.определение(параметры.путьОпределения)
@@ -607,12 +608,12 @@ struct FUMStructuringOperatorMemoryProbe {
     }
     if let поток {
       let наблюдение = try поток.выполнить(данные, вход: параметры.значение(входныеДанные),
-        канал: FileHandle(fileDescriptor: 3, closeOnDealloc: false), правило: правилоПроверки)
+        канал: FileHandle(fileDescriptor: 3, closeOnDealloc: false), назначение: назначение, правило: правилоПроверки)
       try FileHandle.standardOutput.write(contentsOf: каноническиеДанные(наблюдение) + Data([10]))
       return
     }
     let началоРазбора = DispatchTime.now().uptimeNanoseconds
-    let определение = try проверенноеОпределение(данные)
+    let определение = try ПотокВызовов.проверенноеОпределение(данные, назначение: назначение, правило: правилоПроверки)
     let вход = try параметры.значение(входныеДанные)
     if параметры.профиль {
       let запись = ЗамерИсполнения(
