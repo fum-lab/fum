@@ -685,6 +685,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         let сборка: ОпределениеОператора
         private var привязки: [String: (Data, ОпределениеОператора)] = [:]
         var проверяемые: Set<String> = []
+        var замеры: [(String, UInt64)]?
         var обитаемоеОписание: Data?
 
         init(_ источник: @escaping (String) throws -> Data) throws {
@@ -839,7 +840,11 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                                        _ правило: ПравилаСверки) throws -> Bool? {
         _ = try ОпределениеОператора.фрагментыJSON(текст.utf8)
         func ответ(_ имя: String, _ запрос: String) throws -> Data {
+            let начало = правило.замеры == nil ? nil : DispatchTime.now().uptimeNanoseconds
             let ответ = try AutomationExecutor.выполнить(правило(имя), вход: .текст(запрос))
+            if let начало {
+                правило.замеры?.append((имя, DispatchTime.now().uptimeNanoseconds - начало))
+            }
             guard case .текст(let итог) = ответ.результат else { throw Отказ("Нет ответа правила \(имя)") }
             return Data(итог.utf8)
         }
@@ -1112,7 +1117,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         }
         let сРежимом = параметры == ["передать-режим-и-план", "-"]
         let правка = сРежимом || параметры == ["передать-план-правки", "-"]
-        let потокСнимка = правка || параметры == ["допустить-снимок", "-"]
+        let профильДопуска = параметры == ["допустить-снимок", "-", "--профиль"]
+        let потокСнимка = правка || профильДопуска || параметры == ["допустить-снимок", "-"]
         if параметры.first == "сверить-входы" || потокСнимка {
             guard параметры.count > 1 else { throw Отказ("Нужны пути планов") }
             let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
@@ -1121,11 +1127,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
             let правила = try правилаСверки(источник)
             var ошибка = false
-            for путь in параметры.dropFirst() {
+            let началоДопуска = профильДопуска ? DispatchTime.now().uptimeNanoseconds : nil
+            if профильДопуска { правила.замеры = [] }
+            for путь in параметры.dropFirst().dropLast(профильДопуска ? 1 : 0) {
                 var номер = 0
                 do {
                     let план: Data
-                    if путь == "-", параметры.count == 2 {
+                    if путь == "-", (параметры.count == 2 || профильДопуска) {
                         план = try FileHandle.standardInput.readToEnd() ?? Data()
                     } else {
                         план = try Data(contentsOf: цель(корень, путь))
@@ -1151,6 +1159,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         }
                     }
                     try сверитьПримеры(план, правила, номер: &номер)
+                    if let началоДопуска {
+                        let запись = try данныеПрофиля(правила.замеры ?? [], всего: DispatchTime.now().uptimeNanoseconds - началоДопуска)
+                        try FileHandle(fileDescriptor: 3, closeOnDealloc: false).write(contentsOf: запись)
+                    }
                     if потокСнимка {
                         try передатьСнимок()
                     } else {
