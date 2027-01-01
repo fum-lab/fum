@@ -92,9 +92,9 @@ public struct ПотокВызовов {
   }
 
   public func выполнить(_ данные: Data, вход: ЗначениеОператора, канал: FileHandle,
-                        назначение: Назначение = .общий, правило: (String) throws -> Data) throws -> НаблюдениеОператора {
+                        передачи: FileHandle? = nil, назначение: Назначение = .общий, правило: (String) throws -> Data) throws -> НаблюдениеОператора {
     let определение = try Self.проверенноеОпределение(данные, назначение: назначение, правило: правило)
-    return try наблюдать(версия: sha256Digest(данные), вход: вход, канал: канал, значение: { (итог: НаблюдениеОператора) in
+    return try наблюдать(версия: sha256Digest(данные), вход: вход, канал: канал, передачи: передачи, значение: { (итог: НаблюдениеОператора) in
       guard case .текст(let ответ) = итог.результат else { throw CocoaError(.coderInvalidValue) }
       return ответ
     }) { приёмник in
@@ -118,6 +118,7 @@ public struct ПотокВызовов {
   }
 
   private func наблюдать<Ответ>(версия: @autoclosure () -> String, вход: ЗначениеОператора, канал: FileHandle,
+                                передачи: FileHandle? = nil,
                                 значение: (Ответ) throws -> String,
                                 _ исполнить: (Приёмник) throws -> Ответ) throws -> Ответ {
     let выпуск = версияГраницы.map { _ in версия() }
@@ -167,7 +168,12 @@ public struct ПотокВызовов {
       } else {
         запись = поля
       }
-      try записать(String(decoding: JSONSerialization.data(withJSONObject: запись, options: .sortedKeys), as: UTF8.self))
+      let строка = String(decoding: try JSONSerialization.data(withJSONObject: запись, options: .sortedKeys), as: UTF8.self)
+      try записать(строка)
+      if let передачи {
+        // Граф границы возвращает текущего родителя в голове стека до входа.
+        try передачи.write(contentsOf: Data("[\(стек.first ?? 0),\(строка)]\n".utf8))
+      }
     }
     func принять(_ событие: AutomationExecutor.СобытиеВызова) throws {
       let открыть: Bool

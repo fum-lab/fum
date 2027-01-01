@@ -354,9 +354,11 @@ struct FUMStructuringOperatorMemoryProbe {
       }
       if arguments.first == "исполнить" || arguments.first == "исполнить-свёртку" {
         let назначение: ПотокВызовов.Назначение = arguments.first == "исполнить-свёртку" ? .свёртка : .общий
-        if arguments.count == 7, let режим = ПотокВызовов.Режим(rawValue: arguments[5]) {
+        let сПередачами = arguments.count == 7 && arguments[5] == "--места-с-передачами"
+        if arguments.count == 7, let режим = ПотокВызовов.Режим(rawValue: сПередачами ? ПотокВызовов.Режим.места.rawValue : arguments[5]) {
           let поток = try ПотокВызовов(режим, наблюдатель: КонечныйВвод.определение(arguments[6]))
-          try исполнить(Array(arguments[1...4]), назначение: назначение, поток: поток)
+          try исполнить(Array(arguments[1...4]), назначение: назначение, поток: поток,
+            передачи: сПередачами ? FileHandle(fileDescriptor: 4, closeOnDealloc: false) : nil)
           return
         }
         try исполнить(Array(arguments.dropFirst()), назначение: назначение)
@@ -470,6 +472,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --происхождение|--дерево-источников|--места-вызовов <граф FUMA> 3>происхождение.jsonl
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --места-с-входом <граф FUMA> 3>история 4>вход
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --места-с-ответом <граф FUMA> 3>история 4>вход 5>ответ
+            FUMStructuringOperatorMemoryProbe исполнить-свёртку --определение <JSON> --вход текст --места-с-передачами <граф FUMA> 3>история 4>передачи
             FUMStructuringOperatorMemoryProbe перевести-вызовы <определение> >main.swift
             FUMStructuringOperatorMemoryProbe материалы-ветви сохранить|сверить <графы> <архив> <владелец> <закрытый каталог>
               При сохранении добавить <начало> <выпуск> <наблюдатель> <эталон> <пример> <диск> <след>
@@ -610,7 +613,8 @@ struct FUMStructuringOperatorMemoryProbe {
     try ПотокВызовов.проверенноеОпределение(данные, правило: правилоПроверки)
   }
 
-  private static func исполнить(_ аргументы: [String], назначение: ПотокВызовов.Назначение, поток: ПотокВызовов? = nil) throws {
+  private static func исполнить(_ аргументы: [String], назначение: ПотокВызовов.Назначение, поток: ПотокВызовов? = nil,
+                                передачи: FileHandle? = nil) throws {
     let параметры = try ПараметрыИсполнения.разобрать(аргументы)
     let начало = DispatchTime.now().uptimeNanoseconds
     let данные = try КонечныйВвод.определение(параметры.путьОпределения)
@@ -625,7 +629,7 @@ struct FUMStructuringOperatorMemoryProbe {
     }
     if let поток {
       let наблюдение = try поток.выполнить(данные, вход: параметры.значение(входныеДанные),
-        канал: FileHandle(fileDescriptor: 3, closeOnDealloc: false), назначение: назначение, правило: правилоПроверки)
+        канал: FileHandle(fileDescriptor: 3, closeOnDealloc: false), передачи: передачи, назначение: назначение, правило: правилоПроверки)
       try FileHandle.standardOutput.write(contentsOf: каноническиеДанные(наблюдение) + Data([10]))
       return
     }
