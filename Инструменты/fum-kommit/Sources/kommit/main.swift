@@ -356,6 +356,16 @@ struct Repozitorij {
             }
             ответы[ключ] = вывод
         }
+        // Передаём пути из того же diff-tree. Связи и затронутые сценарии определяет FUMA.
+        let связи = "fuma/packages/сверка-результата-теста/зависимые-сценарии.fuma"
+        if try !git("ls-tree", "-z", база, "--", ":(literal)" + связи).isEmpty {
+            let правилоСвязей = try определениеИзGit(база, связи, принято: true)
+            let пути = факты.keys.map { String(decoding: $0, as: UTF8.self) }
+            let пары = try исполнить(правилоСвязей, JSONEncoder().encode(пути))
+            if пары != "[]" {
+                FileHandle.standardError.write(Data("FUMA зависимые-сценарии \(база) \(дерево) \(пары)\n".utf8))
+            }
+        }
         try проверитьСнимки(база, проверки)
         return ответы
     }
