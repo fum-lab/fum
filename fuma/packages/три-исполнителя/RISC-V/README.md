@@ -207,6 +207,15 @@ catalog='[
 rv64_input_ids() {
     shasum -a 256 "$graph" "$inputs" | cut -d' ' -f1 | jq -Rn --arg key "$key" '[$key,inputs]'
 }
+rv64_profile() {
+    shasum -a 256 "$rv/проверить-машинный-выпуск.sh" "$rv/сверить.sh" |
+        cut -d' ' -f1 | jq -Rn --argjson previous "$1" '[$previous,
+        [["rv64","e53df8f8e4ab1188c025d3f5be7c25c397701b28862e26458c379830e14b1b2f",
+        "dad913df12bc4ce339b3e787e860e1627a2fd54be3511df2f3f24165e88620c5"]],
+        [["rv64",inputs]]]' | "$k" исполнить-план "$p/свежесть-входов.fuma"
+}
+profile=$(rv64_profile true)
+printf '%s' "$profile" | cmp - <(printf true)
 : > "$run/итоги.jsonl"
 cat > "$run/назначения" <<ROWS
 rv64-chain-6 vypuskatj-dlinnyye-cepochki-rv64 $work/six.json $work/cases.json узлы-арифметического-ABI
@@ -236,6 +245,7 @@ required='[["rv64-chain-6","vypuskatj-dlinnyye-cepochki-rv64",1],["rv64-if-2","v
 rows=$(jq -cs . "$run/итоги.jsonl")
 complete=$(printf '%s' "$rows" | jq -c --argjson required "$required" '[$required,[.[][0]]]' |
     "$k" исполнить-план "$p/раздельность-карточек.fuma")
+complete=$(rv64_profile "$complete")
 printf '%s' "$rows" | jq -c --argjson complete "$complete" --argjson required "$required" '[$complete,$required,.]' |
     "$k" исполнить-план "$p/приёмка-отказов.fuma" | cmp - <(printf true)
 ~~~
@@ -419,7 +429,17 @@ printf '%s' "$keys" | "$k" исполнить-план "$p/полнота-рее
 
 Смена содержимого файла при прежнем пути невидима этому графу.
 Поэтому сверка текста вызова дополняет проверку отпечатков графа и входа.
-Изменение тела вспомогательной функции требует отдельной сверки.
+Для проверки тела вспомогательной функции используем тот же
+[оператор свежести](../../сверка-результата-теста/свежесть-входов.fuma).
+Его отдельная тройка связывает профиль с SHA-256 сценария и сверки.
+Снимаем их до и после пяти запусков и перед общей приёмкой. Любое
+изменение, включая комментарий, требует разбора до обновления эталона.
+Это не проверяет транзитивные зависимости и подмену с возвратом между чтениями.
+
+На копии сценария в reject_form заменили --граф-без-qemu на --api-без-qemu.
+При прежних ключах оператор отверг копию и принял восстановленный файл.
+Добавление перевода строки в сверить.sh также дало ложь. После восстановления
+обоих файлов прежнее отрицательное решение сохранилось.
 
 #### Совместная проверка вызовов, входов и карточек
 
@@ -433,7 +453,7 @@ printf '%s' "$keys" | "$k" исполнить-план "$p/полнота-рее
 
 Из одного снимка выполнить разделы проверки протокола пяти отказов
 и сопоставления вызовов. Сохранить переменные catalog, required, rows,
-complete и keys в одной оболочке. Для общей приёмки использовать
+complete, run, функцию rv64_profile и keys в одной оболочке. Для общей приёмки использовать
 следующую команду. Проверка только пяти протоколов не покрывает
 изменения состава вызовов.
 
@@ -443,6 +463,7 @@ gate=$(printf '%s' "$keys" | jq -c --argjson matched "$matched" --argjson comple
     --argjson required "$required" --argjson catalog "$catalog" \
     '[$matched,$complete,.[1],$required,["api","forward","shadow","range"],$catalog]' |
     "$k" исполнить-план "$p/охват-вызовов.fuma")
+gate=$(rv64_profile "$gate")
 current=$(while read -r key pid graph inputs reason; do
     rv64_input_ids || exit 1
 done < "$run/назначения" | jq -cs .)
@@ -931,6 +952,6 @@ bash "$pkg/повторить-ввод.sh" "$новый_абсолютный_п�
 Полная проверка журнала UCD в Apple VM прошла за 53,96 с.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2027-01-01 09:05:57 MSK -->
-<!-- content-sha256: sha256:1d0ec68e7c5abc69fb44decc4ee9d1c19fd5e19efd12bf918c9a0961c4e7b070 -->
+<!-- last-content-edit: 2027-01-01 09:07:52 MSK -->
+<!-- content-sha256: sha256:c744eae288a3c8c75e291a33f22d18b600293f0cde6a06d1917502ffc1bf3efb -->
 <!-- FUM-MD-RECENCY:END -->
