@@ -208,6 +208,13 @@ rv64_input_ids() {
     shasum -a 256 "$graph" "$inputs" | cut -d' ' -f1 | jq -Rn --arg key "$key" '[$key,inputs]'
 }
 : > "$run/итоги.jsonl"
+cat > "$run/назначения" <<ROWS
+rv64-chain-6 vypuskatj-dlinnyye-cepochki-rv64 $work/six.json $work/cases.json узлы-арифметического-ABI
+rv64-if-2 vypuskatj-vetvi-s-literalami-rv64 $output/иной-результат.json $output/ветви.json итоговое-выражение
+rv64-bytes vypuskatj-proekciyu-bajtov-rv64 $output/проекция.json $output/байты.json граф-JSON.2
+rv64-prefix vypuskatj-prefiksy-bajtov-rv64 $output/префиксы.json $output/суммы.json граф-JSON.2
+rv64-string vypuskatj-stroki-fumos-rv64 fuma/packages/строки-fumos/определение.json $output/строка.json граф-JSON.2
+ROWS
 while read -r key pid graph inputs reason; do
     before=$(rv64_input_ids)
     code=0
@@ -224,13 +231,7 @@ while read -r key pid graph inputs reason; do
         "$k" исполнить-план "$p/реестр-отказов.fuma" |
         "$k" исполнить-план "$p/временный-отказ.fuma")
     jq -cn --arg key "$key" --arg pid "$pid" --argjson verdict "$verdict" '[[$key,$pid,1],$verdict]' | tee -a "$run/итоги.jsonl"
-done <<ROWS
-rv64-chain-6 vypuskatj-dlinnyye-cepochki-rv64 $work/six.json $work/cases.json узлы-арифметического-ABI
-rv64-if-2 vypuskatj-vetvi-s-literalami-rv64 $output/иной-результат.json $output/ветви.json итоговое-выражение
-rv64-bytes vypuskatj-proekciyu-bajtov-rv64 $output/проекция.json $output/байты.json граф-JSON.2
-rv64-prefix vypuskatj-prefiksy-bajtov-rv64 $output/префиксы.json $output/суммы.json граф-JSON.2
-rv64-string vypuskatj-stroki-fumos-rv64 fuma/packages/строки-fumos/определение.json $output/строка.json граф-JSON.2
-ROWS
+done < "$run/назначения"
 required='[["rv64-chain-6","vypuskatj-dlinnyye-cepochki-rv64",1],["rv64-if-2","vypuskatj-vetvi-s-literalami-rv64",1],["rv64-bytes","vypuskatj-proekciyu-bajtov-rv64",1],["rv64-prefix","vypuskatj-prefiksy-bajtov-rv64",1],["rv64-string","vypuskatj-stroki-fumos-rv64",1]]'
 rows=$(jq -cs . "$run/итоги.jsonl")
 complete=$(printf '%s' "$rows" | jq -c --argjson required "$required" '[$required,[.[][0]]]' |
@@ -442,7 +443,12 @@ gate=$(printf '%s' "$keys" | jq -c --argjson matched "$matched" --argjson comple
     --argjson required "$required" --argjson catalog "$catalog" \
     '[$matched,$complete,.[1],$required,["api","forward","shadow","range"],$catalog]' |
     "$k" исполнить-план "$p/охват-вызовов.fuma")
-printf '%s' "$rows" | jq -c --argjson gate "$gate" --argjson required "$required" '[$gate,$required,.]' |
+current=$(while read -r key pid graph inputs reason; do
+    rv64_input_ids || exit 1
+done < "$run/назначения" | jq -cs .)
+fresh=$(printf '%s' "$current" | jq -c --argjson gate "$gate" --argjson catalog "$catalog" '[$gate,$catalog,.]' |
+    "$k" исполнить-план "$p/свежесть-входов.fuma")
+printf '%s' "$rows" | jq -c --argjson fresh "$fresh" --argjson required "$required" '[$fresh,$required,.]' |
     "$k" исполнить-план "$p/приёмка-отказов.fuma"
 ~~~
 
@@ -451,9 +457,15 @@ printf '%s' "$rows" | jq -c --argjson gate "$gate" --argjson required "$required
 rv64-string, замена его повтором api и отдельная замена первого ключа
 каталога на unknown отклонены при неизменных пяти решениях.
 Вариант без проверки ключей каталога провалил третий пример.
-Отпечатки файлов сравниваются при получении решений, здесь сверяются
-ключи. Использовать тот же каталог, с которым получены решения.
-Граф не устанавливает происхождение отдельно переданных результатов.
+Перед общей приёмкой повторно читаем графы и входы пяти назначений.
+Сохраняем исходный каталог и файл назначений в той же оболочке.
+Оператор требует совпадения всех троек по ключу без повторов.
+В опыте на копиях добавление перевода строки в байты.json после
+прогона прежде давало истину. Теперь получена ложь, после восстановления
+получена истина, после изменения проекция.json снова ложь.
+Пакет из шести графов прошёл 68 примеров без запуска QEMU.
+Последовательное чтение не даёт атомарного снимка файлов и не доказывает
+происхождение отдельно переданных результатов.
 
 ## Проверка гостя
 
@@ -919,6 +931,6 @@ bash "$pkg/повторить-ввод.sh" "$новый_абсолютный_п�
 Полная проверка журнала UCD в Apple VM прошла за 53,96 с.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2027-01-01 09:00:12 MSK -->
-<!-- content-sha256: sha256:3f3d629807a8f41db295517e7407db6094176b35c08183d66a685a4d57eed283 -->
+<!-- last-content-edit: 2027-01-01 09:05:57 MSK -->
+<!-- content-sha256: sha256:1d0ec68e7c5abc69fb44decc4ee9d1c19fd5e19efd12bf918c9a0961c4e7b070 -->
 <!-- FUM-MD-RECENCY:END -->
