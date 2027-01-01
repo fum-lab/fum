@@ -4626,6 +4626,39 @@
     .balign 8
 .LslotCRCMessage: .ascii "FUMA:SLOTCRC:01\n"
 .LslotRefusalMessage: .ascii "FUMA:SLOTERR:99\n"
+#ifdef FUMA_BANK_REPORT
+// Передаём в FUMA банк, смещение отвергнутой записи и границы программы.
+.LbankRecordRejected:
+    sub x13, x12, #16
+    b .LbankReport
+.LbankWordRejected:
+    sub x13, x10, #8
+.LbankReport:
+    adr x9, .Lsector
+    sub x13, x13, x9
+    ldr w12, .LpolicyBank
+    adr x9, .Lsector + 18 * 512
+    ldrb w14, [x9]
+    ldrb w8, [x9, #(255 + FUMA_CHOICE_SIZE)]
+    adr x0, .LbankGraph
+    mov x1, #(.LbankGraphEnd - .LbankGraph)
+    bl .LpageNumbers
+    cmp w0, #18
+    b.eq 1f
+    cmp w0, #19
+    b.ne .Lfailure
+    bl .LrestoreConsoleIO
+    adr x9, .Lbank19Message
+    b .LsendSlotResult
+1:  bl .LrestoreConsoleIO
+    adr x9, .Lbank18Message
+    b .LsendSlotResult
+.Lbank18Message: .ascii "FUMA:SLOTERR:18\n"
+.Lbank19Message: .ascii "FUMA:SLOTERR:19\n"
+.LbankGraph: .incbin FUMA_BANK_REPORT
+.LbankGraphEnd:
+.balign 4
+#endif
 .LslotDecisionReady:
 #endif
     cbnz w0, 2f
@@ -4728,7 +4761,11 @@
     orr x13, x10, x11
     cbz x13, 5f
     cmp x10, x2
+#ifdef FUMA_BANK_REPORT
+    b.ne .LbankRecordRejected
+#else
     b.ne .Lfailure
+#endif
     cmp x11, x3
     b.ne .Lfailure
     mov x10, #1
@@ -4751,7 +4788,11 @@
     mov x12, #4
 5:  mov x13, #64
 6:  ldr x11, [x10], #8
+#ifdef FUMA_BANK_REPORT
+    cbnz x11, .LbankWordRejected
+#else
     cbnz x11, .Lfailure
+#endif
     subs x13, x13, #1
     b.ne 6b
     add x10, x10, #512
@@ -5513,7 +5554,7 @@
     stp w11, w10, [x26, #8]
 1:  ret
 
-#ifdef FUMA_FETCH_LOAD
+#if defined(FUMA_FETCH_LOAD) || defined(FUMA_BANK_REPORT)
 // Четыре числа до 16 цифр, три запятые, две скобки и адрес возврата.
 #define FUMA_PAIR_STACK 80
 #elif defined(FUMA_TEST_FETCH_REBUILD)
@@ -5527,8 +5568,8 @@
     mov w9, #93
     strb w9, [x2]
 .endm
-#ifdef FUMA_TEST_FETCH_REBUILD
-#ifdef FUMA_FETCH_LOAD
+#if defined(FUMA_TEST_FETCH_REBUILD) || defined(FUMA_BANK_REPORT)
+#if defined(FUMA_FETCH_LOAD) || defined(FUMA_BANK_REPORT)
 .LpageNumbers:
     FUMA_BEGIN_NUMBERS
     bl .LformatAt

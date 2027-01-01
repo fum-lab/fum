@@ -506,6 +506,12 @@ build_cycle_image() {
     check_cycle_budget 64 || return 1
     local name=$1
     shift
+    if [[ $name == исправление-диск ]] && (( ${#diagnostic[@]} )); then
+        "${FUMA_CONSTRUCTOR:-$repo/.build/release/fum-konstruktor}" выпустить-план \
+            "$repo/fuma/packages/сверка-результата-теста/причина-отказа-банка.fuma" > "$output/bank.op"
+        plutil -extract шаги.0.аргументы.граф json -o "$output/bank.fuma" "$output/bank.op"
+        set -- "$@" "-DFUMA_BANK_REPORT=\"$output/bank.fuma\""
+    fi
     "$llvm_bin/clang" --target=aarch64-none-elf -I "$shared/ARM64" -I "$source_dir" \
         "${guest_args[@]}" ${extra[@]+"${extra[@]}"} -DFUMA_VZ_EVALUATOR_SUITE "$@" \
         "$control" -c "$source_dir/загрузка.S" -o "$output/vz-evaluator-boot.o"
@@ -3104,10 +3110,15 @@ for expected in начало обрыв-начало обрыв-диск дис�
                     cp "$output/$fault.raw" "$output/before.raw"
                     status=0
                     "$output/vz" --проверить-arm64 "$output/$expected.Image" "$output/$fault.raw" --запись > "$output/$fault.out" 2> "$output/$fault.err" || status=$?
-                    if [[ $fault == slot-regression || $fault == padding* || $fault == choice-crc ]] && (( ${#diagnostic[@]} )); then
+                    if (( ${#diagnostic[@]} )); then
                         [[ $status == 0 && ! -s "$output/$fault.err" ]]
-                        reason=SLOTCRC:01
-                        if [[ $fault == slot-regression ]]; then reason=SLOTERR:99; fi
+                        case "$fault" in
+                            missing) reason=SLOTERR:18 ;;
+                            torn) reason=SLOTERR:19 ;;
+                            slot-regression) reason=SLOTERR:99 ;;
+                            padding*|choice-crc) reason=SLOTCRC:01 ;;
+                            *) exit 1 ;;
+                        esac
                         printf 'FUMA:%s\nFUMA:VZ:PSCI:OFF\n' "$reason" | cmp - "$output/$fault.out"
                     else
                         [[ $status == 4 && ! -s "$output/$fault.out" ]]
