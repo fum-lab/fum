@@ -685,6 +685,12 @@ if (ldml) {
 // Разбор и привязка истории используют один снимок исходника.
 const programBytes = readFileSync(process.argv[2]);
 const program = parse(programBytes.toString('utf8'));
+const constructorPath = process.env.FUMA_CONSTRUCTOR ||
+  fileURLToPath(new URL('../../../../.build/release/fum-konstruktor', import.meta.url));
+const admission = execFileSync(constructorPath, ['проверить-допуск-выпуска', '-'], {
+  input: JSON.stringify([program.идентификатор, siteDigest(programBytes)]), encoding: 'utf8'
+});
+require(admission === 'true', 'Нет подтверждения допуска готового выпуска');
 if (unixJournal) {
   emitProgram(program, "journal_next");
   emitProgram(read(new URL("../../../../fuma/packages/обратная-связь/исход-публикации.json", import.meta.url)), "publication_result");

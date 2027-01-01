@@ -162,7 +162,7 @@ private func выполнить(_ команда: String, _ параметры: 
         процесс.environment = ProcessInfo.processInfo.environment.merging(["TMPDIR": каталог.path]) { _, новый in новый }
     }
     if параметры.first == "Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
-       let файл = Bundle.main.executableURL {
+       let файл = Bundle.main.executableURL, файл.lastPathComponent == "fum-konstruktor" {
         var среда = процесс.environment ?? ProcessInfo.processInfo.environment
         среда["FUMA_CONSTRUCTOR"] = файл.path
         процесс.environment = среда
@@ -1027,6 +1027,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
+        if параметры == ["проверить-допуск-выпуска", "-"] {
+            let данные = try КонечныйВвод.прочитать(.standardInput, предел: ПределыИсполнения().байтовВхода)
+            let пара = try JSONDecoder().decode([String].self, from: данные)
+            guard пара.count == 2 else { throw Отказ("Нужны имя и отпечаток выпуска") }
+            try ПотокВызовов.проверитьДопускВыпуска(имя: пара[0], отпечаток: пара[1])
+            try FileHandle.standardOutput.write(contentsOf: Data("true".utf8))
+            return
+        }
         if параметры == ["связанные-планы"] || параметры == ["связанные-планы", "--контракты"] {
             try FileHandle.standardOutput.write(contentsOf: связанныеПланы(контракты: параметры.count == 2))
             return
