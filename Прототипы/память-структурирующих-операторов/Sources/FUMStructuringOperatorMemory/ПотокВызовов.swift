@@ -51,7 +51,11 @@ public struct ПотокВызовов {
     версияГраницы = режим == .граница ? nil : sha256Digest(наблюдатель)
   }
 
-  public enum Назначение: String, Decodable, Sendable { case общий, свёртка }
+  public enum Назначение: String, Decodable, Sendable {
+    case общий, свёртка
+    case местоСвёртки = "место-свёртки"
+    case кореньЭкстремума = "корень-экстремума"
+  }
 
   public static func назначениеПлана(_ контракт: String, образец: String, запрос: Назначение) throws -> Назначение {
     guard let адрес = Bundle.module.resourceURL?.appendingPathComponent("Определения/назначение-контракта-свёртки.fuma")

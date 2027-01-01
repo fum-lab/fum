@@ -352,8 +352,12 @@ struct FUMStructuringOperatorMemoryProbe {
         try FileHandle.standardOutput.write(contentsOf: Data(текст.utf8))
         return
       }
-      if arguments.first == "исполнить" || arguments.first == "исполнить-свёртку" {
-        let назначение: ПотокВызовов.Назначение = arguments.first == "исполнить-свёртку" ? .свёртка : .общий
+      let назначения: [String: ПотокВызовов.Назначение] = [
+        "исполнить": .общий, "исполнить-свёртку": .свёртка,
+        "исполнить-место-свёртки": .местоСвёртки,
+        "исполнить-корень-экстремума": .кореньЭкстремума
+      ]
+      if let команда = arguments.first, let назначение = назначения[команда] {
         let сПередачами = arguments.count == 7 && arguments[5] == "--места-с-передачами"
         if arguments.count == 7, let режим = ПотокВызовов.Режим(rawValue: сПередачами ? ПотокВызовов.Режим.места.rawValue : arguments[5]) {
           let поток = try ПотокВызовов(режим, наблюдатель: КонечныйВвод.определение(arguments[6]))
@@ -473,6 +477,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --места-с-входом <граф FUMA> 3>история 4>вход
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --места-с-ответом <граф FUMA> 3>история 4>вход 5>ответ
             FUMStructuringOperatorMemoryProbe исполнить-свёртку --определение <JSON> --вход текст --места-с-передачами <граф FUMA> 3>история 4>передачи
+            FUMStructuringOperatorMemoryProbe (исполнить-место-свёртки|исполнить-корень-экстремума) --определение <JSON> --вход текст
             FUMStructuringOperatorMemoryProbe перевести-вызовы <определение> >main.swift
             FUMStructuringOperatorMemoryProbe материалы-ветви сохранить|сверить <графы> <архив> <владелец> <закрытый каталог>
               При сохранении добавить <начало> <выпуск> <наблюдатель> <эталон> <пример> <диск> <след>
