@@ -1,6 +1,18 @@
 import Foundation
 
 public enum КонечныйВвод {
+  package static func дополнить(_ пара: String, из поток: FileHandle) throws -> String {
+    let данные = try прочитать(поток, предел: 262_144)
+    guard let текст = String(data: данные, encoding: .utf8) else {
+      throw CocoaError(.fileReadInapplicableStringEncoding)
+    }
+    let вход = "[\(пара),\(текст)]"
+    guard вход.utf8.count <= 262_144 else {
+      throw ОшибкаИсполнения("предел-ввода", "Пара с данными превышает предел ввода")
+    }
+    return вход
+  }
+
   package static func соСнимком(
     _ поток: FileHandle, граф: ПодготовленныйГрафJSON,
     промежуточные: [ПодготовленныйГрафJSON] = []

@@ -45,3 +45,11 @@ private func графСнимка() throws -> ПодготовленныйГра
     try КонечныйВвод.соСнимком(канал.fileHandleForReading, граф: граф, промежуточные: [граф])
   }
 }
+
+@Test func снимокДвухГрафовСДополнительнымПотоком() throws {
+  let канал = Pipe()
+  try канал.fileHandleForWriting.write(contentsOf: Data("[1,2]\n".utf8))
+  try канал.fileHandleForWriting.close()
+  let вход = try КонечныйВвод.дополнить("[{},true]", из: канал.fileHandleForReading)
+  #expect(вход == "[[{},true],[1,2]\n]")
+}
