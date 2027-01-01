@@ -275,6 +275,7 @@ struct Repozitorij {
         var разметка: (ОпределениеОператора, ОпределениеОператора)?
         var сравнениеСтрок: ОпределениеОператора?
         var основания: ОпределениеОператора?
+        var условия: ОпределениеОператора?
         typealias СнимокСценария = (текст: [String], пары: [[String]])
         var охваты: [String: String] = [:]
         func показатьОхват(_ путь: String, _ сторона: String, _ объект: String, _ данные: Data) throws -> СнимокСценария {
@@ -290,6 +291,10 @@ struct Repozitorij {
                 if try !git("ls-tree", "-z", база, "--", ":(literal)" + назначение).isEmpty {
                     основания = try определениеИзGit(база, назначение, принято: true)
                 }
+                let контекст = каталог + "условия-сценария.fuma"
+                if try !git("ls-tree", "-z", база, "--", ":(literal)" + контекст).isEmpty {
+                    условия = try определениеИзGit(база, контекст, принято: true)
+                }
             }
             guard let (вызовы, охват) = разметка else { throw Oshibka.sostoyaniye }
             var строки = try данные.split(separator: 10, omittingEmptySubsequences: false).map { часть in
@@ -298,11 +303,16 @@ struct Repozitorij {
             }
             let всеСтроки = строки
             if данные.isEmpty || данные.last == 10 { строки.removeLast() }
-            let метки = try исполнить(вызовы, JSONEncoder().encode(строки))
+            let входСтрок = try JSONEncoder().encode(строки)
+            let метки = try исполнить(вызовы, входСтрок)
             let список = try JSONDecoder().decode([String].self, from: Data(метки.utf8))
             guard список.count == строки.count else { throw Oshibka.sostoyaniye }
             let пары = zip(строки, список).map { [$0, $1] }
             let отчёт = try исполнить(охват, JSONEncoder().encode(пары))
+            if let условия, охваты[объект] == nil {
+                let признаки = try исполнить(условия, входСтрок)
+                FileHandle.standardError.write(Data("FUMA условия-сценария \(объект) \(путь.debugDescription) \(признаки)\n".utf8))
+            }
             охваты[объект] = отчёт
             FileHandle.standardError.write(Data("FUMA охват-сценария \(сторона) \(объект) \(путь.debugDescription) \(отчёт)\n".utf8))
             return (всеСтроки, пары)

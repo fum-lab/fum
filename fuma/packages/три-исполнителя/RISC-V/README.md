@@ -775,6 +775,63 @@ tree=$(git -C "$trial" write-tree)
 .build/release/fum-kommit допуск-путей "$trial" "$base" "$tree"
 ~~~
 
+#### Условия и неопределённость внешних путей
+
+[План условий](../../сверка-результата-теста/условия-сценария.fuma)
+для каждой версии текста возвращает «неполно» и два списка номеров
+строк. В первом отмечены первые слова условий, проверок и границ
+блоков. Во втором отмечены символы доллара и обратной кавычки,
+в том числе внутри первого слова. Адаптер передаёт тот же вход,
+что и при поиске вызовов. Привязка по объекту Git позволяет найти
+строки в исходной версии. Повторный вывод для того же объекта внутри
+одного допуска не требуется.
+
+Кавычки, комментарии и встроенные программы могут дать лишние
+отметки. Подстановки имён файлов и косвенные зависимости могут
+остаться без отметок. Даже два пустых списка не доказывают
+отсутствие динамического пути. Значения переменных и исходный
+текст в этот отчёт не включаются. Решение о пропуске не выдаётся.
+
+Подмена кода доллара провалила второй пример. Прошли 49 примеров
+семи планов и девять тестов адаптера. На двух версиях каждого из
+трёх сценариев предыдущего опыта выведены признаки с пометкой
+неполноты. Отдельная проверка в Git объединяет цепь a → b → c → d → e,
+ромб через x и возврат e → a. Удаление a → b оставило достижимыми
+x, c, d, e. Для unknown обе стороны сохранили пустые списки.
+Для девяти привязок пять разных объектов получили по одной отметке
+подстановки в первой строке. Повтор из корня с собранным адаптером.
+
+~~~sh
+u=fuma/packages/правила-unicode
+rv=fuma/packages/три-исполнителя/RISC-V
+delta=fuma/packages/сверка-результата-теста/условия-сценария.fuma
+trial=$(mktemp -d)
+echo "$trial"
+git -C "$trial" init -q
+git -C "$PWD" rev-parse --path-format=absolute --git-path objects > "$trial/.git/objects/info/alternates"
+base=$(git -C "$PWD" rev-parse HEAD)
+git -C "$trial" read-tree "$base"
+plan=$(git -C "$trial" hash-object -w --stdin < "$delta")
+git -C "$trial" update-index --add --cacheinfo "100644,$plan,$delta"
+edges=fuma/packages/сверка-результата-теста/рёбра-сценариев.json
+before='[["d","e"],["c","d"],["b","c"],["a","b"],["a","x"],["x","c"],["e","a"]]'
+after='[["d","e"],["c","d"],["b","c"],["a","x"],["x","c"],["e","a"]]'
+for name in a b c d e x unknown; do
+    blob=$(printf 'reject %s "$1"\n' "$name"|git -C "$trial" hash-object -w --stdin)
+    git -C "$trial" update-index --add --cacheinfo "100644,$blob,$name"
+done
+blob=$(printf '%s' "$before"|git -C "$trial" hash-object -w --stdin)
+git -C "$trial" update-index --cacheinfo "100644,$blob,$edges"
+bt=$(git -C "$trial" write-tree)
+base=$(git -C "$trial" -c user.name=Fixture -c user.email=test@example.invalid commit-tree "$bt" -m fixture)
+blob=$(printf '%s' "$after"|git -C "$trial" hash-object -w --stdin)
+git -C "$trial" update-index --cacheinfo "100644,$blob,$edges"
+blob=$(printf 'changed\n'|git -C "$trial" hash-object -w --stdin)
+git -C "$trial" update-index --cacheinfo "100644,$blob,unknown"
+tree=$(git -C "$trial" write-tree)
+.build/release/fum-kommit допуск-путей "$trial" "$base" "$tree"
+~~~
+
 #### Разметка исходного сценария
 
 [Вызовы отказа](../../сверка-результата-теста/вызовы-отказа.fuma)
@@ -1519,6 +1576,6 @@ bash "$pkg/повторить-ввод.sh" "$новый_абсолютный_п�
 Полная проверка журнала UCD в Apple VM прошла за 53,96 с.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2027-01-01 10:16:20 MSK -->
-<!-- content-sha256: sha256:8ac05bc4d62668edbafe577c547507c141a234ac7855bca1f13321ee750984dd -->
+<!-- last-content-edit: 2027-01-01 10:20:49 MSK -->
+<!-- content-sha256: sha256:af3d73402a728a265581c3cee3ca5ca73a2957973cab675bd9d70b1a40e28a90 -->
 <!-- FUM-MD-RECENCY:END -->
