@@ -1,0 +1,215 @@
+{
+  "contract": {
+    "вход": [
+      "массив",
+      [
+        "строка",
+        {
+          "minimum": 0,
+          "positions": {},
+          "element": "строка"
+        }
+      ]
+    ],
+    "выход": "логическое"
+  },
+  "create": [
+    [
+      "цель",
+      "fuma/packages/типизация/исполнить-место-свёртки.fuma"
+    ],
+    [
+      "опоры",
+      [
+        "массив",
+        "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
+        "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE=",
+        "EqTtutf4eLGMzfNt0xL5l4x3ZRnMeuw9iBaqnKaEvE8=",
+        "TgPxKfqybG+FBOTM7Buy5IdTCuT0vrNRWNq5CNZuP4c=",
+        "pWB7T42nmP7Tx3qhOBj7enJ1QmqvyLzhEU4L9e9Rrvs=",
+        "4DptKg2HAHE6/QgA2luH+uxLDZs5MoIiu7/O6Vyyix4=",
+        "0OFK1Gnp7XkNBF+717iNFIwJMS06u51p/sWXfxJzUlA=",
+        "Adtv+TsSCHK5/a8gVRq7wus7mS7Plg/rr6+HF/Ys2bQ=",
+        "Sx07a10qp9nzZEnZDSgd9cHdDdUcZLgkH3DGkrgpFq4=",
+        "vU/ZNHwJfq/p3XS3yZyIbgq1L0NB+GgKMCAN2tYTblQ=",
+        "lusjgRyqH+zsqNl2dJB1qNuQQzxcyFng63qa/ggVxSs=",
+        "L9VAaa87CEBeGCdTtzLPfejXuohfSMbj0/qs69EbxZo=",
+        "wlwL1CsyIToUrbS05h3pjwJQHBzPrw7M/VDU1pbrkGk=",
+        "xQ5T+J5OnKGQZvfOO+uuE9waLcvs06zP8erygaSAWT0="
+      ]
+    ]
+  ],
+  "result": [
+    "если",
+    [
+      "равно",
+      [
+        "путь",
+        [
+          "переменная",
+          "вход"
+        ],
+        0
+      ],
+      [
+        "переменная",
+        "цель"
+      ]
+    ],
+    [
+      "свернуть-массив",
+      [
+        "переменная",
+        "опоры"
+      ],
+      [
+        "истина"
+      ],
+      "опора",
+      "все",
+      [
+        "если",
+        [
+          "переменная",
+          "все"
+        ],
+        [
+          "свернуть-массив",
+          [
+            "путь",
+            [
+              "переменная",
+              "вход"
+            ],
+            1
+          ],
+          [
+            "ложь"
+          ],
+          "адрес",
+          "есть",
+          [
+            "если",
+            [
+              "переменная",
+              "есть"
+            ],
+            [
+              "истина"
+            ],
+            [
+              "равно",
+              [
+                "переменная",
+                "адрес"
+              ],
+              [
+                "переменная",
+                "опора"
+              ]
+            ]
+          ]
+        ],
+        [
+          "ложь"
+        ]
+      ]
+    ],
+    [
+      "истина"
+    ]
+  ],
+  "cases": [
+    {
+      "вход": [
+        "fuma/packages/типизация/исполнить-место-свёртки.fuma",
+        [
+          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
+          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE="
+        ]
+      ],
+      "ожидание": false
+    },
+    {
+      "вход": [
+        "fuma/packages/типизация/исполнить-место-свёртки.fuma",
+        [
+          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
+          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE=",
+          "EqTtutf4eLGMzfNt0xL5l4x3ZRnMeuw9iBaqnKaEvE8=",
+          "TgPxKfqybG+FBOTM7Buy5IdTCuT0vrNRWNq5CNZuP4c=",
+          "pWB7T42nmP7Tx3qhOBj7enJ1QmqvyLzhEU4L9e9Rrvs=",
+          "4DptKg2HAHE6/QgA2luH+uxLDZs5MoIiu7/O6Vyyix4=",
+          "0OFK1Gnp7XkNBF+717iNFIwJMS06u51p/sWXfxJzUlA=",
+          "Adtv+TsSCHK5/a8gVRq7wus7mS7Plg/rr6+HF/Ys2bQ=",
+          "Sx07a10qp9nzZEnZDSgd9cHdDdUcZLgkH3DGkrgpFq4=",
+          "vU/ZNHwJfq/p3XS3yZyIbgq1L0NB+GgKMCAN2tYTblQ=",
+          "lusjgRyqH+zsqNl2dJB1qNuQQzxcyFng63qa/ggVxSs=",
+          "L9VAaa87CEBeGCdTtzLPfejXuohfSMbj0/qs69EbxZo=",
+          "wlwL1CsyIToUrbS05h3pjwJQHBzPrw7M/VDU1pbrkGk=",
+          "xQ5T+J5OnKGQZvfOO+uuE9waLcvs06zP8erygaSAWT0="
+        ]
+      ],
+      "ожидание": true
+    },
+    {
+      "вход": [
+        "fuma/packages/типизация/исполнить-место-свёртки.fuma",
+        [
+          "xQ5T+J5OnKGQZvfOO+uuE9waLcvs06zP8erygaSAWT0=",
+          "wlwL1CsyIToUrbS05h3pjwJQHBzPrw7M/VDU1pbrkGk=",
+          "L9VAaa87CEBeGCdTtzLPfejXuohfSMbj0/qs69EbxZo=",
+          "lusjgRyqH+zsqNl2dJB1qNuQQzxcyFng63qa/ggVxSs=",
+          "vU/ZNHwJfq/p3XS3yZyIbgq1L0NB+GgKMCAN2tYTblQ=",
+          "Sx07a10qp9nzZEnZDSgd9cHdDdUcZLgkH3DGkrgpFq4=",
+          "Adtv+TsSCHK5/a8gVRq7wus7mS7Plg/rr6+HF/Ys2bQ=",
+          "0OFK1Gnp7XkNBF+717iNFIwJMS06u51p/sWXfxJzUlA=",
+          "4DptKg2HAHE6/QgA2luH+uxLDZs5MoIiu7/O6Vyyix4=",
+          "pWB7T42nmP7Tx3qhOBj7enJ1QmqvyLzhEU4L9e9Rrvs=",
+          "TgPxKfqybG+FBOTM7Buy5IdTCuT0vrNRWNq5CNZuP4c=",
+          "EqTtutf4eLGMzfNt0xL5l4x3ZRnMeuw9iBaqnKaEvE8=",
+          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE=",
+          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
+          "ещё"
+        ]
+      ],
+      "ожидание": true
+    },
+    {
+      "вход": [
+        "fuma/packages/типизация/исполнить-место-свёртки.fuma",
+        [
+          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
+          "oFQMZqrnsW+MmRvLfASbYV0PxgopQOmYOQb1/h4fVOE=",
+          "EqTtutf4eLGMzfNt0xL5l4x3ZRnMeuw9iBaqnKaEvE8=",
+          "TgPxKfqybG+FBOTM7Buy5IdTCuT0vrNRWNq5CNZuP4c=",
+          "pWB7T42nmP7Tx3qhOBj7enJ1QmqvyLzhEU4L9e9Rrvs=",
+          "4DptKg2HAHE6/QgA2luH+uxLDZs5MoIiu7/O6Vyyix4=",
+          "0OFK1Gnp7XkNBF+717iNFIwJMS06u51p/sWXfxJzUlA=",
+          "Adtv+TsSCHK5/a8gVRq7wus7mS7Plg/rr6+HF/Ys2bQ=",
+          "Sx07a10qp9nzZEnZDSgd9cHdDdUcZLgkH3DGkrgpFq4=",
+          "vU/ZNHwJfq/p3XS3yZyIbgq1L0NB+GgKMCAN2tYTblQ=",
+          "2os6aOZXulFQ5jazeoz5EcbPsJtpyn2eaoBDhx18mvE=",
+          "L9VAaa87CEBeGCdTtzLPfejXuohfSMbj0/qs69EbxZo=",
+          "wlwL1CsyIToUrbS05h3pjwJQHBzPrw7M/VDU1pbrkGk=",
+          "xQ5T+J5OnKGQZvfOO+uuE9waLcvs06zP8erygaSAWT0="
+        ]
+      ],
+      "ожидание": false
+    },
+    {
+      "вход": [
+        "fuma/packages/типизация/исполнить-место-свёртки.fuma",
+        []
+      ],
+      "ожидание": false
+    },
+    {
+      "вход": [
+        "другой",
+        []
+      ],
+      "ожидание": true
+    }
+  ]
+}
