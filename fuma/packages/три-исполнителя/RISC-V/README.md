@@ -157,6 +157,43 @@ jq -cs --argjson required "$required" '[$required,[
   .build/release/fum-konstruktor исполнить-план fuma/packages/сверка-результата-теста/раздельность-карточек.fuma
 ~~~
 
+### Проверка протокола пяти отказов
+
+На 058654145 и поколении 6064 [оператор протокола](../../сверка-результата-теста/протокол-отказа.fuma) сопоставил код завершения и оба потока текста с эталоном. Первая версия сравнивала лишь код и пропустила подмену причины во втором примере. Теперь проверяется и заключительный перевод строки. Только положительный код с непустой диагностикой допустим как эталон. Нулевой код команды требует пересмотра даже при пустом выводе. Образ и его исполнение проверяют отдельно.
+
+Весь пакет прошёл 92 примера. На пяти входах получено «ожидает». При подстановке пары иной-результат.json и ветви.json вместо six.json и cases.json только в первой строке данных получено «изменение» при том же коде 1. Три графа строк дают одинаковую диагностику. Для них эта проверка не обнаруживает взаимную подмену входов, поэтому сохраняется отдельная сверка самих графов и результатов интерпретатора.
+
+Повтор из корня в Bash. В work подготовить six.json и cases.json по разделу о шестом шаге. В output поместить остальные графы и массивы примеров из таблицы выше. Файлы ветви.json, байты.json, суммы.json и строка.json соответствуют четырём строкам таблицы по порядку. Для ветвей передать оба числовых примера. Пути work и output в этом формате без пробелов. Для run выделяется новый каталог вне Git. При смене ожидаемого формата сообщения проверить эталон отдельно от наблюдения.
+
+~~~sh
+run=$(mktemp -d) || exit 1
+set -eo pipefail
+k=.build/release/fum-konstruktor
+p=fuma/packages/сверка-результата-теста
+rv=fuma/packages/три-исполнителя/RISC-V
+snap=$(".build/release/fum-dispetcher-processov" --история "$PWD/корень/диспетчер" показать |
+    jq -c '[."процессы"[]|[."блок"."номерПроцесса",."блок"."ревизия",."состояние"]]')
+while read -r key pid graph inputs reason; do
+    code=0
+    bash "$rv/сверить.sh" --граф-без-qemu "$graph" "$inputs" >"$run/$key.out" 2>"$run/$key.err" || code=$?
+    printf '{"код":"неподдерживаемая-форма-RV64","причина":"%s"}\n' "$reason" >"$run/$key.expected"
+    fact=$(jq -cn --argjson code "$code" --rawfile expected "$run/$key.expected" --rawfile out "$run/$key.out" --rawfile err "$run/$key.err" '[[1,"",$expected],[$code,$out,$err]]' |
+        "$k" исполнить-план "$p/протокол-отказа.fuma")
+    card=$(printf '%s' "$snap" | jq -c --arg pid "$pid" '[$pid,1,.]' |
+        "$k" исполнить-план "$p/ревизия-карточки.fuma")
+    printf '%s ' "$key"
+    jq -cn --arg key "$key" --arg pid "$pid" --argjson card "$card" --argjson fact "$fact" '[$key,$pid,"отказ","успех команды",[$card],[[$key,$fact]]]' |
+        "$k" исполнить-план "$p/реестр-отказов.fuma" |
+        "$k" исполнить-план "$p/временный-отказ.fuma"
+    echo
+done <<ROWS
+rv64-chain-6 vypuskatj-dlinnyye-cepochki-rv64 $work/six.json $work/cases.json узлы-арифметического-ABI
+rv64-if-2 vypuskatj-vetvi-s-literalami-rv64 $output/иной-результат.json $output/ветви.json итоговое-выражение
+rv64-bytes vypuskatj-proekciyu-bajtov-rv64 $output/проекция.json $output/байты.json граф-JSON.2
+rv64-prefix vypuskatj-prefiksy-bajtov-rv64 $output/префиксы.json $output/суммы.json граф-JSON.2
+rv64-string vypuskatj-stroki-fumos-rv64 fuma/packages/строки-fumos/определение.json $output/строка.json граф-JSON.2
+ROWS
+~~~
 ## Проверка гостя
 
 В профиле `virt` гость без ОС сравнивает каждую пару результата и признака успеха с таблицей, пишет итог в UART и завершает машину через SiFive test finisher. Сценарий требует строку `FUMA:OK` и успешное завершение QEMU.
@@ -563,6 +600,6 @@ bash "$pkg/повторить-ввод.sh" "$новый_абсолютный_п�
 Полная проверка журнала UCD в Apple VM прошла за 53,96 с.
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2027-01-01 08:05:37 MSK -->
-<!-- content-sha256: sha256:fb62e0f9b911769e4b81b822b2995ebfaaa6928db5c9effd6d3a1caad72c6b82 -->
+<!-- last-content-edit: 2027-01-01 08:09:10 MSK -->
+<!-- content-sha256: sha256:dd2597bd48cea998d5f9211f8da7b33495b927e8ef2e76fbab58af0cf38df2e7 -->
 <!-- FUM-MD-RECENCY:END -->
