@@ -84,3 +84,20 @@ private func графСнимка() throws -> ПодготовленныйГра
   }
   #expect(чтений == 0)
 }
+
+@Test func снимокДвухГрафовНеПодменяетНедоступноеПравило() throws {
+  enum ОтказЧтения: Error { case нетВерсии }
+  let канал = Pipe()
+  try канал.fileHandleForWriting.close()
+  var запросы: [String] = []
+  #expect(throws: ОтказЧтения.self) {
+    try КонечныйВвод.исполнитьСоСнимком(
+      канал.fileHandleForReading, пути: ["первый", "второй"], проверка: "приём",
+      загрузка: { имя in
+        запросы.append(имя)
+        throw ОтказЧтения.нетВерсии
+      }
+    ) { Issue.record("Прочитано дополнение без правила"); return nil }
+  }
+  #expect(запросы == ["приём"])
+}

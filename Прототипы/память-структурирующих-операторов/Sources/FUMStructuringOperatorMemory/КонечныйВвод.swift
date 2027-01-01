@@ -4,8 +4,17 @@ public enum КонечныйВвод {
   public static func исполнитьСоСнимком(
     _ поток: FileHandle, пути: [String], проверка: String?, дополнение: () throws -> Data?
   ) throws -> String {
+    return try исполнитьСоСнимком(поток, пути: пути, проверка: проверка, загрузка: {
+      try ОпределениеОператора.разобрать(определение($0))
+    }, дополнение: дополнение)
+  }
+
+  public static func исполнитьСоСнимком(
+    _ поток: FileHandle, пути: [String], проверка: String?,
+    загрузка: (String) throws -> ОпределениеОператора, дополнение: () throws -> Data?
+  ) throws -> String {
     func загрузить(_ путь: String) throws -> ПодготовленныйГрафJSON {
-      let описание = try ОпределениеОператора.разобрать(определение(путь))
+      let описание = try загрузка(путь)
       guard let граф = try ПодготовленныйГрафJSON(описание) else {
         throw CocoaError(.fileReadCorruptFile)
       }
