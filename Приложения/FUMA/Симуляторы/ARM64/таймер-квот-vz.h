@@ -1,4 +1,7 @@
 // Стенд одного vCPU с выделенным GIC. Время выдачи измеряется в тактах CNTVCT.
+#if defined(FUMA_VZ_CONTEXT) && defined(FUMA_VZ_SHARED_TICK)
+#error "Select one quota workload"
+#endif
 #define FUMA_QUOTA_STREAM
 #define fuma_check_graph_write quota_page
 #include "страница-квот-vz.h"
@@ -15,8 +18,13 @@ enum { TRACE_WORDS = 10 };
 static int64_t contexts[1+15*35][3];
 extern void fuma_quota_context_tick(uint64_t ticks, volatile int64_t *trace, int64_t *context);
 #else
+#ifdef FUMA_VZ_SHARED_TICK
+enum { TRACE_WORDS = 6 };
+extern void fuma_quota_shared_tick(uint64_t ticks, volatile int64_t *trace, uintptr_t address);
+#else
 enum { TRACE_WORDS = 5 };
 extern void fuma_quota_tick(uint64_t ticks, volatile int64_t *trace);
+#endif
 #endif
 
 static int quota_run(volatile int64_t *p, int64_t incoming) {
@@ -61,7 +69,11 @@ static int quota_run(volatile int64_t *p, int64_t incoming) {
         Value valid = quota_transition(transition);
         if (failed || valid.kind != BOOL || valid.data != 1) return 1;
 #else
+#ifdef FUMA_VZ_SHARED_TICK
+        fuma_quota_shared_tick(granted, trace, p[482]+4096*i);
+#else
         fuma_quota_tick(granted, trace);
+#endif
 #endif
         uint64_t elapsed = (uint64_t)trace[2] - (uint64_t)trace[0];
         if (elapsed > INT64_MAX) return 1;
@@ -74,11 +86,18 @@ static int quota_run(volatile int64_t *p, int64_t incoming) {
 #ifdef FUMA_VZ_CONTEXT
     p[507] = 0x34545146; // FQT4
 #else
+#ifdef FUMA_VZ_SHARED_TICK
+    p[507] = 0x35545146; // FQT5
+#else
     p[507] = 0x33545146; // FQT3
+#endif
 #endif
     return 0;
 }
 
+#ifdef FUMA_VZ_SHARED_TICK
+#include "общий-кадр-квот-vz.h"
+#endif
 static int quota_job(volatile int64_t *p, uint32_t capacity) {
 #ifdef FUMA_VZ_CONTEXT
     // Новый журнал заново нумерует адреса родителей.
@@ -87,6 +106,10 @@ static int quota_job(volatile int64_t *p, uint32_t capacity) {
         for (unsigned j = 0; j < 3; ++j) contexts[i][j] = 0;
 #endif
     if (quota_page(p, capacity)) return 1;
+#ifdef FUMA_VZ_SHARED_TICK
+    if (capacity != 4096) return 1;
+    return quota_shared(p);
+#else
     int64_t debt = 0;
     for (unsigned page = 0; page < capacity/4096; ++page) {
         volatile int64_t *base = p+512*page;
@@ -94,6 +117,7 @@ static int quota_job(volatile int64_t *p, uint32_t capacity) {
         debt = base[509];
     }
     return 0;
+#endif
 }
 
 int fuma_check_graph_write(volatile int64_t *p, uint32_t capacity) {

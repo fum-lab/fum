@@ -604,8 +604,15 @@ fuma_quota_context_tick:
     stp x2, x7, [x1, #40]
     str x8, [x1, #56]
 #else
+#ifdef FUMA_VZ_SHARED_TICK
+    .global fuma_quota_shared_tick
+fuma_quota_shared_tick:
+    mov x6, x2
+    mov x7, #0
+#else
     .global fuma_quota_tick
 fuma_quota_tick:
+#endif
     mov x2, #0
 #endif
     mrs x3, DAIF

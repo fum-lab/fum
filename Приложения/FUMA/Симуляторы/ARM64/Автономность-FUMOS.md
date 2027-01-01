@@ -837,6 +837,51 @@ for n in 1 2; do
 done
 ~~~
 
+### Один журнал для общего кадра и времени FQT5
+
+Карточка ispolnjatj-kvotyi-fumos-v-apple-vm. В профиле FQT5 один вызов графа журнал-квот определяет отображения двух читателей уже выделенного кадра и выдачи времени. Остаток-кванта учитывает задержку прерывания. Привязка ARM64 устанавливает листы только для принятых записей, отображает блок GIC как Device и сохраняет MMU включённой до выхода из таймерной нагрузки. Внутри каждого кванта LDR читает через соответствующий адрес. После IRQ 27 значение X7 помещается шестым словом измерения. Карта FQM1 начинается со слова 480. При двух выдачах два измерения начинаются со слов 495 и 501. Нулевой остаток времени может исключить запуск уже допущенного читателя. Стенд не изолирует произвольные программы друг от друга.
+
+До подключения пришёл FQT3 вместо FQT5. При двух адресах и 8192 тактах оба читателя прочитали 100 из одного кадра, третье отображение отсутствовало. Холодный повтор сохранил первые 3960 байт. В одном пакете число выдач и запусков совпало с ожиданием 2,1,0,1 для исходного бюджета, одного адреса, нуля адресов и двух адресов с временем только на один запрос. Повтор первой заявки не создал третьего листа. Для первого недоступного адреса каждой страницы получено PAR_EL1 0x80f. Обнуление листов между заданиями существенно при уменьшении бюджета. Отдельно прошли прежние профили FQM1 и FQT4.
+
+Повтор по разделу «Вытеснение по журналу FUMA». В profile перед compile_graph добавить -DFUMA_VZ_SHARED_TICK, в run заменить FQT3 на FQT5 и для od использовать -j3840 -N256. Сразу после первого run вместо следующих опытов выполнить
+
+~~~sh
+cp reply first
+run
+cmp -n 3960 first reply
+dd if=reply bs=8 skip=483 count=1 2>/dev/null | cmp - <(dd if=reply bs=8 skip=484 count=1 2>/dev/null)
+for i in 500 506; do
+    dd if=reply bs=8 skip="$i" count=1 2>/dev/null | cmp - <(dd if=reply bs=8 skip=1 count=1 2>/dev/null)
+done
+printf FQB1 | dd of=reply conv=notrunc 2>/dev/null
+cp reply both
+printf '\001' | dd of=reply bs=1 seek=16 conv=notrunc 2>/dev/null
+cp reply one
+printf '\000' | dd of=reply bs=1 seek=16 conv=notrunc 2>/dev/null
+cp reply none
+cp both limited
+printf '\000\020' | dd of=limited bs=1 seek=40 conv=notrunc 2>/dev/null
+cat both one none limited > reply
+build four -DFUMA_VZ_STREAM_PAGES=4 -DFUMA_VZ_QUOTA_TIMER -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE
+timeout -s KILL 12 "$vz" --проверить-arm64 "$PWD/four.Image" "$PWD/reply" --запись | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+for i in 0 1 2 3; do
+    dd if=reply bs=4096 skip="$i" count=1 2>/dev/null > part
+    od -An -tu8 -j3864 -N40 part
+    od -An -tu8 -j4064 -N24 part
+done
+for word in 508 261; do
+    for i in 0 1 2 3; do
+        dd if=reply bs=8 skip=$((512*i+word)) count=1 2>/dev/null
+    done | cmp - <(xxd -r -p <<'HEX'
+0200000000000000 0100000000000000 0000000000000000 0100000000000000
+HEX
+)
+done
+for word in 485 996 1507 2020; do
+    dd if=reply bs=8 skip="$word" count=1 2>/dev/null | cmp - <(printf '\017\010\000\000\000\000\000\000')
+done
+~~~
+
 ### Целостность сценария проверки выпуска
 
 Прогон от 303cce23f прошёл участок BNK5, но через 918,16 с остановился после контроля расхождения. Во время работы изменился текст сценария выше текущей позиции чтения. Bash сообщил continue вне цикла и неожиданный fi. Обе версии проходят bash -n отдельно. Для долгой проверки использовать отдельную неизменяемую копию сценария, оставляя исходный путь в аргументе ноль для поиска зависимостей. Это защищает только сам сценарий. Полный результат прерванного запуска не засчитан.
@@ -852,6 +897,6 @@ cp "$cycle" "$td/сценарий" && bash -n "$td/сценарий" &&
 ~~~
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2027-01-01 06:44:23 MSK -->
-<!-- content-sha256: sha256:c0448d8bb1d0161b4629fb83827a82c13ade74b38a6ddb7a56c85a5ca331dab6 -->
+<!-- last-content-edit: 2027-01-01 06:46:42 MSK -->
+<!-- content-sha256: sha256:b08e3ad30ce857b078aa2fe4f239dedbd802942e981a23655f6049ccb7167113 -->
 <!-- FUM-MD-RECENCY:END -->

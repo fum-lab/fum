@@ -132,6 +132,9 @@
 #endif
 #ifdef FUMA_VZ_QUOTA_TIMER
 .LquotaWork:
+#ifdef FUMA_VZ_SHARED_TICK
+    ldr x7, [x6]
+#endif
 #ifdef FUMA_VZ_CONTEXT
     // Однократный вход. При повторном старте вместо продолжения разность вырастет.
     add x2, x2, #1
@@ -151,6 +154,9 @@
     isb
     stp x12, x2, [x1, #16]
     str x9, [x1, #32]
+#ifdef FUMA_VZ_SHARED_TICK
+    str x7, [x1, #40]
+#endif
     msr DAIF, x3
     ret
 #endif
