@@ -274,7 +274,9 @@ struct Repozitorij {
         // Привязка двух версий Git к графам FUMA из базы. Сценарий не исполняется.
         var разметка: (ОпределениеОператора, ОпределениеОператора)?
         var сравнениеСтрок: ОпределениеОператора?
-        func показатьОхват(_ путь: String, _ сторона: String, _ объект: String, _ данные: Data) throws -> [String] {
+        var основания: ОпределениеОператора?
+        typealias СнимокСценария = (текст: [String], пары: [[String]])
+        func показатьОхват(_ путь: String, _ сторона: String, _ объект: String, _ данные: Data) throws -> СнимокСценария {
             if разметка == nil {
                 let каталог = "fuma/packages/сверка-результата-теста/"
                 разметка = try (определениеИзGit(база, каталог + "вызовы-отказа.fuma", принято: true),
@@ -282,6 +284,10 @@ struct Repozitorij {
                 let адрес = каталог + "изменения-строк.fuma"
                 if try !git("ls-tree", "-z", база, "--", ":(literal)" + адрес).isEmpty {
                     сравнениеСтрок = try определениеИзGit(база, адрес, принято: true)
+                }
+                let назначение = каталог + "основания-вызовов.fuma"
+                if try !git("ls-tree", "-z", база, "--", ":(literal)" + назначение).isEmpty {
+                    основания = try определениеИзGit(база, назначение, принято: true)
                 }
             }
             guard let (вызовы, охват) = разметка else { throw Oshibka.sostoyaniye }
@@ -297,7 +303,7 @@ struct Repozitorij {
             let пары = zip(строки, список).map { [$0, $1] }
             let отчёт = try исполнить(охват, JSONEncoder().encode(пары))
             FileHandle.standardError.write(Data("FUMA охват-сценария \(сторона) \(объект) \(путь.debugDescription) \(отчёт)\n".utf8))
-            return всеСтроки
+            return (всеСтроки, пары)
         }
         var ответы: [Data: String] = [:]
         var проверки: [(String, Data)] = []
@@ -307,7 +313,7 @@ struct Repozitorij {
             let ответ = try JSONDecoder().decode(String.self, from: Data(исполнить(снятие, факт.вход).utf8))
             let суффикс = (путь as NSString).pathExtension.lowercased()
             let сценарий = путь.hasPrefix("fuma/packages/") && суффикс == "sh"
-            var прежниеСтроки: [String] = []
+            var прежниеСтроки: СнимокСценария = ([], [])
             if сценарий, let прежний = факт.прежний {
                 прежниеСтроки = try показатьОхват(путь, "до", прежний, git("cat-file", "blob", прежний))
             }
@@ -322,8 +328,18 @@ struct Repozitorij {
                 if сценарий {
                     let новыеСтроки = try показатьОхват(путь, "после", факт.объект, байты)
                     if let прежний = факт.прежний, let сравнениеСтрок {
-                        let номера = try исполнить(сравнениеСтрок, JSONEncoder().encode([прежниеСтроки, новыеСтроки]))
+                        let номера = try исполнить(сравнениеСтрок, JSONEncoder().encode([прежниеСтроки.текст, новыеСтроки.текст]))
                         FileHandle.standardError.write(Data("FUMA изменения-строк \(прежний) \(факт.объект) \(путь.debugDescription) \(номера)\n".utf8))
+                        if let основания {
+                            let изменения = try JSONDecoder().decode([[Int]].self, from: Data(номера.utf8))
+                            guard изменения.count == 2 else { throw Oshibka.sostoyaniye }
+                            let стороны = [(прежний, прежниеСтроки.пары), (факт.объект, новыеСтроки.пары)]
+                            for ((версия, пары), строки) in zip(стороны, изменения) {
+                                let вход = try JSONSerialization.data(withJSONObject: [пары, строки] as [Any])
+                                let связи = try исполнить(основания, вход)
+                                FileHandle.standardError.write(Data("FUMA основания-вызовов \(версия) \(путь.debugDescription) \(связи)\n".utf8))
+                            }
+                        }
                     }
                 }
                 if суффикс == "torrent" {
