@@ -40,6 +40,7 @@ struct Repozitorij {
     // Путь служит байтовым ключом, объект берём из той же записи diff-tree.
     struct ИзменениеGit {
         let объект: String
+        let прежний: String?
         let режим: String
         let вход: Data
     }
@@ -99,6 +100,8 @@ struct Repozitorij {
                                String(decoding: поля[0].dropFirst(), as: UTF8.self),
                                режим, try счётчик(строки[0]), try счётчик(строки[1])]
             итог[путь] = try ИзменениеGit(объект: String(decoding: поля[3], as: UTF8.self),
+                                            прежний: поля[0] == Data(":100644".utf8) || поля[0] == Data(":100755".utf8)
+                                                ? String(decoding: поля[2], as: UTF8.self) : nil,
                                             режим: режим, вход: JSONSerialization.data(withJSONObject: вход))
         }
         return итог
@@ -268,6 +271,27 @@ struct Repozitorij {
         let свидетельство = try правило("свидетельство-изменения")
         let сверка = try правило("сверка-выпуска")
         let допуск = try правило("допуск-изменения")
+        // Привязка двух версий Git к графам FUMA из базы. Сценарий не исполняется.
+        var разметка: (ОпределениеОператора, ОпределениеОператора)?
+        func показатьОхват(_ путь: String, _ сторона: String, _ объект: String, _ данные: Data) throws {
+            if разметка == nil {
+                let каталог = "fuma/packages/сверка-результата-теста/"
+                разметка = try (определениеИзGit(база, каталог + "вызовы-отказа.fuma", принято: true),
+                                определениеИзGit(база, каталог + "охват-сценария.fuma", принято: true))
+            }
+            guard let (вызовы, охват) = разметка else { throw Oshibka.sostoyaniye }
+            var строки = try данные.split(separator: 10, omittingEmptySubsequences: false).map { часть in
+                guard let строка = String(data: часть, encoding: .utf8) else { throw Oshibka.git }
+                return строка
+            }
+            if данные.isEmpty || данные.last == 10 { строки.removeLast() }
+            let метки = try исполнить(вызовы, JSONEncoder().encode(строки))
+            let список = try JSONDecoder().decode([String].self, from: Data(метки.utf8))
+            guard список.count == строки.count else { throw Oshibka.sostoyaniye }
+            let пары = zip(строки, список).map { [$0, $1] }
+            let отчёт = try исполнить(охват, JSONEncoder().encode(пары))
+            FileHandle.standardError.write(Data("FUMA охват-сценария \(сторона) \(объект) \(путь.debugDescription) \(отчёт)\n".utf8))
+        }
         var ответы: [Data: String] = [:]
         var проверки: [(String, Data)] = []
         for ключ in факты.keys.sorted(by: { $0.lexicographicallyPrecedes($1) }) {
@@ -275,6 +299,10 @@ struct Repozitorij {
             let режим = факт.режим
             let ответ = try JSONDecoder().decode(String.self, from: Data(исполнить(снятие, факт.вход).utf8))
             let суффикс = (путь as NSString).pathExtension.lowercased()
+            let сценарий = путь.hasPrefix("fuma/packages/") && суффикс == "sh"
+            if сценарий, let прежний = факт.прежний {
+                try показатьОхват(путь, "до", прежний, git("cat-file", "blob", прежний))
+            }
             var граф = false, текст = false, записи = false, совпадает = false
             var метаданныеРаздачи: Data?
             if режим == "100644" || режим == "100755" {
@@ -283,6 +311,7 @@ struct Repozitorij {
                 do { байты = try git("cat-file", "blob", факт.объект) }
                 catch { throw Oshibka.чтениеОбъекта(факт.объект) }
                 текст = !байты.contains(0) && String(data: байты, encoding: .utf8) != nil
+                if сценарий { try показатьОхват(путь, "после", факт.объект, байты) }
                 if суффикс == "torrent" {
                     // Тот же blob, что и у факта Git. Реестр читает правило из базового коммита.
                     let адрес = SHA256.hash(data: байты).map { String(format: "%02x", $0) }.joined()
