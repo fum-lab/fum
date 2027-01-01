@@ -1,6 +1,30 @@
 import Foundation
 
 public enum КонечныйВвод {
+  public static func исполнитьСоСнимком(
+    _ поток: FileHandle, пути: [String], проверка: String?, дополнение: () throws -> Data?
+  ) throws -> String {
+    func загрузить(_ путь: String) throws -> ПодготовленныйГрафJSON {
+      let описание = try ОпределениеОператора.разобрать(определение(путь))
+      guard let граф = try ПодготовленныйГрафJSON(описание) else {
+        throw CocoaError(.fileReadCorruptFile)
+      }
+      return граф
+    }
+    guard пути.count >= 2, let начало = пути.first, let конец = пути.last else {
+      throw CocoaError(.fileReadInvalidFileName)
+    }
+    let приём = try проверка.map(загрузить)
+    let первый = try загрузить(начало)
+    let промежуточные = try пути.dropFirst().dropLast().map(загрузить)
+    let последний = try загрузить(конец)
+    var пара = try соСнимком(поток, граф: первый, промежуточные: промежуточные)
+    if let данные = try дополнение() { пара = try дополнить(пара, данными: данные) }
+    let ответ = try последний.ответ(пара)
+    if let приём { try требоватьПодтверждение(приём.ответ(ответ)) }
+    return ответ
+  }
+
   package static func требоватьПодтверждение(_ ответ: String) throws {
     guard ответ == "true" else {
       throw ОшибкаИсполнения("отказ-проверки", "Граф проверки не подтвердил результат")
@@ -9,6 +33,13 @@ public enum КонечныйВвод {
 
   package static func дополнить(_ пара: String, из поток: FileHandle) throws -> String {
     let данные = try прочитать(поток, предел: 262_144)
+    return try дополнить(пара, данными: данные)
+  }
+
+  private static func дополнить(_ пара: String, данными данные: Data) throws -> String {
+    guard данные.count <= 262_144 else {
+      throw ОшибкаИсполнения("предел-ввода", "Ввод превышает конечный предел")
+    }
     guard let текст = String(data: данные, encoding: .utf8) else {
       throw CocoaError(.fileReadInapplicableStringEncoding)
     }

@@ -286,30 +286,15 @@ struct FUMStructuringOperatorMemoryProbe {
       let проверять = arguments.first == "проверить-со-снимком"
       if проверять || arguments.first == "исполнить-со-снимком" {
         guard arguments.count >= (проверять ? 4 : 3) else { throw CocoaError(.fileReadInvalidFileName) }
-        func загрузить(_ путь: String) throws -> ПодготовленныйГрафJSON {
-          let описание = try ОпределениеОператора.разобрать(КонечныйВвод.определение(путь))
-          guard let граф = try ПодготовленныйГрафJSON(описание) else {
-            throw CocoaError(.fileReadCorruptFile)
-          }
-          return граф
-        }
-        var arguments = Array(arguments)
-        let проверка = проверять ? try загрузить(arguments.remove(at: 1)) : nil
-        let первый = try загрузить(arguments[1])
         let сДанными = arguments[arguments.count - 2] == "--с-данными"
-        let пути = arguments.dropFirst(2).dropLast(сДанными ? 2 : 0)
-        guard let конец = пути.last else { throw CocoaError(.fileReadInvalidFileName) }
-        let промежуточные = try пути.dropLast().map(загрузить)
-        let последний = try загрузить(конец)
-        var пара = try КонечныйВвод.соСнимком(.standardInput, граф: первый, промежуточные: промежуточные)
-        if сДанными {
+        let пути = arguments.dropFirst(проверять ? 2 : 1).dropLast(сДанными ? 2 : 0)
+        let ответ = try КонечныйВвод.исполнитьСоСнимком(
+          .standardInput, пути: Array(пути), проверка: проверять ? arguments[1] : nil
+        ) {
+          guard сДанными else { return nil }
           let файл = try FileHandle(forReadingFrom: URL(fileURLWithPath: arguments[arguments.count - 1]))
           defer { try? файл.close() }
-          пара = try КонечныйВвод.дополнить(пара, из: файл)
-        }
-        let ответ = try последний.ответ(пара)
-        if let проверка {
-          try КонечныйВвод.требоватьПодтверждение(проверка.ответ(ответ))
+          return try КонечныйВвод.прочитать(файл, предел: 262_144)
         }
         try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
         return

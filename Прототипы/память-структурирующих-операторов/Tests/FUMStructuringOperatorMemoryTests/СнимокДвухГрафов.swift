@@ -71,3 +71,16 @@ private func графСнимка() throws -> ПодготовленныйГра
     }
   }
 }
+
+@Test func снимокДвухГрафовНеЧитаетДополнениеБезЦепочки() throws {
+  let канал = Pipe()
+  try канал.fileHandleForWriting.close()
+  var чтений = 0
+  #expect(throws: CocoaError.self) {
+    try КонечныйВвод.исполнитьСоСнимком(канал.fileHandleForReading, пути: [], проверка: nil) {
+      чтений += 1
+      return nil
+    }
+  }
+  #expect(чтений == 0)
+}
