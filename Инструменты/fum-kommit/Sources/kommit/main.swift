@@ -360,15 +360,19 @@ struct Repozitorij {
         let каталогСвязей = "fuma/packages/сверка-результата-теста/"
         let реестр = каталогСвязей + "рёбра-сценариев.json"
         let связи = каталогСвязей + "зависимые-сценарии.fuma"
-        if try !git("ls-tree", "-z", база, "--", ":(literal)" + реестр).isEmpty {
+        let изменения = каталогСвязей + "изменения-связей.fuma"
+        if try !git("ls-tree", "-z", база, "--", ":(literal)" + реестр, ":(literal)" + изменения).isEmpty {
             // Исполняемый план всегда из базы. Из кандидата читаются только пары строк.
             let обход = try определениеИзGit(база, каталогСвязей + "версии-сценариев.fuma", принято: true)
-            let пути = факты.keys.sorted { $0.lexicographicallyPrecedes($1) }.map { String(decoding: $0, as: UTF8.self) }
+            var пути = факты.keys.sorted { $0.lexicographicallyPrecedes($1) }.map { String(decoding: $0, as: UTF8.self) }
             var снимки: [[Any]] = []
+            var реестры: [[[String]]] = []
             for версия in [база, дерево] {
                 let запись = try git("ls-tree", "-z", версия, "--", ":(literal)" + реестр)
                 if запись.isEmpty {
                     FileHandle.standardError.write(Data("FUMA нет реестра сценариев \(версия)\n".utf8))
+                    // Пустая сторона только для поиска затронутых путей. В отчёте снимок отсутствует.
+                    реестры.append([])
                     continue
                 }
                 guard запись.starts(with: "100644 blob ".utf8) else { throw Oshibka.sostoyaniye }
@@ -376,6 +380,14 @@ struct Repozitorij {
                 let пары = try JSONDecoder().decode([[String]].self, from: данные)
                 guard пары.allSatisfy({ $0.count == 2 }) else { throw Oshibka.sostoyaniye }
                 снимки.append([версия, пары])
+                реестры.append(пары)
+            }
+            if факты[Data(реестр.utf8)] != nil,
+               try !git("ls-tree", "-z", база, "--", ":(literal)" + изменения).isEmpty {
+                let сравнение = try определениеИзGit(база, изменения, принято: true)
+                let добавка = try исполнить(сравнение, JSONEncoder().encode(реестры))
+                пути += try JSONDecoder().decode([String].self, from: Data(добавка.utf8))
+                FileHandle.standardError.write(Data("FUMA изменения-связей \(база) \(дерево) \(добавка)\n".utf8))
             }
             let вход = try JSONSerialization.data(withJSONObject: [пути, снимки] as [Any])
             let отчёт = try исполнить(обход, вход)
