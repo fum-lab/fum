@@ -1537,6 +1537,36 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             try FileHandle.standardOutput.write(contentsOf: связь)
             return
         }
+        let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
+        // Git и точные фрагменты файла остаются на границе платформы.
+        // Область действия и обязательные адреса задаёт принятая программа FUMA.
+        var опорыПримеров: ОпределениеОператора?
+        func сверитьОпоры(_ путь: String, _ данные: Data) throws {
+            if опорыПримеров == nil {
+                let git = ["-C", корень.path, "--literal-pathspecs", "cat-file", "blob"]
+                let сборка = try ОпределениеОператора.разобрать(выполнить("git", git + [
+                    "HEAD:fuma/packages/типизация/развернуть-правило.fuma"]))
+                let план = try выполнить("git", git + ["HEAD:fuma/packages/конструктор/обязательные-примеры.fuma"])
+                опорыПримеров = try ОпределениеОператора.разобрать(
+                    ОпределениеОператора.развернутьПравило("обязательные-примеры", план, сборка))
+            }
+            guard let опорыПримеров else { throw Отказ("Нет правила обязательных примеров") }
+            func допущено(_ адреса: [String]) throws -> Bool {
+                let ввод = try JSONSerialization.data(withJSONObject: [путь.precomposedStringWithCanonicalMapping, адреса] as [Any])
+                let ответ = try AutomationExecutor.выполнить(опорыПримеров, вход: .текст(String(decoding: ввод, as: UTF8.self)))
+                switch ответ.результат {
+                case .текст("true"): return true
+                case .текст("false"): return false
+                default: throw Отказ("Нет решения об обязательных примерах")
+                }
+            }
+            if try допущено([]) { return }
+            guard let список = try ОпределениеОператора.фрагментыJSON(данные)["cases"],
+                  список.first == "[" else { throw Отказ("Нет массива обязательных примеров") }
+            let примеры = try ОпределениеОператора.фрагментыJSON(список.utf8)
+            let адреса = примеры.values.map { адресБайтов(Data($0.utf8)) }
+            guard try допущено(адреса) else { throw Отказ("Не сохранены обязательные примеры " + путь) }
+        }
         if параметры.first == "выпустить-план" || параметры.first == "исполнить-план" {
             let флаг = параметры.count > 2 ? параметры[2] : ""
             let разметка: ПотокВызовов.Режим? = switch флаг {
@@ -1554,12 +1584,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
             let план = URL(fileURLWithPath: параметры[1])
             let имя = план.deletingPathExtension().lastPathComponent.precomposedStringWithCanonicalMapping
+            let снимок = try Data(contentsOf: план)
+            try сверитьОпоры(имя, снимок)
             if параметры[0] == "выпустить-план" {
-                let (данные, _) = try выпуск(имя, план)
+                let (данные, _) = try выпускПлана(имя, снимок)
                 try FileHandle.standardOutput.write(contentsOf: адресовать ? сАдресамиМест(данные) : данные)
                 return
             }
-            let снимок = try Data(contentsOf: план)
             let поток = try режим.map { try ПотокВызовов($0, наблюдатель: КонечныйВвод.определение(параметры[3])) }
             try FileHandle.standardOutput.write(contentsOf: исполнитьВвод(имя, снимок, FileHandle.standardInput.readToEnd(),
                                                                         поток: поток, адресовать: адресовать))
@@ -1581,7 +1612,6 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
               (параметры.count == 5 && ["записать", "записать-исходник", "диагноз-чтения"].contains(параметры[0])) ||
               (параметры.count == 6 && параметры[0] == "однократно")
         else { throw Отказ("fum-konstruktor проверить-перенос|перенести путь.json ... или показать-исходник путь.fuma снимок кандидат или записать-исходник путь.fuma снимок кандидат проверенная-копия или fum-konstruktor диагноз-чтения путь.fuma имя [индекс-вектора] UUID.jsonl или fum-konstruktor создать-исходник путь.fuma план.fuma или fum-konstruktor создать путь.fuma план.json или fum-konstruktor программа|воспроизвести путь.fuma план проверенная-копия [план копия ...] шаги.jsonl или fum-konstruktor прочитать|контракт|диагноз-типизации|вне-результата путь.fuma UUID.jsonl или fum-konstruktor показать|записать|однократно путь.fuma снимок программа [проверенная-копия [UUID.jsonl]]") }
-        let корень = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).resolvingSymlinksInPath()
         let путь = параметры[1]
         if параметры[0] == "создать" || параметры[0] == "создать-исходник" {
             let файл = try цель(корень, путь, создание: true)
@@ -1602,11 +1632,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 }
                 try свободно()
                 данные = try Data(contentsOf: план)
+                try сверитьОпоры(имя, данные)
                 guard (try? ОпределениеОператора.разобрать(данные)) == nil else { throw Отказ("Нужен план с примерами") }
                 try показатьСверку(корень, путь, try выпускСнимка(имя, данные).0)
                 try свободно()
             } else {
-                данные = try выпуск(имя, план).0
+                let снимок = try Data(contentsOf: план)
+                try сверитьОпоры(имя, снимок)
+                данные = try выпускПлана(имя, снимок).0
             }
             guard try цель(корень, путь, создание: true) == файл
             else { throw Отказ("Не подтверждено создание") }
@@ -1769,35 +1802,6 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 }
             }
             return
-        }
-        // Git и точные фрагменты файла остаются на границе платформы.
-        // Область действия и обязательные адреса задаёт принятая программа FUMA.
-        var опорыПримеров: ОпределениеОператора?
-        func сверитьОпоры(_ путь: String, _ данные: Data) throws {
-            if опорыПримеров == nil {
-                let git = ["-C", корень.path, "--literal-pathspecs", "cat-file", "blob"]
-                let сборка = try ОпределениеОператора.разобрать(выполнить("git", git + [
-                    "HEAD:fuma/packages/типизация/развернуть-правило.fuma"]))
-                let план = try выполнить("git", git + ["HEAD:fuma/packages/конструктор/обязательные-примеры.fuma"])
-                опорыПримеров = try ОпределениеОператора.разобрать(
-                    ОпределениеОператора.развернутьПравило("обязательные-примеры", план, сборка))
-            }
-            guard let опорыПримеров else { throw Отказ("Нет правила обязательных примеров") }
-            func допущено(_ адреса: [String]) throws -> Bool {
-                let ввод = try JSONSerialization.data(withJSONObject: [путь.precomposedStringWithCanonicalMapping, адреса] as [Any])
-                let ответ = try AutomationExecutor.выполнить(опорыПримеров, вход: .текст(String(decoding: ввод, as: UTF8.self)))
-                switch ответ.результат {
-                case .текст("true"): return true
-                case .текст("false"): return false
-                default: throw Отказ("Нет решения об обязательных примерах")
-                }
-            }
-            if try допущено([]) { return }
-            guard let список = try ОпределениеОператора.фрагментыJSON(данные)["cases"],
-                  список.first == "[" else { throw Отказ("Нет массива обязательных примеров") }
-            let примеры = try ОпределениеОператора.фрагментыJSON(список.utf8)
-            let адреса = примеры.values.map { адресБайтов(Data($0.utf8)) }
-            guard try допущено(адреса) else { throw Отказ("Не сохранены обязательные примеры " + путь) }
         }
         @discardableResult
         func проверитьИсходник(_ путь: String, _ файл: URL, _ снимок: Data,
