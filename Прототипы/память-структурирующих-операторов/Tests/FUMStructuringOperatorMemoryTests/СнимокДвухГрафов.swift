@@ -32,3 +32,16 @@ private func графСнимка() throws -> ПодготовленныйГра
     }
   }
 }
+
+@Test func снимокДвухГрафовНеПропускаетОтказПромежуточного() throws {
+  let канал = Pipe()
+  let текст = #"{"выбор":[],"связи":{}}"#
+  try канал.fileHandleForWriting.write(contentsOf: Data(текст.utf8))
+  try канал.fileHandleForWriting.close()
+  let граф = try графСнимка()
+  _ = try граф.ответ(текст)
+  // Тот же граф требует объект и отвергает пару из снимка и ответа.
+  #expect(throws: (any Error).self) {
+    try КонечныйВвод.соСнимком(канал.fileHandleForReading, граф: граф, промежуточные: [граф])
+  }
+}

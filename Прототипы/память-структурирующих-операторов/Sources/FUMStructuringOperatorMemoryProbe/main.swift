@@ -284,7 +284,7 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       if arguments.first == "исполнить-со-снимком" {
-        guard arguments.count == 3 else { throw CocoaError(.fileReadInvalidFileName) }
+        guard arguments.count >= 3 else { throw CocoaError(.fileReadInvalidFileName) }
         func загрузить(_ путь: String) throws -> ПодготовленныйГрафJSON {
           let описание = try ОпределениеОператора.разобрать(КонечныйВвод.определение(путь))
           guard let граф = try ПодготовленныйГрафJSON(описание) else {
@@ -293,9 +293,10 @@ struct FUMStructuringOperatorMemoryProbe {
           return граф
         }
         let первый = try загрузить(arguments[1])
-        let второй = try загрузить(arguments[2])
-        let пара = try КонечныйВвод.соСнимком(.standardInput, граф: первый)
-        let ответ = try второй.ответ(пара)
+        let промежуточные = try arguments.dropFirst(2).dropLast().map(загрузить)
+        let последний = try загрузить(arguments[arguments.count - 1])
+        let пара = try КонечныйВвод.соСнимком(.standardInput, граф: первый, промежуточные: промежуточные)
+        let ответ = try последний.ответ(пара)
         try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
         return
       }
@@ -461,7 +462,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe прочитать-запрос <каталог> <отпечаток>
             FUMStructuringOperatorMemoryProbe сохранить-вызов <правило> <новый файл> < запись.json
             FUMStructuringOperatorMemoryProbe прочитать-вызов <правило> <файл> < адрес.json
-            FUMStructuringOperatorMemoryProbe исполнить-со-снимком <первый граф> <второй граф> < вход.json
+            FUMStructuringOperatorMemoryProbe исполнить-со-снимком <первый граф> [промежуточные графы…] <последний граф> < вход.json
             FUMStructuringOperatorMemoryProbe исполнить-блоки|исполнить-серию|исполнить-сеанс <определение> <начало> <конец>
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --граница-вызовов <граф FUMA> 3>ходы.jsonl

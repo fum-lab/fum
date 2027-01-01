@@ -1,12 +1,18 @@
 import Foundation
 
 public enum КонечныйВвод {
-  package static func соСнимком(_ поток: FileHandle, граф: ПодготовленныйГрафJSON) throws -> String {
+  package static func соСнимком(
+    _ поток: FileHandle, граф: ПодготовленныйГрафJSON,
+    промежуточные: [ПодготовленныйГрафJSON] = []
+  ) throws -> String {
     let данные = try прочитать(поток, предел: 262_144)
     guard let вход = String(data: данные, encoding: .utf8) else {
       throw CocoaError(.fileReadInapplicableStringEncoding)
     }
-    let ответ = try граф.ответ(вход)
+    var ответ = try граф.ответ(вход)
+    for следующий in промежуточные {
+      ответ = try следующий.ответ("[\(вход),\(ответ)]")
+    }
     return "[\(вход),\(ответ)]"
   }
 
