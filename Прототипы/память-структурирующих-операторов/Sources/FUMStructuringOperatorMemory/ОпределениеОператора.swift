@@ -192,7 +192,7 @@ public struct ОпределениеОператора: Equatable, Sendable {
   }
 
   /// Сериализация значения для байтового обмена с гостем без преобразования строк Unicode.
-  package static func компактноеЗначениеJSON(_ данные: Data) throws -> Data {
+  public static func компактноеЗначениеJSON(_ данные: Data) throws -> Data {
     var вход = try РазборОпределения(данные, входJSON: true)
     var ссылки = УдержаниеКонтейнеровJSON()
     defer { ссылки.освободить() }
