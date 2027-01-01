@@ -596,9 +596,9 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         try выпускСнимка(имя, данные).1
     }
 
-    fileprivate static func выпускСнимка(_ имя: String, _ данные: Data) throws -> (Data, ОпределениеОператора) {
+    fileprivate static func выпускСнимка(_ имя: String, _ данные: Data, назначение: ПотокВызовов.Назначение = .общий) throws -> (Data, ОпределениеОператора) {
         if let готовое = try? ОпределениеОператора.разобрать(данные) { return (данные, готовое) }
-        return try выпускПлана(имя, данные)
+        return try выпускПлана(имя, данные, назначение: назначение)
     }
 
     // Через argv macOS может передать разложенное имя. В stdin сохраняем байты NFC.
@@ -706,14 +706,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return try Data("[".utf8) + прочитать(первый) + Data(",".utf8) + прочитать(второй) + Data("]".utf8)
     }
 
-    fileprivate static func выпускПлана(_ имя: String, _ данные: Data) throws -> (Data, ОпределениеОператора) {
+    fileprivate static func выпускПлана(_ имя: String, _ данные: Data, назначение: ПотокВызовов.Назначение = .общий) throws -> (Data, ОпределениеОператора) {
         let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
             attributes: [.posixPermissions: 0o700])
         defer { try? FileManager.default.removeItem(at: каталог) }
         let файл = каталог.appendingPathComponent(имя + ".fuma")
         try данные.write(to: файл, options: .withoutOverwriting)
-        let результат = try выпуск(имя.precomposedStringWithCanonicalMapping, файл)
+        let результат = try выпуск(имя.precomposedStringWithCanonicalMapping, файл, назначение: назначение)
         guard try Data(contentsOf: файл) == данные else { throw Отказ("Изменён снимок правила") }
         return результат
     }
@@ -965,10 +965,10 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         guard допуск else { throw Отказ("Вход не соответствует контракту плана") }
     }
 
-    private static func выпуск(_ имя: String, _ план: URL) throws -> (Data, ОпределениеОператора) {
+    private static func выпуск(_ имя: String, _ план: URL, назначение: ПотокВызовов.Назначение = .общий) throws -> (Data, ОпределениеОператора) {
         guard !имя.isEmpty, !имя.contains(where: { $0.isNewline }) else { throw Отказ("Нужно имя графа") }
         let данные = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh",
-            "--создание", план.path], Data((имя + "\n").utf8))
+            "--создание", план.path, "--role"], Data((имя + "\n--" + назначение.rawValue + "\n").utf8))
         return try разобратьВыпуск(данные)
     }
 
@@ -1405,7 +1405,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             if let выпуск = выпуски[ключ], выпуск.0 == снимок {
                 (данные, граф) = выпуск.1
             } else {
-                (данные, граф) = try выпускСнимка(имя, снимок)
+                (данные, граф) = try выпускСнимка(имя, снимок, назначение: назначение)
                 if серия { выпуски[ключ] = (снимок, (данные, граф)) }
             }
             let ответ: НаблюдениеОператора
@@ -1750,7 +1750,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         func проверенныйВыпуск(_ имя: String, _ снимок: Data, _ роль: ПотокВызовов.Назначение,
                                _ адресовать: Bool) throws -> Data {
             let начало = профиль ? DispatchTime.now().uptimeNanoseconds : nil
-            let (данные, граф) = try выпускПлана(имя, снимок)
+            let (данные, граф) = try выпускПлана(имя, снимок, назначение: роль)
             let итог = try адресовать ? сАдресамиМест(данные) : данные
             try ПотокВызовов.проверитьВыпуск(итог, граф, назначение: роль)
             if let начало {
@@ -1925,14 +1925,14 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 данные = try Data(contentsOf: план)
                 let роль = try сверитьОпоры(имя, данные)
                 guard (try? ОпределениеОператора.разобрать(данные)) == nil else { throw Отказ("Нужен план с примерами") }
-                let выпуск = try выпускСнимка(имя, данные)
+                let выпуск = try выпускСнимка(имя, данные, назначение: роль)
                 try ПотокВызовов.проверитьВыпуск(выпуск.0, выпуск.1, назначение: роль)
                 try показатьСверку(корень, путь, выпуск.0)
                 try свободно()
             } else {
                 let снимок = try Data(contentsOf: план)
                 let роль = try сверитьОпоры(имя, снимок)
-                let выпуск = try выпускПлана(имя, снимок)
+                let выпуск = try выпускПлана(имя, снимок, назначение: роль)
                 try ПотокВызовов.проверитьВыпуск(выпуск.0, выпуск.1, назначение: роль)
                 данные = выпуск.0
             }
@@ -2117,7 +2117,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let правило = try правилоИзGit("сверка-составной-правки", выполнить("git", git + [
                 "HEAD:fuma/packages/конструктор/сверка-составной-правки.fuma"]))
             try проверено.write(to: копия, options: .withoutOverwriting)
-            let (граф, определение) = try выпуск(имя, копия)
+            let (граф, определение) = try выпуск(имя, копия, назначение: роль)
             try ПотокВызовов.проверитьВыпуск(граф, определение, назначение: роль)
             guard try Data(contentsOf: копия) == проверено,
                   let поля = try JSONSerialization.jsonObject(with: проверено) as? [String: Any],

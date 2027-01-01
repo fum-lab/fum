@@ -91,10 +91,19 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
         exit
     fi
     if [[ $1 == --создание ]]; then
-        [[ $# == 2 && $2 == /* && -f $2 ]] || exit 2
+        [[ $# -ge 2 && $2 == /* && -f $2 ]] || exit 2
+        [[ $# == 2 || ( $# == 3 && $3 == --role ) ]] || exit 2
         IFS= read -r name && [[ -n $name ]] || exit 2
+        if [[ $# == 3 ]]; then
+            IFS= read -r role || exit 2
+            case "$role" in
+                --общий) set -- "$1" "$2" ;;
+                --свёртка|--место-свёртки|--корень-экстремума) set -- "$1" "$2" "$role" ;;
+                *) exit 2 ;;
+            esac
+        fi
         prepare_graph "$name" "$2"
-        check_graph created.fuma cases.json created >&2
+        check_graph created.fuma cases.json created "${@:3}" >&2
         cat created.fuma
         exit
     fi
