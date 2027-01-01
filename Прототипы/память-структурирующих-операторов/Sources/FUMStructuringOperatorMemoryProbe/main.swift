@@ -283,6 +283,22 @@ struct FUMStructuringOperatorMemoryProbe {
         try вывестиОтчёт(ГрафJSON.именаОпераций)
         return
       }
+      if arguments.first == "исполнить-со-снимком" {
+        guard arguments.count == 3 else { throw CocoaError(.fileReadInvalidFileName) }
+        func загрузить(_ путь: String) throws -> ПодготовленныйГрафJSON {
+          let описание = try ОпределениеОператора.разобрать(КонечныйВвод.определение(путь))
+          guard let граф = try ПодготовленныйГрафJSON(описание) else {
+            throw CocoaError(.fileReadCorruptFile)
+          }
+          return граф
+        }
+        let первый = try загрузить(arguments[1])
+        let второй = try загрузить(arguments[2])
+        let пара = try КонечныйВвод.соСнимком(.standardInput, граф: первый)
+        let ответ = try второй.ответ(пара)
+        try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
+        return
+      }
       if let команда = arguments.first, ["исполнить-блоки", "исполнить-серию", "исполнить-сеанс"].contains(команда) {
         guard arguments.count == 4, let начало = Int(arguments[2]), let конец = Int(arguments[3]),
               начало != конец else { throw CocoaError(.fileReadInvalidFileName) }
@@ -445,6 +461,7 @@ struct FUMStructuringOperatorMemoryProbe {
             FUMStructuringOperatorMemoryProbe прочитать-запрос <каталог> <отпечаток>
             FUMStructuringOperatorMemoryProbe сохранить-вызов <правило> <новый файл> < запись.json
             FUMStructuringOperatorMemoryProbe прочитать-вызов <правило> <файл> < адрес.json
+            FUMStructuringOperatorMemoryProbe исполнить-со-снимком <первый граф> <второй граф> < вход.json
             FUMStructuringOperatorMemoryProbe исполнить-блоки|исполнить-серию|исполнить-сеанс <определение> <начало> <конец>
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход байты|текст|скаляры [--профиль]
             FUMStructuringOperatorMemoryProbe исполнить --определение <JSON> --вход текст --граница-вызовов <граф FUMA> 3>ходы.jsonl

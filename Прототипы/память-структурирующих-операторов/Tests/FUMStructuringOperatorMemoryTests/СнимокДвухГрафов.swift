@@ -1,0 +1,34 @@
+import Foundation
+import Testing
+@testable import FUMStructuringOperatorMemory
+
+private func графСнимка() throws -> ПодготовленныйГрафJSON {
+  var корень = URL(fileURLWithPath: #filePath)
+  for _ in 0..<5 { корень.deleteLastPathComponent() }
+  let путь = корень.appendingPathComponent("fuma/packages/замыкание-зависимостей/определение.json").path
+  let граф = try ПодготовленныйГрафJSON(ОпределениеОператора.разобрать(КонечныйВвод.определение(путь)))
+  return try #require(граф)
+}
+
+@Test func снимокДвухГрафов() throws {
+  let канал = Pipe()
+  let текст = "{\"выбор\":[\"е\\u0308\"],\"связи\":{}}\n"
+  try канал.fileHandleForWriting.write(contentsOf: Data(текст.utf8))
+  try канал.fileHandleForWriting.close()
+  let граф = try графСнимка()
+  let пара = try КонечныйВвод.соСнимком(канал.fileHandleForReading, граф: граф)
+  let ответ = try граф.ответ(текст)
+  #expect(пара.utf8.elementsEqual("[\(текст),\(ответ)]".utf8))
+}
+
+@Test func снимокДвухГрафовОтвергаетПовреждённыйВвод() throws {
+  let граф = try графСнимка()
+  for данные in [Data([0xFF]), Data("{},true".utf8)] {
+    let канал = Pipe()
+    try канал.fileHandleForWriting.write(contentsOf: данные)
+    try канал.fileHandleForWriting.close()
+    #expect(throws: (any Error).self) {
+      try КонечныйВвод.соСнимком(канал.fileHandleForReading, граф: граф)
+    }
+  }
+}

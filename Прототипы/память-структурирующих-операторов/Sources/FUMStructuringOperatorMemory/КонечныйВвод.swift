@@ -1,6 +1,15 @@
 import Foundation
 
 public enum КонечныйВвод {
+  package static func соСнимком(_ поток: FileHandle, граф: ПодготовленныйГрафJSON) throws -> String {
+    let данные = try прочитать(поток, предел: 262_144)
+    guard let вход = String(data: данные, encoding: .utf8) else {
+      throw CocoaError(.fileReadInapplicableStringEncoding)
+    }
+    let ответ = try граф.ответ(вход)
+    return "[\(вход),\(ответ)]"
+  }
+
   public static func прочитать(_ поток: FileHandle, предел: Int) throws -> Data {
     guard (0...1_048_576).contains(предел) else {
       throw ОшибкаИсполнения("предел-ввода", "Неверный предел загрузки")
