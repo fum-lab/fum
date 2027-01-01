@@ -51,11 +51,14 @@ public struct ПотокВызовов {
     версияГраницы = режим == .граница ? nil : sha256Digest(наблюдатель)
   }
 
-  public static func проверитьДопускВыпуска(имя: String, отпечаток: String) throws {
+  public static func проверитьДопускВыпуска(имя: String, вложенные: [String], отпечаток: String) throws {
     guard let адрес = Bundle.module.url(forResource: "допуск-готового-выпуска", withExtension: "fuma", subdirectory: "Определения")
     else { throw OperatorMemoryError.invalidFixture("Нет правила допуска готового выпуска") }
     let допуск = try ОпределениеОператора.разобрать(Data(contentsOf: адрес))
-    let запрос = try JSONEncoder().encode([имя.precomposedStringWithCanonicalMapping, отпечаток])
+    let запрос = try JSONSerialization.data(withJSONObject: [
+      имя.precomposedStringWithCanonicalMapping, отпечаток,
+      вложенные.map { $0.precomposedStringWithCanonicalMapping }
+    ])
     let ответ = try AutomationExecutor.выполнить(допуск, вход: .текст(String(decoding: запрос, as: UTF8.self)))
     guard case .текст("true") = ответ.результат
     else { throw OperatorMemoryError.invalidFixture("Нет допуска готового выпуска") }
@@ -63,7 +66,8 @@ public struct ПотокВызовов {
 
   public static func проверенноеОпределение(_ данные: Data, правило: (String) throws -> Data) throws -> ОпределениеОператора {
     let определение = try ОпределениеОператора.разобрать(данные)
-    try проверитьДопускВыпуска(имя: определение.идентификатор, отпечаток: sha256Digest(данные))
+    try проверитьДопускВыпуска(имя: определение.идентификатор,
+      вложенные: определение.определения.map { $0.идентификатор }, отпечаток: sha256Digest(данные))
     try определение.проверитьОперанды(
       бинарная: правило("тип-бинарной-операции"), допуск: правило("допуск-операндов"),
       ветви: правило("тип-ветвей"))

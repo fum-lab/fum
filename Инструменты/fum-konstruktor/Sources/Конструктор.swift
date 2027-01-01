@@ -1029,9 +1029,13 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     private static func запуск(_ параметры: [String], принять: (String) -> Void, результатЗаписи: (Data) -> Void = { _ in }) throws {
         if параметры == ["проверить-допуск-выпуска", "-"] {
             let данные = try КонечныйВвод.прочитать(.standardInput, предел: ПределыИсполнения().байтовВхода)
-            let пара = try JSONDecoder().decode([String].self, from: данные)
-            guard пара.count == 2 else { throw Отказ("Нужны имя и отпечаток выпуска") }
-            try ПотокВызовов.проверитьДопускВыпуска(имя: пара[0], отпечаток: пара[1])
+            struct Заявка: Decodable {
+                let имя: String
+                let вложенные: [String]
+                let отпечаток: String
+            }
+            let заявка = try JSONDecoder().decode(Заявка.self, from: данные)
+            try ПотокВызовов.проверитьДопускВыпуска(имя: заявка.имя, вложенные: заявка.вложенные, отпечаток: заявка.отпечаток)
             try FileHandle.standardOutput.write(contentsOf: Data("true".utf8))
             return
         }
