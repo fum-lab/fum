@@ -331,11 +331,19 @@ final class ПроигрывательПотока {
     private var до: Int64 = 0
     private var начало = 0
     private var закрыто = false
+    private weak var холст: NSImageView?
+    private let граница: ВыпускЭфира
+    private let мест: Int
+    private let срок: Int64
 
-    init(_ двигатель: AVAudioEngine, ширина: Int, высота: Int, готовность: ВыпускЭфира, выбор: ВыпускЭфира) throws {
+    init(_ двигатель: AVAudioEngine, ширина: Int, высота: Int, готовность: ВыпускЭфира, выбор: ВыпускЭфира,
+         граница: ВыпускЭфира, мест: Int, срок: Int64) throws {
         guard ширина > 0, высота > 0, ширина <= Int.max / 4 / высота,
               let формат = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)
         else { throw CocoaError(.coderInvalidValue) }
+        self.граница = граница
+        self.мест = мест
+        self.срок = срок
         self.формат = формат
         self.ширина = ширина
         self.высота = высота
@@ -348,10 +356,15 @@ final class ПроигрывательПотока {
     func добавить(_ новые: [Data], концы границы: [Int64], звук: Data, конец: Bool) throws -> Int64 {
         guard !закрыто, новые.count == границы.count, звук.count.isMultiple(of: 2),
               новые.allSatisfy({ $0.count == ширина * высота * 4 }) else { throw CocoaError(.coderInvalidValue) }
+        let (число, много) = кадры.count.addingReportingOverflow(новые.count)
+        let (край, переполнение) = до.addingReportingOverflow(Int64(остаток.count / 2) + Int64(звук.count / 2))
+        guard !много, !переполнение else {
+            остановить()
+            throw POSIXError(.ENOBUFS)
+        }
+        _ = try проверить(позиция ?? 0, видео: границы.last ?? концы.last ?? до, звук: край, число: число, такт: false)
         var pcm = остаток
         pcm.append(звук)
-        let (край, переполнение) = до.addingReportingOverflow(Int64(pcm.count / 2))
-        guard !переполнение else { throw CocoaError(.coderInvalidValue) }
         let ожидают = концы.filter { $0 > до } + границы
         let план = try ГотовностьПоказа.получить(готовность, от: до, концы: ожидают, звук: край, закрыто: конец)
         if план.до > до {
@@ -382,16 +395,41 @@ final class ПроигрывательПотока {
         return try запас.исполнить(JSONSerialization.data(withJSONObject: вход))
     }
 
-    func начать() { узел.play() }
-
-    func обновить(на холсте: NSImageView) throws -> Int? {
+    private var позиция: Int64? {
         guard узел.isPlaying, let время = узел.lastRenderTime,
               let часы = узел.playerTime(forNodeTime: время), часы.isSampleTimeValid,
-              часы.sampleRate == формат.sampleRate, часы.sampleTime < до else {
+              часы.sampleRate == формат.sampleRate else { return nil }
+        return часы.sampleTime
+    }
+
+    private func проверить(_ сейчас: Int64, видео: Int64, звук: Int64, число: Int, такт: Bool) throws -> Bool {
+        let вход: [Any] = [сейчас, до, видео, звук, число, мест, срок, такт, закрыто]
+        do {
+            let ответ: String = try граница.исполнить(JSONSerialization.data(withJSONObject: вход))
+            switch ответ {
+            case "приём": return true
+            case "конец": остановить(); return false
+            case "переполнение": throw POSIXError(.ENOBUFS)
+            case "обрыв": throw POSIXError(.EPIPE)
+            default: throw CocoaError(.coderInvalidValue)
+            }
+        } catch {
+            остановить()
+            throw error
+        }
+    }
+
+    func начать() { if узел.engine != nil { узел.play() } }
+
+    func обновить(на холсте: NSImageView) throws -> Int? {
+        холст = холсте
+        guard let сейчас = позиция else {
             холсте.image = nil
             return nil
         }
-        let вход: [Any] = [часы.sampleTime, концы]
+        guard try проверить(сейчас, видео: концы.last ?? до, звук: до, число: кадры.count, такт: true)
+        else { return nil }
+        let вход: [Any] = [сейчас, концы]
         let ответ: ПроигрывательАрхива.Выбор = try выбор.исполнить(JSONSerialization.data(withJSONObject: вход))
         guard ответ.есть, кадры.indices.contains(ответ.индекс), концы[ответ.индекс] <= до else {
             холсте.image = nil
@@ -405,12 +443,18 @@ final class ПроигрывательПотока {
     }
 
     func остановить(на холсте: NSImageView) {
+        холсте.image = nil
+        остановить()
+    }
+
+    private func остановить() {
         закрыто = true
         узел.stop()
         узел.engine?.detach(узел)
         кадры.removeAll()
         концы.removeAll()
         остаток = Data()
-        холсте.image = nil
+        холст?.image = nil
+        холст = nil
     }
 }

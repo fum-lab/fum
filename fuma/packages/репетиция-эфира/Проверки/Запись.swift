@@ -2423,6 +2423,11 @@ private struct ШкалаПриёма {
 }
 
 @available(macOS 26, *)
+private let границаПоказа = Result {
+    try ВыпускЭфира(выпуск: вызватьКонструктор("выпустить-план", "граница-показа.fuma", Data()))
+}
+
+@available(macOS 26, *)
 private let графПоказа = Result {
     try ВыпускЭфира(выпуск: вызватьКонструктор("выпустить-план", "готовность-показа.fuma", Data()))
 }
@@ -2579,7 +2584,8 @@ private final class СтендПоказа {
         try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 1600)
         выход = try #require(AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: 1600))
         плеер = try ПроигрывательПотока(двигатель, ширина: 1920, высота: 1080,
-            готовность: графПоказа.get(), выбор: выпускЧасов.get())
+            готовность: графПоказа.get(), выбор: выпускЧасов.get(),
+            граница: границаПоказа.get(), мест: 45, срок: 72000)
         try двигатель.start()
     }
 
@@ -2643,7 +2649,8 @@ private func проверитьПоказ(_ части: [Data]) async throws {
     let выход = try #require(AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: 1600))
     var окно = ОкноДекодирования(части[0], сохранить: true)
     let плеер = try ПроигрывательПотока(двигатель, ширина: 64, высота: 64,
-        готовность: графПоказа.get(), выбор: выпускЧасов.get())
+        готовность: графПоказа.get(), выбор: выпускЧасов.get(),
+        граница: границаПоказа.get(), мест: 45, срок: 72000)
     try двигатель.start()
     defer { плеер.остановить(на: холст); двигатель.stop() }
     var показано = 0
@@ -2674,6 +2681,46 @@ private func проверитьПоказ(_ части: [Data]) async throws {
     print("fMP4 impulses", импульсы, "PCM", отдано.count)
     #expect(отдано.elementsEqual(эталон))
     #expect(импульсы == [6, 89])
+    #expect(холст.image == nil)
+    #expect(throws: CocoaError.self) { try плеер.добавить([], концы: [], звук: Data(), конец: true) }
+}
+
+enum СрывПоказа: CaseIterable, Sendable { case кадры, звук, такт, опоздание }
+
+@available(macOS 26, *)
+@MainActor
+@Test(.serialized, arguments: СрывПоказа.allCases)
+func границыПроигрывателя(_ случай: СрывПоказа) throws {
+    let двигатель = AVAudioEngine()
+    let формат = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
+    try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 1601)
+    let холст = NSImageView()
+    let выход = try #require(AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: 1601))
+    let плеер = try ПроигрывательПотока(двигатель, ширина: 1, высота: 1,
+        готовность: графПоказа.get(), выбор: выпускЧасов.get(),
+        граница: границаПоказа.get(), мест: 2, срок: 3200)
+    try двигатель.start()
+    defer { плеер.остановить(на: холст); двигатель.stop() }
+    let кадр = Data(repeating: 77, count: 4)
+    let звук = Data(count: 3200)
+    _ = try плеер.добавить([кадр], концы: [1600], звук: звук, конец: false)
+    плеер.начать()
+    try #require(try двигатель.renderOffline(1, to: выход) == .success)
+    try #require(try плеер.обновить(на: холст) == 0)
+    if случай == .кадры || случай == .звук {
+        let n = случай == .кадры ? 2 : 0
+        #expect(throws: POSIXError(.ENOBUFS)) {
+            try плеер.добавить(Array(repeating: кадр, count: n), концы: n == 0 ? [] : [1601, 1602],
+                звук: n == 0 ? Data(count: 3204) : Data(count: 4), конец: false)
+        }
+    } else {
+        try #require(try двигатель.renderOffline(случай == .такт ? 1599 : 1600, to: выход) == .success)
+        if случай == .такт {
+            #expect(throws: POSIXError(.EPIPE)) { try плеер.обновить(на: холст) }
+        } else {
+            #expect(throws: POSIXError(.EPIPE)) { try плеер.добавить([кадр], концы: [3200], звук: звук, конец: false) }
+        }
+    }
     #expect(холст.image == nil)
     #expect(throws: CocoaError.self) { try плеер.добавить([], концы: [], звук: Data(), конец: true) }
 }
