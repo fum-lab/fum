@@ -1127,22 +1127,30 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
     }
 
     private static func сверитьПримеры(_ план: Data, _ правила: ПравилаСверки,
-                                       номер: inout Int) throws {
+                                       номер: inout Int, полныйПлан: Bool = false) throws {
         let поля = try ОпределениеОператора.фрагментыJSON(план)
         guard let список = поля["cases"],
               список.trimmingCharacters(in: .whitespacesAndNewlines).first == "[" else { throw Отказ("Нет массива примеров") }
-        guard let контракт = поля["contract"],
-              let тип = try ОпределениеОператора.фрагментыJSON(контракт.utf8)["вход"]
-        else { throw Отказ("Нет контракта входа плана") }
+        guard let контракт = поля["contract"] else { throw Отказ("Нет контракта входа плана") }
+        let описание = try ОпределениеОператора.фрагментыJSON(контракт.utf8)
         let ряд = try ОпределениеОператора.фрагментыJSON(список.utf8)
         let примеры = try (0..<ряд.count).map {
             guard let пример = ряд[String($0)] else { throw Отказ("Нет примера") }
-            return пример
+            return try ОпределениеОператора.фрагментыJSON(пример.utf8)
         }
+        if полныйПлан {
+            let чтение = ЧтениеСнимка(данные: план, правило: правила)
+            let ответ = try чтение.результатВызова("сверить-поля-плана", [
+                Array(поля.keys), Array(описание.keys), примеры.map { Array($0.keys) }
+            ])
+            guard try JSONDecoder().decode(Bool.self, from: ответ)
+            else { throw Отказ("Неверный состав полей плана, контракта или примеров") }
+        }
+        guard let тип = описание["вход"] else { throw Отказ("Нет контракта входа плана") }
         guard !примеры.isEmpty else { throw Отказ("Нет примеров") }
         for (индекс, пример) in примеры.enumerated() {
             номер = индекс + 1
-            guard let вход = try ОпределениеОператора.фрагментыJSON(пример.utf8)["вход"]
+            guard let вход = пример["вход"]
             else { throw Отказ("Нет входа примера") }
             guard let решение = try сверкаАргумента(тип: тип, вход, правила)
             else { throw Отказ("Не доказано") }
@@ -1246,7 +1254,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                         default: throw Отказ("Неизвестный состав полей правки")
                         }
                     }
-                    try сверитьПримеры(план, правила, номер: &номер)
+                    try сверитьПримеры(план, правила, номер: &номер, полныйПлан: потокСнимка && !правка)
                     if let началоДопуска {
                         let запись = try данныеПрофиля(правила.замеры ?? [], всего: DispatchTime.now().uptimeNanoseconds - началоДопуска)
                         try FileHandle(fileDescriptor: 3, closeOnDealloc: false).write(contentsOf: запись)
