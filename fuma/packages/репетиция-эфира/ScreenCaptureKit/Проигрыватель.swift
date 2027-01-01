@@ -256,7 +256,7 @@ public final class ПроигрывательАрхива {
         холсте.image = nil
     }
 
-    private struct Выбор: Decodable {
+    fileprivate struct Выбор: Decodable {
         let есть: Bool
         let индекс: Int
         init(from decoder: Decoder) throws {
@@ -316,5 +316,94 @@ public final class ПроигрывательАрхива {
             остановить(на: холсте)
             throw error
         }
+    }
+}
+
+@MainActor
+final class ПроигрывательПотока {
+    private let узел = AVAudioPlayerNode()
+    private let формат: AVAudioFormat
+    private let готовность, выбор: ВыпускЭфира
+    private let ширина, высота: Int
+    private var кадры = [Data]()
+    private var концы = [Int64]()
+    private var остаток = Data()
+    private var до: Int64 = 0
+    private var начало = 0
+    private var закрыто = false
+
+    init(_ двигатель: AVAudioEngine, ширина: Int, высота: Int, готовность: ВыпускЭфира, выбор: ВыпускЭфира) throws {
+        guard ширина > 0, высота > 0, ширина <= Int.max / 4 / высота,
+              let формат = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)
+        else { throw CocoaError(.coderInvalidValue) }
+        self.формат = формат
+        self.ширина = ширина
+        self.высота = высота
+        self.готовность = готовность
+        self.выбор = выбор
+        двигатель.attach(узел)
+        двигатель.connect(узел, to: двигатель.mainMixerNode, format: формат)
+    }
+
+    func добавить(_ новые: [Data], концы границы: [Int64], звук: Data, конец: Bool) throws -> Int64 {
+        guard !закрыто, новые.count == границы.count, звук.count.isMultiple(of: 2),
+              новые.allSatisfy({ $0.count == ширина * высота * 4 }) else { throw CocoaError(.coderInvalidValue) }
+        var pcm = остаток
+        pcm.append(звук)
+        let (край, переполнение) = до.addingReportingOverflow(Int64(pcm.count / 2))
+        guard !переполнение else { throw CocoaError(.coderInvalidValue) }
+        let ожидают = концы.filter { $0 > до } + границы
+        let план = try ГотовностьПоказа.получить(готовность, от: до, концы: ожидают, звук: край, закрыто: конец)
+        if план.до > до {
+            guard let длина = AVAudioFrameCount(exactly: план.до - до),
+                  let блок = AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: длина),
+                  let канал = блок.floatChannelData?[0] else { throw CocoaError(.coderInvalidValue) }
+            блок.frameLength = длина
+            pcm.withUnsafeBytes { p in
+                for i in 0..<Int(длина) {
+                    канал[i] = Float(Int16(littleEndian: p.loadUnaligned(fromByteOffset: i * 2, as: Int16.self))) / 32768
+                }
+            }
+            узел.scheduleBuffer(блок, at: AVAudioTime(sampleTime: до, atRate: формат.sampleRate), options: [])
+            pcm.removeFirst(Int(длина) * 2)
+        }
+        кадры += новые
+        концы += границы
+        остаток = конец ? Data() : pcm
+        закрыто = конец
+        до = план.до
+        return до
+    }
+
+    func начать() { узел.play() }
+
+    func обновить(на холсте: NSImageView) throws -> Int? {
+        guard узел.isPlaying, let время = узел.lastRenderTime,
+              let часы = узел.playerTime(forNodeTime: время), часы.isSampleTimeValid,
+              часы.sampleRate == формат.sampleRate, часы.sampleTime < до else {
+            холсте.image = nil
+            return nil
+        }
+        let вход: [Any] = [часы.sampleTime, концы]
+        let ответ: ПроигрывательАрхива.Выбор = try выбор.исполнить(JSONSerialization.data(withJSONObject: вход))
+        guard ответ.есть, кадры.indices.contains(ответ.индекс), концы[ответ.индекс] <= до else {
+            холсте.image = nil
+            return nil
+        }
+        кадры.removeFirst(ответ.индекс)
+        концы.removeFirst(ответ.индекс)
+        начало += ответ.индекс
+        try АрхивРепетиции.показатьBGRA(кадры[0], ширина: ширина, высота: высота, на: холсте)
+        return начало
+    }
+
+    func остановить(на холсте: NSImageView) {
+        закрыто = true
+        узел.stop()
+        узел.engine?.detach(узел)
+        кадры.removeAll()
+        концы.removeAll()
+        остаток = Data()
+        холсте.image = nil
     }
 }

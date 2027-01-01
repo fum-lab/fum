@@ -2376,7 +2376,7 @@ enum ОтзывСегмента: CaseIterable, Sendable { case нет, стоп,
     defer { поток.отменить() }
     for i in 0..<90 {
         let t = CMTime(value: Int64(i), timescale: 30)
-        try await поток.добавить(растр(77, t), блок(i == 6 || i == 89 ? 16000 : 0, t))
+        try await поток.добавить(растр(UInt8(77 + i), t), блок(i == 6 || i == 89 ? 16000 : 0, t))
     }
     let снимок = try получить()
     print("fMP4", снимок.map(\.count))
@@ -2394,11 +2394,7 @@ enum ОтзывСегмента: CaseIterable, Sendable { case нет, стоп,
     }
     try #require(весь.count > снимок.count)
     try await проверитьСегменты(весь.reduce(into: Data()) { $0.append($1) }, кадров: 90)
-    var окно = ОкноДекодирования(весь[0])
-    for часть in весь.dropFirst() { try await окно.принять(часть, шкала: false) }
-    try окно.разрешить(закрыто: true)
-    #expect(окно.готово == 90)
-    окно.итог.проверить(90)
+    try await проверитьПоказ(весь)
 }
 
 @available(macOS 26, *)
@@ -2408,6 +2404,9 @@ private func проверитьСегменты(_ пакет: Data, кадров
 }
 
 private struct ШкалаПриёма {
+    var сохранить = false
+    var растр = [Data]()
+    var pcm = Data()
     var кадры = 0, звук = 0
     var первый, последний: Int?
 
@@ -2438,7 +2437,10 @@ private struct ОкноДекодирования {
     private var предыдущая = Data()
     private(set) var итог = ШкалаПриёма()
 
-    init(_ заголовок: Data) { self.заголовок = заголовок }
+    init(_ заголовок: Data, сохранить: Bool = false) {
+        self.заголовок = заголовок
+        итог.сохранить = сохранить
+    }
 
     mutating func принять(_ часть: Data, шкала: Bool) async throws {
         let префикс = заголовок + предыдущая
@@ -2486,6 +2488,8 @@ private func декодироватьЧасть(_ пакет: Data, от нач�
                          AVLinearPCMIsFloatKey: false, AVLinearPCMIsNonInterleaved: false]))
     try чтение.start()
     var итог = начало
+    итог.растр = []
+    итог.pcm = Data()
     var кадров = 0, отсчётов = 0
     while let кадр = try await кадры.next() {
         try кадр.withUnsafeSampleBuffer { s in
@@ -2496,7 +2500,13 @@ private func декодироватьЧасть(_ пакет: Data, от нач�
             try #require(CVPixelBufferLockBaseAddress(b, .readOnly) == 0)
             defer { CVPixelBufferUnlockBaseAddress(b, .readOnly) }
             let p = try #require(CVPixelBufferGetBaseAddress(b))
-            try #require(abs(Int(p.load(as: UInt8.self)) - (шкала ? Int(UInt8(truncatingIfNeeded: итог.кадры + 1)) : 77)) <= 3)
+            try #require(abs(Int(p.load(as: UInt8.self)) - (шкала ? Int(UInt8(truncatingIfNeeded: итог.кадры + 1)) : 77 + итог.кадры)) <= 3)
+            if итог.сохранить {
+                try #require(CVPixelBufferGetWidth(b) == 64 && CVPixelBufferGetHeight(b) == 64)
+                var данные = Data()
+                for y in 0..<64 { данные.append(p.advanced(by: y * CVPixelBufferGetBytesPerRow(b)).assumingMemoryBound(to: UInt8.self), count: 256) }
+                итог.растр.append(данные)
+            }
             итог.кадры += 1
         }
     }
@@ -2510,6 +2520,7 @@ private func декодироватьЧасть(_ пакет: Data, от нач�
             отсчётов += s.numSamples
             блок.withUnsafeBytes { p in
                 let samples = p.bindMemory(to: Int16.self).dropFirst(пропустить)
+                if итог.сохранить { итог.pcm.append(contentsOf: UnsafeRawBufferPointer(rebasing: p.dropFirst(min(p.count, пропустить * 2)))) }
                 if итог.первый == nil, let i = samples.firstIndex(where: { $0 > 8000 }) {
                     итог.первый = итог.звук + i - samples.startIndex
                 }
@@ -2521,4 +2532,60 @@ private func декодироватьЧасть(_ пакет: Data, от нач�
     try #require(кадров >= пропуск.кадры && отсчётов >= пропуск.звук)
     try #require(чтение.status == .completed)
     return итог
+}
+
+@available(macOS 26, *)
+@MainActor
+private func проверитьПоказ(_ части: [Data]) async throws {
+    let двигатель = AVAudioEngine()
+    let формат = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
+    try двигатель.enableManualRenderingMode(.offline, format: формат, maximumFrameCount: 1600)
+    let холст = NSImageView(frame: NSRect(x: 0, y: 0, width: 64, height: 64))
+    let выход = try #require(AVAudioPCMBuffer(pcmFormat: формат, frameCapacity: 1600))
+    var окно = ОкноДекодирования(части[0], сохранить: true)
+    let плеер = try ПроигрывательПотока(двигатель, ширина: 64, высота: 64,
+        готовность: графПоказа.get(), выбор: выпускЧасов.get())
+    try двигатель.start()
+    defer { плеер.остановить(на: холст); двигатель.stop() }
+    var показано = 0
+    var импульсы = [Int]()
+    var отдано = [Int16]()
+    var исходный = Data()
+    for часть in части.dropFirst() {
+        try await окно.принять(часть, шкала: false)
+        let итог = окно.итог
+        исходный.append(итог.pcm)
+        let концы = ((итог.кадры - итог.растр.count)..<итог.кадры).map { Int64($0 + 1) * 1600 }
+        let до = try плеер.добавить(итог.растр, концы: концы, звук: итог.pcm, конец: false)
+        try #require(до == Int64(окно.готово) * 1600)
+        if показано == 0 { плеер.начать() }
+        while показано < окно.готово {
+            try #require(try двигатель.renderOffline(1, to: выход) == .success)
+            let номер = try плеер.обновить(на: холст)
+            try #require(номер == показано)
+            let изображение = try #require(холст.image?.cgImage(forProposedRect: nil, context: nil, hints: nil))
+            let данные = try #require(изображение.dataProvider?.data) as Data
+            try #require(abs(Int(данные[0]) - (77 + показано)) <= 3)
+            let канал = try #require(выход.floatChannelData?[0])
+            отдано.append(Int16(clamping: Int((канал[0] * 32768).rounded())))
+            if канал[0] * 32768 > 8000 { импульсы.append(показано) }
+            try #require(try двигатель.renderOffline(1599, to: выход) == .success)
+            let хвост = try #require(выход.floatChannelData?[0])
+            for i in 0..<1599 { отдано.append(Int16(clamping: Int((хвост[i] * 32768).rounded()))) }
+            показано += 1
+        }
+        try #require(показано == окно.готово)
+    }
+    try окно.разрешить(закрыто: true)
+    #expect(окно.готово == 90)
+    окно.итог.проверить(90)
+    _ = try плеер.добавить([], концы: [], звук: Data(), конец: true)
+    #expect(try плеер.обновить(на: холст) == nil)
+    #expect(показано == 90)
+    let эталон = исходный.withUnsafeBytes { Array($0.bindMemory(to: Int16.self).prefix(144000)) }
+    print("fMP4 impulses", импульсы, "PCM", отдано.count)
+    #expect(отдано.elementsEqual(эталон))
+    #expect(импульсы == [6, 89])
+    #expect(холст.image == nil)
+    #expect(throws: CocoaError.self) { try плеер.добавить([], концы: [], звук: Data(), конец: true) }
 }
