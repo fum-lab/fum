@@ -1,3 +1,10 @@
+.macro FUMA_READ_EXTENSION reg
+#ifdef FUMA_AUTO_ADVANCE
+    ldr \reg, .LextensionBytes
+#else
+    ldr \reg, =(.LgroupSize + 1 - .LprogramFrame - 8192)
+#endif
+.endm
 #ifdef FUMA_AUTO_ADVANCE
 .macro FUMA_CODE_PTE page
     adrp x9, image_end
@@ -107,7 +114,8 @@
     add w10, w10, #1
     str w10, [x9]
 .LquotaReady:
-    ldr w12, =(2 + FUMA_EXTENSION_PAGES)
+    ldr w12, =(.LgroupSize + 1 - .LprogramFrame)
+    lsr w12, w12, #12
     adr x9, .LgrantSector
     ldr w10, [x9]
     ldr w11, =0x354b4e42 // BNK5, квота всего кадра в страницах.
@@ -147,9 +155,15 @@
     bl .LnumericPair
     ldr x12, [sp], #16
     cbz w0, .LbadBankGrant
-    ldr w9, =FUMA_EXTENSION_PAGES
-    cmp w0, w9
+    // Проверяем ширину до сдвига. Граф задаёт объём DMA и отображения.
+    cmp w0, #510
+    b.hi .LbadBankGrant
+    lsl w10, w0, #12
+    ldr w9, =(.LgroupSize + 1 - .LprogramFrame - 8192)
+    cmp w10, w9
     b.ne .LbadBankGrant
+    adr x9, .LextensionBytes
+    str w10, [x9]
 #ifdef FUMA_FETCH_SECTOR
     // Передаём результат плана до чтения расширения. Сохраняем квоту кадра.
     str x12, [sp, #-16]!
@@ -161,7 +175,9 @@
     bl .LnumericPair
     ldr x12, [sp], #16
     // Адаптер допускает только окно сразу за кадром.
-    ldr w9, =(2048 + 8 * FUMA_EXTENSION_PAGES)
+    ldr w9, .LextensionBytes
+    lsr w9, w9, #9
+    add w9, w9, #2048
     cmp w0, w9
     b.ne .LbadBankGrant
     adrp x9, .LrecipeSector
@@ -170,14 +186,18 @@
     ldr x9, .LprogramPA
     cbnz x9, .LprogramMapped
     // Граф FUMA выбирает начало кадра. Проверяем соответствие квоте.
-    mov w8, #(2 + FUMA_EXTENSION_PAGES)
+    ldr w8, .LextensionBytes
+    lsr w8, w8, #12
+    add w8, w8, #2
     adrp x0, .LframeSplit
     add x0, x0, :lo12:.LframeSplit
     ldr w1, =(.LframeSplitEnd - .LframeSplit)
     str x12, [sp, #-16]!
     bl .LnumericPair
     ldr x12, [sp], #16
-    mov x8, #(2 + FUMA_EXTENSION_PAGES)
+    ldr w8, .LextensionBytes
+    lsr w8, w8, #12
+    add w8, w8, #2
     add x9, x8, w0, uxtw
     cmp x9, x12
     b.ne .LbadBankGrant
@@ -213,11 +233,12 @@
     dsb ishst
     isb
 .LprogramMapped:
-    ldr w13, =(4096 * FUMA_EXTENSION_PAGES)
+    FUMA_READ_EXTENSION w13
 #ifdef FUMA_TEST_PROGRAM_MAPPING
     // При запасе в одну страницу ожидаем сдвиг всего кадра на 4096 байт.
     mov x10, x22
-    mov x11, #(2 + FUMA_EXTENSION_PAGES)
+    lsr x11, x13, #12
+    add x11, x11, #2
 1:  at s1e1r, x10
     isb
     mrs x12, par_el1
@@ -236,7 +257,7 @@
     adr x0, .Lsector
     add x0, x0, #4096
 #else
-    ldr w13, =(4096 * FUMA_EXTENSION_PAGES)
+    FUMA_READ_EXTENSION w13
 #endif
     mov x1, x22
     mov x2, #256
@@ -275,7 +296,8 @@
 #ifdef FUMA_SEED_PROGRAM
     mov w24, wzr
     add x9, x22, #8192
-    ldr x10, =(512 * FUMA_EXTENSION_PAGES)
+    FUMA_READ_EXTENSION w10
+    lsr x10, x10, #3
     adrp x11, .LseedExtension
     add x11, x11, :lo12:.LseedExtension
     mov w14, #32
@@ -283,12 +305,14 @@
     adrp x0, .LseedExtension
     add x0, x0, :lo12:.LseedExtension
     add x1, x22, #8192
-    ldr x2, =(256 * FUMA_EXTENSION_PAGES)
+    FUMA_READ_EXTENSION w2
+    lsr x2, x2, #4
     bl .LpageCopyChunks
     mov w23, w24
 #endif
     mov x0, x22
-    ldr w1, =(8192 + 4096 * FUMA_EXTENSION_PAGES)
+    FUMA_READ_EXTENSION w1
+    add w1, w1, #8192
     bl .Lcrc32Bytes
     adrp x10, .LgroupSize
     ldrb w10, [x10, :lo12:.LgroupSize]
@@ -430,7 +454,7 @@
 2:  tbnz w24, #5, 5f
     mov x0, #2048
     add x1, x22, #8192
-    ldr w2, =(4096 * FUMA_EXTENSION_PAGES)
+    FUMA_READ_EXTENSION w2
     bl .LpageWrite
     add w26, w26, #2
 5:
@@ -3743,6 +3767,8 @@
 .LframeSplitEnd:
 .balign 8
 .LprogramPA: .quad 0
+.LextensionBytes: .word 0
+.balign 8
 .LbootFDT: .quad 0
 .LcheckFrameBank:
     ldr x0, .LbootFDT
@@ -5709,6 +5735,15 @@
 .LoptimizerEnd:
 #endif
 #ifdef FUMA_CYCLE_DISK
+// Резерв дискового формата. Последний байт занят размером группы.
+// Две начальные страницы и хотя бы одна страница продолжения.
+.macro FUMA_FRAME_PAD start
+    .if (. - \start) < 8192
+    .zero 12287 - (. - \start)
+    .else
+    .zero 4095 - ((. - \start) % 4096)
+    .endif
+.endm
 #ifdef FUMA_SEED_PROGRAM
 .balign 16
 #ifdef FUMA_AUTO_SEED
@@ -5729,7 +5764,7 @@
     .incbin FUMA_CHOICE
     .incbin FUMA_RESERVE
     .incbin FUMA_SLOT_MASK
-    .zero (8191 + 4096 * FUMA_EXTENSION_PAGES) - (. - .Lseed)
+    FUMA_FRAME_PAD .Lseed
 #ifdef FUMA_GROUP_16
     .byte 16
 #else
@@ -5740,9 +5775,6 @@
 .section .bss.probe, "aw", %nobits
 .balign 4096
 #ifdef FUMA_AUTO_ADVANCE
-#if 3 * FUMA_CODE_BANKS + 2 + FUMA_EXTENSION_PAGES > 512
-#error Program exceeds mapping window
-#endif
 .section .fuma_program, "aw", %nobits
     .space (3 * FUMA_CODE_BANKS * 4096)
 #endif
@@ -5766,7 +5798,12 @@
 .Lreserve: .space FUMA_RESERVE_SIZE
 .LslotMask: .space FUMA_SLOT_MASK_SIZE
 .LprogramPayloadEnd:
-    .space (8191 + 4096 * FUMA_EXTENSION_PAGES) - (. - .LprogramFrame)
+    FUMA_FRAME_PAD .LprogramFrame
+#ifdef FUMA_AUTO_ADVANCE
+    .if (. - .LprogramFrame + 1) > (512 - 3 * FUMA_CODE_BANKS) * 4096
+    .error "Program exceeds mapping window"
+    .endif
+#endif
 .LgroupSize: .space 1
 #ifdef FUMA_AUTO_ADVANCE
 .section .bss.probe, "aw", %nobits

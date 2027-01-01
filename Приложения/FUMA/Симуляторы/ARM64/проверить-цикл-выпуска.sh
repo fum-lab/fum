@@ -562,7 +562,7 @@ for expected in начало обрыв-начало обрыв-диск дис�
             extra+=("-DFUMA_EXPECT_SEED_REJECTION=${reason%-начало}")
         fi
         if [[ $expected == авто-начало || $expected == шаг-начало || $expected == отказ[0-9]*-начало ]]; then extra+=("-DFUMA_AUTO_SEED=\"$output/copy.seed\""); fi
-        extra+=("-DFUMA_EXTENSION_PAGES=$extension_pages" "-DFUMA_SLOT_MASK_SIZE=$(wc -c < "$output/slotMask.fuma" | tr -d ' ')")
+        extra+=("-DFUMA_SLOT_MASK_SIZE=$(wc -c < "$output/slotMask.fuma" | tr -d ' ')")
         extra+=("-DFUMA_RESERVE_SIZE=$(wc -c < "$reserve" | tr -d ' ')" "-DFUMA_CHOICE_SIZE=$choice_size" "-DFUMA_CHOICE_CRC=$choice_crc")
         extra+=("-DFUMA_GOAL_SIZE=$goal_size" "-DFUMA_COPY_SEED_CRC=$seed_crc")
         extra+=("-DFUMA_MIRROR_SIZE=$copy_size" "-DFUMA_MIRROR_CRC=$copy_crc")
