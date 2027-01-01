@@ -1770,9 +1770,44 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             }
             return
         }
+        // Git и точные фрагменты файла остаются на границе платформы.
+        // Область действия и обязательные адреса задаёт принятая программа FUMA.
+        var опорыПримеров: ОпределениеОператора?
+        func сверитьОпоры(_ путь: String, _ данные: Data) throws {
+            if опорыПримеров == nil {
+                let git = ["-C", корень.path, "--literal-pathspecs", "cat-file", "blob"]
+                let сборка = try ОпределениеОператора.разобрать(выполнить("git", git + [
+                    "HEAD:fuma/packages/типизация/развернуть-правило.fuma"]))
+                let план = try выполнить("git", git + ["HEAD:fuma/packages/конструктор/обязательные-примеры.fuma"])
+                опорыПримеров = try ОпределениеОператора.разобрать(
+                    ОпределениеОператора.развернутьПравило("обязательные-примеры", план, сборка))
+            }
+            guard let опорыПримеров else { throw Отказ("Нет правила обязательных примеров") }
+            func допущено(_ адреса: [String]) throws -> Bool {
+                let ввод = try JSONSerialization.data(withJSONObject: [путь.precomposedStringWithCanonicalMapping, адреса] as [Any])
+                let ответ = try AutomationExecutor.выполнить(опорыПримеров, вход: .текст(String(decoding: ввод, as: UTF8.self)))
+                switch ответ.результат {
+                case .текст("true"): return true
+                case .текст("false"): return false
+                default: throw Отказ("Нет решения об обязательных примерах")
+                }
+            }
+            if try допущено([]) { return }
+            guard let список = try ОпределениеОператора.фрагментыJSON(данные)["cases"],
+                  список.first == "[" else { throw Отказ("Нет массива обязательных примеров") }
+            let примеры = try ОпределениеОператора.фрагментыJSON(список.utf8)
+            let адреса = примеры.values.map { адресБайтов(Data($0.utf8)) }
+            guard try допущено(адреса) else { throw Отказ("Не сохранены обязательные примеры " + путь) }
+        }
         @discardableResult
         func проверитьИсходник(_ путь: String, _ файл: URL, _ снимок: Data,
                               _ кандидат: Data, _ проверено: Data) throws -> Data {
+            guard кандидат == проверено else { throw Отказ("Кандидат отличается от проверенного снимка") }
+            // На томе без учёта регистра одно имя файла допускает несколько написаний.
+            guard let канон = try файл.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath,
+                  let база = try корень.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath,
+                  канон.hasPrefix(база + "/") else { throw Отказ("Нет пути исходника внутри корня") }
+            try сверитьОпоры(String(канон.dropFirst(база.count + 1)), проверено)
             let каталог = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: каталог, withIntermediateDirectories: false,
                 attributes: [.posixPermissions: 0o700])
@@ -1807,7 +1842,7 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                 имя, адресБайтов(проверено), true, примеры.count, примеры.count] as [Any])
             let ответ = try AutomationExecutor.выполнить(правило, вход: .текст(String(decoding: вход, as: UTF8.self)))
             if !связанный { try показатьСверку(корень, путь, граф) }
-            guard case .текст("true") = ответ.результат, кандидат == проверено
+            guard case .текст("true") = ответ.результат
             else { throw Отказ("Нет допуска составной правки") }
             // Передаём исходные фрагменты без перекодирования значений через Foundation.
             func входПлана(_ данные: Data) throws -> String? {
