@@ -24,7 +24,14 @@ int fuma_check_graph_write(volatile int64_t *p, uint32_t capacity) {
 #ifndef FUMA_QUOTA_STREAM
     if (capacity != 4096) return 1;
 #endif
-    if (!capacity || capacity % 4096 || p[0] != 0x314a5146) return 1;
+    if (!capacity || capacity % 4096) return 1;
+    if (p[0] != 0x314a5146) {
+#ifdef FUMA_QUOTA_STREAM
+        if (capacity != 4096 || p[0] != 0x31425146) return 1;
+#else
+        return 1;
+#endif
+    }
     unsigned pages = capacity/4096, n = 0;
     for (unsigned page = 0; page < pages; ++page) {
         volatile int64_t *base = p+512*page;

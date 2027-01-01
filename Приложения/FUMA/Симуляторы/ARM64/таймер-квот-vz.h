@@ -79,7 +79,13 @@ static int quota_run(volatile int64_t *p, int64_t incoming) {
     return 0;
 }
 
-int fuma_check_graph_write(volatile int64_t *p, uint32_t capacity) {
+static int quota_job(volatile int64_t *p, uint32_t capacity) {
+#ifdef FUMA_VZ_CONTEXT
+    // Новый журнал заново нумерует адреса родителей.
+    if (35*(capacity/4096) >= sizeof contexts / sizeof contexts[0]) return 1;
+    for (unsigned i = 0; i <= 35*(capacity/4096); ++i)
+        for (unsigned j = 0; j < 3; ++j) contexts[i][j] = 0;
+#endif
     if (quota_page(p, capacity)) return 1;
     int64_t debt = 0;
     for (unsigned page = 0; page < capacity/4096; ++page) {
@@ -87,5 +93,18 @@ int fuma_check_graph_write(volatile int64_t *p, uint32_t capacity) {
         if (quota_run(base, debt)) return 1;
         debt = base[509];
     }
+    return 0;
+}
+
+int fuma_check_graph_write(volatile int64_t *p, uint32_t capacity) {
+    if (!capacity || capacity % 4096) return 1;
+    if (p[0] != 0x31425146) return quota_job(p, capacity);
+    // FQB1 — каждая страница есть самостоятельный вход. Проверить границы до IRQ.
+    for (unsigned page = 0; page < capacity/4096; ++page) {
+        volatile int64_t *base = p+512*page;
+        if (base[0] != 0x31425146 || (uint64_t)base[6] > (256-7)/7) return 1;
+    }
+    for (unsigned page = 0; page < capacity/4096; ++page)
+        if (quota_job(p+512*page, 4096)) return 1;
     return 0;
 }

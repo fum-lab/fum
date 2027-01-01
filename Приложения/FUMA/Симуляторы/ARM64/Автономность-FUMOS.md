@@ -762,6 +762,81 @@ for n in {1..10}; do
 done
 ~~~
 
+### Независимые очереди без перезапуска гостя
+
+Карточка ispolnjatj-kvotyi-fumos-v-apple-vm. Формат FQJ1 объединяет страницы одного журнала, даже если на соседних страницах повторяется корень. Формат FQB1 отделяет самостоятельные одностраничные входы. Привязка проверяет формат и вместимость всех страниц до первого кванта, обнуляет регистры доступных адресов каждого задания и снова вызывает те же графы FUMA. Бюджет, журнал, долг и нумерация начинаются заново. Это разделение состояния стенда в одном адресном пространстве без изоляции произвольного машинного кода.
+
+До изменения гость отказался принять FQB1 с кодом 4. После изменения все 20 очередей совпали с образцами по входам и журналам, каждая запустила два кванта. На итоговой привязке два запуска по десять очередей заняли 0,344 с, двадцать отдельных запусков с теми же входами заняли 3,506 с. Среднее на очередь 17,2 и 175,3 мс соответственно. Предварительная пара 0,342 и 3,453 с. Оба варианта включают запуск и запись, порядок A и B в пакетах чередуется, в одиночном опыте сгруппирован. Выигрыш около десяти раз относится к этой нагрузке целиком. Смешанный пакет с последней страницей FQJ1 вернул код 4 без изменения диска. Повтор связанного журнала FQJ1 с 38 заявками прошёл.
+
+Для повтора сразу после подготовки spentA и spentB в предыдущем разделе, до замера Unix, в том же Bash с профилем FQT3
+
+~~~sh
+build ten -DFUMA_VZ_STREAM_PAGES=10 -DFUMA_VZ_QUOTA_TIMER -DFUMA_VZ_STREAM -DFUMA_VZ_WRITE
+for order in A B; do
+    cp "spent$order" "$order.raw"
+    printf FQB1 | dd of="$order.raw" conv=notrunc 2>/dev/null
+    dd if=/dev/zero of="$order.raw" bs=2048 seek=1 count=1 conv=notrunc 2>/dev/null
+done
+cat A.raw B.raw A.raw B.raw A.raw B.raw A.raw B.raw A.raw B.raw > ten.raw
+cp ten.raw again.raw
+TIMEFORMAT='%3R'
+time for disk in ten again; do
+    timeout -s KILL 12 "$vz" --проверить-arm64 "$PWD/ten.Image" "$PWD/$disk.raw" --запись > "$disk.out"
+done
+for disk in ten again; do
+    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$disk.out"
+    for i in {0..9}; do
+        order=A
+        if ((i%2)); then order=B; fi
+        dd if="$disk.raw" bs=4096 skip="$i" count=1 2>/dev/null > sample
+        cmp -n 2048 sample "$order.raw"
+        cmp -i 2048:2048 -n 1920 sample "spent$order"
+        dd if=sample bs=8 skip=507 count=2 2>/dev/null | cmp - <(printf 'FQT3\000\000\000\000\002\000\000\000\000\000\000\000')
+    done
+done
+for i in {1..10}; do
+    cp A.raw "A$i.raw"
+    cp B.raw "B$i.raw"
+done
+time for disk in {A,B}{1..10}; do
+    timeout -s KILL 12 "$vz" --проверить-arm64 "$PWD/probe.Image" "$PWD/$disk.raw" --запись > "$disk.out"
+done
+for disk in {A,B}{1..10}; do
+    printf 'FUMA:VZ:PSCI:OFF\n' | cmp - "$disk.out"
+    cmp -i 2048:2048 -n 1920 "$disk.raw" "spent${disk:0:1}"
+done
+cat A.raw B.raw A.raw B.raw A.raw B.raw A.raw B.raw A.raw B.raw > invalid
+printf FQJ1 | dd of=invalid bs=1 seek=36864 conv=notrunc 2>/dev/null
+cp invalid reply
+status=0
+timeout -s KILL 12 "$vz" --проверить-arm64 "$PWD/ten.Image" "$PWD/reply" --запись > reject.out 2> reject.err || status=$?
+test "$status" = 4
+printf 'FUMA:VZ:TIMEOUT\n' | cmp - reject.err
+cmp invalid reply
+~~~
+
+Для проверки FQT4 собрать профиль переключения A → B → A с дополнительным ключом -DFUMA_VZ_STREAM_PAGES=3 в build probe. После подготовки reply до первого запуска выполнить команды ниже. У первой очереди долг 4, начальные интервалы двух следующих равны 17885 − 13789 и 30851 − 26755, то есть 4096 в обоих случаях. Сверены нулевой вход каждого A и последующее возобновление внутри своей очереди.
+
+~~~sh
+printf FQB1 | dd of=reply conv=notrunc 2>/dev/null
+cp reply normal
+cp normal tiny
+printf '\003' | dd of=tiny bs=1 seek=48 conv=notrunc 2>/dev/null
+printf '\001\000' | dd of=tiny bs=1 seek=216 conv=notrunc 2>/dev/null
+cat tiny normal normal > reply
+timeout -s KILL 12 "$vz" --проверить-arm64 "$PWD/probe.Image" "$PWD/reply" --запись | cmp - <(printf 'FUMA:VZ:PSCI:OFF\n')
+od -An -tu8 -j4056 -N32 reply
+for n in 1 2; do
+    dd if=reply bs=4096 skip="$n" count=1 2>/dev/null > part
+    dd if=part bs=8 skip=482 count=3 2>/dev/null | cmp - <(dd if=/dev/zero bs=8 count=3 2>/dev/null)
+    dd if=part bs=8 skip=502 count=3 2>/dev/null | cmp - <(
+        dd if=part bs=8 skip=480 count=1 2>/dev/null
+        dd if=part bs=8 skip=485 count=2 2>/dev/null
+    )
+    od -An -tu8 -j3816 -N16 part
+done
+~~~
+
 ### Целостность сценария проверки выпуска
 
 Прогон от 303cce23f прошёл участок BNK5, но через 918,16 с остановился после контроля расхождения. Во время работы изменился текст сценария выше текущей позиции чтения. Bash сообщил continue вне цикла и неожиданный fi. Обе версии проходят bash -n отдельно. Для долгой проверки использовать отдельную неизменяемую копию сценария, оставляя исходный путь в аргументе ноль для поиска зависимостей. Это защищает только сам сценарий. Полный результат прерванного запуска не засчитан.
@@ -777,6 +852,6 @@ cp "$cycle" "$td/сценарий" && bash -n "$td/сценарий" &&
 ~~~
 
 <!-- FUM-MD-RECENCY:BEGIN -->
-<!-- last-content-edit: 2027-01-01 06:41:29 MSK -->
-<!-- content-sha256: sha256:c700dff8188ed3f5f7f1baffda61c4e4b65ec65884384e256ef41d6c311e57e1 -->
+<!-- last-content-edit: 2027-01-01 06:44:23 MSK -->
+<!-- content-sha256: sha256:c0448d8bb1d0161b4629fb83827a82c13ade74b38a6ddb7a56c85a5ca331dab6 -->
 <!-- FUM-MD-RECENCY:END -->
