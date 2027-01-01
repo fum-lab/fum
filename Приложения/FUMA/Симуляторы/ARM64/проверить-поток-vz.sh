@@ -16,8 +16,6 @@ d=$(mktemp -d "$root/.build/stream-vz.XXXXXXXX")
 readonly d
 trap 'rm -rf -- "$d"' EXIT
 cd "$d"
-jq '.[5:6]' "$here/перелистнуть.json" > save.json
-jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 profile=(-DFUMA_VZ_STREAM)
 source "$here/граф-vz.sh.inc"
 if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-} == --допуск || ${1-} == --связи || ${1-} == --состав || ${1-} == --просмотр-правки ]]; then
@@ -55,8 +53,24 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
     }
     if [[ $1 == --пакет-графов ]]; then
         shift
+        if [[ ${1-} == --validate ]]; then
+            shift
+            [[ $# -gt 0 ]] || exit 2
+            for plan in "$@"; do
+                IFS= read -r -d '' name && [[ -n $name ]] || exit 2
+                prepare_graph "$name" "$plan" </dev/null
+                cat created.fuma
+                printf '\0'
+            done
+            exit
+        fi
+        checked=0
+        if [[ ${1-} == --checked ]]; then
+            shift
+            checked=1
+        fi
         named=0
-        if [[ ${1-} == --имена ]]; then
+        if [[ $checked == 0 && ${1-} == --имена ]]; then
             shift
             named=1
             names=()
@@ -66,25 +80,33 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
             done
         fi
         [[ $# -gt 0 ]] || exit 2
-        cat > suite.c
+        if [[ $checked == 0 ]]; then cat > suite.c; fi
         suite_objects=()
         for plan in "$@"; do
-            if [[ $named == 1 ]]; then
-                name=${names[${#suite_objects[@]}]}
+            if [[ $checked == 1 ]]; then
+                IFS= read -r -d '' program && [[ -n $program ]] || exit 2
+                IFS= read -r -d '' cases && [[ -n $cases ]] || exit 2
+                printf '%s' "$program" > created.fuma
+                printf '%s' "$cases" > cases.json
             else
-                name=${plan##*/}
-                name=${name%.fuma}
+                if [[ $named == 1 ]]; then
+                    name=${names[${#suite_objects[@]}]}
+                else
+                    name=${plan##*/}
+                    name=${name%.fuma}
+                fi
+                prepare_graph "$name" "$plan"
+                cat created.fuma
+                printf '\0'
             fi
-            prepare_graph "$name" "$plan"
-            cat created.fuma
-            printf '\0'
-            emit_check_graph created.fuma cases.json created
+            emit_check_graph created.fuma cases.json created </dev/null
             symbol="suite_${#suite_objects[@]}"
             profile=("-Dfuma_check_graph=$symbol")
-            compile_graph
+            compile_graph </dev/null
             mv graph.o "$symbol.o"
             suite_objects+=("$symbol.o")
         done
+        if [[ $checked == 1 ]]; then cat > suite.c; fi
         profile=()
         mv suite.c graph.c
         run_guest_check suite fuma_check_graph >&2
@@ -155,6 +177,8 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
     check_graph admission.fuma admission.json admission
     exit
 fi
+jq '.[5:6]' "$here/перелистнуть.json" > save.json
+jq '.[6:7]' "$here/перелистнуть.json" > resume.json
 if [[ ${1-} == --образ-http ]]; then
     [[ $# == 1 && ! -t 1 ]] || exit 2
     build_http >&2
