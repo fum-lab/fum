@@ -601,6 +601,18 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
         return try выпускПлана(имя, данные)
     }
 
+    // Через argv macOS может передать разложенное имя. В stdin сохраняем байты NFC.
+    static func входПакета(_ пути: ArraySlice<String>, _ связка: String) -> Data {
+        var вход = Data()
+        for путь in пути {
+            let имя = URL(fileURLWithPath: путь).deletingPathExtension().lastPathComponent
+            вход.append(contentsOf: имя.precomposedStringWithCanonicalMapping.utf8)
+            вход.append(0)
+        }
+        вход.append(contentsOf: связка.utf8)
+        return вход
+    }
+
     static func данныеПрофиля(_ замеры: [(String, UInt64)], всего: UInt64) throws -> Data {
         let строки = замеры.map { [$0.0, $0.1] as [Any] }
         return try JSONSerialization.data(withJSONObject: [всего, строки] as [Any])
@@ -1240,7 +1252,8 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     код += число
                 }
                 try FileHandle.standardOutput.write(contentsOf: Data(отчёт.utf8))
-                let поток = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh", "--пакет-графов"] + пути[диапазон], Data(связка.utf8))
+                let вход = входПакета(пути[диапазон], связка)
+                let поток = try выполнить("bash", ["Приложения/FUMA/Симуляторы/ARM64/проверить-поток-vz.sh", "--пакет-графов", "--имена"] + пути[диапазон], вход)
                 let записи = поток.split(separator: 0, omittingEmptySubsequences: false)
                 guard записи.count == диапазон.count + 1, записи.last?.isEmpty == true
                 else { throw Отказ("Неполный поток выпусков") }

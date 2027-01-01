@@ -55,12 +55,27 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
     }
     if [[ $1 == --пакет-графов ]]; then
         shift
+        named=0
+        if [[ ${1-} == --имена ]]; then
+            shift
+            named=1
+            names=()
+            for plan in "$@"; do
+                IFS= read -r -d '' name && [[ -n $name ]] || exit 2
+                names+=("$name")
+            done
+        fi
         [[ $# -gt 0 ]] || exit 2
         cat > suite.c
         suite_objects=()
         for plan in "$@"; do
-            name=${plan##*/}
-            prepare_graph "${name%.fuma}" "$plan"
+            if [[ $named == 1 ]]; then
+                name=${names[${#suite_objects[@]}]}
+            else
+                name=${plan##*/}
+                name=${name%.fuma}
+            fi
+            prepare_graph "$name" "$plan"
             cat created.fuma
             printf '\0'
             emit_check_graph created.fuma cases.json created
