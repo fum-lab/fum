@@ -51,6 +51,13 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
         }
         jq -e '.cases' plan.json > cases.json
     }
+    read_checked_graph() {
+        local program cases
+        IFS= read -r -d '' program && [[ -n $program ]] || exit 2
+        IFS= read -r -d '' cases && [[ -n $cases ]] || exit 2
+        printf '%s' "$program" > created.fuma
+        printf '%s' "$cases" > cases.json
+    }
     if [[ $1 == --пакет-графов ]]; then
         shift
         if [[ ${1-} == --validate ]]; then
@@ -84,10 +91,7 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
         suite_objects=()
         for plan in "$@"; do
             if [[ $checked == 1 ]]; then
-                IFS= read -r -d '' program && [[ -n $program ]] || exit 2
-                IFS= read -r -d '' cases && [[ -n $cases ]] || exit 2
-                printf '%s' "$program" > created.fuma
-                printf '%s' "$cases" > cases.json
+                read_checked_graph
             else
                 if [[ $named == 1 ]]; then
                     name=${names[${#suite_objects[@]}]}
@@ -113,9 +117,13 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
         exit
     fi
     if [[ $1 == --создание ]]; then
-        [[ $# -ge 2 && $2 == /* && -f $2 ]] || exit 2
-        [[ $# == 2 || ( $# == 3 && $3 == --role ) ]] || exit 2
-        IFS= read -r name && [[ -n $name ]] || exit 2
+        if [[ $# == 2 && $2 == --checked ]]; then
+            set -- "$1" "$2" --role
+        else
+            [[ $# -ge 2 && $2 == /* && -f $2 ]] || exit 2
+            [[ $# == 2 || ( $# == 3 && $3 == --role ) ]] || exit 2
+            IFS= read -r name && [[ -n $name ]] || exit 2
+        fi
         if [[ $# == 3 ]]; then
             IFS= read -r role || exit 2
             case "$role" in
@@ -123,6 +131,12 @@ if [[ ${1-} == --пакет-графов || ${1-} == --создание || ${1-}
                 --свёртка|--место-свёртки|--корень-экстремума) set -- "$1" "$2" "$role" ;;
                 *) exit 2 ;;
             esac
+        fi
+        if [[ $2 == --checked ]]; then
+            read_checked_graph
+            if IFS= read -r -n 1 extra; then exit 2; fi
+            check_graph created.fuma cases.json created "${@:3}" >&2
+            exit
         fi
         prepare_graph "$name" "$2"
         check_graph created.fuma cases.json created "${@:3}" >&2
