@@ -276,6 +276,7 @@ struct Repozitorij {
         var сравнениеСтрок: ОпределениеОператора?
         var основания: ОпределениеОператора?
         typealias СнимокСценария = (текст: [String], пары: [[String]])
+        var охваты: [String: String] = [:]
         func показатьОхват(_ путь: String, _ сторона: String, _ объект: String, _ данные: Data) throws -> СнимокСценария {
             if разметка == nil {
                 let каталог = "fuma/packages/сверка-результата-теста/"
@@ -302,6 +303,7 @@ struct Repozitorij {
             guard список.count == строки.count else { throw Oshibka.sostoyaniye }
             let пары = zip(строки, список).map { [$0, $1] }
             let отчёт = try исполнить(охват, JSONEncoder().encode(пары))
+            охваты[объект] = отчёт
             FileHandle.standardError.write(Data("FUMA охват-сценария \(сторона) \(объект) \(путь.debugDescription) \(отчёт)\n".utf8))
             return (всеСтроки, пары)
         }
@@ -422,6 +424,40 @@ struct Repozitorij {
             let вход = try JSONSerialization.data(withJSONObject: [пути, снимки] as [Any])
             let отчёт = try исполнить(обход, вход)
             FileHandle.standardError.write(Data("FUMA версии-сценариев \(отчёт)\n".utf8))
+            // Привязка результата FUMA к объектам Git. Все решения о достижимости уже приняты графом.
+            guard let версии = try JSONSerialization.jsonObject(with: Data(отчёт.utf8)) as? [[Any]]
+            else { throw Oshibka.sostoyaniye }
+            for ряд in версии {
+                guard ряд.count == 2, let версия = ряд[0] as? String, версия == база || версия == дерево,
+                      let причины = ряд[1] as? [[Any]] else { throw Oshibka.sostoyaniye }
+                for пара in причины {
+                    guard пара.count == 2, let источник = пара[0] as? String, let цели = пара[1] as? [String]
+                    else { throw Oshibka.sostoyaniye }
+                    for цель in цели {
+                        let адрес = "\(версия) \(источник.debugDescription) \(цель.debugDescription)"
+                        guard !цель.isEmpty, !цель.utf8.contains(0) else { throw Oshibka.sostoyaniye }
+                        let запись = try git("ls-tree", "-z", версия, "--", ":(literal)" + цель)
+                        let поля = запись.split(separator: 9, maxSplits: 1)
+                        guard поля.count == 2, поля[1].elementsEqual(Data(цель.utf8) + Data([0])),
+                              запись.starts(with: "100644 blob ".utf8) || запись.starts(with: "100755 blob ".utf8),
+                              let код = поля[0].split(separator: 32).last, let объект = String(data: код, encoding: .ascii)
+                        else {
+                            FileHandle.standardError.write(Data("FUMA неизвестный-потребитель \(адрес)\n".utf8))
+                            continue
+                        }
+                        if охваты[объект] == nil {
+                            let байты = try git("cat-file", "blob", объект)
+                            guard !байты.contains(0), String(data: байты, encoding: .utf8) != nil else {
+                                FileHandle.standardError.write(Data("FUMA неизвестный-потребитель \(адрес) \(объект)\n".utf8))
+                                continue
+                            }
+                            _ = try показатьОхват(цель, версия, объект, байты)
+                        }
+                        guard let места = охваты[объект] else { throw Oshibka.sostoyaniye }
+                        FileHandle.standardError.write(Data("FUMA внешние-вызовы \(адрес) \(объект) \(места)\n".utf8))
+                    }
+                }
+            }
         } else if try !git("ls-tree", "-z", база, "--", ":(literal)" + связи).isEmpty {
             let правилоСвязей = try определениеИзGit(база, связи, принято: true)
             let пути = факты.keys.map { String(decoding: $0, as: UTF8.self) }
