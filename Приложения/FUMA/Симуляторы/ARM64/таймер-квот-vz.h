@@ -1,4 +1,5 @@
 // Стенд одного vCPU с выделенным GIC. Время выдачи измеряется в тактах CNTVCT.
+#define FUMA_QUOTA_STREAM
 #define fuma_check_graph_write quota_page
 #include "страница-квот-vz.h"
 #undef fuma_check_graph_write
@@ -7,15 +8,14 @@
 #undef graph_main
 extern void fuma_quota_tick(uint64_t ticks, volatile int64_t *trace);
 
-int fuma_check_graph_write(volatile int64_t *p, uint32_t capacity) {
-    if (quota_page(p, capacity)) return 1;
+static int quota_run(volatile int64_t *p, int64_t incoming) {
     uint64_t count = p[261];
     // Журнал заканчивается перед сводкой. Подробные замеры занимают свободный хвост.
     if (count > (507-262)/7) return 1;
     unsigned available = (507-262-7*count)/5;
     unsigned traces = count < available ? count : available;
     unsigned started = 0;
-    int64_t granted = 0, spent = 0;
+    int64_t granted = 0, spent = incoming;
     for (unsigned i = 0; i <= count; ++i) {
         // Последний вызов с нулевой заявкой снимает непогашенный остаток.
         int64_t request = i == count ? 0 : p[268+7*i];
@@ -42,5 +42,16 @@ int fuma_check_graph_write(volatile int64_t *p, uint32_t capacity) {
     p[509] = spent;
     p[510] = traces;
     p[507] = 0x33545146; // FQT3
+    return 0;
+}
+
+int fuma_check_graph_write(volatile int64_t *p, uint32_t capacity) {
+    if (quota_page(p, capacity)) return 1;
+    int64_t debt = 0;
+    for (unsigned page = 0; page < capacity/4096; ++page) {
+        volatile int64_t *base = p+512*page;
+        if (quota_run(base, debt)) return 1;
+        debt = base[509];
+    }
     return 0;
 }
