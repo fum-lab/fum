@@ -283,8 +283,9 @@ struct FUMStructuringOperatorMemoryProbe {
         try вывестиОтчёт(ГрафJSON.именаОпераций)
         return
       }
-      if arguments.first == "исполнить-со-снимком" {
-        guard arguments.count >= 3 else { throw CocoaError(.fileReadInvalidFileName) }
+      let проверять = arguments.first == "проверить-со-снимком"
+      if проверять || arguments.first == "исполнить-со-снимком" {
+        guard arguments.count >= (проверять ? 4 : 3) else { throw CocoaError(.fileReadInvalidFileName) }
         func загрузить(_ путь: String) throws -> ПодготовленныйГрафJSON {
           let описание = try ОпределениеОператора.разобрать(КонечныйВвод.определение(путь))
           guard let граф = try ПодготовленныйГрафJSON(описание) else {
@@ -292,6 +293,8 @@ struct FUMStructuringOperatorMemoryProbe {
           }
           return граф
         }
+        var arguments = Array(arguments)
+        let проверка = проверять ? try загрузить(arguments.remove(at: 1)) : nil
         let первый = try загрузить(arguments[1])
         let сДанными = arguments[arguments.count - 2] == "--с-данными"
         let пути = arguments.dropFirst(2).dropLast(сДанными ? 2 : 0)
@@ -305,6 +308,9 @@ struct FUMStructuringOperatorMemoryProbe {
           пара = try КонечныйВвод.дополнить(пара, из: файл)
         }
         let ответ = try последний.ответ(пара)
+        if let проверка {
+          try КонечныйВвод.требоватьПодтверждение(проверка.ответ(ответ))
+        }
         try FileHandle.standardOutput.write(contentsOf: Data((ответ + "\n").utf8))
         return
       }

@@ -1,6 +1,12 @@
 import Foundation
 
 public enum КонечныйВвод {
+  package static func требоватьПодтверждение(_ ответ: String) throws {
+    guard ответ == "true" else {
+      throw ОшибкаИсполнения("отказ-проверки", "Граф проверки не подтвердил результат")
+    }
+  }
+
   package static func дополнить(_ пара: String, из поток: FileHandle) throws -> String {
     let данные = try прочитать(поток, предел: 262_144)
     guard let текст = String(data: данные, encoding: .utf8) else {
