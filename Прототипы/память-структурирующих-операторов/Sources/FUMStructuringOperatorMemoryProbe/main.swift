@@ -353,11 +353,22 @@ struct FUMStructuringOperatorMemoryProbe {
         return
       }
       if arguments.first == "исполнить-свёртку-по-ссылкам", arguments.count >= 2 {
+        let части = arguments.dropFirst(2).prefix { $0 != "--входы" }
+        let серия = arguments[части.endIndex...]
+        guard серия.count != 1 else { throw CocoaError(.fileReadInvalidFileName) }
         let пакет = try ОпределениеОператора.прочитатьПакет(arguments[1],
-          части: Array(arguments.dropFirst(2)), правило: правилоПроверки)
-        let вход = try КонечныйВвод.прочитать(.standardInput, предел: 262_144)
-        guard let текст = String(data: вход, encoding: .utf8) else { throw CocoaError(.fileReadInapplicableStringEncoding) }
-        try вывестиНаблюдение(AutomationExecutor.выполнить(пакет, вход: .текст(текст)))
+          части: Array(части), правило: правилоПроверки)
+        func исполнитьВход(_ поток: FileHandle) throws {
+          let вход = try КонечныйВвод.прочитать(поток, предел: 262_144)
+          guard let текст = String(data: вход, encoding: .utf8) else { throw CocoaError(.fileReadInapplicableStringEncoding) }
+          try вывестиНаблюдение(AutomationExecutor.выполнить(пакет, вход: .текст(текст)))
+        }
+        if серия.isEmpty { try исполнитьВход(.standardInput) }
+        for путь in серия.dropFirst() {
+          let файл = try FileHandle(forReadingFrom: URL(fileURLWithPath: путь))
+          defer { try? файл.close() }
+          try исполнитьВход(файл)
+        }
         return
       }
       let назначения: [String: ПотокВызовов.Назначение] = [
