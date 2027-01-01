@@ -53,6 +53,13 @@ public struct ПотокВызовов {
 
   public static func проверенноеОпределение(_ данные: Data, правило: (String) throws -> Data) throws -> ОпределениеОператора {
     let определение = try ОпределениеОператора.разобрать(данные)
+    guard let адрес = Bundle.module.url(forResource: "допуск-готового-выпуска", withExtension: "fuma", subdirectory: "Определения")
+    else { throw OperatorMemoryError.invalidFixture("Нет правила допуска готового выпуска") }
+    let допуск = try ОпределениеОператора.разобрать(Data(contentsOf: адрес))
+    let запрос = try JSONEncoder().encode([определение.идентификатор.precomposedStringWithCanonicalMapping, sha256Digest(данные)])
+    let ответ = try AutomationExecutor.выполнить(допуск, вход: .текст(String(decoding: запрос, as: UTF8.self)))
+    guard case .текст("true") = ответ.результат
+    else { throw OperatorMemoryError.invalidFixture("Нет допуска готового выпуска") }
     try определение.проверитьОперанды(
       бинарная: правило("тип-бинарной-операции"), допуск: правило("допуск-операндов"),
       ветви: правило("тип-ветвей"))
