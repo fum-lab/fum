@@ -1337,6 +1337,16 @@ cases.forEach((row, index) => {
     }
     if (refuses) {
       test.line('if (failed != ' + error + ' || ' + result + '.kind != INVALID) return ' + (index + 1) + ';');
+    } else if (raster && !fumaTests && Array.isArray(row.ожидание)) {
+      // Привязка эталона к арене ARM64. Результат живёт до конца проверки,
+      // очередной элемент эталона нужен только на время одного equal.
+      test.line(`if (failed || ${result}.kind != ARRAY || ${result}.count != ${row.ожидание.length}) return ${index + 1};`);
+      if (row.ожидание.length) test.line('const uint32_t expected_start = cursor;');
+      row.ожидание.forEach((item, position) => {
+        const expected = test.data(item);
+        test.line(`if (failed || !equal(cells[${result}.data + ${position}], ${expected})) return ${index + 1};`);
+        test.line('cursor = expected_start;');
+      });
     } else {
       const expected = test.data(row.ожидание);
       if (fumaTests) {
