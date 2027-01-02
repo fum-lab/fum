@@ -146,21 +146,30 @@ static int http_scan(const unsigned char *src, uint32_t n) {
         for (unsigned i = 1; i < table.count; ++i) {
             Value op = cells[table.data + i];
             if (op.kind != INT || op.data < -2 || op.data > 63) return 1;
-            Match m = {0};
-            if (op.data < 0) {
-                m.end = end;
-                if (op.data == -1) { m.first = at; m.last = end; }
-            } else if (op.data) {
+            Match suffix = {0};
+            if (op.data > 0) {
                 unsigned state = op.data & 15;
                 if (!state || state >= table.count) return 1;
-                if (end < n) m = rows[row][state];
-                if (!m.end && (op.data & 32)) m = (Match){end, at, end};
-                else if (m.end && (op.data & 16)) {
-                    m.first = at;
-                    if (!m.last) m.last = end;
-                }
+                if (end < n) suffix = rows[row][state];
             }
-            rows[1-row][i] = m;
+            // Таблица переходов живёт до конца строки состояний. Ответ копируем до возврата арены.
+            uint32_t mark = cursor;
+            Value input = reserve(ARRAY, 6);
+            if (failed) return 1;
+            Value *args = cells + input.data;
+            args[0] = op;
+            args[1] = (Value){at, 0, INT};
+            args[2] = (Value){end, 0, INT};
+            args[3] = (Value){suffix.end, 0, INT};
+            args[4] = (Value){suffix.first, 0, INT};
+            args[5] = (Value){suffix.last, 0, INT};
+            Value bounds = http_match(input);
+            if (failed || bounds.kind != ARRAY || bounds.count != 3) return 1;
+            const Value *out = cells + bounds.data;
+            for (unsigned j = 0; j < 3; ++j)
+                if (out[j].kind != INT || (uint64_t)out[j].data > n) return 1;
+            rows[1-row][i] = (Match){out[0].data, out[1].data, out[2].data};
+            cursor = mark;
         }
         row = 1-row;
         matches[at] = rows[row][1];
