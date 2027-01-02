@@ -934,9 +934,10 @@ if (httpInput) {
   for (const [file, name] of [['статус', 'http_status'], ['ответ', 'http_answer'], ['запрос', 'http_request'],
                              ['заголовок', 'http_title'], ['метки', 'http_marks']])
     emitProgram(read(new URL('../../../../fuma/packages/браузер/' + file + '.fuma', import.meta.url)), name);
-  emitProgram(parse(execFileSync(constructorPath, [
-    'развернуть-исходник', 'fuma/packages/браузер/границы-совпадения-html.fuma', '--без-вм'
-  ], { cwd: fileURLToPath(new URL('../../../../', import.meta.url)), encoding: 'utf8' })), 'http_match');
+  for (const [file, entry] of [['состояние-суффикса-html', 'http_suffix'], ['границы-совпадения-html', 'http_match']])
+    emitProgram(parse(execFileSync(constructorPath, [
+      'развернуть-исходник', 'fuma/packages/браузер/' + file + '.fuma', '--без-вм'
+    ], { cwd: fileURLToPath(new URL('../../../../', import.meta.url)), encoding: 'utf8' })), entry);
   source.push('#include "ответ-http.h"');
   process.stdout.write(source.join('\n\n') + '\n');
   process.exit(0);

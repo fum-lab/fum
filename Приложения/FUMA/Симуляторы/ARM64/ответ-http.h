@@ -145,15 +145,25 @@ static int http_scan(const unsigned char *src, uint32_t n) {
         for (unsigned j = 0; j < width; ++j) normalized[at+j] = width == 1 ? mapped.data : src[at+j];
         for (unsigned i = 1; i < table.count; ++i) {
             Value op = cells[table.data + i];
-            if (op.kind != INT || op.data < -2 || op.data > 63) return 1;
+            if (op.kind != INT) return 1;
+            // Таблица переходов живёт до конца строки состояний. Ответ копируем до возврата арены.
+            uint32_t mark = cursor;
+            Value query = reserve(ARRAY, 2);
+            if (failed) return 1;
+            cells[query.data] = op;
+            cells[query.data + 1] = (Value){table.count, 0, INT};
+            Value selection = http_suffix(query);
+            if (failed || selection.kind != ARRAY || selection.count != 3) return 1;
+            const Value *choice = cells + selection.data;
+            if (choice[0].kind != BOOL || !choice[0].data ||
+                choice[1].kind != BOOL || choice[2].kind != INT) return 1;
             Match suffix = {0};
-            if (op.data > 0) {
-                unsigned state = op.data & 15;
+            if (choice[1].data) {
+                uint64_t state = choice[2].data;
                 if (!state || state >= table.count) return 1;
                 if (end < n) suffix = rows[row][state];
             }
-            // Таблица переходов живёт до конца строки состояний. Ответ копируем до возврата арены.
-            uint32_t mark = cursor;
+            cursor = mark;
             Value input = reserve(ARRAY, 6);
             if (failed) return 1;
             Value *args = cells + input.data;
