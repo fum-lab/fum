@@ -795,19 +795,21 @@ static CopyFrame *copy_frame;
 static unsigned long long copy_step, copy_call;
 #define FUMA_COPY_ENTER(s,i) CopyFrame frame_ = {copy_frame, (s), ++copy_step, __LINE__, (i)}; copy_frame = &frame_
 #define FUMA_COPY_LEAVE() copy_frame = copy_frame->parent
+#if defined(FUMA_COPY_PATHS) && defined(FUMA_COPY_PATH)
+#error "Choose automatic or explicit copy paths"
+#endif
+#ifndef FUMA_COPY_PATHS
 #ifndef FUMA_COPY_PATH
 #define FUMA_COPY_PATH
 #endif
-static inline Value traced_concat(const Value *arrays, uint32_t count, unsigned site) {
-    Value out = concat(arrays, count);
-    if (failed || out.kind != ARRAY) return out;
-    const unsigned long long call = ++copy_call;
-    // Первый элемент нужен для пустого пути (сам накопитель).
-    static const uint32_t field[] = {0, FUMA_COPY_PATH};
+#define FUMA_COPY_PATHS(X) X(FUMA_COPY_PATH)
+#endif
+static inline void trace_copy_path(const Value *arrays, uint32_t count, unsigned site,
+        Value out, unsigned long long call, const uint32_t *field, size_t length) {
     for (CopyFrame *f = copy_frame; f; f = f->parent) {
         Value source = f->state;
         int present = source.kind == ARRAY;
-        for (size_t j = 1; present && j < sizeof field / sizeof field[0]; ++j) {
+        for (size_t j = 1; present && j < length; ++j) {
             if (field[j] >= source.count) { present = 0; break; }
             source = graph_part(source, field[j]);
             present = source.kind == ARRAY;
@@ -818,12 +820,24 @@ static inline Value traced_concat(const Value *arrays, uint32_t count, unsigned 
                 f->id, f->site, f->iteration, call, site, i, present ? "true" : "false",
                 present ? (unsigned)source.data : 0u, present ? (unsigned)source.count : 0u,
                 (unsigned)arrays[i].data, (unsigned)arrays[i].count, dest);
-            for (size_t j = 1; j < sizeof field / sizeof field[0]; ++j)
+            for (size_t j = 1; j < length; ++j)
                 printf("%s%u", j == 1 ? "" : ",", field[j]);
             puts("]]");
             dest += arrays[i].count;
         }
     }
+}
+static inline Value traced_concat(const Value *arrays, uint32_t count, unsigned site) {
+    Value out = concat(arrays, count);
+    if (failed || out.kind != ARRAY) return out;
+    const unsigned long long call = ++copy_call;
+    // Нулевой элемент позволяет представить путь к самому накопителю.
+#define FUMA_RECORD_PATH(...) do { \
+    static const uint32_t field[] = {0, __VA_ARGS__}; \
+    trace_copy_path(arrays, count, site, out, call, field, sizeof field / sizeof field[0]); \
+} while (0);
+    FUMA_COPY_PATHS(FUMA_RECORD_PATH)
+#undef FUMA_RECORD_PATH
     return out;
 }
 #define concat(...) traced_concat(__VA_ARGS__, __LINE__)

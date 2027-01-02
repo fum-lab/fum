@@ -731,6 +731,16 @@ if (raster) {
     { cwd: fileURLToPath(new URL('../../../../', import.meta.url)), input: programBytes, encoding: 'utf8' });
   require(/^(0|[1-9][0-9]*)$/.test(copies), 'Нет числа мест копирования префикса');
   if (copies !== '0') console.error('Возможное копирование префикса в свёртке. Число мест: ' + copies);
+  if (process.env.FUMA_COPY_AUTO === '1') {
+    const [paths, unresolved] = JSON.parse(execFileSync(constructorPath,
+      ['исполнить-план', 'fuma/packages/типизация/пути-накопителя.fuma'],
+      { cwd: fileURLToPath(new URL('../../../../', import.meta.url)), input: programBytes, encoding: 'utf8' }));
+    require(typeof unresolved === 'boolean' && Array.isArray(paths) &&
+      paths.every(path => Array.isArray(path) && path.every(i => Number.isSafeInteger(i) && i >= 0 && i <= 0xffffffff)),
+      'Неверные пути накопителя для адресов арены');
+    if (unresolved) console.error('Часть путей накопителя не определена статически');
+    if (paths.length) source.unshift('#define FUMA_COPY_PATHS(X) ' + paths.map(path => 'X(' + path.join(',') + ')').join(' '));
+  }
 }
 if (unixJournal) {
   emitProgram(program, "journal_next");
