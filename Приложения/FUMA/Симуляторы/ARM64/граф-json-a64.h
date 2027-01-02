@@ -790,6 +790,7 @@ static inline Value concat(const Value *arrays, uint32_t count) {
 #include <stdlib.h>
 typedef struct CopyRead {
     struct CopyRead *next;
+    Value result;
     size_t length;
     uint32_t field[];
 } CopyRead;
@@ -813,21 +814,37 @@ static inline void copy_read(Value root, Value read, const Value *keys, size_t n
     for (size_t j = 0; j < n; ++j)
         if (keys[j].kind != INT || keys[j].data < 0 || keys[j].data > UINT32_MAX) return;
     for (CopyFrame *f = copy_frame; f; f = f->parent) {
-        if (f->state.kind != ARRAY || root.data != f->state.data || root.count != f->state.count) continue;
+        if (f->state.kind != ARRAY) continue;
+        // Для промежуточного чтения нужен свидетель из того же живого шага.
+        // При нескольких путях к диапазону достаточно одного для измерения.
+        const CopyRead *prefix = NULL;
+        if (root.data != f->state.data || root.count != f->state.count) {
+            prefix = f->reads;
+            while (prefix && (prefix->result.data != root.data || prefix->result.count != root.count))
+                prefix = prefix->next;
+            if (!prefix) continue;
+        }
+        const size_t start = prefix ? prefix->length : 1;
+        if (start > (SIZE_MAX - sizeof(CopyRead)) / sizeof(uint32_t) - n) exit(EXIT_FAILURE);
         CopyRead *p = f->reads;
         for (; p; p = p->next) {
-            if (p->length != n + 1) continue;
-            size_t j = 0;
-            while (j < n && p->field[j + 1] == keys[j].data) ++j;
+            if (p->length != start + n) continue;
+            size_t j = 1;
+            while (j < start && p->field[j] == prefix->field[j]) ++j;
+            if (j != start) continue;
+            j = 0;
+            while (j < n && p->field[j + start] == keys[j].data) ++j;
             if (j == n) break;
         }
         if (p) continue;
-        p = malloc(sizeof *p + (n + 1) * sizeof(uint32_t));
+        p = malloc(sizeof *p + (start + n) * sizeof(uint32_t));
         if (!p) { perror("FUMA_COPY_OBSERVE"); exit(EXIT_FAILURE); }
         p->next = f->reads;
-        p->length = n + 1;
+        p->result = read;
+        p->length = start + n;
         p->field[0] = 0;
-        for (size_t j = 0; j < n; ++j) p->field[j + 1] = (uint32_t)keys[j].data;
+        for (size_t j = 1; j < start; ++j) p->field[j] = prefix->field[j];
+        for (size_t j = 0; j < n; ++j) p->field[j + start] = (uint32_t)keys[j].data;
         f->reads = p;
     }
 }
