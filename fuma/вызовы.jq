@@ -1559,8 +1559,8 @@ def infer_with($env;$strict;$functions;$lengths;$tree;$context):
         if $fn.deferred==true then
           if fuma_open_argument_gate([
             ($actual|closed_kind),{"тип":$actual},
-            (["массив",[$actual|arrays|.[1]|arrays|.[1:][]]]|closed_kind),
-            $fn.body,($fn.body."переменные"[0]."имя" // "")
+            [$actual|arrays|.[1]|arrays|.[]|closed_kind],
+            $fn.body,[$fn.body."переменные"[]?."имя"]
           ]) then $fn.body | specialize
           else error({operation:"вызвать",target:$key,reason:"Нужна замкнутая форма аргумента"}) end
         elif ($possible|length)==1 then $possible[0].body | specialize
