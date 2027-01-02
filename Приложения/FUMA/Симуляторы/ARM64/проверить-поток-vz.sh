@@ -1361,6 +1361,9 @@ EOF
     bash "$p/браузер/пределы-сеанса.sh" > session-limits.json
     jq -e 'length==10 and (map(select(."ожидание"[0]==false))|length)==3' session-limits.json >/dev/null
     check_graph "$p/браузер/заголовок.fuma" session-limits.json session-limits
+    # Пять графов проверены через check_graph, метки входят в образ HTTP.
+    printf '%s\n' {ответ,запрос,статус,границы,заголовок,метки}.fuma > browser-names
+    check_remaining_plans fuma/packages/браузер browser-names
     # У заголовка уже упорядоченные индексы. Отдельно проверяем знаки, повторы и типы.
     jq '."шаги"[0]."аргументы"."граф" |= (
         ."результат"=["обойти-множество-целых",["множество-целых",2,-1,0,-2,1,-1,["путь",["переменная","вход"],0]],
