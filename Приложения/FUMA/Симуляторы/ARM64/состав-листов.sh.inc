@@ -23,12 +23,11 @@ sheet_layout() (
     "${FUMA_CONSTRUCTOR:-$PWD/.build/release/fum-konstruktor}" развернуть-исходник \
         fuma/packages/текстовый-буфер/разложить-абзацы-бустрофедона.fuma
 )
-sheet_window_graph() {
-    # До устранения регрессии на 3584 переносах новую раскладку проверяем в паре с этой.
-    node "$1/выпустить-граф-json-a64.mjs" \
-        "$1/../../../../fuma/packages/текстовый-буфер/бустрофедон.fuma" \
+sheet_window_graph() (
+    set -o pipefail
+    sheet_layout "$1" | node "$1/выпустить-граф-json-a64.mjs" /dev/stdin \
         "$1/бустрофедон.json" --растр-окна "${@:2}"
-}
+)
 sheet_sources() (
     set -eo pipefail
     cd "$1"

@@ -1,6 +1,19 @@
 #include <stdint.h>
 
 typedef enum { NIL, BOOL, INT, TEXT, ARRAY, OBJECT, INVALID, LOOKUP } Kind;
+#if defined(FUMA_RASTER_ARENA) && !defined(FUMA_SITE_SOURCES)
+// Только внутренняя арена растрового выпуска. Полезная нагрузка остаётся
+// 64-разрядной, длина и вид вместе занимают второе слово.
+#define FUMA_COMPACT_RASTER
+enum { RASTER_COUNT_MAX = UINT32_MAX >> 3 };
+_Static_assert(LOOKUP < 8, "kind");
+typedef struct __attribute__((packed, aligned(4))) {
+    int64_t data;
+    uint32_t count : 29;
+    Kind kind : 3;
+} Value;
+_Static_assert(sizeof(Value) == 12, "raster cell");
+#else
 typedef struct {
     int64_t data;
     uint32_t count;
@@ -10,13 +23,18 @@ typedef struct {
     uint32_t origin;
 #endif
 } Value;
+#endif
 typedef struct {
     void *context;
     Value (*get)(void *context, Value key);
 } ValueLookup;
 
 #ifndef FUMA_GRAPH_CELL_LIMIT
+#ifdef FUMA_COMPACT_RASTER
+#define FUMA_GRAPH_CELL_LIMIT ((512u * 1024u) / sizeof(Value))
+#else
 #define FUMA_GRAPH_CELL_LIMIT 32768
+#endif
 #endif
 enum { CELL_LIMIT = FUMA_GRAPH_CELL_LIMIT };
 static Value cells[CELL_LIMIT];
@@ -44,7 +62,11 @@ static inline Value graph_part(Value container, uint32_t offset) {
 }
 #else
 // В обычном выпуске сохраняем исходные литералы и прямые обращения к ячейкам.
+#ifdef FUMA_COMPACT_RASTER
+static inline Value graph_value(int64_t data, uint32_t count, Kind kind);
+#else
 #define graph_value(d,c,k) ((Value){(d),(c),(k)})
+#endif
 #define graph_part(a,i) cells[(a).data + (i)]
 #endif
 
@@ -63,6 +85,12 @@ static inline Value graph_error(int code) {
     return graph_value(0, 0, INVALID);
 }
 
+#ifdef FUMA_COMPACT_RASTER
+static inline Value graph_value(int64_t data, uint32_t count, Kind kind) {
+    if (count > RASTER_COUNT_MAX) return graph_error(GRAPH_RANGE_ERROR);
+    return (Value){data, count, kind};
+}
+#endif
 static Value invalid(void) { return graph_error(GRAPH_VALUE_ERROR); }
 
 static inline uint64_t integer_magnitude(int64_t x) {
