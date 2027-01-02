@@ -47,9 +47,8 @@ for index in 0 1 2; do
     xxd -i "page$index" >> frame-resources.inc
 done
 echo '#include "кадр-бустрофедона.h"' >> frame-resources.inc
-root=$(cd "$here/../../../.." && pwd -P)
-(cd "$root" && "${FUMA_CONSTRUCTOR:-$root/.build/release/fum-konstruktor}" развернуть-исходник \
-    fuma/packages/текстовый-буфер/разложить-абзацы-бустрофедона.fuma) > layout.json
+source "$here/состав-листов.sh.inc"
+sheet_layout "$here" > layout.json
 render_frame "$graph" reference.pgm
 render_frame "$d/layout.json" frame.pgm
 cmp reference.pgm frame.pgm

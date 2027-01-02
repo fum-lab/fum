@@ -18,11 +18,16 @@ check_sheet_images() {
         return 1
     }
 }
-sheet_window_graph() {
-    node "$1/выпустить-граф-json-a64.mjs" \
-        "$1/../../../../fuma/packages/текстовый-буфер/бустрофедон.fuma" \
+sheet_layout() (
+    cd "$1/../../../.." || exit 1
+    "${FUMA_CONSTRUCTOR:-$PWD/.build/release/fum-konstruktor}" развернуть-исходник \
+        fuma/packages/текстовый-буфер/разложить-абзацы-бустрофедона.fuma
+)
+sheet_window_graph() (
+    set -o pipefail
+    sheet_layout "$1" | node "$1/выпустить-граф-json-a64.mjs" /dev/stdin \
         "$1/бустрофедон.json" --растр-окна "${@:2}"
-}
+)
 sheet_sources() (
     set -eo pipefail
     cd "$1"
