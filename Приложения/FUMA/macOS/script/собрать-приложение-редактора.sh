@@ -195,10 +195,8 @@ if [[ $cache == "$root/$mac/.build/кэш-сборки-редактора" ]]; t
     fi
 fi
 work=$(/usr/bin/mktemp -d "$parent/.fum-editor-build.XXXXXXXX")
-lock=
 cleanup() {
     /bin/rm -rf -- "$work"
-    if [[ -n $lock ]]; then /bin/rmdir -- "$lock"; fi
 }
 trap cleanup EXIT
 sources="$work/sources"
@@ -239,12 +237,13 @@ mkdir -p "$url_resource"
 build_sources=$sources
 scratch=$sources/$mac/.build
 if [[ -n $cache ]]; then
-    candidate_lock="$cache/.fum-editor-build-lock"
-    if ! /bin/mkdir "$candidate_lock"; then
+    # macOS держит блокировку до закрытия последней копии дескриптора.
+    # Освобождение не зависит от очистки временного каталога в EXIT.
+    exec 9<"$cache"
+    if ! /usr/bin/lockf -t 0 9 || [[ -e "$cache/.fum-editor-build-lock" || -L "$cache/.fum-editor-build-lock" ]]; then
         printf 'Не удалось занять каталог кэша сборки: %s\n' "$cache" >&2
         exit 2
     fi
-    lock=$candidate_lock
     build_sources="$cache/исходники-редактора"
     scratch="$cache/swiftpm-редактор"
     [[ ! -L $build_sources && ! -L $scratch ]] || exit 2
