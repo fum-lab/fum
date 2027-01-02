@@ -934,7 +934,8 @@ if (httpInput) {
   for (const [file, name] of [['статус', 'http_status'], ['ответ', 'http_answer'], ['запрос', 'http_request'],
                              ['заголовок', 'http_title'], ['метки', 'http_marks']])
     emitProgram(read(new URL('../../../../fuma/packages/браузер/' + file + '.fuma', import.meta.url)), name);
-  for (const [file, entry] of [['состояние-суффикса-html', 'http_suffix'], ['границы-совпадения-html', 'http_match']])
+  for (const [file, entry] of [['состояние-суффикса-html', 'http_suffix'], ['границы-совпадения-html', 'http_match'],
+                               ['представители-переходов-html', 'http_representatives']])
     emitProgram(parse(execFileSync(constructorPath, [
       'развернуть-исходник', 'fuma/packages/браузер/' + file + '.fuma', '--без-вм'
     ], { cwd: fileURLToPath(new URL('../../../../', import.meta.url)), encoding: 'utf8' })), entry);

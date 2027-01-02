@@ -143,9 +143,21 @@ static int http_scan(const unsigned char *src, uint32_t n) {
         Value mapped = cells[table.data];
         if (mapped.kind != INT || (width == 1 && (uint64_t)mapped.data > 127)) return 1;
         for (unsigned j = 0; j < width; ++j) normalized[at+j] = width == 1 ? mapped.data : src[at+j];
+        // Нулевая позиция содержит символ. Сравниваем только переходы одной строки.
+        Value codes = {table.data + 1, table.count - 1, ARRAY};
+        Value first = http_representatives(codes);
+        if (failed || first.kind != ARRAY || first.count != codes.count) return 1;
         for (unsigned i = 1; i < table.count; ++i) {
             Value op = cells[table.data + i];
             if (op.kind != INT) return 1;
+            Value index = cells[first.data + i - 1];
+            if (index.kind != INT || (uint64_t)index.data >= i) return 1;
+            unsigned source = (unsigned)index.data + 1;
+            if (source < i) {
+                if (cells[table.data + source].data != op.data) return 1;
+                rows[1-row][i] = rows[1-row][source];
+                continue;
+            }
             // Таблица переходов живёт до конца строки состояний. Ответ копируем до возврата арены.
             uint32_t mark = cursor;
             Value query = reserve(ARRAY, 2);
