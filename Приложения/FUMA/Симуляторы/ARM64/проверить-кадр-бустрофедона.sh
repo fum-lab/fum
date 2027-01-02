@@ -31,19 +31,28 @@ if [[ $1 == --apple-vm || $1 == --apple-vm-gpu || $1 == --fumos-gpu || $1 == --f
 fi
 xcrun swiftc -parse-as-library -swift-version 6 -D FUMA_MEDIA_EDITOR "$here/ПодготовкаШрифта.swift" -o font
 ./font "$font" font.bin metrics
-echo '#define fuma_check_graph check_ranges' > graph.c
-mode=--растр-utf8
-node "$here/выпустить-граф-json-a64.mjs" "$graph" "$here/бустрофедон.json" "$mode" >> graph.c
-echo '#undef fuma_check_graph' >> graph.c
-xxd -i metrics.atlas >> graph.c
-jq -er '"static const unsigned widths[] = {" + (map(tostring)|join(",")) + "};"' metrics.widths >> graph.c
+render_frame() {
+    echo '#define fuma_check_graph check_ranges' > graph.c
+    node "$here/выпустить-граф-json-a64.mjs" "$1" "$here/бустрофедон.json" --растр-utf8 >> graph.c
+    echo '#undef fuma_check_graph' >> graph.c
+    cat frame-resources.inc >> graph.c
+    clang -O2 -I "$here" -DPRINT_FRAME graph.c -o frame
+    ./frame > "$2"
+}
+xxd -i metrics.atlas > frame-resources.inc
+jq -er '"static const unsigned widths[] = {" + (map(tostring)|join(",")) + "};"' metrics.widths >> frame-resources.inc
 jq -e 'length == 3 and all(.[]; ."текст"|type == "string" and length > 0)' "$book" >/dev/null
 for index in 0 1 2; do
     jq -jr --argjson i "$index" '.[$i]."текст"' "$book" > "page$index"
-    xxd -i "page$index" >> graph.c
+    xxd -i "page$index" >> frame-resources.inc
 done
-echo '#include "кадр-бустрофедона.h"' >> graph.c
-clang -O2 -I "$here" -DPRINT_FRAME graph.c -o frame; ./frame > frame.pgm
+echo '#include "кадр-бустрофедона.h"' >> frame-resources.inc
+root=$(cd "$here/../../../.." && pwd -P)
+(cd "$root" && "${FUMA_CONSTRUCTOR:-$root/.build/release/fum-konstruktor}" развернуть-исходник \
+    fuma/packages/текстовый-буфер/разложить-абзацы-бустрофедона.fuma) > layout.json
+render_frame "$graph" reference.pgm
+render_frame "$d/layout.json" frame.pgm
+cmp reference.pgm frame.pgm
 kernel_dir="$here"
 source "$here/граф-vz.sh.inc"
 xxd -i frame.pgm >> graph.c
