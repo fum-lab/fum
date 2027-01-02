@@ -1719,6 +1719,7 @@ def infer_with($env;$strict;$functions;$lengths;$tree;$context):
     if length-1<$sig[4] or length-1>$sig[5] then error("Неверное число аргументов") else . end |
     (.[1]|infer_kind($env;$strict)|needs($sig[0])) as $arg |
     (if $sig[3]=="" then true
+     elif $sig[3]=="аргумент" then (.[2]|infer_kind($env;$strict)|needs($sig[2])|.!=null)
      elif $sig[3]=="повтор" then [.[2:][] | infer_kind($env;$strict) | needs($sig[0]) | .!=null] | all
      elif $sig[3]=="пара-ASCII" then
        [.[2,3] | (infer_kind($env;$strict)|needs("целое")) as $code |
@@ -2202,9 +2203,10 @@ def graph_requirements($infer_sums;$known;$contract;$output):
      elif (fuma_string_signature(.[0])[0]!="") then
        fuma_string_signature(.[0]) as $sig |
        (.[1]|constraints($env;$sig[0])),
+       (select($sig[3]=="аргумент") | .[2] | constraints($env;$sig[2])),
        (select($sig[3]=="пара-ASCII") | .[2,3] | constraints($env;"целое")),
        (select($sig[3]=="повтор") | .[2:][] | constraints($env;$sig[0])),
-       (select($sig[3]!="" and $sig[3]!="пара-ASCII" and $sig[3]!="повтор") | .[2] | constraints($env;"массив"),
+       (select($sig[3]!="" and $sig[3]!="аргумент" and $sig[3]!="пара-ASCII" and $sig[3]!="повтор") | .[2] | constraints($env;"массив"),
          project($env;{path:[],kind:"массив",minimum:0,element:$sig[3]}))
      elif .[0]=="длина" then .[1]|constraints($env;"с-длиной")
      elif .[0]=="вызвать" then
