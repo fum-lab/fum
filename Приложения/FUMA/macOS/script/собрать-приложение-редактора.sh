@@ -13,9 +13,9 @@ packages=Приложения/FUMA/Packages
 url_graph=fuma/packages/разбор-url
 font_metrics_source=Прототипы/память-структурирующих-операторов/Sources/FUMStructuringOperatorMemory/Определения/метрики-ttf.json
 font_metrics_resource=fuma/packages/метрики-ttf/определение.json
-rehearsal_plans=(fuma/packages/репетиция-эфира/{источник-окна,граница-записи,стык-сцен,место-архива,порция-паузы,стык-датаграмм,стык-микрофона,готовность-кадра,граница-доставки,срез-потока,допуск-кодирования,план-подключения,выдача-пары,право-выдачи,продвижение-очереди,стыки-архива,шкала-повтора,размер-архива,кадр-по-звуку,готовность-показа,запас-показа,граница-показа}.fuma)
+resource_plans=(fuma/packages/репетиция-эфира/{источник-окна,граница-записи,стык-сцен,место-архива,порция-паузы,стык-датаграмм,стык-микрофона,готовность-кадра,граница-доставки,срез-потока,допуск-кодирования,план-подключения,выдача-пары,право-выдачи,продвижение-очереди,стыки-архива,шкала-повтора,размер-архива,кадр-по-звуку,готовность-показа,запас-показа,граница-показа}.fuma fuma/packages/клавиатурный-тренажёр/{шаг-набора,показатели-набора}.fuma)
 resources=(
-    "${rehearsal_plans[@]}"
+    "${resource_plans[@]}"
     fuma/packages/обратная-связь/{продолжить-журнал.json,предложить-исправления-журнала.fuma,развить-журнал.json,испытать-пример-журнала.fuma,проверить-улучшение-журнала.fuma}
     "$font"/{Synthax-Regular.ttf,LICENSE-Synthax-CC0-1.0.txt,Происхождение.json,Novem.ttf,LICENSE-Novem-CC0-1.0.txt,Происхождение-Novem.json,Canada1500-Regular.ttf,Происхождение-Canada1500.json}
     fuma/packages/раскладка-клавиатуры/{определение,команды-leap,дворак,латиница,кириллица,опция-keyboard}.json
@@ -215,7 +215,7 @@ extract_revision() {
 }
 extract_revision "$sources" "${sources_to_build[@]}"
 extract_revision "$contents/Resources" "${resources[@]}"
-for plan in "${rehearsal_plans[@]}"; do
+for plan in "${resource_plans[@]}"; do
     graph=${plan##*/}
     (cd "$contents/Resources" && "$root/.build/debug/fum-konstruktor" развернуть-исходник "$plan" --без-вм) > "$contents/Resources/${graph%.fuma}.json"
 done
