@@ -2067,9 +2067,23 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
                     // Сохраняем байты программы в stdout. В FUMA передаём тот же выпуск без повторного чтения.
                     do {
                         let правила = try правилаСверки { try Data(contentsOf: цель(корень, "fuma/packages/типизация/\($0).fuma")) }
-                        let вывод = try AutomationExecutor.выполнить(правила("обходы-выпуска"), вход: .текст(String(decoding: выпуск, as: UTF8.self)))
-                        guard case let .текст(строка) = вывод.результат else { throw Отказ("Нет ответа диагностики") }
-                        try FileHandle.standardError.write(contentsOf: Data("обходы-выпуска \(строка)\n".utf8))
+                        func показать(_ имя: String, _ вход: String) throws {
+                            let вывод = try AutomationExecutor.выполнить(правила(имя), вход: .текст(вход))
+                            guard case let .текст(строка) = вывод.результат else { throw Отказ("Нет ответа диагностики") }
+                            try FileHandle.standardError.write(contentsOf: Data("\(имя) \(строка)\n".utf8))
+                        }
+                        try показать("обходы-выпуска", String(decoding: выпуск, as: UTF8.self))
+                        // Передаём тела в порядке выпуска, без повторного кодирования JSON.
+                        if let список = try ОпределениеОператора.фрагментыJSON(выпуск)["определения"] {
+                            let части = try ОпределениеОператора.фрагментыJSON(список.utf8)
+                            let тела = try (0..<части.count).map { номер in
+                                guard let запись = части[String(номер)],
+                                      let граф = try ОпределениеОператора.фрагментыJSON(запись.utf8)["граф"]
+                                else { throw Отказ("Нет графа определения") }
+                                return граф
+                            }
+                            if !тела.isEmpty { try показать("обходы-определений", "[" + тела.joined(separator: ",") + "]") }
+                        }
                     } catch {
                         FileHandle.standardError.write(Data("Диагностика обходов недоступна\n".utf8))
                     }
