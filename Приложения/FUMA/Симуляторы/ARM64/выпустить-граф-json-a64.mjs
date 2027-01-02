@@ -837,7 +837,10 @@ const replayMemory = guestPage || process.argv[4] === '--повтор-памят
 if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
-emitProgram(program, 'graph_main');
+const rasterLayout = ['--растр-utf8', '--растр-окна'].includes(process.argv[4]) &&
+  program.идентификатор === 'разложить-абзацы-бустрофедона' && program.версия === 1;
+emitProgram(program, rasterLayout ? 'fuma_layout_rows' : 'graph_main');
+if (rasterLayout) source.push('#include "приём-раскладки-a64.h"');
 const assembleSnapshots = process.argv[4] === '--сборка-снимков';
 const streamSnapshot = assembleSnapshots || process.argv[4] === '--цепочка-приёма';
 const retrySnapshot = streamSnapshot || process.argv[4] === '--повтор-приёма';
