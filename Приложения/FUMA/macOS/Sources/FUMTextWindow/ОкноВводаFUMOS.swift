@@ -2792,10 +2792,10 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         guard let начало = полоса.прямоугольникКаретки() else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         func клавиша(_ код: Int, _ текст: String, _ флаги: NSEvent.ModifierFlags = [],
-                     вниз: Bool = true, цель: Полоса? = nil) throws {
+                     вниз: Bool = true, повтор: Bool = false, цель: Полоса? = nil) throws {
             guard let событие = NSEvent.keyEvent(with: вниз ? .keyDown : .keyUp, location: .zero,
                 modifierFlags: флаги, timestamp: 0, windowNumber: 0, context: nil,
-                characters: текст, charactersIgnoringModifiers: текст, isARepeat: false, keyCode: UInt16(код))
+                characters: текст, charactersIgnoringModifiers: текст, isARepeat: повтор, keyCode: UInt16(код))
             else { throw ПотокВводаFUMOS.Отказ.неверныйЗапрос }
             let получатель = цель ?? полоса
             if вниз { получатель.keyDown(with: событие) } else { получатель.keyUp(with: событие) }
@@ -2815,6 +2815,11 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             return
         }
         let проба = Полоса(frame: .zero)
+        var удалений = 0
+        проба.каретка = { if case .удалить = $0 { удалений += 1 } }
+        try клавиша(kVK_Delete, "\u{7f}", цель: проба)
+        try клавиша(kVK_Delete, "\u{7f}", повтор: true, цель: проба)
+        guard удалений == 1 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         var отчётыПробелаиCommand: [(UInt64, UInt64)] = []
         проба.принять = { отчётыПробелаиCommand.append(contentsOf: $0) }
         try клавиша(kVK_Space, " ", цель: проба)
@@ -2827,6 +2832,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
 
         try клавиша(kVK_ANSI_A, "A", .shift)
+        try клавиша(kVK_ANSI_A, "A", .shift, повтор: true)
         try клавиша(kVK_Space, " ")
         let левыйCommand = NSEvent.ModifierFlags(rawValue:
             NSEvent.ModifierFlags.command.rawValue | UInt(NX_DEVICELCMDKEYMASK))
@@ -2962,6 +2968,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
 
         private func обработатьКоманду(_ event: NSEvent) -> Bool {
+            if event.type == .keyDown && event.isARepeat { return true }
             guard event.type == .keyDown, event.modifierFlags.contains(.command) else { return false }
             if ждётПробел && event.keyCode == kVK_ANSI_J &&
                 event.modifierFlags.rawValue & UInt(NX_DEVICELCMDKEYMASK) != 0 {
