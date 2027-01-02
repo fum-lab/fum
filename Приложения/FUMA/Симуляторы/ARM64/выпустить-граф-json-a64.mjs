@@ -523,7 +523,10 @@ class Emitter {
     }
     case 'соединить-строки': {
       arity(2);
+      const floor = raster ? fresh() : null;
+      if (floor) this.line('const uint32_t ' + floor + ' = cursor;');
       const [separator, items] = args.map(emit);
+      if (floor) return this.value('raster_join_text(' + floor + ', ' + separator + ', ' + items + ')');
       return this.value('join_text(' + separator + ', ' + items + ')');
     }
     case 'соединить-массивы':

@@ -749,6 +749,21 @@ static inline Value join_text(Value separator, Value items) {
     return text(start, (uint32_t)length);
 }
 
+#ifdef FUMA_RASTER_ARENA
+// join_text всегда выделяет собственные байты после аргументов. Перенос
+// допустим только после завершения чтения всего массива и разделителя.
+static inline Value raster_join_text(uint32_t floor, Value separator, Value items) {
+    Value result = join_text(separator, items);
+    if (failed || result.kind != TEXT) return result;
+    const unsigned char *source = (const unsigned char *)(intptr_t)result.data;
+    unsigned char *target = (unsigned char *)&cells[floor];
+    if (source != target)
+        for (uint32_t i = 0; i < result.count; ++i) target[i] = source[i];
+    cursor = floor + (result.count + sizeof(Value) - 1) / sizeof(Value);
+    return text(target, result.count);
+}
+#endif
+
 // Печатный ASCII, с одиночным LF в профиле поиска по строкам.
 static inline int ascii_graphemes(Value value, int allow_lf) {
     const unsigned char *bytes = (const unsigned char *)(intptr_t)value.data;
