@@ -124,6 +124,14 @@ static unsigned char normalized[65536];
 
 static int http_scan(const unsigned char *src, uint32_t n) {
     Match rows[2][16];
+    // Вне арены сохраняем только проверенный скалярный ответ http_suffix.
+    // Размер таблицы постоянен. Метка арены сохраняет условия отказа reserve.
+    struct Selection {
+        int64_t code;
+        uint32_t mark, state;
+        unsigned char read;
+    } saved[16];
+    uint32_t populated = 0;
     unsigned row = 0;
     uint32_t next = 0;
     for (uint32_t end = n; end;) {
@@ -160,22 +168,25 @@ static int http_scan(const unsigned char *src, uint32_t n) {
             }
             // Таблица переходов живёт до конца строки состояний. Ответ копируем до возврата арены.
             uint32_t mark = cursor;
-            Value query = reserve(ARRAY, 2);
-            if (failed) return 1;
-            cells[query.data] = op;
-            cells[query.data + 1] = (Value){table.count, 0, INT};
-            Value selection = http_suffix(query);
-            if (failed || selection.kind != ARRAY || selection.count != 3) return 1;
-            const Value *choice = cells + selection.data;
-            if (choice[0].kind != BOOL || !choice[0].data ||
-                choice[1].kind != BOOL || choice[2].kind != INT) return 1;
-            Match suffix = {0};
-            if (choice[1].data) {
+            struct Selection *slot = &saved[i];
+            if (!(populated & (1u << i)) || slot->code != op.data || slot->mark != mark) {
+                Value query = reserve(ARRAY, 2);
+                if (failed) return 1;
+                cells[query.data] = op;
+                cells[query.data + 1] = (Value){table.count, 0, INT};
+                Value selection = http_suffix(query);
+                if (failed || selection.kind != ARRAY || selection.count != 3) return 1;
+                const Value *choice = cells + selection.data;
+                if (choice[0].kind != BOOL || !choice[0].data ||
+                    choice[1].kind != BOOL || choice[2].kind != INT) return 1;
                 uint64_t state = choice[2].data;
-                if (!state || state >= table.count) return 1;
-                if (end < n) suffix = rows[row][state];
+                if (choice[1].data && (!state || state >= table.count)) return 1;
+                *slot = (struct Selection){op.data, mark, (uint32_t)state, choice[1].data != 0};
+                populated |= 1u << i;
+                cursor = mark;
             }
-            cursor = mark;
+            Match suffix = {0};
+            if (slot->read && end < n) suffix = rows[row][slot->state];
             Value input = reserve(ARRAY, 6);
             if (failed) return 1;
             Value *args = cells + input.data;
