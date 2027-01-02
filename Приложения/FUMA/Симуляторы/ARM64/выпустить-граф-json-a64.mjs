@@ -352,7 +352,9 @@ class Emitter {
         this.line('(void)' + item + ';');
         const mark = floor ? fresh() : null;
         if (mark) this.line('const uint32_t ' + mark + ' = cursor;');
+        if (floor) this.line('FUMA_COPY_ENTER(' + state + ', ' + i + ');');
         const result = this.expression(step, new Map([...scope, [itemName, item], [stateName, state]]));
+        if (floor) this.line('FUMA_COPY_LEAVE();');
         if (result !== state) this.line(state + ' = ' + result + ';');
         if (floor) this.line('retain_fold_step(&' + floor + ', ' + mark + ', &' + state + ');');
         if (!fold) this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');

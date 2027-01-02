@@ -781,6 +781,57 @@ static inline Value concat(const Value *arrays, uint32_t count) {
     return result;
 }
 
+// Только диагностический выпуск хоста. До переноса состояния диапазоны
+// всех внешних шагов ещё живы, включая вызовы через другие определения.
+#if defined(FUMA_COPY_TRACE) && defined(FUMA_RASTER_ARENA)
+#include <stdio.h>
+typedef struct CopyFrame {
+    struct CopyFrame *parent;
+    Value state;
+    unsigned long long id;
+    unsigned site, iteration;
+} CopyFrame;
+static CopyFrame *copy_frame;
+static unsigned long long copy_step, copy_call;
+#define FUMA_COPY_ENTER(s,i) CopyFrame frame_ = {copy_frame, (s), ++copy_step, __LINE__, (i)}; copy_frame = &frame_
+#define FUMA_COPY_LEAVE() copy_frame = copy_frame->parent
+#ifndef FUMA_COPY_PATH
+#define FUMA_COPY_PATH
+#endif
+static inline Value traced_concat(const Value *arrays, uint32_t count, unsigned site) {
+    Value out = concat(arrays, count);
+    if (failed || out.kind != ARRAY) return out;
+    const unsigned long long call = ++copy_call;
+    // Первый элемент нужен для пустого пути (сам накопитель).
+    static const uint32_t field[] = {0, FUMA_COPY_PATH};
+    for (CopyFrame *f = copy_frame; f; f = f->parent) {
+        Value source = f->state;
+        int present = source.kind == ARRAY;
+        for (size_t j = 1; present && j < sizeof field / sizeof field[0]; ++j) {
+            if (field[j] >= source.count) { present = 0; break; }
+            source = graph_part(source, field[j]);
+            present = source.kind == ARRAY;
+        }
+        uint32_t dest = (uint32_t)out.data;
+        for (uint32_t i = 0; i < count; ++i) {
+            printf("[%llu,%u,%u,%llu,%u,%u,%s,%u,%u,%u,%u,%u,[",
+                f->id, f->site, f->iteration, call, site, i, present ? "true" : "false",
+                present ? (unsigned)source.data : 0u, present ? (unsigned)source.count : 0u,
+                (unsigned)arrays[i].data, (unsigned)arrays[i].count, dest);
+            for (size_t j = 1; j < sizeof field / sizeof field[0]; ++j)
+                printf("%s%u", j == 1 ? "" : ",", field[j]);
+            puts("]]");
+            dest += arrays[i].count;
+        }
+    }
+    return out;
+}
+#define concat(...) traced_concat(__VA_ARGS__, __LINE__)
+#else
+#define FUMA_COPY_ENTER(s,i) ((void)0)
+#define FUMA_COPY_LEAVE() ((void)0)
+#endif
+
 // Строки живут в той же арене, что и узлы текущего вычисления.
 static inline Value join_text(Value separator, Value items) {
     if (separator.kind != TEXT || items.kind != ARRAY)
