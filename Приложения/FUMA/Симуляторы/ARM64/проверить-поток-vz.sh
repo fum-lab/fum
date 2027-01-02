@@ -816,7 +816,14 @@ fi
     for i in 04 05 06 07 10 13 14; do
         if node "$here/выпустить-граф-json-a64.mjs" "$nested/$i.программа.json" nested-03.json > rejected.c 2> rejected.err; then exit 1; fi
         [[ ! -s rejected.c ]] || exit 1
-        grep -Fq "Error: $(jq -er '."код"' "$nested/$i.ожидание.json")" rejected.err
+        # Конструктор может отвергнуть граф до выпуска. Сверяем код первой
+        # диагностики, не принимая совпадение внутри пояснения или стека.
+        expected_code=$(jq -er '."код"' "$nested/$i.ожидание.json")
+        diagnostic=$(grep -m1 -E '^(Error: |ОшибкаИсполнения\(код: )' rejected.err) || { cat rejected.err >&2; exit 1; }
+        case "$diagnostic" in
+            "Error: $expected_code"|"Error: $expected_code: "*|"ОшибкаИсполнения(код: \"$expected_code\","*) ;;
+            *) printf 'Пример %s, ожидался код %s, получено %s\n' "$i" "$expected_code" "$diagnostic" >&2; exit 1 ;;
+        esac
     done
     for i in 11 12; do
         expected=0
