@@ -115,14 +115,18 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var рендерВвода: РендерСтрокиMetal?
     private var рендерРезультата: РендерСтрокиMetal?
     private var рендерМодели: МодельХолстаMetal?
-    private var очередь: [(ввод: Ввод, время: TimeInterval?)] = []
-    private var графыНабора: (шаг: ОпределениеОператора, показ: ОпределениеОператора)?
+    private var очередь: [(ввод: Ввод, время: TimeInterval?, занятие: UUID)] = []
+    private var занятие = UUID()
+    private var графыНабора: (шаг: ОпределениеОператора, показ: ОпределениеОператора, образец: ОпределениеОператора)?
+    private var началоОбразца = 0
+    private var образец: String?
+    private let подсказкаНабора = NSTextField(labelWithString: "")
     private var показатели = Array(repeating: 0, count: 6)
     private var предыдущаяКлавиша: TimeInterval?
     private let режимНабора = NSPopUpButton(frame: .zero, pullsDown: false)
 
     private func установитьТренажёр(_ окно: NSWindow) {
-        режимНабора.addItems(withTitles: ["Тренажёр выключен", "Свободный набор"])
+        режимНабора.addItems(withTitles: ["Тренажёр выключен", "Свободный набор", "алый парус", "a small boat"])
         режимНабора.sizeToFit()
         режимНабора.target = self
         режимНабора.action = #selector(выбратьТренировку)
@@ -130,9 +134,37 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         панель.layoutAttribute = .right
         панель.view = режимНабора
         окно.addTitlebarAccessoryViewController(панель)
+        let строка = NSTitlebarAccessoryViewController()
+        строка.layoutAttribute = .bottom
+        подсказкаНабора.frame = NSRect(x: 0, y: 0, width: 340, height: 24)
+        подсказкаНабора.alignment = .center
+        подсказкаНабора.font = .systemFont(ofSize: 15, weight: .medium)
+        строка.view = подсказкаНабора
+        строка.isHidden = true
+        окно.addTitlebarAccessoryViewController(строка)
+        панельПодсказки = строка
+    }
+
+    private weak var панельПодсказки: NSTitlebarAccessoryViewController?
+
+    private func позицияНабора(_ данные: Data) throws -> Int {
+        let вид = try Self.прочитатьСнимок(данные)
+        return (вид.текст as NSString).substring(to: вид.каретка).count
+    }
+
+    private func цельНабора(_ данные: Data) throws -> String {
+        guard let графыНабора, let образец else { return "" }
+        let адрес = try позицияНабора(данные) - началоОбразца
+        let пара: [String] = try выполнитьНабор(графыНабора.образец, [образец, адрес])
+        guard пара.count == 2 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        подсказкаНабора.stringValue = пара[1]
+        return пара[0]
     }
 
     @objc private func выбратьТренировку() {
+        занятие = UUID()
+        образец = режимНабора.indexOfSelectedItem >= 2 ? режимНабора.titleOfSelectedItem : nil
+        панельПодсказки?.isHidden = образец == nil
         графыНабора = nil
         предыдущаяКлавиша = nil
         показатели = Array(repeating: 0, count: 6)
@@ -144,12 +176,16 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
                 return try ОпределениеОператора.разобрать(Data(contentsOf: путь))
             }
-            графыНабора = try (прочитать("шаг-набора"), прочитать("показатели-набора"))
+            графыНабора = try (прочитать("шаг-набора"), прочитать("показатели-набора"), прочитать("образец-набора"))
+            началоОбразца = try позицияНабора(снимок)
+            _ = try цельНабора(снимок)
             try показатьНабор()
         } catch { сбойНабора() }
     }
 
     private func сбойНабора() {
+        панельПодсказки?.isHidden = true
+        образец = nil
         графыНабора = nil
         режимНабора.selectItem(at: 0)
         window?.title = "FUMOS — Тренажёр недоступен"
@@ -185,7 +221,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
         let мс = Int(((время - (предыдущаяКлавиша ?? время)) * 1000).rounded())
         do {
-            показатели = try выполнитьНабор(графыНабора.шаг, [показатели, действие, знак, "", false, false, false, мс])
+            let цель = try цельНабора(снимок)
+            показатели = try выполнитьНабор(графыНабора.шаг, [показатели, действие, знак.precomposedStringWithCanonicalMapping, цель, !цель.isEmpty, false, false, мс])
             if ввод.толькоТекст { предыдущаяКлавиша = время }
             try показатьНабор()
         } catch { сбойНабора() }
@@ -338,7 +375,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private func поставитьВОчередь(_ ввод: Ввод) {
         guard !неполныйПоказ else { return }
         guard !завершение else { return }
-        очередь.append((ввод, графыНабора == nil ? nil : полоса.моментКлавиши))
+        очередь.append((ввод, графыНабора == nil ? nil : полоса.моментКлавиши, занятие))
         начатьОбработку()
     }
 
@@ -558,7 +595,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 }
                 замерЖурнала?()
                 if изменилсяТекст {
-                    if let время = записьВвода.время { принятьНабор(ввод, время) }
+                    if записьВвода.занятие == занятие, let время = записьВвода.время { принятьНабор(ввод, время) }
                     редакцияЗапроса = журнал?.количествоЗаписей ?? редакцияЗапроса + 1
                     кареткаЗапроса = Self.позиция(новыйСнимок)
                 }
@@ -566,6 +603,12 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 // Сохраняем каждый переход. При уже накопившемся наборе один кадр
                 // показывает до восьми подтверждений без ожидания новых клавиш.
                 снимок = новыйСнимок
+                if образец != nil {
+                    do {
+                        if записьВвода.занятие != занятие { началоОбразца = try позицияНабора(снимок) }
+                        _ = try цельНабора(снимок)
+                    } catch { сбойНабора() }
+                }
                 ожидает = вид
                 принято += 1
                 window?.subtitle = ""
@@ -2946,14 +2989,28 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             guard window?.styleMask.contains(.fullScreen) == true
             else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         }
+        режимНабора.selectItem(at: 3)
+        выбратьТренировку()
         try клавиша(kVK_ANSI_A, "a")
         try клавиша(kVK_ANSI_4, "4")
         try клавиша(kVK_ANSI_J, "∆", .option)
         await обработка?.value
         guard полоса.string == "A\na44", полоса.drawsBackground else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        guard показатели == [3,0,3,1,0,0], подсказкаНабора.stringValue.hasSuffix("«m»")
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         try клавиша(kVK_Delete, "\u{7f}")
         try клавиша(kVK_Delete, "\u{7f}")
+        await обработка?.value
+        guard показатели == [3,2,3,1,0,0], подсказкаНабора.stringValue.hasSuffix("пробел")
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
         try клавиша(kVK_ANSI_E, "e\u{301}")
+        режимНабора.selectItem(at: 2)
+        выбратьТренировку()
+        await обработка?.value
+        guard показатели == [0,0,0,0,0,0], подсказкаНабора.stringValue.hasSuffix("«а»")
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        режимНабора.selectItem(at: 0)
+        выбратьТренировку()
         try клавиша(kVK_LeftArrow, "\u{f702}")
         await обработка?.value
         guard снимок[468] == 4 else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
