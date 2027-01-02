@@ -268,7 +268,9 @@ class Emitter {
     case 'путь': {
       arity(2, 10);
       const [root, ...keys] = args.map(emit);
-      return keys.reduce((value, key) => this.value('path(' + value + ', ' + key + ', 0)'), root);
+      const read = keys.reduce((value, key) => this.value('path(' + value + ', ' + key + ', 0)'), root);
+      if (observeReads) this.line('FUMA_COPY_READ(' + [root, read, ...keys].join(', ') + ');');
+      return read;
     }
     case 'индекс-равных':
       arity(1);
@@ -281,7 +283,9 @@ class Emitter {
       arity(2, 10);
       const [value, ...keys] = args.map(emit);
       const match = operation === 'путь-при-совпадении' ? 1 : 0;
-      return this.value('optional_path(' + value + ', (Value[]){' + keys.join(', ') + '}, ' + keys.length + ', ' + match + ')');
+      const read = this.value('optional_path(' + value + ', (Value[]){' + keys.join(', ') + '}, ' + keys.length + ', ' + match + ')');
+      if (observeReads) this.line('FUMA_COPY_READ(' + [value, read, ...keys].join(', ') + ');');
+      return read;
     }
     case 'потребовать-диапазон': {
       arity(3);
@@ -593,6 +597,7 @@ class Emitter {
   }
 }
 
+let observeReads = false;
 const source = [];
 if (translatorDisk || cases?.some?.(row => row?.входJSON !== undefined)) {
   const {decomposition, ranges} = unicodeTables();
@@ -738,7 +743,11 @@ if (raster) {
     require(typeof unresolved === 'boolean' && Array.isArray(paths) &&
       paths.every(path => Array.isArray(path) && path.every(i => Number.isSafeInteger(i) && i >= 0 && i <= 0xffffffff)),
       'Неверные пути накопителя для адресов арены');
-    if (unresolved) console.error('Часть путей накопителя не определена статически');
+    if (unresolved) {
+      console.error('Часть путей накопителя не определена статически');
+      observeReads = true;
+      source.unshift('#define FUMA_COPY_OBSERVE');
+    }
     if (paths.length) source.unshift('#define FUMA_COPY_PATHS(X) ' + paths.map(path => 'X(' + path.join(',') + ')').join(' '));
   }
 }

@@ -783,18 +783,71 @@ static inline Value concat(const Value *arrays, uint32_t count) {
 
 // Только диагностический выпуск хоста. До переноса состояния диапазоны
 // всех внешних шагов ещё живы, включая вызовы через другие определения.
+#define FUMA_COPY_READ(...) ((void)0)
 #if defined(FUMA_COPY_TRACE) && defined(FUMA_RASTER_ARENA)
 #include <stdio.h>
+#ifdef FUMA_COPY_OBSERVE
+#include <stdlib.h>
+typedef struct CopyRead {
+    struct CopyRead *next;
+    size_t length;
+    uint32_t field[];
+} CopyRead;
+#endif
 typedef struct CopyFrame {
     struct CopyFrame *parent;
     Value state;
     unsigned long long id;
     unsigned site, iteration;
+#ifdef FUMA_COPY_OBSERVE
+    CopyRead *reads;
+#endif
 } CopyFrame;
 static CopyFrame *copy_frame;
 static unsigned long long copy_step, copy_call;
-#define FUMA_COPY_ENTER(s,i) CopyFrame frame_ = {copy_frame, (s), ++copy_step, __LINE__, (i)}; copy_frame = &frame_
+#define FUMA_COPY_ENTER(s,i) CopyFrame frame_ = {.parent=copy_frame, .state=(s), .id=++copy_step, .site=__LINE__, .iteration=(i)}; copy_frame = &frame_
+#ifdef FUMA_COPY_OBSERVE
+// Привязка видит адреса арены до её уплотнения. Ключи уже вычислены.
+static inline void copy_read(Value root, Value read, const Value *keys, size_t n) {
+    if (failed || root.kind != ARRAY || read.kind != ARRAY || !read.count) return;
+    for (size_t j = 0; j < n; ++j)
+        if (keys[j].kind != INT || keys[j].data < 0 || keys[j].data > UINT32_MAX) return;
+    for (CopyFrame *f = copy_frame; f; f = f->parent) {
+        if (f->state.kind != ARRAY || root.data != f->state.data || root.count != f->state.count) continue;
+        CopyRead *p = f->reads;
+        for (; p; p = p->next) {
+            if (p->length != n + 1) continue;
+            size_t j = 0;
+            while (j < n && p->field[j + 1] == keys[j].data) ++j;
+            if (j == n) break;
+        }
+        if (p) continue;
+        p = malloc(sizeof *p + (n + 1) * sizeof(uint32_t));
+        if (!p) { perror("FUMA_COPY_OBSERVE"); exit(EXIT_FAILURE); }
+        p->next = f->reads;
+        p->length = n + 1;
+        p->field[0] = 0;
+        for (size_t j = 0; j < n; ++j) p->field[j + 1] = (uint32_t)keys[j].data;
+        f->reads = p;
+    }
+}
+#undef FUMA_COPY_READ
+#define FUMA_COPY_READ(root,read,...) do { \
+    const Value observed_[] = {__VA_ARGS__}; \
+    copy_read(root, read, observed_, sizeof observed_ / sizeof *observed_); \
+} while (0)
+static inline void copy_leave(void) {
+    while (copy_frame->reads) {
+        CopyRead *p = copy_frame->reads;
+        copy_frame->reads = p->next;
+        free(p);
+    }
+    copy_frame = copy_frame->parent;
+}
+#define FUMA_COPY_LEAVE() copy_leave()
+#else
 #define FUMA_COPY_LEAVE() copy_frame = copy_frame->parent
+#endif
 #if defined(FUMA_COPY_PATHS) && defined(FUMA_COPY_PATH)
 #error "Choose automatic or explicit copy paths"
 #endif
@@ -805,8 +858,8 @@ static unsigned long long copy_step, copy_call;
 #define FUMA_COPY_PATHS(X) X(FUMA_COPY_PATH)
 #endif
 static inline void trace_copy_path(const Value *arrays, uint32_t count, unsigned site,
-        Value out, unsigned long long call, const uint32_t *field, size_t length) {
-    for (CopyFrame *f = copy_frame; f; f = f->parent) {
+        Value out, unsigned long long call, const uint32_t *field, size_t length, CopyFrame *owner) {
+    for (CopyFrame *f = owner ? owner : copy_frame; f; f = owner ? NULL : f->parent) {
         Value source = f->state;
         int present = source.kind == ARRAY;
         for (size_t j = 1; present && j < length; ++j) {
@@ -834,9 +887,14 @@ static inline Value traced_concat(const Value *arrays, uint32_t count, unsigned 
     // Нулевой элемент позволяет представить путь к самому накопителю.
 #define FUMA_RECORD_PATH(...) do { \
     static const uint32_t field[] = {0, __VA_ARGS__}; \
-    trace_copy_path(arrays, count, site, out, call, field, sizeof field / sizeof field[0]); \
+    trace_copy_path(arrays, count, site, out, call, field, sizeof field / sizeof field[0], NULL); \
 } while (0);
     FUMA_COPY_PATHS(FUMA_RECORD_PATH)
+#ifdef FUMA_COPY_OBSERVE
+    for (CopyFrame *f = copy_frame; f; f = f->parent)
+        for (CopyRead *p = f->reads; p; p = p->next)
+            trace_copy_path(arrays, count, site, out, call, p->field, p->length, f);
+#endif
 #undef FUMA_RECORD_PATH
     return out;
 }
