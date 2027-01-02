@@ -160,16 +160,25 @@ static inline int independent_cell(Value v, uint32_t floor) {
         (v.kind == ARRAY && v.data + v.count <= floor);
 }
 
+// Свидетельство принадлежит одной свёртке. В [floor, flat) нет ссылок.
+typedef struct { uint32_t floor, flat; } FoldArena;
+
 // Быстрый путь для вложенных массивов в арене растеризатора. Сначала
 // проверяем весь порядок размещения без записи. Потом сдвигаем влево
 // детей раньше родителя. Глубина ограничивает только расход стека
 // оптимизации. При отказе сохраняем весь шаг, как и для общих ссылок.
-static int pack_fold_array(Value *node, uint32_t floor, uint32_t limit,
+static int pack_fold_array(Value *node, FoldArena *arena, uint32_t limit,
                            uint32_t *position, unsigned levels, int move) {
+    uint32_t floor = arena->floor;
     if (!levels || node->kind != ARRAY || node->data < floor ||
         node->data > limit || node->count > limit - node->data) return 0;
     uint32_t start = (uint32_t)node->data;
     if (start < *position) return 0;
+    // Проверки адреса и порядка обязательны и для знакомого диапазона.
+    if (!move && start + node->count <= arena->flat) {
+        *position = start + node->count;
+        return 1;
+    }
     // Первый проход уже проверил порядок и границы всех ссылок.
     // Если массив начинается прямо в позиции записи, перед ним
     // нет места для непустых переносимых детей. Пустые дети
@@ -181,12 +190,13 @@ static int pack_fold_array(Value *node, uint32_t floor, uint32_t limit,
     for (uint32_t i = 0; i < node->count; ++i) {
         Value *part = &cells[start + i];
         if (independent_cell(*part, floor)) continue;
-        if (!pack_fold_array(part, floor, start, position, levels - 1, move))
+        if (!pack_fold_array(part, arena, start, position, levels - 1, move))
             return 0;
     }
     if (!move) {
         *position = start + node->count;
     } else {
+        if (*position < arena->flat) arena->flat = *position;
         node->data = *position;
         for (uint32_t i = 0; i < node->count; ++i)
             cells[(*position)++] = cells[start + i];
@@ -194,23 +204,30 @@ static int pack_fold_array(Value *node, uint32_t floor, uint32_t limit,
     return 1;
 }
 
-static inline void retain_fold_step(uint32_t *floor, uint32_t step, Value *state) {
+static inline void retain_fold_step(FoldArena *arena, uint32_t step, Value *state) {
     if (failed || step == cursor) return;
     if (state->kind != ARRAY || state->data < step) {
-        retain_flat_result(*floor, state);
+        arena->flat = arena->floor;
+        retain_flat_result(arena->floor, state);
         return;
     }
     // Вход и захваченные значения размещены до начала свёртки.
     // После шага единственная живая точка входа в её область — состояние.
     enum { fold_pack_levels = 4 };
-    uint32_t end = *floor;
-    if (!pack_fold_array(state, *floor, cursor, &end, fold_pack_levels, 0)) {
-        *floor = cursor;
+    uint32_t end = arena->floor;
+    if (!pack_fold_array(state, arena, cursor, &end, fold_pack_levels, 0)) {
+        arena->floor = arena->flat = cursor;
         return;
     }
-    uint32_t next = *floor;
-    pack_fold_array(state, *floor, cursor, &next, fold_pack_levels, 1);
+    uint32_t next = arena->floor;
+    pack_fold_array(state, arena, cursor, &next, fold_pack_levels, 1);
     cursor = next;
+    if (arena->flat > cursor) arena->flat = cursor;
+    while (arena->flat < cursor) {
+        Kind kind = cells[arena->flat].kind;
+        if (kind != BOOL && kind != INT && kind != NIL) break;
+        ++arena->flat;
+    }
 }
 #endif
 

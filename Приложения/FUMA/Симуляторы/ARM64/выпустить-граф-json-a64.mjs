@@ -342,7 +342,7 @@ class Emitter {
       }
       if (sorted) return items;
       const floor = fold && raster ? fresh() : null;
-      if (floor) this.line('uint32_t ' + floor + ' = cursor;');
+      if (floor) this.line('FoldArena ' + floor + ' = {cursor, cursor};');
       const state = this.value(emit(initial));
       if (fold) this.line('if (' + items + '.kind != ARRAY) ' + state + ' = invalid();');
       else this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
