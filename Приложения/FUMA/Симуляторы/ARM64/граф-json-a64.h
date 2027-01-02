@@ -132,40 +132,49 @@ static inline int independent_cell(Value v, uint32_t floor) {
         (v.kind == ARRAY && v.data + v.count <= floor);
 }
 
-// Сохраняем поля, созданные перед родителем в порядке их размещения.
-// При пересечении, повторной ссылке или неподтверждённой глубине сохраняем
-// весь шаг. Проверка должна закончиться до первой перезаписи.
+// Быстрый путь для вложенных массивов в арене растеризатора. Сначала
+// проверяем весь порядок размещения без записи. Потом сдвигаем влево
+// детей раньше родителя. Глубина ограничивает только расход стека
+// оптимизации. При отказе сохраняем весь шаг, как и для общих ссылок.
+static int pack_fold_array(Value *node, uint32_t floor, uint32_t limit,
+                           uint32_t *position, unsigned levels, int move) {
+    if (!levels || node->kind != ARRAY || node->data < floor ||
+        node->data > limit || node->count > limit - node->data) return 0;
+    uint32_t start = (uint32_t)node->data;
+    if (start < *position) return 0;
+    for (uint32_t i = 0; i < node->count; ++i) {
+        Value *part = &cells[start + i];
+        if (independent_cell(*part, floor)) continue;
+        if (!pack_fold_array(part, floor, start, position, levels - 1, move))
+            return 0;
+    }
+    if (!move) {
+        *position = start + node->count;
+    } else {
+        node->data = *position;
+        for (uint32_t i = 0; i < node->count; ++i)
+            cells[(*position)++] = cells[start + i];
+    }
+    return 1;
+}
+
 static inline void retain_fold_step(uint32_t *floor, uint32_t step, Value *state) {
     if (failed || step == cursor) return;
     if (state->kind != ARRAY || state->data < step) {
         retain_flat_result(*floor, state);
         return;
     }
-    uint32_t root = (uint32_t)state->data, end = step;
-    for (uint32_t i = 0; i < state->count; ++i) {
-        Value part = cells[root + i];
-        if (independent_cell(part, *floor)) continue;
-        if (part.kind != ARRAY || part.data < end || part.data + part.count > root)
-            goto keep;
-        for (uint32_t j = 0; j < part.count; ++j)
-            if (!independent_cell(cells[part.data + j], *floor)) goto keep;
-        end = (uint32_t)part.data + part.count;
+    // Вход и захваченные значения размещены до начала свёртки.
+    // После шага единственная живая точка входа в её область — состояние.
+    enum { fold_pack_levels = 4 };
+    uint32_t end = *floor;
+    if (!pack_fold_array(state, *floor, cursor, &end, fold_pack_levels, 0)) {
+        *floor = cursor;
+        return;
     }
     uint32_t next = *floor;
-    for (uint32_t i = 0; i < state->count; ++i) {
-        Value part = cells[root + i];
-        if (independent_cell(part, *floor)) continue;
-        cells[root + i].data = next;
-        for (uint32_t j = 0; j < part.count; ++j)
-            cells[next++] = cells[part.data + j];
-    }
-    state->data = next;
-    for (uint32_t i = 0; i < state->count; ++i)
-        cells[next++] = cells[root + i];
+    pack_fold_array(state, *floor, cursor, &next, fold_pack_levels, 1);
     cursor = next;
-    return;
-keep:
-    *floor = cursor;
 }
 #endif
 
