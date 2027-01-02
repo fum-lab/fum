@@ -1137,7 +1137,7 @@ function dependencyInput(row, index) {
       test.line('if (failed || !equal(obs_get(' + symbol(address) + ', link_state[1]), ' + wanted + ')) return 253;');
     }
   }
-  test.line('ValueLookup links = {link_state, read_links_' + index + '};');
+  test.line('ValueLookup links = {LOOKUP_BORROWED_TEXT_ARRAY, link_state, read_links_' + index + '};');
   const lookup = test.value('(Value){(intptr_t)&links, 0, LOOKUP}');
   const linked = test.object({...target, связи: null}, (value, key) => key === 'связи' ? lookup : test.data(value));
   return target === input ? linked : test.object(input, value => value === target ? linked : test.data(value));

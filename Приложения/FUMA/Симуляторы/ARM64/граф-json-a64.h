@@ -25,6 +25,7 @@ typedef struct {
 } Value;
 #endif
 typedef struct {
+    enum { LOOKUP_STABLE, LOOKUP_BORROWED_TEXT_ARRAY } lifetime;
     void *context;
     Value (*get)(void *context, Value key);
 } ValueLookup;
@@ -356,7 +357,7 @@ static int same_text(Value left, Value right) {
 #if defined(FUMA_COPY_TRACE) && defined(FUMA_RASTER_ARENA) && defined(FUMA_COPY_OBSERVE)
 static inline void copy_read(Value root, Value read, uint32_t index);
 #endif
-static Value path_step(Value value, Value key, int optional, int *missing) {
+static Value borrowed_path_step(Value value, Value key, int optional, int *missing) {
     *missing = 0;
     if (value.kind == LOOKUP && key.kind == TEXT) {
         const ValueLookup *lookup = (const ValueLookup *)(intptr_t)value.data;
@@ -395,6 +396,23 @@ static Value path_step(Value value, Value key, int optional, int *missing) {
     if (!optional) return graph_error(GRAPH_PATH_ERROR);
     *missing = 1;
     return graph_value(0, 0, NIL);
+}
+
+// Буфер имён связей живёт до следующего запроса. Байты самих имён устойчивы.
+static Value path_step(Value value, Value key, int optional, int *missing) {
+    Value result = borrowed_path_step(value, key, optional, missing);
+    if (value.kind != LOOKUP || result.kind == INVALID || *missing) return result;
+    const ValueLookup *lookup = (const ValueLookup *)(intptr_t)value.data;
+    if (lookup->lifetime == LOOKUP_STABLE) return result;
+    if (lookup->lifetime != LOOKUP_BORROWED_TEXT_ARRAY || result.kind != ARRAY) return invalid();
+    Value snapshot = reserve(ARRAY, result.count);
+    if (snapshot.kind == INVALID) return snapshot;
+    for (uint32_t i = 0; i < result.count; ++i) {
+        Value name = graph_part(result, i);
+        if (name.kind != TEXT) return invalid();
+        cells[snapshot.data + i] = name;
+    }
+    return snapshot;
 }
 
 static inline Value path(Value value, Value key, int optional) {
@@ -522,7 +540,7 @@ static inline Value dependency_closure(Value roots, Value table) {
             continue;
         }
         int missing;
-        Value parents = path_step(table, step, 1, &missing);
+        Value parents = borrowed_path_step(table, step, 1, &missing);
         // Поставщик использует заранее выделенную строку и устойчивые байты имён.
         if (failed || cursor != base) return invalid();
         if (top - end < (missing ? 2u : 3u)) return invalid();

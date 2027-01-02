@@ -368,11 +368,11 @@ static Value normalize_journal_step(JournalExpansion *expansion, const uint32_t 
     const Value labels[] = {UCD_KEY("версия"), UCD_KEY("форма"), UCD_KEY("скаляры"),
                             UCD_KEY("конец"), UCD_KEY("состояние"), UCD_KEY("раскрытия"),
                             UCD_KEY("ccc"), UCD_KEY("пары")};
-    ValueLookup pairs = {composition, journal_lookup_composition};
+    ValueLookup pairs = {LOOKUP_STABLE, composition, journal_lookup_composition};
     expansion->page_count = 0;
     expansion->expansion = (Value){0, 0, INVALID};
-    ValueLookup decompositions = {expansion, journal_lookup_expansion};
-    ValueLookup classes = {expansion, journal_lookup_classes};
+    ValueLookup decompositions = {LOOKUP_STABLE, expansion, journal_lookup_expansion};
+    ValueLookup classes = {LOOKUP_STABLE, expansion, journal_lookup_classes};
     Value input[] = {
         UCD_KEY("17.0.0"), expansion->compatibility ? (composition ? UCD_KEY("NFKC") : UCD_KEY("NFKD")) :
             (composition ? UCD_KEY("NFC") : UCD_KEY("NFD")),
