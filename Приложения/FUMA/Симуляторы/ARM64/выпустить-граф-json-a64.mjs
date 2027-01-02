@@ -342,7 +342,7 @@ class Emitter {
       }
       if (sorted) return items;
       const floor = fold && raster ? fresh() : null;
-      if (floor) this.line('const uint32_t ' + floor + ' = cursor;');
+      if (floor) this.line('uint32_t ' + floor + ' = cursor;');
       const state = this.value(emit(initial));
       if (fold) this.line('if (' + items + '.kind != ARRAY) ' + state + ' = invalid();');
       else this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
@@ -350,9 +350,11 @@ class Emitter {
       this.block('for (uint32_t ' + i + ' = 0; !failed && ' + i + ' < ' + items + '.count; ++' + i + ')', () => {
         const item = this.value(siteSources ? 'graph_part(' + items + ', ' + i + ')' : 'cells[' + items + '.data + ' + i + ']');
         this.line('(void)' + item + ';');
+        const mark = floor ? fresh() : null;
+        if (mark) this.line('const uint32_t ' + mark + ' = cursor;');
         const result = this.expression(step, new Map([...scope, [itemName, item], [stateName, state]]));
         if (result !== state) this.line(state + ' = ' + result + ';');
-        if (floor) this.line('retain_flat_result(' + floor + ', &' + state + ');');
+        if (floor) this.line('retain_fold_step(&' + floor + ', ' + mark + ', &' + state + ');');
         if (!fold) this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
       });
       if (outer) this.line('retain_flat_result(' + outer + ', &' + state + ');');

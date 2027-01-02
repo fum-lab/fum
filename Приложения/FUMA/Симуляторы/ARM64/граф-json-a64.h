@@ -124,6 +124,51 @@ static inline void retain_flat_result(uint32_t floor, Value *state) {
     cursor = floor + state->count;
 }
 
+#ifdef FUMA_RASTER_ARENA
+// Граница сдвигается только между завершёнными шагами. Массив, целиком
+// созданный до неё, не может ссылаться на более поздние неизменяемые данные.
+static inline int independent_cell(Value v, uint32_t floor) {
+    return v.kind == BOOL || v.kind == INT || v.kind == NIL ||
+        (v.kind == ARRAY && v.data + v.count <= floor);
+}
+
+// Сохраняем поля, созданные перед родителем в порядке их размещения.
+// При пересечении, повторной ссылке или неподтверждённой глубине сохраняем
+// весь шаг. Проверка должна закончиться до первой перезаписи.
+static inline void retain_fold_step(uint32_t *floor, uint32_t step, Value *state) {
+    if (failed || step == cursor) return;
+    if (state->kind != ARRAY || state->data < step) {
+        retain_flat_result(*floor, state);
+        return;
+    }
+    uint32_t root = (uint32_t)state->data, end = step;
+    for (uint32_t i = 0; i < state->count; ++i) {
+        Value part = cells[root + i];
+        if (independent_cell(part, *floor)) continue;
+        if (part.kind != ARRAY || part.data < end || part.data + part.count > root)
+            goto keep;
+        for (uint32_t j = 0; j < part.count; ++j)
+            if (!independent_cell(cells[part.data + j], *floor)) goto keep;
+        end = (uint32_t)part.data + part.count;
+    }
+    uint32_t next = *floor;
+    for (uint32_t i = 0; i < state->count; ++i) {
+        Value part = cells[root + i];
+        if (independent_cell(part, *floor)) continue;
+        cells[root + i].data = next;
+        for (uint32_t j = 0; j < part.count; ++j)
+            cells[next++] = cells[part.data + j];
+    }
+    state->data = next;
+    for (uint32_t i = 0; i < state->count; ++i)
+        cells[next++] = cells[root + i];
+    cursor = next;
+    return;
+keep:
+    *floor = cursor;
+}
+#endif
+
 static inline int truth(Value value) {
     if (value.kind != BOOL)
         graph_error(GRAPH_TYPE_ERROR);
