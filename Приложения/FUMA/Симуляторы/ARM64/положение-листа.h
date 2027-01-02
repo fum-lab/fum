@@ -25,6 +25,7 @@ typedef struct {
     SheetText text[3];
     // Только текущий сеанс. Без привязки часов наблюдатель отключён.
     uint64_t (*typingClock)(void);
+    uint64_t (*typingTimes)[1024];
     const char *typingSample;
     unsigned typingLength;
     uint64_t typingLast[3];

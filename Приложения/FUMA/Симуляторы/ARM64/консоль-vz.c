@@ -123,6 +123,8 @@ int console_main(volatile unsigned char *common,uintptr_t base,unsigned stride,u
                     unsigned j=0;
                     while (j<(unsigned)pos && data[j]==modes[m].request[j]) ++j;
                     if (j!=(unsigned)pos || modes[m].request[j]) continue;
+                    static uint64_t times[3][1024];
+                    view.typingTimes=times;
                     view.typingClock=typing_clock;
                     view.typingSample=modes[m].size?modes[m].sample:0;
                     view.typingLength=modes[m].size;

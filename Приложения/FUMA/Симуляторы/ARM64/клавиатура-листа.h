@@ -66,6 +66,14 @@ static void sheet_plate(unsigned char *dst,unsigned pitch,unsigned channels,unsi
     }
 }
 // Прямоугольники и раскладку выдаёт FUMA. Один обход для касания и кадра.
+static int sheet_report(Value report,unsigned x,unsigned top,unsigned w,unsigned char *dst,unsigned pitch,unsigned channels) {
+    unsigned char bytes[256];
+    if (failed || report.kind!=TEXT || !report.count || report.count>sizeof bytes) return 0;
+    for (unsigned i=0;i<report.count;i++) bytes[i]=((const unsigned char *)(intptr_t)report.data)[i];
+    SheetCaption box={x,top,w,32,1,report.count,{0}};
+    sheet_plate(dst,pitch,channels,255,x,top,x+w,top+32);
+    return sheet_caption_text(&box,dst,pitch,channels,bytes,2048);
+}
 static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned pitch,unsigned channels) {
     if (a.w<200 || a.h<100) return 1;
     unsigned w=a.w-12,h=w*20/58;
@@ -135,14 +143,7 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
         cursor=failed=0;
         Value report=row ? typing_report_main(sheet_typing_counts(v,page)) :
             sheet_sample(v,v->point[page]?v->point[page]-1:0,1);
-        unsigned char bytes[256];
-        if (!failed && report.kind==TEXT && report.count && report.count<=sizeof bytes) {
-            for (unsigned i=0;i<report.count;i++) bytes[i]=((const unsigned char *)(intptr_t)report.data)[i];
-            SheetCaption box={x,top,w,32,1,report.count,{0}};
-            sheet_plate(dst,pitch,channels,255,x,box.y,x+w,box.y+box.h);
-            (void)sheet_caption_text(&box,dst,pitch,channels,bytes,2048);
-            top+=36;
-        }
+        if (sheet_report(report,x,top,w,dst,pitch,channels)) top+=36;
     }
     return 1;
 }

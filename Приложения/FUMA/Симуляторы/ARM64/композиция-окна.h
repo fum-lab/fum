@@ -10,11 +10,31 @@ int sheet_contact_route(int phase,int count,int previous,int moved,int distance)
     Value route=contact_main(input);
     return failed || route.kind!=INT || route.data<0 || route.data>7 ? -1 : (int)route.data;
 }
+// Один кадр за раз, как и для арены графов и маски.
+static RasterChoice choice;
+static unsigned editorWidth,editorHeight;
+static unsigned laneWidth;
 static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, unsigned h, unsigned *rect) {
     if (!view || view->gesture.values[0]<0 || view->gesture.values[0]>=3) return 0;
     unsigned page=view->gesture.values[0];
     WindowAreas a;
     if (!window_areas(w,h,&a)) return 0;
+    laneWidth=0;
+    if (view->typingTimes) {
+        cursor=failed=0;
+        Value args=reserve(ARRAY,3);
+        if (failed) return 0;
+        cells[args.data]=(Value){a.tw,0,INT};
+        cells[args.data+1]=(Value){a.x,0,INT};
+        cells[args.data+2]=(Value){a.w,0,INT};
+        Value lane=typing_lane_main(args);
+        if (failed || lane.kind!=ARRAY || lane.count!=4) return 0;
+        const Value *p=cells+lane.data;
+        for (unsigned j=0;j<4;j++) if (p[j].kind!=INT || p[j].data<0 || p[j].data>w) return 0;
+        if (p[0].data+p[1].data>(a.y?w:p[2].data) || p[2].data+p[3].data>w) return 0;
+        a.tw=p[0].data; laneWidth=p[1].data; a.x=p[2].data; a.w=p[3].data;
+    }
+    editorWidth=a.tw; editorHeight=a.th;
     int touch=view->tap && view->x>=a.x && view->y>=a.y;
     if (touch && !sheet_keyboard(view,a,0,w,0)) return 0;
     const unsigned char *data = page==0 ? page0 : page==1 ? page1 : page2;
@@ -26,7 +46,6 @@ static unsigned sheet_text(SheetView *view, unsigned char *mask, unsigned w, uns
     if (view->key && !sheet_edit(view,page,data,sizes[page],&changed)) return 0;
     if (touch) view->baseHID=view->baseScalar=view->transforming=0;
     if (edited->edited) { data=edited->bytes; sizes[page]=edited->length; }
-    static RasterChoice choice;
     choice.point=view->point[page]?view->point[page]:1;
     choice.tap=0;
     choice.top=-1;
@@ -83,7 +102,7 @@ int compose_sheet(SheetView *view, unsigned w, unsigned h, const unsigned char *
     unsigned area[4];
     if (!w || !h || w>2048 || h>2048 || !rgb || !dst || !sw || !sh || sw>2048 || sh>2048 ||
         (channels!=3 && channels!=4) || !sheet_text(view,mask,w,h,area)) return 0;
-    unsigned x0=area[0], y0=area[1], cw=area[2], ch=area[3];
+    unsigned cw=area[2], ch=area[3];
     if (!cw || !ch) return 0;
     cursor=failed=0;
     Value dimensions=reserve(ARRAY,4);
@@ -97,14 +116,14 @@ int compose_sheet(SheetView *view, unsigned w, unsigned h, const unsigned char *
         if (p[i].kind!=INT || p[i].data<(i<2?1:0) || p[i].data>(i<2?2048:2048*2048)) return 0;
     unsigned num=p[0].data, den=p[1].data, left=p[2].data, top=p[3].data;
     static unsigned columns[2048];
-    for (unsigned x=x0;x<w;x++) columns[x]=photo_axis(x,left,num,den,sw);
+    for (unsigned x=0;x<w;x++) columns[x]=photo_axis(x,left,num,den,sw);
     for (unsigned y=0;y<h;++y) {
-        unsigned v=y<y0?0:photo_axis(y,top,num,den,sh);
+        unsigned v=photo_axis(y,top,num,den,sh);
         unsigned row=v>>8, fy=v&255;
         const unsigned char *a=rgb+3*row*sw, *b=row+1<sh?a+3*sw:a;
         for (unsigned x=0;x<w;++x) {
             unsigned char *pixel=dst+(y*w+x)*channels;
-            if (x>=x0 && y>=y0) {
+            if (x>=editorWidth || y>=editorHeight) {
                 unsigned u=columns[x], col=u>>8, fx=u&255;
                 unsigned l=3*col, r=col+1<sw?l+3:l;
                 for (unsigned k=0;k<3;k++) {
@@ -118,5 +137,20 @@ int compose_sheet(SheetView *view, unsigned w, unsigned h, const unsigned char *
             if (channels==4) pixel[3]=255;
         }
     }
-    return sheet_keyboard(view,(WindowAreas){0,0,x0,y0,cw,ch},dst,w,channels);
+    if (!sheet_keyboard(view,(WindowAreas){0,0,area[0],area[1],cw,ch},dst,w,channels)) return 0;
+    unsigned page=view->gesture.values[0];
+    if (laneWidth>6 && view->typingTimes && page<3) {
+        for (unsigned i=0;i<choice.visibleCount;i++) {
+            unsigned start=choice.visible[i].start,end=choice.visible[i].end;
+            if (end<=start || end>1024) continue;
+            cursor=failed=0;
+            Value stamps=reserve(ARRAY,end-start);
+            if (failed) return 0;
+            for (unsigned j=start;j<end;j++)
+                cells[stamps.data+j-start]=(Value){view->typingTimes[page][j],0,INT};
+            Value report=typing_speed_main(stamps);
+            sheet_report(report,editorWidth+3,choice.visible[i].top+4,laneWidth-6,dst,w,channels);
+        }
+    }
+    return 1;
 }

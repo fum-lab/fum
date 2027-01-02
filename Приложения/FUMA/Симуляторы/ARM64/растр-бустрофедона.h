@@ -9,6 +9,8 @@ typedef struct {
     int previousX, previousY, previousDirection;
     unsigned previousWidth, editing;
     unsigned positions[4097];
+    unsigned visibleCount;
+    struct { unsigned start,end,top; } visible[2048/40];
 } RasterChoice;
 static unsigned raster_lines(const uint16_t *glyphs, unsigned count,
                              unsigned width, unsigned scroll, unsigned char *out,
@@ -37,6 +39,7 @@ static unsigned raster_lines(const uint16_t *glyphs, unsigned count,
     if (!out && !choice) return lines.count;
     unsigned rows = out ? bytes / pitch : 0;
     if (choice) choice->previousWidth=0;
+    if (choice && out) choice->visibleCount=0;
     for (unsigned y = 0; y < rows; ++y)
         for (unsigned x = 0; x < width; ++x) out[y*pitch+x] = 0;
     for (unsigned i = scroll/40; i < lines.count; ++i) {
@@ -48,6 +51,12 @@ static unsigned raster_lines(const uint16_t *glyphs, unsigned count,
             x < 0 || (unsigned)x > field || (direction != 1 && direction != -1)) return 0;
         int top = (int)(40*i) - (int)scroll;
         if (out && top >= 0 && (unsigned)top >= rows) break;
+        if (out && choice && top>=0 && (unsigned)top+40<=rows && choice->visibleCount<2048/40) {
+            unsigned k=choice->visibleCount++;
+            choice->visible[k].start=v[0].data;
+            choice->visible[k].end=v[1].data;
+            choice->visible[k].top=top;
+        }
         int64_t advance = 0;
         int capture = choice && (choice->tap ?
             ((int)choice->y>=top && (int)choice->y<top+40) :
