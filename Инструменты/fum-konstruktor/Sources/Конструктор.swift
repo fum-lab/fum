@@ -2061,7 +2061,20 @@ private func диагнозЧтения(_ корень: URL, _ путь: String,
             let снимок = try прочитать(адрес(параметры[2]), путь)
             let ответ = try запрос.map { вид in
                 let имя = URL(fileURLWithPath: путь).deletingPathExtension().lastPathComponent
-                return try планЗапроса(выпускСнимка(имя, снимок).0, вид)
+                let выпуск = try выпускСнимка(имя, снимок).0
+                let план = try планЗапроса(выпуск, вид)
+                if вид == .диагнозТипизации {
+                    // Сохраняем байты программы в stdout. В FUMA передаём тот же выпуск без повторного чтения.
+                    do {
+                        let правила = try правилаСверки { try Data(contentsOf: цель(корень, "fuma/packages/типизация/\($0).fuma")) }
+                        let вывод = try AutomationExecutor.выполнить(правила("обходы-выпуска"), вход: .текст(String(decoding: выпуск, as: UTF8.self)))
+                        guard case let .текст(строка) = вывод.результат else { throw Отказ("Нет ответа диагностики") }
+                        try FileHandle.standardError.write(contentsOf: Data("обходы-выпуска \(строка)\n".utf8))
+                    } catch {
+                        FileHandle.standardError.write(Data("Диагностика обходов недоступна\n".utf8))
+                    }
+                }
+                return план
             } ?? снимок
             try FileHandle.standardOutput.write(contentsOf: ответ)
             return
