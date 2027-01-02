@@ -101,9 +101,9 @@ static Value reserve(Kind kind, uint32_t count) {
     return result;
 }
 
-// До границы остаются вход свёртки и все внешние привязки. Из шага
-// наружу выходит только состояние. Для ссылочных полей сохраняем арену.
-static inline void retain_fold_state(uint32_t floor, Value *state) {
+// До границы остаются все внешние привязки. Для шага свёртки там же
+// остаётся вход. Для ссылочных полей результата сохраняем арену.
+static inline void retain_flat_result(uint32_t floor, Value *state) {
     if (failed || floor == cursor) return;
     if (state->kind == NIL || state->kind == BOOL || state->kind == INT) {
         cursor = floor;
@@ -284,6 +284,11 @@ static inline Value path(Value value, Value key, int optional) {
 static inline Value without_item(Value items, Value index) {
     if (items.kind != ARRAY || index.kind != INT) return graph_error(GRAPH_SCHEMA_ERROR);
     if (index.data < 0 || index.data >= items.count) return graph_error(GRAPH_PATH_ERROR);
+#ifdef FUMA_RASTER_ARENA
+    // У неизменяемого массива обе крайние позиции оставляют сплошной диапазон.
+    if (index.data == 0 || index.data == items.count - 1)
+        return graph_value(items.data + (index.data == 0), items.count - 1, ARRAY);
+#endif
     Value result = reserve(ARRAY, items.count - 1);
     if (result.kind == INVALID) return result;
 #ifdef FUMA_SITE_SOURCES

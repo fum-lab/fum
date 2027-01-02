@@ -321,6 +321,8 @@ class Emitter {
     case 'упорядочить-множество-целых':
     case 'обойти-множество-целых': {
       const fold = operation === 'свернуть-массив';
+      const outer = fold && raster ? fresh() : null;
+      if (outer) this.line('const uint32_t ' + outer + ' = cursor;');
       require(this.composition, fold ? 'Свёртка требует граф v2' : 'множество-тип');
       const sorted = operation === 'упорядочить-множество-целых';
       arity(fold ? 5 : sorted ? 2 : 6);
@@ -350,9 +352,10 @@ class Emitter {
         this.line('(void)' + item + ';');
         const result = this.expression(step, new Map([...scope, [itemName, item], [stateName, state]]));
         if (result !== state) this.line(state + ' = ' + result + ';');
-        if (floor) this.line('retain_fold_state(' + floor + ', &' + state + ');');
+        if (floor) this.line('retain_flat_result(' + floor + ', &' + state + ');');
         if (!fold) this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
       });
+      if (outer) this.line('retain_flat_result(' + outer + ', &' + state + ');');
       return state;
     }
     case 'свернуть-массивы-дерева':
@@ -417,6 +420,8 @@ class Emitter {
     }
     case 'отобразить': {
       arity(3);
+      const floor = raster ? fresh() : null;
+      if (floor) this.line('const uint32_t ' + floor + ' = cursor;');
       const source = emit(args[0]);
       require(typeof args[1] === 'string', 'Связка отображения должна быть именем');
       const output = this.value(source + '.kind == ARRAY ? reserve(ARRAY, ' + source + '.count) : invalid()');
@@ -428,6 +433,7 @@ class Emitter {
         const result = this.expression(args[2], new Map([...scope, [args[1], element]]));
         this.line('cells[' + output + '.data + ' + index + '] = ' + result + ';');
       });
+      if (floor) this.line('retain_flat_result(' + floor + ', &' + output + ');');
       return output;
     }
     case 'разложить-бустрофедон': {
@@ -600,6 +606,7 @@ let emittedLineTurn = false;
 if (graphemeProperty) source.push('#define FUMA_GRAPH_CELL_LIMIT 262144');
 if (siteSources) source.push('#define FUMA_SITE_SOURCES');
 if (sitePages) source.push('#define FUMA_SITE_PAGES');
+if (raster) source.push('#define FUMA_RASTER_ARENA');
 source.push('#include "граф-json-a64.h"');
 if (siteBytes) {
   require(Array.isArray(cases) && cases.length === 1 && cases[0] && Object.keys(cases[0]).length === 2 &&
