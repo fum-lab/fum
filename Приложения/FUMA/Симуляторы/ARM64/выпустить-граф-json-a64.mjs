@@ -706,6 +706,14 @@ const admission = execFileSync(constructorPath, ['проверить-допус�
   }), encoding: 'utf8'
 });
 require(admission === 'true', 'Нет подтверждения допуска готового выпуска');
+if (['--растр-utf8', '--растр-окна'].includes(process.argv[4])) {
+  // Тот же снимок, что у выпуска. Диагностика FUMA не попадает в поток исходника C.
+  const copies = execFileSync(constructorPath,
+    ['исполнить-план', 'fuma/packages/типизация/копирование-в-теле-графа.fuma'],
+    { cwd: fileURLToPath(new URL('../../../../', import.meta.url)), input: programBytes, encoding: 'utf8' });
+  require(/^(0|[1-9][0-9]*)$/.test(copies), 'Нет числа мест копирования префикса');
+  if (copies !== '0') console.error('Возможное копирование префикса в свёртке. Число мест: ' + copies);
+}
 if (unixJournal) {
   emitProgram(program, "journal_next");
   emitProgram(read(new URL("../../../../fuma/packages/обратная-связь/исход-публикации.json", import.meta.url)), "publication_result");
