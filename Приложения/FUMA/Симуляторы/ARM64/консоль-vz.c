@@ -114,14 +114,22 @@ int console_main(volatile unsigned char *common,uintptr_t base,unsigned stride,u
             data[pos]=0;
             if (first) {
                 first=0;
-                static const char training[]="FUMA:TYPING01\n";
-                unsigned j=0;
-                while (j<sizeof training && data[j]==training[j]) ++j;
-                if (j==sizeof training) {
+                static const struct { char request[24]; char sample[32]; unsigned size; } modes[]={
+                    {"FUMA:TYPING01\n","",0},
+                    {"FUMA:TYPING01 en\n","a small boat",sizeof("a small boat")-1},
+                    {"FUMA:TYPING01 ru\n","алый парус",sizeof("алый парус")-1}
+                };
+                for (unsigned m=0;m<sizeof modes/sizeof *modes;m++) {
+                    unsigned j=0;
+                    while (j<(unsigned)pos && data[j]==modes[m].request[j]) ++j;
+                    if (j!=(unsigned)pos || modes[m].request[j]) continue;
                     view.typingClock=typing_clock;
+                    view.typingSample=modes[m].size?modes[m].sample:0;
+                    view.typingLength=modes[m].size;
                     pos=0;
-                    continue;
+                    break;
                 }
+                if (!pos) continue;
             }
             pos=0;
             int args[8];

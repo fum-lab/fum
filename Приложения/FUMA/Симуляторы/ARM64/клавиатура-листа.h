@@ -127,15 +127,21 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
     }
     for (unsigned i=0;i<count;i++) if (!sheet_caption(&boxes[i],dst,pitch,channels)) return 0;
     unsigned page=v->gesture.values[0];
-    if (v->typingClock && page<3 && (v->typingCounts[page][0] || v->typingCounts[page][1]) && y>=a.y+38) {
+    if (!v->typingClock || page>=3) return 1;
+    unsigned top=a.y+6;
+    for (unsigned row=0;row<2 && top+32<=y;row++) {
+        if (!row && !v->typingSample) continue;
+        if (row && !v->typingCounts[page][0] && !v->typingCounts[page][1]) continue;
         cursor=failed=0;
-        Value report=typing_report_main(sheet_typing_counts(v,page));
+        Value report=row ? typing_report_main(sheet_typing_counts(v,page)) :
+            sheet_sample(v,v->point[page]?v->point[page]-1:0,1);
         unsigned char bytes[256];
         if (!failed && report.kind==TEXT && report.count && report.count<=sizeof bytes) {
             for (unsigned i=0;i<report.count;i++) bytes[i]=((const unsigned char *)(intptr_t)report.data)[i];
-            SheetCaption box={x,a.y+6,w,32,1,report.count,{0}};
+            SheetCaption box={x,top,w,32,1,report.count,{0}};
             sheet_plate(dst,pitch,channels,255,x,box.y,x+w,box.y+box.h);
             (void)sheet_caption_text(&box,dst,pitch,channels,bytes,2048);
+            top+=36;
         }
     }
     return 1;

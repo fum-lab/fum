@@ -25,6 +25,8 @@ typedef struct {
     SheetText text[3];
     // Только текущий сеанс. Без привязки часов наблюдатель отключён.
     uint64_t (*typingClock)(void);
+    const char *typingSample;
+    unsigned typingLength;
     uint64_t typingLast[3];
     int64_t typingCounts[3][6];
     // Размер области, в которой строка курсора была видна. Не входит в снимок.

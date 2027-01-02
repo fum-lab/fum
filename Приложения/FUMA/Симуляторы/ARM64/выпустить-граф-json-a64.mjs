@@ -821,6 +821,7 @@ if (process.argv[4] === '--растр-окна') {
   for (const [file, entry] of [
     ['текстовый-буфер/масштаб-холста', 'canvas_scale_main'],
     ['клавиатурный-тренажёр/шаг-набора', 'typing_step_main'],
+    ['клавиатурный-тренажёр/образец-набора', 'typing_sample_main'],
     ['клавиатурный-тренажёр/показатели-набора', 'typing_report_main']
   ]) emitProgram(parse(execFileSync(constructorPath, [
     'развернуть-исходник', 'fuma/packages/' + file + '.fuma', '--без-вм'
@@ -841,7 +842,7 @@ if (process.argv[4] === '--растр-окна') {
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/композиция-keyboard.json', import.meta.url)), 'compose_main');
   const dictionary = read(new URL('../../../../fuma/packages/правила-unicode/компоненты-keyboard.json', import.meta.url)).строки;
   const signs = new Map(dictionary.map(([s, parts]) => [parts.join(','), s]));
-  const symbols = new Map(['×','÷','−','·'].map(s => [s,[s,30,30]]));
+  const symbols = new Map(['×','÷','−','·','«','»'].map(s => [s,[s,30,30]]));
   for (const [base, parts] of dictionary) {
     if (!/^[a-z0-9]$/.test(base)) continue;
     for (const [level, baseline] of [['superscript',19],['subscript',35]]) {

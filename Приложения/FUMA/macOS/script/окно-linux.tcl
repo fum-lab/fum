@@ -131,8 +131,11 @@ proc receive {} {
         }
         if {!$::stripsEnabled && $greeting ne "FUMA:READY\n"} {fail "Ошибка запуска FUMA в $::guest"}
         set buffer [string range $buffer 11 end]
-        if {$::boot eq "fumos" && [info exists ::env(FUMA_TYPING)] && $::env(FUMA_TYPING) eq "1"} {
-            puts $::vm "FUMA:TYPING01"
+        if {$::boot eq "fumos" && [info exists ::env(FUMA_TYPING)]} {
+            switch -exact -- $::env(FUMA_TYPING) {
+                1 {puts $::vm "FUMA:TYPING01"}
+                en - ru {puts $::vm "FUMA:TYPING01 $::env(FUMA_TYPING)"}
+            }
         }
         set ready 1
         if {$check} {

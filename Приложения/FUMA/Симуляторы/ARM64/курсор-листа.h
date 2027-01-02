@@ -194,14 +194,27 @@ static Value sheet_typing_counts(const SheetView *view,unsigned page) {
 }
 
 // Привязка только для подтверждённой правки открытого листа.
-static void sheet_typing_event(SheetView *view,unsigned page,const unsigned char *bytes,unsigned n) {
+static Value sheet_sample(const SheetView *view,unsigned position,unsigned field) {
+    if (!view->typingSample) return LABEL("");
+    Value input=reserve(ARRAY,2);
+    if (failed) return LABEL("");
+    cells[input.data]=text(view->typingSample,view->typingLength);
+    cells[input.data+1]=NUM(position);
+    Value pair=typing_sample_main(input);
+    if (failed || pair.kind!=ARRAY || pair.count!=2 || cells[pair.data+field].kind!=TEXT)
+        return LABEL("");
+    return cells[pair.data+field];
+}
+
+static void sheet_typing_event(SheetView *view,unsigned page,unsigned position,const unsigned char *bytes,unsigned n) {
     cursor=failed=0;
+    Value target=sheet_sample(view,position,0);
     Value state=sheet_typing_counts(view,page), input=reserve(ARRAY,8);
     if (failed) return;
     uint64_t now=view->typingClock();
     uint64_t last=view->typingLast[page], dt=last && now>=last ? now-last : 0;
-    Value args[]={state,n?LABEL("ввод"):LABEL("удаление"),text(bytes,n),LABEL(""),
-                  {0,0,BOOL},{0,0,BOOL},{0,0,BOOL},NUM(dt)};
+    Value args[]={state,n?LABEL("ввод"):LABEL("удаление"),text(bytes,n),target,
+                  {target.count!=0,0,BOOL},{0,0,BOOL},{0,0,BOOL},NUM(dt)};
     for (unsigned i=0;i<8;i++) cells[input.data+i]=args[i];
     Value next=typing_step_main(input);
     if (failed || next.kind!=ARRAY || next.count!=6) return;
@@ -282,7 +295,7 @@ static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,un
     out->length=content.count;
     out->edited=1;
     view->point[page]=pos.data+1;
-    if (*changed && view->typingClock && (n || hid==42)) sheet_typing_event(view,page,bytes,n);
+    if (*changed && view->typingClock && (n || hid==42)) sheet_typing_event(view,page,i,bytes,n);
     return 1;
 }
 #undef NUM
