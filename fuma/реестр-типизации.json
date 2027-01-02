@@ -897,5 +897,13 @@
   {
     "graph": "происхождение-композиции",
     "name": "fuma_composition_origin"
+  },
+  {
+    "graph": "чтения-открытого-аргумента",
+    "name": "fuma_open_argument_reads"
+  },
+  {
+    "graph": "допуск-открытого-аргумента",
+    "name": "fuma_open_argument_gate"
   }
 ]
