@@ -863,6 +863,10 @@ if (replayMemory) {
 }
 const rasterLayout = raster &&
   program.идентификатор === 'разложить-абзацы-бустрофедона' && program.версия === 1;
+if (rasterLayout && process.argv[4] === '--растр-окна') {
+  emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/бустрофедон.fuma', import.meta.url)), 'window_layout_reserve');
+  source.push('#define FUMA_WINDOW_LAYOUT_RESERVE');
+}
 emitProgram(program, rasterLayout ? 'fuma_layout_rows' : 'graph_main');
 if (rasterLayout) source.push('#include "приём-раскладки-a64.h"');
 const assembleSnapshots = process.argv[4] === '--сборка-снимков';
