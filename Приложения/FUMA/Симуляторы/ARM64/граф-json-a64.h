@@ -353,6 +353,9 @@ static int same_text(Value left, Value right) {
     return 1;
 }
 
+#if defined(FUMA_COPY_TRACE) && defined(FUMA_RASTER_ARENA) && defined(FUMA_COPY_OBSERVE)
+static inline void copy_read(Value root, Value read, uint32_t index);
+#endif
 static Value path_step(Value value, Value key, int optional, int *missing) {
     *missing = 0;
     if (value.kind == LOOKUP && key.kind == TEXT) {
@@ -365,8 +368,13 @@ static Value path_step(Value value, Value key, int optional, int *missing) {
         return result;
     }
     if (value.kind == ARRAY && key.kind == INT) {
-        if (key.data >= 0 && key.data < value.count)
-            return graph_part(value, (uint32_t)key.data);
+        if (key.data >= 0 && key.data < value.count) {
+            Value part = graph_part(value, (uint32_t)key.data);
+#if defined(FUMA_COPY_TRACE) && defined(FUMA_RASTER_ARENA) && defined(FUMA_COPY_OBSERVE)
+            copy_read(value, part, (uint32_t)key.data);
+#endif
+            return part;
+        }
     } else if (value.kind == OBJECT && key.kind == TEXT) {
         for (uint32_t i = 0; i < value.count; ++i) {
             uint32_t index = (uint32_t)value.data + 2 * i;
@@ -783,7 +791,6 @@ static inline Value concat(const Value *arrays, uint32_t count) {
 
 // Только диагностический выпуск хоста. До переноса состояния диапазоны
 // всех внешних шагов ещё живы, включая вызовы через другие определения.
-#define FUMA_COPY_READ(...) ((void)0)
 #if defined(FUMA_COPY_TRACE) && defined(FUMA_RASTER_ARENA)
 #include <stdio.h>
 #ifdef FUMA_COPY_OBSERVE
@@ -808,11 +815,9 @@ static CopyFrame *copy_frame;
 static unsigned long long copy_step, copy_call;
 #define FUMA_COPY_ENTER(s,i) CopyFrame frame_ = {.parent=copy_frame, .state=(s), .id=++copy_step, .site=__LINE__, .iteration=(i)}; copy_frame = &frame_
 #ifdef FUMA_COPY_OBSERVE
-// Привязка видит адреса арены до её уплотнения. Ключи уже вычислены.
-static inline void copy_read(Value root, Value read, const Value *keys, size_t n) {
-    if (failed || root.kind != ARRAY || read.kind != ARRAY || !read.count) return;
-    for (size_t j = 0; j < n; ++j)
-        if (keys[j].kind != INT || keys[j].data < 0 || keys[j].data > UINT32_MAX) return;
+// Начало диапазона накопителя может встретиться внутри пути по упаковке.
+static inline void copy_read(Value root, Value read, uint32_t index) {
+    if (failed || read.kind != ARRAY || !read.count) return;
     for (CopyFrame *f = copy_frame; f; f = f->parent) {
         if (f->state.kind != ARRAY) continue;
         // Для промежуточного чтения нужен свидетель из того же живого шага.
@@ -825,34 +830,26 @@ static inline void copy_read(Value root, Value read, const Value *keys, size_t n
             if (!prefix) continue;
         }
         const size_t start = prefix ? prefix->length : 1;
-        if (start > (SIZE_MAX - sizeof(CopyRead)) / sizeof(uint32_t) - n) exit(EXIT_FAILURE);
+        if (start >= (SIZE_MAX - sizeof(CopyRead)) / sizeof(uint32_t)) exit(EXIT_FAILURE);
         CopyRead *p = f->reads;
         for (; p; p = p->next) {
-            if (p->length != start + n) continue;
+            if (p->length != start + 1 || p->field[start] != index) continue;
             size_t j = 1;
             while (j < start && p->field[j] == prefix->field[j]) ++j;
-            if (j != start) continue;
-            j = 0;
-            while (j < n && p->field[j + start] == keys[j].data) ++j;
-            if (j == n) break;
+            if (j == start) break;
         }
         if (p) continue;
-        p = malloc(sizeof *p + (start + n) * sizeof(uint32_t));
+        p = malloc(sizeof *p + (start + 1) * sizeof(uint32_t));
         if (!p) { perror("FUMA_COPY_OBSERVE"); exit(EXIT_FAILURE); }
         p->next = f->reads;
         p->result = read;
-        p->length = start + n;
+        p->length = start + 1;
         p->field[0] = 0;
         for (size_t j = 1; j < start; ++j) p->field[j] = prefix->field[j];
-        for (size_t j = 0; j < n; ++j) p->field[j + start] = (uint32_t)keys[j].data;
+        p->field[start] = index;
         f->reads = p;
     }
 }
-#undef FUMA_COPY_READ
-#define FUMA_COPY_READ(root,read,...) do { \
-    const Value observed_[] = {__VA_ARGS__}; \
-    copy_read(root, read, observed_, sizeof observed_ / sizeof *observed_); \
-} while (0)
 static inline void copy_leave(void) {
     while (copy_frame->reads) {
         CopyRead *p = copy_frame->reads;
