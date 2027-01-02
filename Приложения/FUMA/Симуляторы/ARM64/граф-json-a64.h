@@ -170,6 +170,14 @@ static int pack_fold_array(Value *node, uint32_t floor, uint32_t limit,
         node->data > limit || node->count > limit - node->data) return 0;
     uint32_t start = (uint32_t)node->data;
     if (start < *position) return 0;
+    // Первый проход уже проверил порядок и границы всех ссылок.
+    // Если массив начинается прямо в позиции записи, перед ним
+    // нет места для непустых переносимых детей. Пустые дети
+    // могут указывать только на ту же границу. Адреса сохраняются.
+    if (move && start == *position) {
+        *position += node->count;
+        return 1;
+    }
     for (uint32_t i = 0; i < node->count; ++i) {
         Value *part = &cells[start + i];
         if (independent_cell(*part, floor)) continue;
