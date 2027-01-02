@@ -85,19 +85,27 @@ int compose_sheet(SheetView *view, unsigned w, unsigned h, const unsigned char *
         (channels!=3 && channels!=4) || !sheet_text(view,mask,w,h,area)) return 0;
     unsigned x0=area[0], y0=area[1], cw=area[2], ch=area[3];
     if (!cw || !ch) return 0;
-    unsigned wide=sw*ch>sh*cw;
-    unsigned num=wide?sh:sw, den=wide?ch:cw;
-    unsigned left=sw*den-cw*num, top=sh*den-ch*num;
+    cursor=failed=0;
+    Value dimensions=reserve(ARRAY,4);
+    if (failed) return 0;
+    const unsigned sizes[]={w,h,sw,sh};
+    for (unsigned i=0;i<4;i++) cells[dimensions.data+i]=(Value){sizes[i],0,INT};
+    Value scale=canvas_scale_main(dimensions);
+    if (failed || scale.kind!=ARRAY || scale.count!=4) return 0;
+    const Value *p=cells+scale.data;
+    for (unsigned i=0;i<4;i++)
+        if (p[i].kind!=INT || p[i].data<(i<2?1:0) || p[i].data>(i<2?2048:2048*2048)) return 0;
+    unsigned num=p[0].data, den=p[1].data, left=p[2].data, top=p[3].data;
     static unsigned columns[2048];
-    for (unsigned x=0;x<cw;x++) columns[x]=photo_axis(x,left,num,den,sw);
+    for (unsigned x=x0;x<w;x++) columns[x]=photo_axis(x,left,num,den,sw);
     for (unsigned y=0;y<h;++y) {
-        unsigned v=y<y0?0:photo_axis(y-y0,top,num,den,sh);
+        unsigned v=y<y0?0:photo_axis(y,top,num,den,sh);
         unsigned row=v>>8, fy=v&255;
         const unsigned char *a=rgb+3*row*sw, *b=row+1<sh?a+3*sw:a;
         for (unsigned x=0;x<w;++x) {
             unsigned char *pixel=dst+(y*w+x)*channels;
             if (x>=x0 && y>=y0) {
-                unsigned u=columns[x-x0], col=u>>8, fx=u&255;
+                unsigned u=columns[x], col=u>>8, fx=u&255;
                 unsigned l=3*col, r=col+1<sw?l+3:l;
                 for (unsigned k=0;k<3;k++) {
                     unsigned upper=a[l+k]*(256-fx)+a[r+k]*fx;

@@ -818,6 +818,9 @@ if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../..
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/прокрутка-листа.fuma', import.meta.url)), 'scroll_main');
 if (process.argv[4] === '--навигация-листа') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/навигация-листа.fuma', import.meta.url)), 'navigation_main');
 if (process.argv[4] === '--растр-окна') {
+  emitProgram(parse(execFileSync(constructorPath, [
+    'развернуть-исходник', 'fuma/packages/текстовый-буфер/масштаб-холста.fuma', '--без-вм'
+  ], { cwd: fileURLToPath(new URL('../../../../', import.meta.url)), encoding: 'utf8' })), 'canvas_scale_main');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/маршрут-касания.fuma', import.meta.url)), 'contact_main');
   emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/переход.json', import.meta.url)), 'edit_main');
   const keyboardURL = file => new URL('../../../../fuma/packages/раскладка-клавиатуры/' + file, import.meta.url);
