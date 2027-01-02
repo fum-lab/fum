@@ -207,23 +207,28 @@ static Value sheet_sample(const SheetView *view,unsigned position,unsigned field
 }
 
 static void sheet_typing_event(SheetView *view,unsigned page,unsigned position,const unsigned char *bytes,unsigned n,
-                               unsigned count,unsigned at,int replace) {
+                               unsigned count,unsigned cutStart,int replace) {
     cursor=failed=0;
+    uint64_t now=view->typingClock();
+    if (view->typingTimes) {
+        uint64_t *times=view->typingTimes[page];
+        unsigned capacity=sizeof view->typingTimes[page]/sizeof *times;
+        if (count>capacity) return;
+        Value before=reserve(ARRAY,count), edit=reserve(ARRAY,6);
+        if (failed) return;
+        for (unsigned j=0;j<count;j++) cells[before.data+j]=NUM(times[j]);
+        Value fields[]={before,NUM(position),NUM(cutStart),text(bytes,n),{replace,0,BOOL},NUM(now)};
+        for (unsigned j=0;j<6;j++) cells[edit.data+j]=fields[j];
+        Value after=typing_times_main(edit);
+        if (failed || after.kind!=ARRAY || after.count>capacity) return;
+        for (unsigned j=0;j<after.count;j++)
+            if (cells[after.data+j].kind!=INT || cells[after.data+j].data<0) return;
+        for (unsigned j=0;j<after.count;j++) times[j]=cells[after.data+j].data;
+        cursor=failed=0;
+    }
     Value target=sheet_sample(view,position,0);
     Value state=sheet_typing_counts(view,page), input=reserve(ARRAY,8);
     if (failed) return;
-    uint64_t now=view->typingClock();
-    // Зеркало диапазона правки FUMA в буфере отметок аппаратных часов.
-    if (view->typingTimes && count<=1024 && at<=count && at<1024) {
-        uint64_t *times=view->typingTimes[page];
-        if (!n && at<count) {
-            for (unsigned j=at+1;j<count;j++) times[j-1]=times[j];
-            times[count-1]=0;
-        } else if (n && (replace || count<1024)) {
-            if (!replace) for (unsigned j=count;j>at;j--) times[j]=times[j-1];
-            times[at]=bytes[0]=='\n'?0:now;
-        }
-    }
     uint64_t last=view->typingLast[page], dt=last && now>=last ? now-last : 0;
     Value args[]={state,n?LABEL("ввод"):LABEL("удаление"),text(bytes,n),target,
                   {target.count!=0,0,BOOL},{0,0,BOOL},{0,0,BOOL},NUM(dt)};
@@ -309,9 +314,8 @@ static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,un
     view->point[page]=pos.data+1;
     if (*changed && view->typingClock && (n || hid==42)) {
         Value cut=path(marks,LABEL("удалить"),0);
-        unsigned at=n && pos.data ? pos.data-1 :
-            cut.kind==ARRAY && cut.count==2 ? cells[cut.data].data : pos.data;
-        sheet_typing_event(view,page,i,bytes,n,count.data,at,route==3);
+        unsigned cutStart=cut.kind==ARRAY && cut.count==2 ? cells[cut.data].data : pos.data;
+        sheet_typing_event(view,page,i,bytes,n,count.data,cutStart,route==3);
     }
     return 1;
 }

@@ -820,6 +820,7 @@ if (process.argv[4] === '--навигация-листа') emitProgram(read(new 
 if (process.argv[4] === '--растр-окна') {
   for (const [file, entry] of [
     ['текстовый-буфер/масштаб-холста', 'canvas_scale_main'],
+    ['клавиатурный-тренажёр/отметки-правки', 'typing_times_main'],
     ['клавиатурный-тренажёр/скорость-строки', 'typing_speed_main'],
     ['клавиатурный-тренажёр/полоса-скорости', 'typing_lane_main'],
     ['клавиатурный-тренажёр/шаг-набора', 'typing_step_main'],
