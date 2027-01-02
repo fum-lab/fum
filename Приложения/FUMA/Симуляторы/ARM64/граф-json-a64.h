@@ -399,7 +399,14 @@ static Value borrowed_path_step(Value value, Value key, int optional, int *missi
 }
 
 // Буфер имён связей живёт до следующего запроса. Байты самих имён устойчивы.
-static Value path_step(Value value, Value key, int optional, int *missing) {
+// В HTTP-графах компилятор видит постоянные индексы и коды операций
+// при обработке каждого состояния каждого символа.
+#ifdef FUMA_HTTP_INPUT
+#define FUMA_HTTP_INLINE inline __attribute__((always_inline))
+#else
+#define FUMA_HTTP_INLINE
+#endif
+static FUMA_HTTP_INLINE Value path_step(Value value, Value key, int optional, int *missing) {
     Value result = borrowed_path_step(value, key, optional, missing);
     if (value.kind != LOOKUP || result.kind == INVALID || *missing) return result;
     const ValueLookup *lookup = (const ValueLookup *)(intptr_t)value.data;
@@ -636,7 +643,7 @@ static inline Value decimal_text(Value value) {
     return text(digit, (uint32_t)(end - digit));
 }
 
-static Value binary(Value left, Value right, char operation) {
+static FUMA_HTTP_INLINE Value binary(Value left, Value right, char operation) {
     if (operation == '=')
         return graph_value(equal(left, right), 0, BOOL);
     if (operation != '<' && ((left.kind != INT && left.kind != NIL) ||
@@ -668,6 +675,8 @@ static Value binary(Value left, Value right, char operation) {
     return invalid();
 }
 
+
+#undef FUMA_HTTP_INLINE
 
 // Первая непоместившаяся графема остаётся для следующей строки.
 // Пробел между словами не сдвигает сгиб. Строка из пробелов имеет свою ширину.
