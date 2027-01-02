@@ -115,7 +115,81 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private var рендерВвода: РендерСтрокиMetal?
     private var рендерРезультата: РендерСтрокиMetal?
     private var рендерМодели: МодельХолстаMetal?
-    private var очередь: [Ввод] = []
+    private var очередь: [(ввод: Ввод, время: TimeInterval?)] = []
+    private var графыНабора: (шаг: ОпределениеОператора, показ: ОпределениеОператора)?
+    private var показатели = Array(repeating: 0, count: 6)
+    private var предыдущаяКлавиша: TimeInterval?
+    private let режимНабора = NSPopUpButton(frame: .zero, pullsDown: false)
+
+    private func установитьТренажёр(_ окно: NSWindow) {
+        режимНабора.addItems(withTitles: ["Тренажёр выключен", "Свободный набор"])
+        режимНабора.sizeToFit()
+        режимНабора.target = self
+        режимНабора.action = #selector(выбратьТренировку)
+        let панель = NSTitlebarAccessoryViewController()
+        панель.layoutAttribute = .right
+        панель.view = режимНабора
+        окно.addTitlebarAccessoryViewController(панель)
+    }
+
+    @objc private func выбратьТренировку() {
+        графыНабора = nil
+        предыдущаяКлавиша = nil
+        показатели = Array(repeating: 0, count: 6)
+        window?.title = "FUMOS — Unix"
+        guard режимНабора.indexOfSelectedItem > 0 else { return }
+        do {
+            func прочитать(_ имя: String) throws -> ОпределениеОператора {
+                guard let путь = Bundle.main.url(forResource: имя, withExtension: "json")
+                else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+                return try ОпределениеОператора.разобрать(Data(contentsOf: путь))
+            }
+            графыНабора = try (прочитать("шаг-набора"), прочитать("показатели-набора"))
+            try показатьНабор()
+        } catch { сбойНабора() }
+    }
+
+    private func сбойНабора() {
+        графыНабора = nil
+        режимНабора.selectItem(at: 0)
+        window?.title = "FUMOS — Тренажёр недоступен"
+    }
+
+    private func выполнитьНабор<T: Decodable>(_ граф: ОпределениеОператора, _ вход: [Any]) throws -> T {
+        let данные = try JSONSerialization.data(withJSONObject: вход)
+        guard case .текст(let ответ) = try AutomationExecutor.выполнить(граф,
+            вход: .текст(String(decoding: данные, as: UTF8.self))).результат
+        else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        return try JSONDecoder().decode(T.self, from: Data(ответ.utf8))
+    }
+
+    private func показатьНабор() throws {
+        guard let графыНабора else { return }
+        let строка: String = try выполнитьНабор(графыНабора.показ, показатели)
+        window?.title = "FUMOS — " + строка
+    }
+
+    private func принятьНабор(_ ввод: Ввод, _ время: TimeInterval) {
+        guard let графыНабора else { return }
+        let действие: String
+        var знак = ""
+        switch ввод {
+        case .каретка(.удалить): действие = "удаление"
+        case .отчёты(let пакет) where ввод.толькоТекст:
+            действие = "ввод"
+            for (_, код) in пакет {
+                guard let скаляр = Unicode.Scalar(UInt32(clamping: код)) else { return }
+                знак.unicodeScalars.append(скаляр)
+            }
+        default: return
+        }
+        let мс = Int(((время - (предыдущаяКлавиша ?? время)) * 1000).rounded())
+        do {
+            показатели = try выполнитьНабор(графыНабора.шаг, [показатели, действие, знак, "", false, false, false, мс])
+            if ввод.толькоТекст { предыдущаяКлавиша = время }
+            try показатьНабор()
+        } catch { сбойНабора() }
+    }
     private var обработка: Task<Void, Never>?
     private var переходНаПолныйЭкран = false
     private var завершение = false
@@ -137,6 +211,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
         super.init(window: окно)
         окно.title = "FUMOS — Unix"
+        установитьТренажёр(окно)
         окно.delegate = self
         окно.collectionBehavior.insert(.fullScreenPrimary)
         let холст = NSView(frame: полоса.frame)
@@ -263,7 +338,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
     private func поставитьВОчередь(_ ввод: Ввод) {
         guard !неполныйПоказ else { return }
         guard !завершение else { return }
-        очередь.append(ввод)
+        очередь.append((ввод, графыНабора == nil ? nil : полоса.моментКлавиши))
         начатьОбработку()
     }
 
@@ -428,7 +503,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         // создаётся в обработчике события и сохраняет порядок ввода.
         while !очередь.isEmpty {
             замерВвода?(0)
-            let ввод = очередь.removeFirst()
+            let записьВвода = очередь.removeFirst()
+            let ввод = записьВвода.ввод
             if !ввод.толькоТекст { предъявить() }
             do {
                 var диск: Data
@@ -471,7 +547,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                     try журнал?.добавить(ввод: диск, снимок: Data(новыйСнимок.prefix(512)))
                 } catch {
                     отложеннаяЗапись = (диск, новыйСнимок)
-                    очередь.insert(ввод, at: 0)
+                    очередь.insert(записьВвода, at: 0)
                     предъявить()
                     показатьСостояниеCodex(nil)
                     return
@@ -482,6 +558,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 }
                 замерЖурнала?()
                 if изменилсяТекст {
+                    if let время = записьВвода.время { принятьНабор(ввод, время) }
                     редакцияЗапроса = журнал?.количествоЗаписей ?? редакцияЗапроса + 1
                     кареткаЗапроса = Self.позиция(новыйСнимок)
                 }
@@ -492,7 +569,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
                 ожидает = вид
                 принято += 1
                 window?.subtitle = ""
-                if принято >= 8 || !ввод.толькоТекст || очередь.first?.толькоТекст != true {
+                if принято >= 8 || !ввод.толькоТекст || очередь.first?.ввод.толькоТекст != true {
                     предъявить()
                 }
                 if прежняяРедакция != редакцияЗапроса { обновитьМодель(вид.текст) }
@@ -2831,6 +2908,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
               отчётыПробелаиCommand.first?.1 == 0x20
         else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
 
+        режимНабора.selectItem(at: 1)
+        выбратьТренировку()
         try клавиша(kVK_ANSI_A, "A", .shift)
         try клавиша(kVK_ANSI_A, "A", .shift, повтор: true)
         try клавиша(kVK_Space, " ")
@@ -2839,6 +2918,9 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         try клавиша(kVK_ANSI_J, "j", левыйCommand)
         try клавиша(kVK_Space, " ", вниз: false)
         await обработка?.value
+        guard window?.title == "FUMOS — Вводов 1 · Удалений 0" else { throw ПотокВводаFUMOS.Отказ.неверныйОтвет }
+        режимНабора.selectItem(at: 0)
+        выбратьТренировку()
         guard полоса.string == "A\n", снимок[468] == 3,
               let перенос = полоса.прямоугольникКаретки(), перенос.minY > начало.minY,
               перенос.minX == начало.minX
@@ -3010,6 +3092,7 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
             }
         }
         private var ждётПробел = false
+        private(set) var моментКлавиши: TimeInterval?
         private(set) var нарисована = false
         private var видимаКаретка = true
         private var таймерКаретки: Timer?
@@ -3204,6 +3287,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
 
         override func keyDown(with event: NSEvent) {
+            моментКлавиши = event.timestamp
+            defer { моментКлавиши = nil }
             if обработатьКоманду(event) { return }
             if команда != nil && !event.modifierFlags.contains(.command) { отменитьПоиск() }
             if event.keyCode == kVK_Space && !event.modifierFlags.contains(.command) {
@@ -3233,6 +3318,8 @@ final class ОкноВводаFUMOS: NSWindowController, NSWindowDelegate, NSApp
         }
 
         override func keyUp(with event: NSEvent) {
+            моментКлавиши = event.timestamp
+            defer { моментКлавиши = nil }
             if event.keyCode == kVK_Space && ждётПробел {
                 ждётПробел = false
                 вставить(" ")
