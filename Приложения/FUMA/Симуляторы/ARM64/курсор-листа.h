@@ -187,6 +187,30 @@ static int sheet_leap(SheetView *view,unsigned page,Value memory,Value command,u
     return failed?-1:1;
 }
 
+static Value sheet_typing_counts(const SheetView *view,unsigned page) {
+    Value a=reserve(ARRAY,6);
+    if (!failed) for (unsigned i=0;i<6;i++) cells[a.data+i]=NUM(view->typingCounts[page][i]);
+    return a;
+}
+
+// Привязка только для подтверждённой правки открытого листа.
+static void sheet_typing_event(SheetView *view,unsigned page,const unsigned char *bytes,unsigned n) {
+    cursor=failed=0;
+    Value state=sheet_typing_counts(view,page), input=reserve(ARRAY,8);
+    if (failed) return;
+    uint64_t now=view->typingClock();
+    uint64_t last=view->typingLast[page], dt=last && now>=last ? now-last : 0;
+    Value args[]={state,n?LABEL("ввод"):LABEL("удаление"),text(bytes,n),LABEL(""),
+                  {0,0,BOOL},{0,0,BOOL},{0,0,BOOL},NUM(dt)};
+    for (unsigned i=0;i<8;i++) cells[input.data+i]=args[i];
+    Value next=typing_step_main(input);
+    if (failed || next.kind!=ARRAY || next.count!=6) return;
+    for (unsigned i=0;i<6;i++)
+        if (cells[next.data+i].kind!=INT || cells[next.data+i].data<0) return;
+    for (unsigned i=0;i<6;i++) view->typingCounts[page][i]=cells[next.data+i].data;
+    if (n) view->typingLast[page]=now;
+}
+
 static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,unsigned length,
                       unsigned *changed) {
     unsigned event=view->key, hid=event&255, cp=view->scalar;
@@ -258,6 +282,7 @@ static int sheet_edit(SheetView *view,unsigned page,const unsigned char *data,un
     out->length=content.count;
     out->edited=1;
     view->point[page]=pos.data+1;
+    if (*changed && view->typingClock && (n || hid==42)) sheet_typing_event(view,page,bytes,n);
     return 1;
 }
 #undef NUM

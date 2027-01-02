@@ -90,13 +90,19 @@ static char *number(char *p,unsigned n) {
     *p++='0'+n%10;
     return p;
 }
+static uint64_t typing_clock(void) {
+    uint64_t ticks, frequency;
+    __asm__ volatile("mrs %0,cntvct_el0":"=r"(ticks));
+    __asm__ volatile("mrs %0,cntfrq_el0":"=r"(frequency));
+    return frequency ? ticks/frequency*1000+(ticks%frequency)*1000/frequency+1 : 0;
+}
 int console_main(volatile unsigned char *common,uintptr_t base,unsigned stride,unsigned length){
     if(!setup(common,base,stride,length)) return 1;
     char data[64]="FUMA:RGB01\n";
     if(transfer(1,data,11)!=11) return 1;
     static SheetView view;
     view.gesture=fum_sheet_start(0,3);
-    int pos=0;
+    int pos=0, first=1;
     for(;;) {
         char buf[64];
         int n=transfer(0,buf,sizeof buf);
@@ -106,6 +112,17 @@ int console_main(volatile unsigned char *common,uintptr_t base,unsigned stride,u
             data[pos++]=buf[i];
             if(buf[i]!='\n') continue;
             data[pos]=0;
+            if (first) {
+                first=0;
+                static const char training[]="FUMA:TYPING01\n";
+                unsigned j=0;
+                while (j<sizeof training && data[j]==training[j]) ++j;
+                if (j==sizeof training) {
+                    view.typingClock=typing_clock;
+                    pos=0;
+                    continue;
+                }
+            }
             pos=0;
             int args[8];
             if(!command(data,args)) return 1;

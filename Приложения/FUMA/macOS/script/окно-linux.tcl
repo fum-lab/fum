@@ -131,6 +131,9 @@ proc receive {} {
         }
         if {!$::stripsEnabled && $greeting ne "FUMA:READY\n"} {fail "Ошибка запуска FUMA в $::guest"}
         set buffer [string range $buffer 11 end]
+        if {$::boot eq "fumos" && [info exists ::env(FUMA_TYPING)] && $::env(FUMA_TYPING) eq "1"} {
+            puts $::vm "FUMA:TYPING01"
+        }
         set ready 1
         if {$check} {
             set queue {{800 570 0 0} {400 801 -90 0} {640 480 -90 0} {800 570 -90 0}}

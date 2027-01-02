@@ -23,6 +23,10 @@ typedef struct {
     unsigned char lastDirection[3];
     SheetSearch search;
     SheetText text[3];
+    // Только текущий сеанс. Без привязки часов наблюдатель отключён.
+    uint64_t (*typingClock)(void);
+    uint64_t typingLast[3];
+    int64_t typingCounts[3][6];
     // Размер области, в которой строка курсора была видна. Не входит в снимок.
     unsigned caretWidth[3], caretHeight[3];
 } SheetView;

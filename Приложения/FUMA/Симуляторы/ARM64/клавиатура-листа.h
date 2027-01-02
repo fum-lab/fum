@@ -29,10 +29,10 @@ static unsigned caption_ink(const unsigned char *line,unsigned stride,unsigned w
     }
     return (sum+800)/1600;
 }
-static int sheet_caption(const SheetCaption *box,unsigned char *dst,unsigned pitch,unsigned channels) {
-    enum { stride=240 };
-    static unsigned char line[stride*40];
-    if (raster_utf8(box->text,box->length,stride,0,line,stride,sizeof line)!=1) return 0;
+static int sheet_caption_text(const SheetCaption *box,unsigned char *dst,unsigned pitch,unsigned channels,
+                              const unsigned char *bytes,unsigned stride) {
+    static unsigned char line[2048*40];
+    if (stride>2048 || raster_utf8(bytes,box->length,stride,0,line,stride,stride*40)!=1) return 0;
     unsigned left=stride,right=0;
     for (unsigned j=0;j<40;j++) for (unsigned i=0;i<stride;i++) {
         if (!line[j*stride+i]) continue;
@@ -52,6 +52,18 @@ static int sheet_caption(const SheetCaption *box,unsigned char *dst,unsigned pit
         for (unsigned c=0;c<3;c++) q[c]=q[c]*(255-(box->enabled?ink:ink/2))/255;
     }
     return 1;
+}
+static int sheet_caption(const SheetCaption *box,unsigned char *dst,unsigned pitch,unsigned channels) {
+    return sheet_caption_text(box,dst,pitch,channels,box->text,240);
+}
+static void sheet_plate(unsigned char *dst,unsigned pitch,unsigned channels,unsigned face,
+                        unsigned l,unsigned t,unsigned r,unsigned b) {
+    for (unsigned j=t;j<b;j++) for (unsigned k=l;k<r;k++) {
+        unsigned u=k-l<r-1-k?k-l:r-1-k,z=j-t<b-1-j?j-t:b-1-j;
+        if (u+z<2) continue;
+        unsigned char *q=dst+(j*pitch+k)*channels;
+        for (unsigned c=0;c<3;c++) q[c]=(q[c]+5*face)/6;
+    }
 }
 // Прямоугольники и раскладку выдаёт FUMA. Один обход для касания и кадра.
 static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned pitch,unsigned channels) {
@@ -104,12 +116,7 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
         if (hid==227 || hid==231) caption=LABEL("cmd");
         if (hid>=79 && hid<=82) caption=text(&"><v^"[hid-79],1);
         unsigned face=shift && shifted?155:255;
-        for (unsigned j=t;j<b;j++) for (unsigned k=l;k<r;k++) {
-            unsigned u=k-l<r-1-k?k-l:r-1-k,z=j-t<b-1-j?j-t:b-1-j;
-            if (u+z<2) continue;
-            unsigned char *q=dst+(j*pitch+k)*channels;
-            for (unsigned c=0;c<3;c++) q[c]=(q[c]+5*face)/6;
-        }
+        sheet_plate(dst,pitch,channels,face,l,t,r,b);
         if (caption.kind!=TEXT || !caption.count) continue;
         const unsigned char *s=(const unsigned char *)(intptr_t)caption.data;
         SheetCaption *box=&boxes[count++];
@@ -119,6 +126,18 @@ static int sheet_keyboard(SheetView *v,WindowAreas a,unsigned char *dst,unsigned
         for (unsigned n=0;n<box->length;n++) box->text[n]=s[n];
     }
     for (unsigned i=0;i<count;i++) if (!sheet_caption(&boxes[i],dst,pitch,channels)) return 0;
+    unsigned page=v->gesture.values[0];
+    if (v->typingClock && page<3 && (v->typingCounts[page][0] || v->typingCounts[page][1]) && y>=a.y+38) {
+        cursor=failed=0;
+        Value report=typing_report_main(sheet_typing_counts(v,page));
+        unsigned char bytes[256];
+        if (!failed && report.kind==TEXT && report.count && report.count<=sizeof bytes) {
+            for (unsigned i=0;i<report.count;i++) bytes[i]=((const unsigned char *)(intptr_t)report.data)[i];
+            SheetCaption box={x,a.y+6,w,32,1,report.count,{0}};
+            sheet_plate(dst,pitch,channels,255,x,box.y,x+w,box.y+box.h);
+            (void)sheet_caption_text(&box,dst,pitch,channels,bytes,2048);
+        }
+    }
     return 1;
 }
 #undef NUM
