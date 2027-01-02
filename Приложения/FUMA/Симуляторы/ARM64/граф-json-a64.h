@@ -101,6 +101,29 @@ static Value reserve(Kind kind, uint32_t count) {
     return result;
 }
 
+// До границы остаются вход свёртки и все внешние привязки. Из шага
+// наружу выходит только состояние. Для ссылочных полей сохраняем арену.
+static inline void retain_fold_state(uint32_t floor, Value *state) {
+    if (failed || floor == cursor) return;
+    if (state->kind == NIL || state->kind == BOOL || state->kind == INT) {
+        cursor = floor;
+        return;
+    }
+    if (state->kind != ARRAY || state->data < floor) return;
+    uint32_t start = (uint32_t)state->data;
+    if (start == floor && state->count == cursor - floor) return;
+    for (uint32_t i = 0; i < state->count; ++i) {
+        Kind kind = cells[start + i].kind;
+        if (kind != NIL && kind != BOOL && kind != INT) return;
+    }
+    // Области могут пересекаться. Копируем к меньшим адресам слева направо.
+    if (start != floor)
+        for (uint32_t i = 0; i < state->count; ++i)
+            cells[floor + i] = cells[start + i];
+    state->data = floor;
+    cursor = floor + state->count;
+}
+
 static inline int truth(Value value) {
     if (value.kind != BOOL)
         graph_error(GRAPH_TYPE_ERROR);

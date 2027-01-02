@@ -32,6 +32,7 @@ const translatorDisk = process.argv[3] === '--диск-транслятора';
 // Привязка к выходным страницам VirtIO. Отпечатки вычисляем по тем же байтам, которые переводим.
 const sitePages = process.argv[4] === '--порции-мест';
 const siteSources = sitePages || process.argv[4] === '--источники-мест';
+const raster = ['--растр-utf8', '--растр-окна'].includes(process.argv[4]);
 const valueRecord = fields => siteSources ? 'graph_value(' + fields + ')' : '(Value){' + fields + '}';
 const siteBytes = siteSources || process.argv[4] === '--поток-мест' ? readFileSync(process.argv[3]) : null;
 const siteTable = [];
@@ -338,6 +339,8 @@ class Emitter {
         this.line('order_integer_set(&' + items + ');');
       }
       if (sorted) return items;
+      const floor = fold && raster ? fresh() : null;
+      if (floor) this.line('const uint32_t ' + floor + ' = cursor;');
       const state = this.value(emit(initial));
       if (fold) this.line('if (' + items + '.kind != ARRAY) ' + state + ' = invalid();');
       else this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
@@ -347,6 +350,7 @@ class Emitter {
         this.line('(void)' + item + ';');
         const result = this.expression(step, new Map([...scope, [itemName, item], [stateName, state]]));
         if (result !== state) this.line(state + ' = ' + result + ';');
+        if (floor) this.line('retain_fold_state(' + floor + ', &' + state + ');');
         if (!fold) this.line('if (' + state + '.kind != INT) ' + state + ' = invalid();');
       });
       return state;
@@ -706,7 +710,7 @@ const admission = execFileSync(constructorPath, ['проверить-допус�
   }), encoding: 'utf8'
 });
 require(admission === 'true', 'Нет подтверждения допуска готового выпуска');
-if (['--растр-utf8', '--растр-окна'].includes(process.argv[4])) {
+if (raster) {
   // Тот же снимок, что у выпуска. Диагностика FUMA не попадает в поток исходника C.
   const copies = execFileSync(constructorPath,
     ['исполнить-план', 'fuma/packages/типизация/копирование-в-теле-графа.fuma'],
@@ -782,7 +786,7 @@ if (editorDisk) {
 function emitUTF8() {
     emitProgram(read(new URL('../../../../fuma/packages/строки-fumos/определение.json', import.meta.url)), 'utf8_main');
 }
-if (['--растр-utf8', '--растр-окна'].includes(process.argv[4])) emitUTF8();
+if (raster) emitUTF8();
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/разделение-окна.fuma', import.meta.url)), 'window_main');
 if (process.argv[4] === '--растр-окна') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/прокрутка-листа.fuma', import.meta.url)), 'scroll_main');
 if (process.argv[4] === '--навигация-листа') emitProgram(read(new URL('../../../../fuma/packages/текстовый-буфер/навигация-листа.fuma', import.meta.url)), 'navigation_main');
@@ -845,7 +849,7 @@ const replayMemory = guestPage || process.argv[4] === '--повтор-памят
 if (replayMemory) {
   emitProgram(read(new URL('../../../../fuma/packages/внимание/границы-чтения.fuma', import.meta.url)), 'replay_main');
 }
-const rasterLayout = ['--растр-utf8', '--растр-окна'].includes(process.argv[4]) &&
+const rasterLayout = raster &&
   program.идентификатор === 'разложить-абзацы-бустрофедона' && program.версия === 1;
 emitProgram(program, rasterLayout ? 'fuma_layout_rows' : 'graph_main');
 if (rasterLayout) source.push('#include "приём-раскладки-a64.h"');
