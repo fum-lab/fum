@@ -378,8 +378,14 @@ static Value path_step(Value value, Value key, int optional, int *missing) {
     } else if (value.kind == OBJECT && key.kind == TEXT) {
         for (uint32_t i = 0; i < value.count; ++i) {
             uint32_t index = (uint32_t)value.data + 2 * i;
-            if (same_text(cells[index], key))
-                return graph_part(value, 2 * i + 1);
+            if (same_text(cells[index], key)) {
+                Value part = graph_part(value, 2 * i + 1);
+#if defined(FUMA_COPY_TRACE) && defined(FUMA_RASTER_ARENA) && defined(FUMA_COPY_OBSERVE)
+                // Номер пары внутри снимка не раскрывает текст ключа.
+                copy_read(value, part, i);
+#endif
+                return part;
+            }
         }
         if (!optional)
             return graph_error(GRAPH_MISSING_KEY_ERROR);
@@ -817,15 +823,16 @@ static unsigned long long copy_step, copy_call;
 #ifdef FUMA_COPY_OBSERVE
 // Начало диапазона накопителя может встретиться внутри пути по упаковке.
 static inline void copy_read(Value root, Value read, uint32_t index) {
-    if (failed || read.kind != ARRAY || !read.count) return;
+    if (failed || (read.kind != ARRAY && read.kind != OBJECT) || !read.count) return;
     for (CopyFrame *f = copy_frame; f; f = f->parent) {
         if (f->state.kind != ARRAY) continue;
         // Для промежуточного чтения нужен свидетель из того же живого шага.
         // При нескольких путях к диапазону достаточно одного для измерения.
         const CopyRead *prefix = NULL;
-        if (root.data != f->state.data || root.count != f->state.count) {
+        if (root.kind != f->state.kind || root.data != f->state.data || root.count != f->state.count) {
             prefix = f->reads;
-            while (prefix && (prefix->result.data != root.data || prefix->result.count != root.count))
+            while (prefix && (prefix->result.kind != root.kind ||
+                   prefix->result.data != root.data || prefix->result.count != root.count))
                 prefix = prefix->next;
             if (!prefix) continue;
         }
@@ -878,8 +885,10 @@ static inline void trace_copy_path(const Value *arrays, uint32_t count, unsigned
         int present = source.kind == ARRAY;
         for (size_t j = 1; present && j < length; ++j) {
             if (field[j] >= source.count) { present = 0; break; }
-            source = graph_part(source, field[j]);
-            present = source.kind == ARRAY;
+            // Только наблюдённый путь может включать номер пары объекта.
+            const uint32_t offset = source.kind == OBJECT ? 2 * field[j] + 1 : field[j];
+            source = graph_part(source, offset);
+            present = source.kind == ARRAY || (owner && source.kind == OBJECT && j + 1 < length);
         }
         uint32_t dest = (uint32_t)out.data;
         for (uint32_t i = 0; i < count; ++i) {
@@ -907,7 +916,8 @@ static inline Value traced_concat(const Value *arrays, uint32_t count, unsigned 
 #ifdef FUMA_COPY_OBSERVE
     for (CopyFrame *f = copy_frame; f; f = f->parent)
         for (CopyRead *p = f->reads; p; p = p->next)
-            trace_copy_path(arrays, count, site, out, call, p->field, p->length, f);
+            if (p->result.kind == ARRAY)
+                trace_copy_path(arrays, count, site, out, call, p->field, p->length, f);
 #endif
 #undef FUMA_RECORD_PATH
     return out;
